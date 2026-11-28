@@ -211,10 +211,11 @@ contains
     end subroutine test_integer_array_empty
 
     !> A file is read only into an array of its own shape: a (2, 3) array refuses a (2, 4) target,
-    !| whose extents differ only past the first dimension, and a (3, 3) target, whose first extent
-    !| differs; a (2, 3) target reads it.
+    !| whose extents differ only past the first dimension, a (3, 3) target, whose first extent
+    !| differs, and a (2, 3, 1) target, whose extents start with the file's but are one more; a
+    !| (2, 3) target reads it.
     subroutine test_integer_array_shape_mismatch()
-        integer(int32) :: written(2, 3), same_shape(2, 3), more_columns(2, 4), more_rows(3, 3)
+        integer(int32) :: written(2, 3), same_shape(2, 3), more_columns(2, 4), more_rows(3, 3), more_dims(2, 3, 1)
         character(len=100) :: fname
         integer(int32) :: ierr
 
@@ -229,6 +230,9 @@ contains
         call deserialize_int_2d(more_rows, fname, ierr)
         call assert_equal_int(get_err_code(ierr), ERR_DIM_MISMATCH, &
                               "test_integer_array_shape_mismatch: (2, 3) into (3, 3)")
+        call deserialize_int_3d(more_dims, fname, ierr)
+        call assert_equal_int(get_err_code(ierr), ERR_DIM_MISMATCH, &
+                              "test_integer_array_shape_mismatch: (2, 3) into (2, 3, 1)")
         call deserialize_int_2d(same_shape, fname, ierr)
         call assert_equal_int(get_err_code(ierr), ERR_OK, "test_integer_array_shape_mismatch: (2, 3) into (2, 3)")
         call assert_equal_array_int(same_shape, written, size(written), "test_integer_array_shape_mismatch: values")

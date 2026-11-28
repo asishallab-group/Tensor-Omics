@@ -1,8 +1,9 @@
 !> The f42 array checks of `f42_array_checks_impl`: `all_equal`, `any_below` and `any_above`, each
-!| on int32 and real64, rank 1 and rank 2.
+!| on int32 and real64, rank 1 and rank 2, and `all_equal` of one vector against another.
 !|
 !| Every expected value is the one `all(array == value)`, `any(array < bound)` or
-!| `any(array > bound)` gives for the same elements, read off the inputs by hand. Each check is
+!| `any(array > bound)` gives for the same elements (for two vectors of one size, `all(array ==
+!| other)`), read off the inputs by hand. Each check is
 !| placed so that a wrong answer has one cause: an element that decides at the first position
 !| shows the early exit, one only at the last position shows that the loop reaches the end, and
 !| one equal to the bound shows that the comparison is strict. No input holds a NaN, which the
@@ -26,7 +27,7 @@ contains
     function get_all_tests_f42_array_checks() result(all_tests)
         type(test_case), allocatable :: all_tests(:)
 
-        allocate (all_tests(8))
+        allocate (all_tests(11))
         all_tests(1) = test_case("test_all_equal_int", test_all_equal_int)
         all_tests(2) = test_case("test_all_equal_real", test_all_equal_real)
         all_tests(3) = test_case("test_any_below_int", test_any_below_int)
@@ -35,6 +36,9 @@ contains
         all_tests(6) = test_case("test_any_above_real", test_any_above_real)
         all_tests(7) = test_case("test_array_checks_sections", test_array_checks_sections)
         all_tests(8) = test_case("test_array_checks_rank2", test_array_checks_rank2)
+        all_tests(9) = test_case("test_all_equal_arrays_int", test_all_equal_arrays_int)
+        all_tests(10) = test_case("test_all_equal_arrays_real", test_all_equal_arrays_real)
+        all_tests(11) = test_case("test_all_equal_arrays_sections", test_all_equal_arrays_sections)
     end function get_all_tests_f42_array_checks
 
     !> `all_equal` on int32: `.true.` for no elements and for equal ones, `.false.` when the first
@@ -301,5 +305,116 @@ contains
         ints = 2_int32
         call assert_false(any_above(array=ints, bound=2_int32), "test_array_checks_rank2: any_above(array=, bound=)")
     end subroutine test_array_checks_rank2
+
+    !> `all_equal` of two int32 vectors: `.true.` for two empty ones and for equal pairs, `.false.`
+    !| when the first or only the last pair differs, and `.false.` for different sizes whichever is
+    !| longer, also when the shorter matches the longer's start or is empty; the int32 extremes are
+    !| ordinary values.
+    subroutine test_all_equal_arrays_int()
+        integer(int32), allocatable :: empty(:), other_empty(:)
+        integer(int32) :: one(1), two(2), three(3), other_three(3)
+
+        allocate (empty(0), other_empty(0))
+        call assert_true(all_equal(empty, other_empty), "test_all_equal_arrays_int: [] vs []")
+        one = 7_int32
+        call assert_false(all_equal(empty, one), "test_all_equal_arrays_int: [] vs [7]")
+        call assert_false(all_equal(one, empty), "test_all_equal_arrays_int: [7] vs []")
+
+        three = [1_int32, 2_int32, 3_int32]
+        other_three = [1_int32, 2_int32, 3_int32]
+        call assert_true(all_equal(three, other_three), "test_all_equal_arrays_int: [1, 2, 3] vs [1, 2, 3]")
+        other_three(1) = 9_int32
+        call assert_false(all_equal(three, other_three), "test_all_equal_arrays_int: [1, 2, 3] vs [9, 2, 3], the first differs")
+        other_three = [1_int32, 2_int32, 4_int32]
+        call assert_false(all_equal(three, other_three), &
+                          "test_all_equal_arrays_int: [1, 2, 3] vs [1, 2, 4], only the last differs")
+
+        two = [1_int32, 2_int32]
+        call assert_false(all_equal(two, three), "test_all_equal_arrays_int: [1, 2] vs [1, 2, 3], a matching start")
+        call assert_false(all_equal(three, two), "test_all_equal_arrays_int: [1, 2, 3] vs [1, 2], a matching start")
+
+        two = [MOST_NEGATIVE_INT32, huge(0_int32)]
+        three = [MOST_NEGATIVE_INT32, huge(0_int32), 0_int32]
+        call assert_true(all_equal(two, three(1:2)), "test_all_equal_arrays_int: [-2^31, huge] vs [-2^31, huge]")
+        three(1:2) = [huge(0_int32), MOST_NEGATIVE_INT32]
+        call assert_false(all_equal(two, three(1:2)), "test_all_equal_arrays_int: [-2^31, huge] vs [huge, -2^31]")
+    end subroutine test_all_equal_arrays_int
+
+    !> `all_equal` of two real64 vectors compares each pair exactly with `==`: `-0.0` equals `0.0`,
+    !| `tiny` (the smallest normal number, so no compiler flushes it) does not, and an infinity
+    !| equals only itself. Different sizes are `.false.`, also when the shorter matches the
+    !| longer's start or is empty; two empty vectors are `.true.`.
+    subroutine test_all_equal_arrays_real()
+        real(real64), allocatable :: empty(:), other_empty(:)
+        real(real64) :: one(1), two(2), three(3), other_three(3), inf
+
+        inf = ieee_value(1.0_real64, ieee_positive_inf)
+
+        allocate (empty(0), other_empty(0))
+        call assert_true(all_equal(empty, other_empty), "test_all_equal_arrays_real: [] vs []")
+        one = 0.0_real64
+        call assert_false(all_equal(empty, one), "test_all_equal_arrays_real: [] vs [0]")
+        call assert_false(all_equal(one, empty), "test_all_equal_arrays_real: [0] vs []")
+
+        three = [0.0_real64, -0.0_real64, 1.5_real64]
+        other_three = [-0.0_real64, 0.0_real64, 1.5_real64]
+        call assert_true(all_equal(three, other_three), "test_all_equal_arrays_real: [0, -0, 1.5] vs [-0, 0, 1.5]")
+        other_three(1) = tiny(1.0_real64)
+        call assert_false(all_equal(three, other_three), &
+                          "test_all_equal_arrays_real: [0, -0, 1.5] vs [tiny, 0, 1.5], the first differs")
+        other_three = [0.0_real64, 0.0_real64, 2.0_real64]
+        call assert_false(all_equal(three, other_three), &
+                          "test_all_equal_arrays_real: [0, -0, 1.5] vs [0, 0, 2], only the last differs")
+
+        two(1) = inf
+        two(2) = -inf
+        other_three(1) = inf
+        other_three(2) = -inf
+        other_three(3) = 1.0_real64
+        call assert_true(all_equal(two, other_three(1:2)), "test_all_equal_arrays_real: [Inf, -Inf] vs [Inf, -Inf]")
+        other_three(1) = -inf
+        other_three(2) = inf
+        call assert_false(all_equal(two, other_three(1:2)), "test_all_equal_arrays_real: [Inf, -Inf] vs [-Inf, Inf]")
+        other_three(1) = huge(1.0_real64)
+        other_three(2) = -inf
+        call assert_false(all_equal(two, other_three(1:2)), "test_all_equal_arrays_real: [Inf, -Inf] vs [huge, -Inf]")
+
+        two = [1.0_real64, 2.0_real64]
+        three = [1.0_real64, 2.0_real64, 3.0_real64]
+        call assert_false(all_equal(two, three), "test_all_equal_arrays_real: [1, 2] vs [1, 2, 3], a matching start")
+        call assert_false(all_equal(three, two), "test_all_equal_arrays_real: [1, 2, 3] vs [1, 2], a matching start")
+    end subroutine test_all_equal_arrays_real
+
+    !> `all_equal` of two vectors compares the sections it is given, element `i` of one with
+    !| element `i` of the other: every second element `v(1::2)`, the same reversed `v(5:1:-2)`, and
+    !| a strided matrix row `rows(2, :)` against a column `columns(:, 3)`; and a keyword call,
+    !| `all_equal(array=, other=)`.
+    subroutine test_all_equal_arrays_sections()
+        integer(int32) :: v(5), ones(3)
+        real(real64) :: rows(4, 4), columns(4, 4), row_values(4)
+
+        v = [1_int32, 9_int32, 1_int32, 9_int32, 2_int32]
+        ones = 1_int32
+        call assert_false(all_equal(v(1::2), ones), "test_all_equal_arrays_sections: v(1::2) is [1, 1, 2]")
+        call assert_false(all_equal(v(5:1:-2), ones), "test_all_equal_arrays_sections: v(5:1:-2) is [2, 1, 1]")
+        v(5) = 1_int32
+        call assert_true(all_equal(v(1::2), ones), "test_all_equal_arrays_sections: v(1::2) is [1, 1, 1]")
+        call assert_true(all_equal(v(5:1:-2), ones), "test_all_equal_arrays_sections: v(5:1:-2) is [1, 1, 1]")
+        call assert_false(all_equal(v(2::2), ones(1:2)), "test_all_equal_arrays_sections: v(2::2) is [9, 9]")
+        call assert_false(all_equal(v, ones), "test_all_equal_arrays_sections: v has five elements")
+
+        row_values = [1.0_real64, 2.0_real64, 3.0_real64, 4.0_real64]
+        rows = 0.0_real64
+        rows(2, :) = row_values
+        columns = 0.0_real64
+        columns(:, 3) = row_values
+        call assert_true(all_equal(rows(2, :), columns(:, 3)), "test_all_equal_arrays_sections: rows(2, :) vs columns(:, 3)")
+        call assert_false(all_equal(rows(1, :), columns(:, 3)), "test_all_equal_arrays_sections: rows(1, :) vs columns(:, 3)")
+        call assert_true(all_equal(array=rows(2, 2:), other=columns(2:, 3)), &
+                         "test_all_equal_arrays_sections: all_equal(array=rows(2, 2:), other=columns(2:, 3))")
+        columns(4, 3) = -4.0_real64
+        call assert_false(all_equal(rows(2, :), columns(:, 3)), &
+                          "test_all_equal_arrays_sections: [1, 2, 3, 4] vs [1, 2, 3, -4], only the last differs")
+    end subroutine test_all_equal_arrays_sections
 
 end module mod_test_f42_array_checks

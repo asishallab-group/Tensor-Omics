@@ -672,8 +672,9 @@ In the hand-written library sources (the top-level \texttt{src/} outside \texttt
 operator or an elemental function applied to an array) may stand only as the right side of an
 assignment, where each element goes straight into the left side: \texttt{y = 2*x},
 \texttt{bitmask = iand(bitmask, other)}. Everywhere else, write a loop, or call
-\texttt{all\_equal(array, value)}, \texttt{any\_below(array, bound)} or \texttt{any\_above(array, bound)}
-from \texttt{f42\_array\_checks\_impl} (\texttt{int32} and \texttt{real64}, rank 1 and 2, no NaN). So:
+\texttt{all\_equal(array, value)}, \texttt{all\_equal(array, other)} (two vectors, pair by pair),
+\texttt{any\_below(array, bound)} or \texttt{any\_above(array, bound)} from
+\texttt{f42\_array\_checks\_impl} (\texttt{int32} and \texttt{real64}, rank 1 and 2, no NaN). So:
 \begin{itemize}
   \item no array operation as an argument, of an intrinsic (\texttt{MASK=} included) or of any procedure,
         and none in a specification expression: not \texttt{all(x == 0.0\_real64)},

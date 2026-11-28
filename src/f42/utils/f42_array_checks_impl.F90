@@ -1,10 +1,10 @@
 #include <src/macros.h>
 
-!> Questions about the elements of an array -- are they all equal to a value, is any of them below
-!| or above a bound -- answered without the temporary array an expression such as
-!| `all(array == value)` may build. Each stops at the first element that decides and takes any
-!| section of an array, a strided one included, without a copy. Rank 1 and rank 2; a matrix is
-!| checked column by column.
+!> Questions about the elements of an array -- are they all equal to a value or, pair by pair, to
+!| the elements of another array, is any of them below or above a bound -- answered without the
+!| temporary array an expression such as `all(array == value)` may build. Each stops at the first
+!| element that decides and takes any section of an array, a strided one included, without a copy.
+!| Rank 1 and rank 2, a matrix checked column by column; one array against another is rank 1 only.
 !|
 !| The arrays and values hold no NaN, as everywhere in Tensor Omics: a caller that may hold one
 !| handles it before the call.
@@ -16,8 +16,11 @@ module f42_array_checks_impl
 
     !> `.true.` when every element of `array` equals `value`, as `all(array == value)` without its
     !| temporary; `.not. all_equal(array, value)` asks whether any element differs.
+    !| `all_equal(array, other)` compares two vectors element by element instead: `.true.` when they
+    !| have the same size and every pair is equal, so vectors of different sizes are not equal.
     interface all_equal
-        module procedure all_equal_int, all_equal_real, all_equal_int_2d, all_equal_real_2d
+        module procedure all_equal_int, all_equal_real, all_equal_int_2d, all_equal_real_2d, &
+                         all_equal_int_array, all_equal_real_array
     end interface all_equal
 
     !> `.true.` when some element of `array` is strictly less than `bound`, as `any(array < bound)`
@@ -72,6 +75,45 @@ contains
             end if
         end do
     end function all_equal_real
+
+    !> AUTHOR_FRANZ_ERIC_SILL
+    !| Whether `array` and `other` have the same size and `array(i) == other(i)` for every `i`;
+    !| `.false.` for different sizes, `.true.` for two empty arrays, as `all` gives.
+    pure logical function all_equal_int_array(array, other) result(all_are_equal)
+        integer(int32), dimension(:), intent(in) :: array
+            !! The elements, any section of an array
+        integer(int32), dimension(:), intent(in) :: other
+            !! The elements `array` is compared with, pair by pair, any section of an array
+
+        integer(int32) :: i_element
+
+        all_are_equal = .false.
+        if (size(array, kind=int32) /= size(other, kind=int32)) return
+        do i_element = 1, size(array, kind=int32)
+            if (array(i_element) /= other(i_element)) return
+        end do
+        all_are_equal = .true.
+    end function all_equal_int_array
+
+    !> AUTHOR_FRANZ_ERIC_SILL
+    !| Whether `array` and `other` have the same size and `array(i) == other(i)` for every `i`,
+    !| compared exactly with `==`, so `-0.0` equals `0.0`; `.false.` for different sizes, `.true.`
+    !| for two empty arrays, as `all` gives. No NaN in `array` or `other`.
+    pure logical function all_equal_real_array(array, other) result(all_are_equal)
+        real(real64), dimension(:), intent(in) :: array
+            !! The elements, any section of an array
+        real(real64), dimension(:), intent(in) :: other
+            !! The elements `array` is compared with, pair by pair, any section of an array
+
+        integer(int32) :: i_element
+
+        all_are_equal = .false.
+        if (size(array, kind=int32) /= size(other, kind=int32)) return
+        do i_element = 1, size(array, kind=int32)
+            if (array(i_element) /= other(i_element)) return
+        end do
+        all_are_equal = .true.
+    end function all_equal_real_array
 
     !> AUTHOR_FRANZ_ERIC_SILL
     !| Whether some element of `array` is strictly less than `bound`; `.false.` for an empty array.
