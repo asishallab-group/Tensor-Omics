@@ -185,8 +185,8 @@ other sample.</p>
             <li class="list-group-item">
               <ul class="list-inline">
                   <li class="list-inline-item"><a href='f42_safeguard.html'>f42_safeguard</a></li>
-                  <li class="list-inline-item"><a href='tox_conversions.html'>tox_conversions</a></li>
                   <li class="list-inline-item"><a href='tox_errors.html'>tox_errors</a></li>
+                  <li class="list-inline-item"><a href='tox_conversions.html'>tox_conversions</a></li>
                   <li class="list-inline-item"><a href='http://fortranwiki.org/fortran/show/iso_c_binding'>iso_c_binding</a></li>
               </ul>
             </li>
@@ -212,6 +212,790 @@ other sample.</p>
     <div class="card-body">
           
   <p>C-wrapper for <a href="../proc/perform_permutation_test.html">perform_permutation_test</a></p><a href="../proc/perform_permutation_test_c.html" class="pull-right"><emph>Read more&hellip;</emph></a>
+
+  <h4>Arguments</h4>
+      <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-trajectories~13"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(n_factors, n_samples, n_timepoints), target
+            </td>
+            <td>::</td>
+            <td><strong>trajectories</strong></td>
+            <td>
+<p>expression vectors across different samples over time</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_factors~16"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>n_factors</strong></td>
+            <td>
+<p>number of factors</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_samples~18"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>n_samples</strong></td>
+            <td>
+<p>number of samples; a permutation draws a sample other than <code>sample_idx</code>, so there
+must be at least two
+The minimum valid value is <code>2_int32</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_timepoints~20"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>n_timepoints</strong></td>
+            <td>
+<p>number of timepoints</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-factor_idx~3"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>factor_idx</strong></td>
+            <td>
+<p>index of factor to compute the permutation contributions for
+The minimum valid value is <code>1_int32</code>.
+The maximum valid value is <code>n_factors</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-dependent_idx~3"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>dependent_idx</strong></td>
+            <td>
+<p>index of dependent to compute the permutation contributions for
+The minimum valid value is <code>1_int32</code>.
+The maximum valid value is <code>n_factors</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-sample_idx~3"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>sample_idx</strong></td>
+            <td>
+<p>index of sample to compute the permutation contributions for
+The minimum valid value is <code>1_int32</code>.
+The maximum valid value is <code>n_samples</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-baseline_mode~9"></span>
+              character(kind=c_char, len=1),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(13), target
+            </td>
+            <td>::</td>
+            <td><strong>baseline_mode</strong></td>
+            <td>
+<a href="../proc/perform_permutation_test_c.html#variable-baseline_mode~9" class="pull-right"><emph>Read more&hellip;</emph></a>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_permutations~4"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>n_permutations</strong></td>
+            <td>
+<p>number of permutations to perform</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-local_contributions~6"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_timepoints, n_permutations), target
+            </td>
+            <td>::</td>
+            <td><strong>local_contributions</strong></td>
+            <td>
+<p>Per-timepoint contributions per permutation</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-total_contributions~5"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_permutations), target
+            </td>
+            <td>::</td>
+            <td><strong>total_contributions</strong></td>
+            <td>
+<p>Total contribution (<code>sum(local_contributions)</code>) per permutation</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-random_seed~3"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(in),</td>
+              <td>optional</td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>random_seed</strong></td>
+            <td>
+<p>Seed to use for random number generation. Given, it reseeds the process-wide
+generator of the Fortran runtime (the intrinsic <code>random_number</code>'s, shared by every
+procedure that draws), so the draws are reproducible and that generator goes on
+from this seed afterwards; NumPy's and R's own generators are not touched. Absent,
+the draws continue that generator where it stands.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-ierr~171"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>ierr</strong></td>
+            <td>
+<p>Error code</p>
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+
+    </div>
+  </div>
+
+              <div class="card">
+    <div class="card-header codesum"><span class="anchor" id="proc-perform_permutation_test_expert_c"></span> <h3>public  subroutine <a href='../proc/perform_permutation_test_expert_c.html'>perform_permutation_test_expert_c</a>(trajectories, n_factors, n_samples, n_timepoints, factor_idx, dependent_idx, sample_idx, baseline_mode, n_permutations, local_contributions, total_contributions, tmp_factor, tmp_dependent, random_seed, ierr) bind(C, name="perform_permutation_test_expert_c")  
+</h3></div>
+    <div class="card-body">
+          
+  <p>C-wrapper for <a href="../proc/perform_permutation_test_expert.html">perform_permutation_test_expert</a></p><a href="../proc/perform_permutation_test_expert_c.html" class="pull-right"><emph>Read more&hellip;</emph></a>
+
+  <h4>Arguments</h4>
+      <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-trajectories~14"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(n_factors, n_samples, n_timepoints), target
+            </td>
+            <td>::</td>
+            <td><strong>trajectories</strong></td>
+            <td>
+<p>expression vectors across different samples over time</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_factors~17"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>n_factors</strong></td>
+            <td>
+<p>number of factors</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_samples~19"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>n_samples</strong></td>
+            <td>
+<p>number of samples; a permutation draws a sample other than <code>sample_idx</code>, so there
+must be at least two
+The minimum valid value is <code>2_int32</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_timepoints~21"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>n_timepoints</strong></td>
+            <td>
+<p>number of timepoints</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-factor_idx~4"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>factor_idx</strong></td>
+            <td>
+<p>index of factor to compute the permutation contributions for
+The minimum valid value is <code>1_int32</code>.
+The maximum valid value is <code>n_factors</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-dependent_idx~4"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>dependent_idx</strong></td>
+            <td>
+<p>index of dependent to compute the permutation contributions for
+The minimum valid value is <code>1_int32</code>.
+The maximum valid value is <code>n_factors</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-sample_idx~4"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>sample_idx</strong></td>
+            <td>
+<p>index of sample to compute the permutation contributions for
+The minimum valid value is <code>1_int32</code>.
+The maximum valid value is <code>n_samples</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-baseline_mode~10"></span>
+              character(kind=c_char, len=1),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(13), target
+            </td>
+            <td>::</td>
+            <td><strong>baseline_mode</strong></td>
+            <td>
+<a href="../proc/perform_permutation_test_expert_c.html#variable-baseline_mode~10" class="pull-right"><emph>Read more&hellip;</emph></a>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_permutations~5"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>n_permutations</strong></td>
+            <td>
+<p>number of permutations to perform</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-local_contributions~7"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_timepoints, n_permutations), target
+            </td>
+            <td>::</td>
+            <td><strong>local_contributions</strong></td>
+            <td>
+<p>Per-timepoint contributions per permutation</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-total_contributions~6"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_permutations), target
+            </td>
+            <td>::</td>
+            <td><strong>total_contributions</strong></td>
+            <td>
+<p>Total contribution (<code>sum(local_contributions)</code>) per permutation</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-tmp_factor~3"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_timepoints), target
+            </td>
+            <td>::</td>
+            <td><strong>tmp_factor</strong></td>
+            <td>
+<p>Working array to hold the factor in contiguous memory</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-tmp_dependent~7"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_timepoints), target
+            </td>
+            <td>::</td>
+            <td><strong>tmp_dependent</strong></td>
+            <td>
+<p>Working array to hold the random dependent in contiguous memory</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-random_seed~4"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(in),</td>
+              <td>optional</td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>random_seed</strong></td>
+            <td>
+<p>Seed to use for random number generation. Given, it reseeds the process-wide
+generator of the Fortran runtime (the intrinsic <code>random_number</code>'s, shared by every
+procedure that draws), so the draws are reproducible and that generator goes on
+from this seed afterwards; NumPy's and R's own generators are not touched. Absent,
+the draws continue that generator where it stands.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-ierr~172"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>ierr</strong></td>
+            <td>
+<p>Error code</p>
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+
+    </div>
+  </div>
+
+              <div class="card">
+    <div class="card-header codesum"><span class="anchor" id="proc-compute_p_values_c"></span> <h3>public  subroutine <a href='../proc/compute_p_values_c.html'>compute_p_values_c</a>(local_contributions_observed, total_contribution_observed, local_contributions_perm_test, total_contributions_perm_test, n_timepoints, n_permutations, local_p_values, total_p_value, ierr) bind(C, name="compute_p_values_c")  
+</h3></div>
+    <div class="card-body">
+          
+  <p>C-wrapper for <a href="../proc/compute_p_values.html">compute_p_values</a></p><a href="../proc/compute_p_values_c.html" class="pull-right"><emph>Read more&hellip;</emph></a>
+
+  <h4>Arguments</h4>
+      <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-local_contributions_observed~2"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(n_timepoints), target
+            </td>
+            <td>::</td>
+            <td><strong>local_contributions_observed</strong></td>
+            <td>
+<p>Per-timepoint contributions for the observed factor-dependent-sample combination</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-total_contribution_observed~2"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>total_contribution_observed</strong></td>
+            <td>
+<p>Total contribution (<code>sum(local_contributions)</code>) for the observed factor-dependent-sample combination</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-local_contributions_perm_test~2"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(n_timepoints, n_permutations), target
+            </td>
+            <td>::</td>
+            <td><strong>local_contributions_perm_test</strong></td>
+            <td>
+<p>Per-timepoint contributions for the factor-dependent-random_sample combinations from <a href="../proc/perform_permutation_test_impl.html">perform_permutation_test_impl</a></p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-total_contributions_perm_test~2"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(n_permutations), target
+            </td>
+            <td>::</td>
+            <td><strong>total_contributions_perm_test</strong></td>
+            <td>
+<p>Total contribution (<code>sum(local_contributions)</code>) for the factor-dependent-random_sample combinations from <a href="../proc/perform_permutation_test_impl.html">perform_permutation_test_impl</a></p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_timepoints~22"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>n_timepoints</strong></td>
+            <td>
+<p>number of timepoints</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_permutations~6"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>n_permutations</strong></td>
+            <td>
+<p>number of permutations to perform</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-local_p_values~2"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_timepoints), target
+            </td>
+            <td>::</td>
+            <td><strong>local_p_values</strong></td>
+            <td>
+<p>calculated p values for local contributions, like: <code>(local_contributions_perm_test &gt;= local_contributions_observed)/n_permutations</code></p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-total_p_value~2"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>total_p_value</strong></td>
+            <td>
+<p>calculated p values for total contributions, like: <code>(total_contributions_perm_test &gt;= total_contribution_observed)/n_permutations</code></p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-ierr~173"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>ierr</strong></td>
+            <td>
+<p>Error code; zero on success, non-zero on failure.</p>
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+
+    </div>
+  </div>
+
+              <div class="card">
+    <div class="card-header codesum"><span class="anchor" id="proc-compute_contributions_c"></span> <h3>public  subroutine <a href='../proc/compute_contributions_c.html'>compute_contributions_c</a>(factor, dependent, n_dims, baseline_mode, local_contributions, total_contribution, ierr) bind(C, name="compute_contributions_c")  
+</h3></div>
+    <div class="card-body">
+          
+  <p>C-wrapper for <a href="../proc/compute_contributions.html">compute_contributions</a></p><a href="../proc/compute_contributions_c.html" class="pull-right"><emph>Read more&hellip;</emph></a>
+
+  <h4>Arguments</h4>
+      <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-factor~3"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(n_dims), target
+            </td>
+            <td>::</td>
+            <td><strong>factor</strong></td>
+            <td>
+<p>Factor time series, length n_timepoints</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-dependent~3"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(n_dims), target
+            </td>
+            <td>::</td>
+            <td><strong>dependent</strong></td>
+            <td>
+<p>Dependent variable time series, length n_timepoints</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_dims~19"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>n_dims</strong></td>
+            <td>
+<p>Number of elements in <code>factor</code> and <code>dependent</code></p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-baseline_mode~11"></span>
+              character(kind=c_char, len=1),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(13), target
+            </td>
+            <td>::</td>
+            <td><strong>baseline_mode</strong></td>
+            <td>
+<a href="../proc/compute_contributions_c.html#variable-baseline_mode~11" class="pull-right"><emph>Read more&hellip;</emph></a>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-local_contributions~8"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_dims), target
+            </td>
+            <td>::</td>
+            <td><strong>local_contributions</strong></td>
+            <td>
+<p>Per-element contributions</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-total_contribution~2"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>total_contribution</strong></td>
+            <td>
+<p>Total contribution (<code>sum(local_contributions)</code>)</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-ierr~174"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>ierr</strong></td>
+            <td>
+<p>Error code</p>
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+
+    </div>
+  </div>
+
+              <div class="card">
+    <div class="card-header codesum"><span class="anchor" id="proc-compute_all_contributions_c"></span> <h3>public  subroutine <a href='../proc/compute_all_contributions_c.html'>compute_all_contributions_c</a>(trajectories, n_factors, n_samples, n_timepoints, factor_indices, n_selected_factors, dependent_indices, n_selected_dependents, baseline_mode, local_contributions, total_contributions, ierr) bind(C, name="compute_all_contributions_c")  
+</h3></div>
+    <div class="card-body">
+          
+  <p>C-wrapper for <a href="../proc/compute_all_contributions.html">compute_all_contributions</a></p><a href="../proc/compute_all_contributions_c.html" class="pull-right"><emph>Read more&hellip;</emph></a>
 
   <h4>Arguments</h4>
       <table class="table table-striped varlist">
@@ -256,7 +1040,7 @@ other sample.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_samples~22"></span>
+              <span class="anchor" id="variable-n_samples~20"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -266,14 +1050,12 @@ other sample.</p>
             <td>::</td>
             <td><strong>n_samples</strong></td>
             <td>
-<p>number of samples; a permutation draws a sample other than <code>sample_idx</code>, so there
-must be at least two
-The minimum valid value is <code>2_int32</code>.</p>
+<p>number of samples</p>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_timepoints~27"></span>
+              <span class="anchor" id="variable-n_timepoints~23"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -288,24 +1070,24 @@ The minimum valid value is <code>2_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-factor_idx~5"></span>
+              <span class="anchor" id="variable-factor_indices~3"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
               <td></td>            <td>
-              target
+              dimension(n_selected_factors), target
             </td>
             <td>::</td>
-            <td><strong>factor_idx</strong></td>
+            <td><strong>factor_indices</strong></td>
             <td>
-<p>index of factor to compute the permutation contributions for
+<p>indices of factors to compute the contributions for
 The minimum valid value is <code>1_int32</code>.
 The maximum valid value is <code>n_factors</code>.</p>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-dependent_idx~4"></span>
+              <span class="anchor" id="variable-n_selected_factors~3"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -313,16 +1095,31 @@ The maximum valid value is <code>n_factors</code>.</p>
               target
             </td>
             <td>::</td>
-            <td><strong>dependent_idx</strong></td>
+            <td><strong>n_selected_factors</strong></td>
             <td>
-<p>index of dependent to compute the permutation contributions for
+<p>number of selected factors in <code>factor_indices</code></p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-dependent_indices~3"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(n_selected_dependents), target
+            </td>
+            <td>::</td>
+            <td><strong>dependent_indices</strong></td>
+            <td>
+<p>indices of dependents to compute the contributions for
 The minimum valid value is <code>1_int32</code>.
 The maximum valid value is <code>n_factors</code>.</p>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-sample_idx~5"></span>
+              <span class="anchor" id="variable-n_selected_dependents~3"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -330,16 +1127,14 @@ The maximum valid value is <code>n_factors</code>.</p>
               target
             </td>
             <td>::</td>
-            <td><strong>sample_idx</strong></td>
+            <td><strong>n_selected_dependents</strong></td>
             <td>
-<p>index of sample to compute the permutation contributions for
-The minimum valid value is <code>1_int32</code>.
-The maximum valid value is <code>n_samples</code>.</p>
+<p>number of selected dependents in <code>dependent_indices</code></p>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-baseline_mode~14"></span>
+              <span class="anchor" id="variable-baseline_mode~12"></span>
               character(kind=c_char, len=1),
             </td>
 <td>intent(in),</td>
@@ -349,22 +1144,7 @@ The maximum valid value is <code>n_samples</code>.</p>
             <td>::</td>
             <td><strong>baseline_mode</strong></td>
             <td>
-<a href="../proc/perform_permutation_test_c.html#variable-baseline_mode~14" class="pull-right"><emph>Read more&hellip;</emph></a>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-n_permutations~9"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>n_permutations</strong></td>
-            <td>
-<p>number of permutations to perform</p>
+<a href="../proc/compute_all_contributions_c.html#variable-baseline_mode~12" class="pull-right"><emph>Read more&hellip;</emph></a>
             </td>
         </tr>
         <tr>
@@ -374,12 +1154,12 @@ The maximum valid value is <code>n_samples</code>.</p>
             </td>
 <td>intent(out),</td>
               <td></td>            <td>
-              dimension(n_timepoints, n_permutations), target
+              dimension(n_timepoints, n_selected_factors, n_selected_dependents, n_samples), target
             </td>
             <td>::</td>
             <td><strong>local_contributions</strong></td>
             <td>
-<p>Per-timepoint contributions per permutation</p>
+<p>Per-timepoint contributions per sample-dependent-factor combination</p>
             </td>
         </tr>
         <tr>
@@ -389,36 +1169,17 @@ The maximum valid value is <code>n_samples</code>.</p>
             </td>
 <td>intent(out),</td>
               <td></td>            <td>
-              dimension(n_permutations), target
+              dimension(n_selected_factors, n_selected_dependents, n_samples), target
             </td>
             <td>::</td>
             <td><strong>total_contributions</strong></td>
             <td>
-<p>Total contribution (<code>sum(local_contributions)</code>) per permutation</p>
+<p>Total contribution (<code>sum(local_contributions)</code>) per sample-dependent-factor combination</p>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-random_seed~7"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(in),</td>
-              <td>optional</td>            <td>
-              
-            </td>
-            <td>::</td>
-            <td><strong>random_seed</strong></td>
-            <td>
-<p>Seed to use for random number generation. Given, it reseeds the process-wide
-generator of the Fortran runtime (the intrinsic <code>random_number</code>'s, shared by every
-procedure that draws), so the draws are reproducible and that generator goes on
-from this seed afterwards; NumPy's and R's own generators are not touched. Absent,
-the draws continue that generator where it stands.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-ierr~252"></span>
+              <span class="anchor" id="variable-ierr~175"></span>
               integer(kind=c_int),
             </td>
 <td>intent(out),</td>
@@ -439,11 +1200,11 @@ the draws continue that generator where it stands.</p>
   </div>
 
               <div class="card">
-    <div class="card-header codesum"><span class="anchor" id="proc-perform_permutation_test_expert_c"></span> <h3>public  subroutine <a href='../proc/perform_permutation_test_expert_c.html'>perform_permutation_test_expert_c</a>(trajectories, n_factors, n_samples, n_timepoints, factor_idx, dependent_idx, sample_idx, baseline_mode, n_permutations, local_contributions, total_contributions, tmp_factor, tmp_dependent, random_seed, ierr) bind(C, name="perform_permutation_test_expert_c")  
+    <div class="card-header codesum"><span class="anchor" id="proc-compute_all_contributions_expert_c"></span> <h3>public  subroutine <a href='../proc/compute_all_contributions_expert_c.html'>compute_all_contributions_expert_c</a>(trajectories, n_factors, n_samples, n_timepoints, factor_indices, n_selected_factors, dependent_indices, n_selected_dependents, baseline_mode, local_contributions, total_contributions, tmp_factors, tmp_dependent, ierr) bind(C, name="compute_all_contributions_expert_c")  
 </h3></div>
     <div class="card-body">
           
-  <p>C-wrapper for <a href="../proc/perform_permutation_test_expert.html">perform_permutation_test_expert</a></p><a href="../proc/perform_permutation_test_expert_c.html" class="pull-right"><emph>Read more&hellip;</emph></a>
+  <p>C-wrapper for <a href="../proc/compute_all_contributions_expert.html">compute_all_contributions_expert</a></p><a href="../proc/compute_all_contributions_expert_c.html" class="pull-right"><emph>Read more&hellip;</emph></a>
 
   <h4>Arguments</h4>
       <table class="table table-striped varlist">
@@ -488,559 +1249,7 @@ the draws continue that generator where it stands.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_samples~23"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>n_samples</strong></td>
-            <td>
-<p>number of samples; a permutation draws a sample other than <code>sample_idx</code>, so there
-must be at least two
-The minimum valid value is <code>2_int32</code>.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-n_timepoints~28"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>n_timepoints</strong></td>
-            <td>
-<p>number of timepoints</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-factor_idx~6"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>factor_idx</strong></td>
-            <td>
-<p>index of factor to compute the permutation contributions for
-The minimum valid value is <code>1_int32</code>.
-The maximum valid value is <code>n_factors</code>.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-dependent_idx~5"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>dependent_idx</strong></td>
-            <td>
-<p>index of dependent to compute the permutation contributions for
-The minimum valid value is <code>1_int32</code>.
-The maximum valid value is <code>n_factors</code>.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-sample_idx~6"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>sample_idx</strong></td>
-            <td>
-<p>index of sample to compute the permutation contributions for
-The minimum valid value is <code>1_int32</code>.
-The maximum valid value is <code>n_samples</code>.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-baseline_mode~15"></span>
-              character(kind=c_char, len=1),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              dimension(13), target
-            </td>
-            <td>::</td>
-            <td><strong>baseline_mode</strong></td>
-            <td>
-<a href="../proc/perform_permutation_test_expert_c.html#variable-baseline_mode~15" class="pull-right"><emph>Read more&hellip;</emph></a>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-n_permutations~10"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>n_permutations</strong></td>
-            <td>
-<p>number of permutations to perform</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-local_contributions~10"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_timepoints, n_permutations), target
-            </td>
-            <td>::</td>
-            <td><strong>local_contributions</strong></td>
-            <td>
-<p>Per-timepoint contributions per permutation</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-total_contributions~8"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_permutations), target
-            </td>
-            <td>::</td>
-            <td><strong>total_contributions</strong></td>
-            <td>
-<p>Total contribution (<code>sum(local_contributions)</code>) per permutation</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-tmp_factor~4"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_timepoints), target
-            </td>
-            <td>::</td>
-            <td><strong>tmp_factor</strong></td>
-            <td>
-<p>Working array to hold the factor in contiguous memory</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-tmp_dependent~10"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_timepoints), target
-            </td>
-            <td>::</td>
-            <td><strong>tmp_dependent</strong></td>
-            <td>
-<p>Working array to hold the random dependent in contiguous memory</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-random_seed~8"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(in),</td>
-              <td>optional</td>            <td>
-              
-            </td>
-            <td>::</td>
-            <td><strong>random_seed</strong></td>
-            <td>
-<p>Seed to use for random number generation. Given, it reseeds the process-wide
-generator of the Fortran runtime (the intrinsic <code>random_number</code>'s, shared by every
-procedure that draws), so the draws are reproducible and that generator goes on
-from this seed afterwards; NumPy's and R's own generators are not touched. Absent,
-the draws continue that generator where it stands.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-ierr~253"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>ierr</strong></td>
-            <td>
-<p>Error code</p>
-            </td>
-        </tr>
-    </tbody>
-  </table>
-
-
-    </div>
-  </div>
-
-              <div class="card">
-    <div class="card-header codesum"><span class="anchor" id="proc-compute_p_values_c"></span> <h3>public  subroutine <a href='../proc/compute_p_values_c.html'>compute_p_values_c</a>(local_contributions_observed, total_contribution_observed, local_contributions_perm_test, total_contributions_perm_test, n_timepoints, n_permutations, local_p_values, total_p_value, ierr) bind(C, name="compute_p_values_c")  
-</h3></div>
-    <div class="card-body">
-          
-  <p>C-wrapper for <a href="../proc/compute_p_values.html">compute_p_values</a></p><a href="../proc/compute_p_values_c.html" class="pull-right"><emph>Read more&hellip;</emph></a>
-
-  <h4>Arguments</h4>
-      <table class="table table-striped varlist">
-    <thead>
-      <tr>
-        <th scope="col">Type</th>
-<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
-        <th scope="col"></th>
-        <th scope="col">Name</th>
-        <th scope="col"></th>
-    </thead>
-    <tbody>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-local_contributions_observed~3"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              dimension(n_timepoints), target
-            </td>
-            <td>::</td>
-            <td><strong>local_contributions_observed</strong></td>
-            <td>
-<p>Per-timepoint contributions for the observed factor-dependent-sample combination</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-total_contribution_observed~3"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>total_contribution_observed</strong></td>
-            <td>
-<p>Total contribution (<code>sum(local_contributions)</code>) for the observed factor-dependent-sample combination</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-local_contributions_perm_test~3"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              dimension(n_timepoints, n_permutations), target
-            </td>
-            <td>::</td>
-            <td><strong>local_contributions_perm_test</strong></td>
-            <td>
-<p>Per-timepoint contributions for the factor-dependent-random_sample combinations from <a href="../proc/perform_permutation_test_impl.html">perform_permutation_test_impl</a></p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-total_contributions_perm_test~3"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              dimension(n_permutations), target
-            </td>
-            <td>::</td>
-            <td><strong>total_contributions_perm_test</strong></td>
-            <td>
-<p>Total contribution (<code>sum(local_contributions)</code>) for the factor-dependent-random_sample combinations from <a href="../proc/perform_permutation_test_impl.html">perform_permutation_test_impl</a></p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-n_timepoints~29"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>n_timepoints</strong></td>
-            <td>
-<p>number of timepoints</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-n_permutations~11"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>n_permutations</strong></td>
-            <td>
-<p>number of permutations to perform</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-local_p_values~3"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_timepoints), target
-            </td>
-            <td>::</td>
-            <td><strong>local_p_values</strong></td>
-            <td>
-<p>calculated p values for local contributions, like: <code>(local_contributions_perm_test &gt;= local_contributions_observed)/n_permutations</code></p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-total_p_value~3"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>total_p_value</strong></td>
-            <td>
-<p>calculated p values for total contributions, like: <code>(total_contributions_perm_test &gt;= total_contribution_observed)/n_permutations</code></p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-ierr~254"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>ierr</strong></td>
-            <td>
-<p>Error code; zero on success, non-zero on failure.</p>
-            </td>
-        </tr>
-    </tbody>
-  </table>
-
-
-    </div>
-  </div>
-
-              <div class="card">
-    <div class="card-header codesum"><span class="anchor" id="proc-compute_contributions_c"></span> <h3>public  subroutine <a href='../proc/compute_contributions_c.html'>compute_contributions_c</a>(factor, dependent, n_dims, baseline_mode, local_contributions, total_contribution, ierr) bind(C, name="compute_contributions_c")  
-</h3></div>
-    <div class="card-body">
-          
-  <p>C-wrapper for <a href="../proc/compute_contributions.html">compute_contributions</a></p><a href="../proc/compute_contributions_c.html" class="pull-right"><emph>Read more&hellip;</emph></a>
-
-  <h4>Arguments</h4>
-      <table class="table table-striped varlist">
-    <thead>
-      <tr>
-        <th scope="col">Type</th>
-<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
-        <th scope="col"></th>
-        <th scope="col">Name</th>
-        <th scope="col"></th>
-    </thead>
-    <tbody>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-factor~5"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              dimension(n_dims), target
-            </td>
-            <td>::</td>
-            <td><strong>factor</strong></td>
-            <td>
-<p>Factor time series, length n_timepoints</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-dependent~5"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              dimension(n_dims), target
-            </td>
-            <td>::</td>
-            <td><strong>dependent</strong></td>
-            <td>
-<p>Dependent variable time series, length n_timepoints</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-n_dims~12"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>n_dims</strong></td>
-            <td>
-<p>Number of elements in <code>factor</code> and <code>dependent</code></p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-baseline_mode~16"></span>
-              character(kind=c_char, len=1),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              dimension(13), target
-            </td>
-            <td>::</td>
-            <td><strong>baseline_mode</strong></td>
-            <td>
-<a href="../proc/compute_contributions_c.html#variable-baseline_mode~16" class="pull-right"><emph>Read more&hellip;</emph></a>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-local_contributions~11"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_dims), target
-            </td>
-            <td>::</td>
-            <td><strong>local_contributions</strong></td>
-            <td>
-<p>Per-element contributions</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-total_contribution~3"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>total_contribution</strong></td>
-            <td>
-<p>Total contribution (<code>sum(local_contributions)</code>)</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-ierr~255"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>ierr</strong></td>
-            <td>
-<p>Error code</p>
-            </td>
-        </tr>
-    </tbody>
-  </table>
-
-
-    </div>
-  </div>
-
-              <div class="card">
-    <div class="card-header codesum"><span class="anchor" id="proc-compute_all_contributions_c"></span> <h3>public  subroutine <a href='../proc/compute_all_contributions_c.html'>compute_all_contributions_c</a>(trajectories, n_factors, n_samples, n_timepoints, factor_indices, n_selected_factors, dependent_indices, n_selected_dependents, baseline_mode, local_contributions, total_contributions, ierr) bind(C, name="compute_all_contributions_c")  
-</h3></div>
-    <div class="card-body">
-          
-  <p>C-wrapper for <a href="../proc/compute_all_contributions.html">compute_all_contributions</a></p><a href="../proc/compute_all_contributions_c.html" class="pull-right"><emph>Read more&hellip;</emph></a>
-
-  <h4>Arguments</h4>
-      <table class="table table-striped varlist">
-    <thead>
-      <tr>
-        <th scope="col">Type</th>
-<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
-        <th scope="col"></th>
-        <th scope="col">Name</th>
-        <th scope="col"></th>
-    </thead>
-    <tbody>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-trajectories~17"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              dimension(n_factors, n_samples, n_timepoints), target
-            </td>
-            <td>::</td>
-            <td><strong>trajectories</strong></td>
-            <td>
-<p>expression vectors across different samples over time</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-n_factors~20"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>n_factors</strong></td>
-            <td>
-<p>number of factors</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-n_samples~24"></span>
+              <span class="anchor" id="variable-n_samples~21"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -1055,7 +1264,7 @@ the draws continue that generator where it stands.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_timepoints~30"></span>
+              <span class="anchor" id="variable-n_timepoints~24"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -1134,7 +1343,7 @@ The maximum valid value is <code>n_factors</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-baseline_mode~17"></span>
+              <span class="anchor" id="variable-baseline_mode~13"></span>
               character(kind=c_char, len=1),
             </td>
 <td>intent(in),</td>
@@ -1144,12 +1353,12 @@ The maximum valid value is <code>n_factors</code>.</p>
             <td>::</td>
             <td><strong>baseline_mode</strong></td>
             <td>
-<a href="../proc/compute_all_contributions_c.html#variable-baseline_mode~17" class="pull-right"><emph>Read more&hellip;</emph></a>
+<a href="../proc/compute_all_contributions_expert_c.html#variable-baseline_mode~13" class="pull-right"><emph>Read more&hellip;</emph></a>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-local_contributions~12"></span>
+              <span class="anchor" id="variable-local_contributions~10"></span>
               real(kind=c_double),
             </td>
 <td>intent(out),</td>
@@ -1164,7 +1373,7 @@ The maximum valid value is <code>n_factors</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-total_contributions~9"></span>
+              <span class="anchor" id="variable-total_contributions~8"></span>
               real(kind=c_double),
             </td>
 <td>intent(out),</td>
@@ -1179,7 +1388,37 @@ The maximum valid value is <code>n_factors</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~256"></span>
+              <span class="anchor" id="variable-tmp_factors~5"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_timepoints, n_selected_factors), target
+            </td>
+            <td>::</td>
+            <td><strong>tmp_factors</strong></td>
+            <td>
+<p>Working array to hold the currently handled sample's factors in contiguous memory</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-tmp_dependent~8"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_timepoints), target
+            </td>
+            <td>::</td>
+            <td><strong>tmp_dependent</strong></td>
+            <td>
+<p>Working array to hold the currently handled dependent in contiguous memory</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-ierr~176"></span>
               integer(kind=c_int),
             </td>
 <td>intent(out),</td>
@@ -1200,11 +1439,573 @@ The maximum valid value is <code>n_factors</code>.</p>
   </div>
 
               <div class="card">
-    <div class="card-header codesum"><span class="anchor" id="proc-compute_all_contributions_expert_c"></span> <h3>public  subroutine <a href='../proc/compute_all_contributions_expert_c.html'>compute_all_contributions_expert_c</a>(trajectories, n_factors, n_samples, n_timepoints, factor_indices, n_selected_factors, dependent_indices, n_selected_dependents, baseline_mode, local_contributions, total_contributions, tmp_factors, tmp_dependent, ierr) bind(C, name="compute_all_contributions_expert_c")  
+    <div class="card-header codesum"><span class="anchor" id="proc-compute_baselines_factor_dependent_c"></span> <h3>public  subroutine <a href='../proc/compute_baselines_factor_dependent_c.html'>compute_baselines_factor_dependent_c</a>(n_timepoints, factor, dependent, baseline_mode, factor_baseline, dependent_baseline, ierr) bind(C, name="compute_baselines_factor_dependent_c")  
 </h3></div>
     <div class="card-body">
           
-  <p>C-wrapper for <a href="../proc/compute_all_contributions_expert.html">compute_all_contributions_expert</a></p><a href="../proc/compute_all_contributions_expert_c.html" class="pull-right"><emph>Read more&hellip;</emph></a>
+  <p>C-wrapper for <a href="../proc/compute_baselines_factor_dependent.html">compute_baselines_factor_dependent</a></p><a href="../proc/compute_baselines_factor_dependent_c.html" class="pull-right"><emph>Read more&hellip;</emph></a>
+
+  <h4>Arguments</h4>
+      <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_timepoints~25"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>n_timepoints</strong></td>
+            <td>
+<p>Number of timepoints in both factor and dependent arrays</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-factor~4"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(n_timepoints), target
+            </td>
+            <td>::</td>
+            <td><strong>factor</strong></td>
+            <td>
+<p>Factor time series, length n_timepoints</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-dependent~4"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(n_timepoints), target
+            </td>
+            <td>::</td>
+            <td><strong>dependent</strong></td>
+            <td>
+<p>Dependent variable time series, length n_timepoints</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-baseline_mode~14"></span>
+              character(kind=c_char, len=1),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(13), target
+            </td>
+            <td>::</td>
+            <td><strong>baseline_mode</strong></td>
+            <td>
+<a href="../proc/compute_baselines_factor_dependent_c.html#variable-baseline_mode~14" class="pull-right"><emph>Read more&hellip;</emph></a>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-factor_baseline~2"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>factor_baseline</strong></td>
+            <td>
+<p>Computed baseline for factor</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-dependent_baseline~2"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>dependent_baseline</strong></td>
+            <td>
+<p>Computed baseline for dependent variable</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-ierr~177"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>ierr</strong></td>
+            <td>
+<p>Error code</p>
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+
+    </div>
+  </div>
+
+              <div class="card">
+    <div class="card-header codesum"><span class="anchor" id="proc-compute_velocity_trajectory_c"></span> <h3>public  subroutine <a href='../proc/compute_velocity_trajectory_c.html'>compute_velocity_trajectory_c</a>(trajectory, velocity, n_timepoints, ierr) bind(C, name="compute_velocity_trajectory_c")  
+</h3></div>
+    <div class="card-body">
+          
+  <p>C-wrapper for <a href="../proc/compute_velocity_trajectory.html">compute_velocity_trajectory</a></p><a href="../proc/compute_velocity_trajectory_c.html" class="pull-right"><emph>Read more&hellip;</emph></a>
+
+  <h4>Arguments</h4>
+      <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-trajectory~4"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(n_timepoints), target
+            </td>
+            <td>::</td>
+            <td><strong>trajectory</strong></td>
+            <td>
+<p>input position trajectory</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-velocity~5"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(max(0_int32, n_timepoints - 1)), target
+            </td>
+            <td>::</td>
+            <td><strong>velocity</strong></td>
+            <td>
+<p>output velocity trajectory</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_timepoints~26"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>n_timepoints</strong></td>
+            <td>
+<p>number of timepoints</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-ierr~178"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>ierr</strong></td>
+            <td>
+<p>Error code; zero on success, non-zero on failure.</p>
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+
+    </div>
+  </div>
+
+              <div class="card">
+    <div class="card-header codesum"><span class="anchor" id="proc-compute_acceleration_from_velocity_trajectory_c"></span> <h3>public  subroutine <a href='../proc/compute_acceleration_from_velocity_trajectory_c.html'>compute_acceleration_from_velocity_trajectory_c</a>(velocity, n_velocity_elements, acceleration, n_timepoints, ierr) bind(C, name="compute_acceleration_from_velocity_trajectory_c")  
+</h3></div>
+    <div class="card-body">
+          
+  <p>C-wrapper for <a href="../proc/compute_acceleration_from_velocity_trajectory.html">compute_acceleration_from_velocity_trajectory</a></p><a href="../proc/compute_acceleration_from_velocity_trajectory_c.html" class="pull-right"><emph>Read more&hellip;</emph></a>
+
+  <h4>Arguments</h4>
+      <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-velocity~6"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(n_velocity_elements), target
+            </td>
+            <td>::</td>
+            <td><strong>velocity</strong></td>
+            <td>
+<p>velocity trajectory</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_velocity_elements"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>n_velocity_elements</strong></td>
+            <td>
+<p>number of elements in <code>velocity</code>, which must be <code>max(0_int32, n_timepoints - 1)</code></p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-acceleration~3"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(max(0_int32, n_timepoints - 2)), target
+            </td>
+            <td>::</td>
+            <td><strong>acceleration</strong></td>
+            <td>
+<p>acceleration trajectory</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_timepoints~27"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>n_timepoints</strong></td>
+            <td>
+<p>number of timepoints
+The minimum valid value is <code>1_int32</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-ierr~179"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>ierr</strong></td>
+            <td>
+<p>Error code; zero on success, non-zero on failure.</p>
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+
+    </div>
+  </div>
+
+              <div class="card">
+    <div class="card-header codesum"><span class="anchor" id="proc-compute_velocity_trajectories_c"></span> <h3>public  subroutine <a href='../proc/compute_velocity_trajectories_c.html'>compute_velocity_trajectories_c</a>(trajectories, velocity, n_factors, n_samples, n_timepoints, ierr) bind(C, name="compute_velocity_trajectories_c")  
+</h3></div>
+    <div class="card-body">
+          
+  <p>C-wrapper for <a href="../proc/compute_velocity_trajectories.html">compute_velocity_trajectories</a></p><a href="../proc/compute_velocity_trajectories_c.html" class="pull-right"><emph>Read more&hellip;</emph></a>
+
+  <h4>Arguments</h4>
+      <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-trajectories~17"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(n_factors, n_samples, n_timepoints), target
+            </td>
+            <td>::</td>
+            <td><strong>trajectories</strong></td>
+            <td>
+<p>input position trajectories</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-velocity~7"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(max(0_int32, n_timepoints - 1), n_factors, n_samples), target
+            </td>
+            <td>::</td>
+            <td><strong>velocity</strong></td>
+            <td>
+<p>output velocity trajectories</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_factors~20"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>n_factors</strong></td>
+            <td>
+<p>number of factors</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_samples~22"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>n_samples</strong></td>
+            <td>
+<p>number of samples</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_timepoints~28"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>n_timepoints</strong></td>
+            <td>
+<p>number of timepoints</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-ierr~180"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>ierr</strong></td>
+            <td>
+<p>Error code; zero on success, non-zero on failure.</p>
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+
+    </div>
+  </div>
+
+              <div class="card">
+    <div class="card-header codesum"><span class="anchor" id="proc-compute_acceleration_from_velocity_c"></span> <h3>public  subroutine <a href='../proc/compute_acceleration_from_velocity_c.html'>compute_acceleration_from_velocity_c</a>(velocity, n_velocity_elements_dim_1, acceleration, n_factors, n_samples, n_timepoints, ierr) bind(C, name="compute_acceleration_from_velocity_c")  
+</h3></div>
+    <div class="card-body">
+          
+  <p>C-wrapper for <a href="../proc/compute_acceleration_from_velocity.html">compute_acceleration_from_velocity</a></p><a href="../proc/compute_acceleration_from_velocity_c.html" class="pull-right"><emph>Read more&hellip;</emph></a>
+
+  <h4>Arguments</h4>
+      <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-velocity~8"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(n_velocity_elements_dim_1, n_factors, n_samples), target
+            </td>
+            <td>::</td>
+            <td><strong>velocity</strong></td>
+            <td>
+<p>input velocity trajectories</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_velocity_elements_dim_1"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>n_velocity_elements_dim_1</strong></td>
+            <td>
+<a href="../proc/compute_acceleration_from_velocity_c.html#variable-n_velocity_elements_dim_1" class="pull-right"><emph>Read more&hellip;</emph></a>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-acceleration~4"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(max(0_int32, n_timepoints - 2), n_factors, n_samples), target
+            </td>
+            <td>::</td>
+            <td><strong>acceleration</strong></td>
+            <td>
+<p>output acceleration trajectories</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_factors~21"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>n_factors</strong></td>
+            <td>
+<p>number of factors</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_samples~23"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>n_samples</strong></td>
+            <td>
+<p>number of samples</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_timepoints~29"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>n_timepoints</strong></td>
+            <td>
+<p>number of timepoints
+The minimum valid value is <code>1_int32</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-ierr~181"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>ierr</strong></td>
+            <td>
+<p>Error code; zero on success, non-zero on failure.</p>
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+
+    </div>
+  </div>
+
+              <div class="card">
+    <div class="card-header codesum"><span class="anchor" id="proc-compute_velocity_acceleration_contributions_c"></span> <h3>public  subroutine <a href='../proc/compute_velocity_acceleration_contributions_c.html'>compute_velocity_acceleration_contributions_c</a>(trajectories, n_factors, n_samples, n_timepoints, baseline_mode, contrib_velocity, velocity_contribution_series, contrib_acceleration, acceleration_contribution_series, ierr) bind(C, name="compute_velocity_acceleration_contributions_c")  
+</h3></div>
+    <div class="card-body">
+          
+  <p>C-wrapper for <a href="../proc/compute_velocity_acceleration_contributions.html">compute_velocity_acceleration_contributions</a></p><a href="../proc/compute_velocity_acceleration_contributions_c.html" class="pull-right"><emph>Read more&hellip;</emph></a>
 
   <h4>Arguments</h4>
       <table class="table table-striped varlist">
@@ -1229,12 +2030,187 @@ The maximum valid value is <code>n_factors</code>.</p>
             <td>::</td>
             <td><strong>trajectories</strong></td>
             <td>
-<p>expression vectors across different samples over time</p>
+<p>input position trajectories</p>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_factors~21"></span>
+              <span class="anchor" id="variable-n_factors~22"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>n_factors</strong></td>
+            <td>
+<p>number of factors</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_samples~24"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>n_samples</strong></td>
+            <td>
+<p>number of samples</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_timepoints~30"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>n_timepoints</strong></td>
+            <td>
+<p>number of timepoints</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-baseline_mode~15"></span>
+              character(kind=c_char, len=1),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(13), target
+            </td>
+            <td>::</td>
+            <td><strong>baseline_mode</strong></td>
+            <td>
+<a href="../proc/compute_velocity_acceleration_contributions_c.html#variable-baseline_mode~15" class="pull-right"><emph>Read more&hellip;</emph></a>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-contrib_velocity~3"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_factors, n_factors, n_samples), target
+            </td>
+            <td>::</td>
+            <td><strong>contrib_velocity</strong></td>
+            <td>
+<p>output velocity contributions</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-velocity_contribution_series~3"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_timepoints, n_factors, n_factors, n_samples), target
+            </td>
+            <td>::</td>
+            <td><strong>velocity_contribution_series</strong></td>
+            <td>
+<p>output velocity contribution series</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-contrib_acceleration~3"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_factors, n_factors, n_samples), target
+            </td>
+            <td>::</td>
+            <td><strong>contrib_acceleration</strong></td>
+            <td>
+<p>output acceleration contributions</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-acceleration_contribution_series~3"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_timepoints, n_factors, n_factors, n_samples), target
+            </td>
+            <td>::</td>
+            <td><strong>acceleration_contribution_series</strong></td>
+            <td>
+<p>output acceleration contribution series</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-ierr~182"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>ierr</strong></td>
+            <td>
+<p>Error code</p>
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+
+    </div>
+  </div>
+
+              <div class="card">
+    <div class="card-header codesum"><span class="anchor" id="proc-compute_velocity_acceleration_contributions_expert_c"></span> <h3>public  subroutine <a href='../proc/compute_velocity_acceleration_contributions_expert_c.html'>compute_velocity_acceleration_contributions_expert_c</a>(trajectories, n_factors, n_samples, n_timepoints, baseline_mode, tmp_factors, tmp_dependent, tmp_contributions, contrib_velocity, velocity_contribution_series, contrib_acceleration, acceleration_contribution_series, ierr) bind(C, name="compute_velocity_acceleration_contributions_expert_c")  
+</h3></div>
+    <div class="card-body">
+          
+  <p>C-wrapper for <a href="../proc/compute_velocity_acceleration_contributions_expert.html">compute_velocity_acceleration_contributions_expert</a></p><a href="../proc/compute_velocity_acceleration_contributions_expert_c.html" class="pull-right"><emph>Read more&hellip;</emph></a>
+
+  <h4>Arguments</h4>
+      <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-trajectories~19"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(n_factors, n_samples, n_timepoints), target
+            </td>
+            <td>::</td>
+            <td><strong>trajectories</strong></td>
+            <td>
+<p>input position trajectories</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_factors~23"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -1279,71 +2255,7 @@ The maximum valid value is <code>n_factors</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-factor_indices~5"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              dimension(n_selected_factors), target
-            </td>
-            <td>::</td>
-            <td><strong>factor_indices</strong></td>
-            <td>
-<p>indices of factors to compute the contributions for
-The minimum valid value is <code>1_int32</code>.
-The maximum valid value is <code>n_factors</code>.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-n_selected_factors~5"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>n_selected_factors</strong></td>
-            <td>
-<p>number of selected factors in <code>factor_indices</code></p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-dependent_indices~5"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              dimension(n_selected_dependents), target
-            </td>
-            <td>::</td>
-            <td><strong>dependent_indices</strong></td>
-            <td>
-<p>indices of dependents to compute the contributions for
-The minimum valid value is <code>1_int32</code>.
-The maximum valid value is <code>n_factors</code>.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-n_selected_dependents~5"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>n_selected_dependents</strong></td>
-            <td>
-<p>number of selected dependents in <code>dependent_indices</code></p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-baseline_mode~18"></span>
+              <span class="anchor" id="variable-baseline_mode~16"></span>
               character(kind=c_char, len=1),
             </td>
 <td>intent(in),</td>
@@ -1353,744 +2265,52 @@ The maximum valid value is <code>n_factors</code>.</p>
             <td>::</td>
             <td><strong>baseline_mode</strong></td>
             <td>
-<a href="../proc/compute_all_contributions_expert_c.html#variable-baseline_mode~18" class="pull-right"><emph>Read more&hellip;</emph></a>
+<a href="../proc/compute_velocity_acceleration_contributions_expert_c.html#variable-baseline_mode~16" class="pull-right"><emph>Read more&hellip;</emph></a>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-local_contributions~13"></span>
+              <span class="anchor" id="variable-tmp_factors~6"></span>
               real(kind=c_double),
             </td>
 <td>intent(out),</td>
               <td></td>            <td>
-              dimension(n_timepoints, n_selected_factors, n_selected_dependents, n_samples), target
-            </td>
-            <td>::</td>
-            <td><strong>local_contributions</strong></td>
-            <td>
-<p>Per-timepoint contributions per sample-dependent-factor combination</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-total_contributions~10"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_selected_factors, n_selected_dependents, n_samples), target
-            </td>
-            <td>::</td>
-            <td><strong>total_contributions</strong></td>
-            <td>
-<p>Total contribution (<code>sum(local_contributions)</code>) per sample-dependent-factor combination</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-tmp_factors~7"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_timepoints, n_selected_factors), target
+              dimension(n_timepoints - 1, n_factors), target
             </td>
             <td>::</td>
             <td><strong>tmp_factors</strong></td>
             <td>
-<p>Working array to hold the currently handled sample's factors in contiguous memory</p>
+<p>workspace for factor data (used for velocity and acceleration)</p>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_dependent~11"></span>
+              <span class="anchor" id="variable-tmp_dependent~9"></span>
               real(kind=c_double),
             </td>
 <td>intent(out),</td>
               <td></td>            <td>
-              dimension(n_timepoints), target
+              dimension(n_timepoints - 1), target
             </td>
             <td>::</td>
             <td><strong>tmp_dependent</strong></td>
             <td>
-<p>Working array to hold the currently handled dependent in contiguous memory</p>
+<p>workspace for dependent data (used for velocity and acceleration)</p>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~257"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>ierr</strong></td>
-            <td>
-<p>Error code</p>
-            </td>
-        </tr>
-    </tbody>
-  </table>
-
-
-    </div>
-  </div>
-
-              <div class="card">
-    <div class="card-header codesum"><span class="anchor" id="proc-compute_baselines_factor_dependent_c"></span> <h3>public  subroutine <a href='../proc/compute_baselines_factor_dependent_c.html'>compute_baselines_factor_dependent_c</a>(n_timepoints, factor, dependent, baseline_mode, factor_baseline, dependent_baseline, ierr) bind(C, name="compute_baselines_factor_dependent_c")  
-</h3></div>
-    <div class="card-body">
-          
-  <p>C-wrapper for <a href="../proc/compute_baselines_factor_dependent.html">compute_baselines_factor_dependent</a></p><a href="../proc/compute_baselines_factor_dependent_c.html" class="pull-right"><emph>Read more&hellip;</emph></a>
-
-  <h4>Arguments</h4>
-      <table class="table table-striped varlist">
-    <thead>
-      <tr>
-        <th scope="col">Type</th>
-<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
-        <th scope="col"></th>
-        <th scope="col">Name</th>
-        <th scope="col"></th>
-    </thead>
-    <tbody>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-n_timepoints~32"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>n_timepoints</strong></td>
-            <td>
-<p>Number of timepoints in both factor and dependent arrays</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-factor~6"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              dimension(n_timepoints), target
-            </td>
-            <td>::</td>
-            <td><strong>factor</strong></td>
-            <td>
-<p>Factor time series, length n_timepoints</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-dependent~6"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              dimension(n_timepoints), target
-            </td>
-            <td>::</td>
-            <td><strong>dependent</strong></td>
-            <td>
-<p>Dependent variable time series, length n_timepoints</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-baseline_mode~19"></span>
-              character(kind=c_char, len=1),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              dimension(13), target
-            </td>
-            <td>::</td>
-            <td><strong>baseline_mode</strong></td>
-            <td>
-<a href="../proc/compute_baselines_factor_dependent_c.html#variable-baseline_mode~19" class="pull-right"><emph>Read more&hellip;</emph></a>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-factor_baseline~4"></span>
+              <span class="anchor" id="variable-tmp_contributions~3"></span>
               real(kind=c_double),
             </td>
 <td>intent(out),</td>
               <td></td>            <td>
-              target
+              dimension(n_timepoints - 1), target
             </td>
             <td>::</td>
-            <td><strong>factor_baseline</strong></td>
+            <td><strong>tmp_contributions</strong></td>
             <td>
-<p>Computed baseline for factor</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-dependent_baseline~4"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>dependent_baseline</strong></td>
-            <td>
-<p>Computed baseline for dependent variable</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-ierr~258"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>ierr</strong></td>
-            <td>
-<p>Error code</p>
-            </td>
-        </tr>
-    </tbody>
-  </table>
-
-
-    </div>
-  </div>
-
-              <div class="card">
-    <div class="card-header codesum"><span class="anchor" id="proc-compute_velocity_trajectory_c"></span> <h3>public  subroutine <a href='../proc/compute_velocity_trajectory_c.html'>compute_velocity_trajectory_c</a>(trajectory, velocity, n_timepoints, ierr) bind(C, name="compute_velocity_trajectory_c")  
-</h3></div>
-    <div class="card-body">
-          
-  <p>C-wrapper for <a href="../proc/compute_velocity_trajectory.html">compute_velocity_trajectory</a></p><a href="../proc/compute_velocity_trajectory_c.html" class="pull-right"><emph>Read more&hellip;</emph></a>
-
-  <h4>Arguments</h4>
-      <table class="table table-striped varlist">
-    <thead>
-      <tr>
-        <th scope="col">Type</th>
-<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
-        <th scope="col"></th>
-        <th scope="col">Name</th>
-        <th scope="col"></th>
-    </thead>
-    <tbody>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-trajectory~5"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              dimension(n_timepoints), target
-            </td>
-            <td>::</td>
-            <td><strong>trajectory</strong></td>
-            <td>
-<p>input position trajectory</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-velocity~11"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(max(0_int32, n_timepoints - 1)), target
-            </td>
-            <td>::</td>
-            <td><strong>velocity</strong></td>
-            <td>
-<p>output velocity trajectory</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-n_timepoints~33"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>n_timepoints</strong></td>
-            <td>
-<p>number of timepoints</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-ierr~259"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>ierr</strong></td>
-            <td>
-<p>Error code; zero on success, non-zero on failure.</p>
-            </td>
-        </tr>
-    </tbody>
-  </table>
-
-
-    </div>
-  </div>
-
-              <div class="card">
-    <div class="card-header codesum"><span class="anchor" id="proc-compute_acceleration_from_velocity_trajectory_c"></span> <h3>public  subroutine <a href='../proc/compute_acceleration_from_velocity_trajectory_c.html'>compute_acceleration_from_velocity_trajectory_c</a>(velocity, n_velocity_elements, acceleration, n_timepoints, ierr) bind(C, name="compute_acceleration_from_velocity_trajectory_c")  
-</h3></div>
-    <div class="card-body">
-          
-  <p>C-wrapper for <a href="../proc/compute_acceleration_from_velocity_trajectory.html">compute_acceleration_from_velocity_trajectory</a></p><a href="../proc/compute_acceleration_from_velocity_trajectory_c.html" class="pull-right"><emph>Read more&hellip;</emph></a>
-
-  <h4>Arguments</h4>
-      <table class="table table-striped varlist">
-    <thead>
-      <tr>
-        <th scope="col">Type</th>
-<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
-        <th scope="col"></th>
-        <th scope="col">Name</th>
-        <th scope="col"></th>
-    </thead>
-    <tbody>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-velocity~12"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              dimension(n_velocity_elements), target
-            </td>
-            <td>::</td>
-            <td><strong>velocity</strong></td>
-            <td>
-<p>velocity trajectory</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-n_velocity_elements"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>n_velocity_elements</strong></td>
-            <td>
-<p>number of elements in <code>velocity</code>, which must be <code>max(0_int32, n_timepoints - 1)</code></p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-acceleration~5"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(max(0_int32, n_timepoints - 2)), target
-            </td>
-            <td>::</td>
-            <td><strong>acceleration</strong></td>
-            <td>
-<p>acceleration trajectory</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-n_timepoints~34"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>n_timepoints</strong></td>
-            <td>
-<p>number of timepoints
-The minimum valid value is <code>1_int32</code>.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-ierr~260"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>ierr</strong></td>
-            <td>
-<p>Error code; zero on success, non-zero on failure.</p>
-            </td>
-        </tr>
-    </tbody>
-  </table>
-
-
-    </div>
-  </div>
-
-              <div class="card">
-    <div class="card-header codesum"><span class="anchor" id="proc-compute_velocity_trajectories_c"></span> <h3>public  subroutine <a href='../proc/compute_velocity_trajectories_c.html'>compute_velocity_trajectories_c</a>(trajectories, velocity, n_factors, n_samples, n_timepoints, ierr) bind(C, name="compute_velocity_trajectories_c")  
-</h3></div>
-    <div class="card-body">
-          
-  <p>C-wrapper for <a href="../proc/compute_velocity_trajectories.html">compute_velocity_trajectories</a></p><a href="../proc/compute_velocity_trajectories_c.html" class="pull-right"><emph>Read more&hellip;</emph></a>
-
-  <h4>Arguments</h4>
-      <table class="table table-striped varlist">
-    <thead>
-      <tr>
-        <th scope="col">Type</th>
-<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
-        <th scope="col"></th>
-        <th scope="col">Name</th>
-        <th scope="col"></th>
-    </thead>
-    <tbody>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-trajectories~19"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              dimension(n_factors, n_samples, n_timepoints), target
-            </td>
-            <td>::</td>
-            <td><strong>trajectories</strong></td>
-            <td>
-<p>input position trajectories</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-velocity~13"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(max(0_int32, n_timepoints - 1), n_factors, n_samples), target
-            </td>
-            <td>::</td>
-            <td><strong>velocity</strong></td>
-            <td>
-<p>output velocity trajectories</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-n_factors~22"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>n_factors</strong></td>
-            <td>
-<p>number of factors</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-n_samples~26"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>n_samples</strong></td>
-            <td>
-<p>number of samples</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-n_timepoints~35"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>n_timepoints</strong></td>
-            <td>
-<p>number of timepoints</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-ierr~261"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>ierr</strong></td>
-            <td>
-<p>Error code; zero on success, non-zero on failure.</p>
-            </td>
-        </tr>
-    </tbody>
-  </table>
-
-
-    </div>
-  </div>
-
-              <div class="card">
-    <div class="card-header codesum"><span class="anchor" id="proc-compute_acceleration_from_velocity_c"></span> <h3>public  subroutine <a href='../proc/compute_acceleration_from_velocity_c.html'>compute_acceleration_from_velocity_c</a>(velocity, n_velocity_elements_dim_1, acceleration, n_factors, n_samples, n_timepoints, ierr) bind(C, name="compute_acceleration_from_velocity_c")  
-</h3></div>
-    <div class="card-body">
-          
-  <p>C-wrapper for <a href="../proc/compute_acceleration_from_velocity.html">compute_acceleration_from_velocity</a></p><a href="../proc/compute_acceleration_from_velocity_c.html" class="pull-right"><emph>Read more&hellip;</emph></a>
-
-  <h4>Arguments</h4>
-      <table class="table table-striped varlist">
-    <thead>
-      <tr>
-        <th scope="col">Type</th>
-<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
-        <th scope="col"></th>
-        <th scope="col">Name</th>
-        <th scope="col"></th>
-    </thead>
-    <tbody>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-velocity~14"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              dimension(n_velocity_elements_dim_1, n_factors, n_samples), target
-            </td>
-            <td>::</td>
-            <td><strong>velocity</strong></td>
-            <td>
-<p>input velocity trajectories</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-n_velocity_elements_dim_1"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>n_velocity_elements_dim_1</strong></td>
-            <td>
-<a href="../proc/compute_acceleration_from_velocity_c.html#variable-n_velocity_elements_dim_1" class="pull-right"><emph>Read more&hellip;</emph></a>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-acceleration~6"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(max(0_int32, n_timepoints - 2), n_factors, n_samples), target
-            </td>
-            <td>::</td>
-            <td><strong>acceleration</strong></td>
-            <td>
-<p>output acceleration trajectories</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-n_factors~23"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>n_factors</strong></td>
-            <td>
-<p>number of factors</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-n_samples~27"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>n_samples</strong></td>
-            <td>
-<p>number of samples</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-n_timepoints~36"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>n_timepoints</strong></td>
-            <td>
-<p>number of timepoints
-The minimum valid value is <code>1_int32</code>.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-ierr~262"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>ierr</strong></td>
-            <td>
-<p>Error code; zero on success, non-zero on failure.</p>
-            </td>
-        </tr>
-    </tbody>
-  </table>
-
-
-    </div>
-  </div>
-
-              <div class="card">
-    <div class="card-header codesum"><span class="anchor" id="proc-compute_velocity_acceleration_contributions_c"></span> <h3>public  subroutine <a href='../proc/compute_velocity_acceleration_contributions_c.html'>compute_velocity_acceleration_contributions_c</a>(trajectories, n_factors, n_samples, n_timepoints, baseline_mode, contrib_velocity, velocity_contribution_series, contrib_acceleration, acceleration_contribution_series, ierr) bind(C, name="compute_velocity_acceleration_contributions_c")  
-</h3></div>
-    <div class="card-body">
-          
-  <p>C-wrapper for <a href="../proc/compute_velocity_acceleration_contributions.html">compute_velocity_acceleration_contributions</a></p><a href="../proc/compute_velocity_acceleration_contributions_c.html" class="pull-right"><emph>Read more&hellip;</emph></a>
-
-  <h4>Arguments</h4>
-      <table class="table table-striped varlist">
-    <thead>
-      <tr>
-        <th scope="col">Type</th>
-<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
-        <th scope="col"></th>
-        <th scope="col">Name</th>
-        <th scope="col"></th>
-    </thead>
-    <tbody>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-trajectories~20"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              dimension(n_factors, n_samples, n_timepoints), target
-            </td>
-            <td>::</td>
-            <td><strong>trajectories</strong></td>
-            <td>
-<p>input position trajectories</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-n_factors~24"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>n_factors</strong></td>
-            <td>
-<p>number of factors</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-n_samples~28"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>n_samples</strong></td>
-            <td>
-<p>number of samples</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-n_timepoints~37"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>n_timepoints</strong></td>
-            <td>
-<p>number of timepoints</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-baseline_mode~20"></span>
-              character(kind=c_char, len=1),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              dimension(13), target
-            </td>
-            <td>::</td>
-            <td><strong>baseline_mode</strong></td>
-            <td>
-<a href="../proc/compute_velocity_acceleration_contributions_c.html#variable-baseline_mode~20" class="pull-right"><emph>Read more&hellip;</emph></a>
+<p>workspace for contribution calculations (used for velocity and acceleration)</p>
             </td>
         </tr>
         <tr>
@@ -2155,227 +2375,7 @@ The minimum valid value is <code>1_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~263"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>ierr</strong></td>
-            <td>
-<p>Error code</p>
-            </td>
-        </tr>
-    </tbody>
-  </table>
-
-
-    </div>
-  </div>
-
-              <div class="card">
-    <div class="card-header codesum"><span class="anchor" id="proc-compute_velocity_acceleration_contributions_expert_c"></span> <h3>public  subroutine <a href='../proc/compute_velocity_acceleration_contributions_expert_c.html'>compute_velocity_acceleration_contributions_expert_c</a>(trajectories, n_factors, n_samples, n_timepoints, baseline_mode, tmp_factors, tmp_dependent, tmp_contributions, contrib_velocity, velocity_contribution_series, contrib_acceleration, acceleration_contribution_series, ierr) bind(C, name="compute_velocity_acceleration_contributions_expert_c")  
-</h3></div>
-    <div class="card-body">
-          
-  <p>C-wrapper for <a href="../proc/compute_velocity_acceleration_contributions_expert.html">compute_velocity_acceleration_contributions_expert</a></p><a href="../proc/compute_velocity_acceleration_contributions_expert_c.html" class="pull-right"><emph>Read more&hellip;</emph></a>
-
-  <h4>Arguments</h4>
-      <table class="table table-striped varlist">
-    <thead>
-      <tr>
-        <th scope="col">Type</th>
-<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
-        <th scope="col"></th>
-        <th scope="col">Name</th>
-        <th scope="col"></th>
-    </thead>
-    <tbody>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-trajectories~21"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              dimension(n_factors, n_samples, n_timepoints), target
-            </td>
-            <td>::</td>
-            <td><strong>trajectories</strong></td>
-            <td>
-<p>input position trajectories</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-n_factors~25"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>n_factors</strong></td>
-            <td>
-<p>number of factors</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-n_samples~29"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>n_samples</strong></td>
-            <td>
-<p>number of samples</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-n_timepoints~38"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>n_timepoints</strong></td>
-            <td>
-<p>number of timepoints</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-baseline_mode~21"></span>
-              character(kind=c_char, len=1),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              dimension(13), target
-            </td>
-            <td>::</td>
-            <td><strong>baseline_mode</strong></td>
-            <td>
-<a href="../proc/compute_velocity_acceleration_contributions_expert_c.html#variable-baseline_mode~21" class="pull-right"><emph>Read more&hellip;</emph></a>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-tmp_factors~8"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_timepoints - 1, n_factors), target
-            </td>
-            <td>::</td>
-            <td><strong>tmp_factors</strong></td>
-            <td>
-<p>workspace for factor data (used for velocity and acceleration)</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-tmp_dependent~12"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_timepoints - 1), target
-            </td>
-            <td>::</td>
-            <td><strong>tmp_dependent</strong></td>
-            <td>
-<p>workspace for dependent data (used for velocity and acceleration)</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-tmp_contributions~4"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_timepoints - 1), target
-            </td>
-            <td>::</td>
-            <td><strong>tmp_contributions</strong></td>
-            <td>
-<p>workspace for contribution calculations (used for velocity and acceleration)</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-contrib_velocity~5"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_factors, n_factors, n_samples), target
-            </td>
-            <td>::</td>
-            <td><strong>contrib_velocity</strong></td>
-            <td>
-<p>output velocity contributions</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-velocity_contribution_series~5"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_timepoints, n_factors, n_factors, n_samples), target
-            </td>
-            <td>::</td>
-            <td><strong>velocity_contribution_series</strong></td>
-            <td>
-<p>output velocity contribution series</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-contrib_acceleration~5"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_factors, n_factors, n_samples), target
-            </td>
-            <td>::</td>
-            <td><strong>contrib_acceleration</strong></td>
-            <td>
-<p>output acceleration contributions</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-acceleration_contribution_series~5"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_timepoints, n_factors, n_factors, n_samples), target
-            </td>
-            <td>::</td>
-            <td><strong>acceleration_contribution_series</strong></td>
-            <td>
-<p>output acceleration contribution series</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-ierr~264"></span>
+              <span class="anchor" id="variable-ierr~183"></span>
               integer(kind=c_int),
             </td>
 <td>intent(out),</td>
@@ -2418,7 +2418,7 @@ The minimum valid value is <code>1_int32</code>.</p>
             <p class="text-end">
               Documentation generated by
               <a href="https://github.com/Fortran-FOSS-Programmers/ford">FORD</a>
- on 2026-11-28 22:55 +0000             </p>
+ on 2026-11-28 23:03 +0000             </p>
           </div>
         </div>
         <br>
