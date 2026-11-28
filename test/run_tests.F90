@@ -11,7 +11,7 @@ program main
     use mod_test_get_outliers, only: get_all_tests_get_outliers
     use mod_test_loess_smoothing, only: get_all_tests_loess_smoothing
     use mod_test_tox_normalization, only: get_all_tests_tox_normalization
-    use mod_test_euclidean_distance, only: get_all_tests_euclidean_distance
+    use mod_test_tox_euclidean_distance, only: get_all_tests_tox_euclidean_distance
     use mod_test_tox_relative_axis_plane_tools, only: get_all_tests_tox_relative_axis_plane_tools
     use mod_test_tox_tissue_versatility, only: get_all_tests_tox_tissue_versatility
     use mod_test_tox_data, only: get_all_tests_tox_data
@@ -20,14 +20,15 @@ program main
     use mod_test_conversions, only: get_all_tests_conversions
     use mod_test_arrays, only: get_all_tests_arrays
     use mod_test_paralog_analysis, only: get_all_tests_paralog_analysis
-    use mod_test_trajectory_contribution_analysis, only: get_all_tests_trajectory_contribution_analysis
+    use mod_test_tox_trajectory_contribution_analysis, only: get_all_tests_tox_trajectory_contribution_analysis
     use mod_test_tox_trajectory_normalization, only: get_all_tests_tox_trajectory_normalization
-    use mod_test_clustering, only: get_all_tests_clustering
+    use mod_test_tox_clustering, only: get_all_tests_tox_clustering
     use mod_test_data_integration, only: get_all_tests_data_integration
     use mod_test_binary_search, only: get_all_tests_binary_search
     use mod_test_tail_probability, only: get_all_tests_tail_probability
     use mod_test_f42_bit_masks, only: get_all_tests_f42_bit_masks
     use mod_test_f42_reductions, only: get_all_tests_f42_reductions
+    use mod_test_f42_array_checks, only: get_all_tests_f42_array_checks
     implicit none
 
     integer :: nargs
@@ -44,7 +45,7 @@ program main
     call add_suite("get_outliers", get_all_tests_get_outliers)
     call add_suite("loess_smoothing", get_all_tests_loess_smoothing)
     call add_suite("tox_normalization", get_all_tests_tox_normalization)
-    call add_suite("euclidean_distance", get_all_tests_euclidean_distance)
+    call add_suite("tox_euclidean_distance", get_all_tests_tox_euclidean_distance)
     call add_suite("tox_relative_axis_plane_tools", get_all_tests_tox_relative_axis_plane_tools)
     call add_suite("tox_tissue_versatility", get_all_tests_tox_tissue_versatility)
     call add_suite("tox_data", get_all_tests_tox_data)
@@ -52,15 +53,16 @@ program main
     call add_suite("arrays", get_all_tests_arrays)
     call add_suite("tox_gene_centroids", get_all_tests_tox_gene_centroids)
     call add_suite("paralog_analysis", get_all_tests_paralog_analysis)
-    call add_suite("trajectory_contribution_analysis", get_all_tests_trajectory_contribution_analysis)
+    call add_suite("tox_trajectory_contribution_analysis", get_all_tests_tox_trajectory_contribution_analysis)
     call add_suite("tox_trajectory_normalization", get_all_tests_tox_trajectory_normalization)
     call add_suite("conversions", get_all_tests_conversions)
-    call add_suite("clustering", get_all_tests_clustering)
+    call add_suite("tox_clustering", get_all_tests_tox_clustering)
     call add_suite("data_integration", get_all_tests_data_integration)
     call add_suite("binary_search", get_all_tests_binary_search)
     call add_suite("tail_probability", get_all_tests_tail_probability)
     call add_suite("f42_bit_masks", get_all_tests_f42_bit_masks)
     call add_suite("f42_reductions", get_all_tests_f42_reductions)
+    call add_suite("f42_array_checks", get_all_tests_f42_array_checks)
 
     nargs = command_argument_count()
 

@@ -12,7 +12,7 @@
   },
   "k_means_clustering (call)": {
     "prefix": "tox:k_means_clustering",
-    "description": "1. Assigns each data point to one of `k` clusters whose centroid is clostest",
+    "description": "1. Assigns each data point to one of `k` clusters whose centroid is closest",
     "body": [
       "${1:result} <- k_means_clustering(",
       "  data_points = ${2:data_points},",
@@ -419,7 +419,7 @@
   },
   "euclidean_distance (call)": {
     "prefix": "tox:euclidean_distance",
-    "description": "Calculates the L2 norm: `result = sqrt(sum((vec1_i - vec2_i)**2))`",
+    "description": "Calculates the L2 norm: `result = sqrt(sum((vec1_i - vec2_i)**2))`, for vectors of any",
     "body": [
       "${1:result} <- euclidean_distance(",
       "  vec1 = ${2:vec1},",
