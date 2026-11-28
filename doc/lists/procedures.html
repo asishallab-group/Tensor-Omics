@@ -120,10 +120,129 @@ This routine adds a result mask to <code>subsets</code> array.</p></td>
                  <td><p>Adds two vectors in-place</p></td>
                </tr>
 			   <tr>
+                 <td><a href='../interface/all_equal.html'>all_equal</a></td>
+                 <td><a href='../module/f42_array_checks_impl.html'>f42_array_checks_impl</a></td>
+                 <td>Interface</td>
+                 <td><p><code>.true.</code> when every element of <code>array</code> equals <code>value</code>, as <code>all(array == value)</code> without its
+temporary; <code>.not. all_equal(array, value)</code> asks whether any element differs.
+<code>all_equal(array, other)</code> compares two vectors element by element instead: <code>.true.</code> when they
+have the same size and every pair is equal, so vectors of different sizes are not equal.</p></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/all_equal_int.html'>all_equal_int</a></td>
+                 <td><a href='../module/f42_array_checks_impl.html'>f42_array_checks_impl</a></td>
+                 <td>Function</td>
+                 <td><p>Whether every element of <code>array</code> equals <code>value</code>; <code>.true.</code> for an empty array, as <code>all</code> gives.</p></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/all_equal_int_2d.html'>all_equal_int_2d</a></td>
+                 <td><a href='../module/f42_array_checks_impl.html'>f42_array_checks_impl</a></td>
+                 <td>Function</td>
+                 <td><p><a href="../proc/all_equal_int.html">all_equal_int</a> over a matrix, column by column, so each
+extent, not the element count, has to fit <code>int32</code>.</p></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/all_equal_int_array.html'>all_equal_int_array</a></td>
+                 <td><a href='../module/f42_array_checks_impl.html'>f42_array_checks_impl</a></td>
+                 <td>Function</td>
+                 <td><p>Whether <code>array</code> and <code>other</code> have the same size and <code>array(i) == other(i)</code> for every <code>i</code>;
+<code>.false.</code> for different sizes, <code>.true.</code> for two empty arrays, as <code>all</code> gives.</p></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/all_equal_real.html'>all_equal_real</a></td>
+                 <td><a href='../module/f42_array_checks_impl.html'>f42_array_checks_impl</a></td>
+                 <td>Function</td>
+                 <td><p>Whether every element of <code>array</code> equals <code>value</code>, compared exactly with <code>==</code>, so <code>-0.0</code> equals
+<code>0.0</code>; <code>.true.</code> for an empty array, as <code>all</code> gives. No NaN in <code>array</code> or <code>value</code>.</p></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/all_equal_real_2d.html'>all_equal_real_2d</a></td>
+                 <td><a href='../module/f42_array_checks_impl.html'>f42_array_checks_impl</a></td>
+                 <td>Function</td>
+                 <td><p><a href="../proc/all_equal_real.html">all_equal_real</a> over a matrix, column by column, so each
+extent, not the element count, has to fit <code>int32</code>.</p></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/all_equal_real_array.html'>all_equal_real_array</a></td>
+                 <td><a href='../module/f42_array_checks_impl.html'>f42_array_checks_impl</a></td>
+                 <td>Function</td>
+                 <td><p>Whether <code>array</code> and <code>other</code> have the same size and <code>array(i) == other(i)</code> for every <code>i</code>,
+compared exactly with <code>==</code>, so <code>-0.0</code> equals <code>0.0</code>; <code>.false.</code> for different sizes, <code>.true.</code>
+for two empty arrays, as <code>all</code> gives. No NaN in <code>array</code> or <code>other</code>.</p></td>
+               </tr>
+			   <tr>
                  <td><a href='../proc/angle_between.html'>angle_between</a></td>
                  <td><a href='../module/f42_vector_impl.html'>f42_vector_impl</a></td>
                  <td>Subroutine</td>
                  <td><p>Computes the radian angle between two vectors</p></td>
+               </tr>
+			   <tr>
+                 <td><a href='../interface/any_above.html'>any_above</a></td>
+                 <td><a href='../module/f42_array_checks_impl.html'>f42_array_checks_impl</a></td>
+                 <td>Interface</td>
+                 <td><p><code>.true.</code> when some element of <code>array</code> is strictly greater than <code>bound</code>, as
+<code>any(array &gt; bound)</code> without its temporary.</p></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/any_above_int.html'>any_above_int</a></td>
+                 <td><a href='../module/f42_array_checks_impl.html'>f42_array_checks_impl</a></td>
+                 <td>Function</td>
+                 <td><p>Whether some element of <code>array</code> is strictly greater than <code>bound</code>; <code>.false.</code> for an empty array.</p></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/any_above_int_2d.html'>any_above_int_2d</a></td>
+                 <td><a href='../module/f42_array_checks_impl.html'>f42_array_checks_impl</a></td>
+                 <td>Function</td>
+                 <td><p><a href="../proc/any_above_int.html">any_above_int</a> over a matrix, column by column, so each
+extent, not the element count, has to fit <code>int32</code>.</p></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/any_above_real.html'>any_above_real</a></td>
+                 <td><a href='../module/f42_array_checks_impl.html'>f42_array_checks_impl</a></td>
+                 <td>Function</td>
+                 <td><p>Whether some element of <code>array</code> is strictly greater than <code>bound</code>; <code>.false.</code> for an empty array.
+<code>0.0</code> is not above <code>-0.0</code>, and <code>Inf</code> is above every finite bound. No NaN in <code>array</code> or <code>bound</code>.</p></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/any_above_real_2d.html'>any_above_real_2d</a></td>
+                 <td><a href='../module/f42_array_checks_impl.html'>f42_array_checks_impl</a></td>
+                 <td>Function</td>
+                 <td><p><a href="../proc/any_above_real.html">any_above_real</a> over a matrix, column by column, so each
+extent, not the element count, has to fit <code>int32</code>.</p></td>
+               </tr>
+			   <tr>
+                 <td><a href='../interface/any_below.html'>any_below</a></td>
+                 <td><a href='../module/f42_array_checks_impl.html'>f42_array_checks_impl</a></td>
+                 <td>Interface</td>
+                 <td><p><code>.true.</code> when some element of <code>array</code> is strictly less than <code>bound</code>, as <code>any(array &lt; bound)</code>
+without its temporary.</p></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/any_below_int.html'>any_below_int</a></td>
+                 <td><a href='../module/f42_array_checks_impl.html'>f42_array_checks_impl</a></td>
+                 <td>Function</td>
+                 <td><p>Whether some element of <code>array</code> is strictly less than <code>bound</code>; <code>.false.</code> for an empty array.</p></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/any_below_int_2d.html'>any_below_int_2d</a></td>
+                 <td><a href='../module/f42_array_checks_impl.html'>f42_array_checks_impl</a></td>
+                 <td>Function</td>
+                 <td><p><a href="../proc/any_below_int.html">any_below_int</a> over a matrix, column by column, so each
+extent, not the element count, has to fit <code>int32</code>.</p></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/any_below_real.html'>any_below_real</a></td>
+                 <td><a href='../module/f42_array_checks_impl.html'>f42_array_checks_impl</a></td>
+                 <td>Function</td>
+                 <td><p>Whether some element of <code>array</code> is strictly less than <code>bound</code>; <code>.false.</code> for an empty array.
+<code>-0.0</code> is not below <code>0.0</code>, and <code>-Inf</code> is below every finite bound. No NaN in <code>array</code> or <code>bound</code>.</p></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/any_below_real_2d.html'>any_below_real_2d</a></td>
+                 <td><a href='../module/f42_array_checks_impl.html'>f42_array_checks_impl</a></td>
+                 <td>Function</td>
+                 <td><p><a href="../proc/any_below_real.html">any_below_real</a> over a matrix, column by column, so each
+extent, not the element count, has to fit <code>int32</code>.</p></td>
                </tr>
 			   <tr>
                  <td><a href='../proc/apply_unassigned_mask.html'>apply_unassigned_mask</a></td>
@@ -3320,13 +3439,8 @@ below the int64 range, and every word lands in [1, 2^31 - 2], a valid default in
                  <td><a href='../proc/select_random_sample.html'>select_random_sample</a></td>
                  <td><a href='../module/tox_trajectory_contribution_analysis_impl.html'>tox_trajectory_contribution_analysis_impl</a></td>
                  <td>Subroutine</td>
-                 <td><p>Selects a random sample different to <code>current_sample</code>. For reproducibility call <a href="../proc/init_random.html">init_random</a> beforehand.</p></td>
-               </tr>
-			   <tr>
-                 <td><a href='../proc/select_random_sample_helper.html'>select_random_sample_helper</a></td>
-                 <td><a href='../module/tox_trajectory_contribution_analysis_impl.html'>tox_trajectory_contribution_analysis_impl</a></td>
-                 <td>Subroutine</td>
-                 <td><p>Selects a random sample different to <code>current_sample</code>. For reproducibility call <a href="../proc/init_random.html">init_random</a> beforehand.</p></td>
+                 <td><p>Selects a random sample different to <code>current_sample</code>. For reproducibility call <a href="../proc/init_random.html">init_random</a> beforehand.
+Validates nothing: <code>n_samples</code> must be at least 2 and <code>current_sample</code> in <code>[1, n_samples]</code>.</p></td>
                </tr>
 			   <tr>
                  <td><a href='../proc/serialize_char_1d.html'>serialize_char_1d</a></td>
@@ -3955,7 +4069,7 @@ Closes the connected unit in case of an error</p></td>
             <p class="text-end">
               Documentation generated by
               <a href="https://github.com/Fortran-FOSS-Programmers/ford">FORD</a>
- on 2026-11-25 16:32 +0000             </p>
+ on 2026-11-28 22:30 +0000             </p>
           </div>
         </div>
         <br>

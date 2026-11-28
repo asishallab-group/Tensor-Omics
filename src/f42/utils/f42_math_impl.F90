@@ -76,7 +76,9 @@ contains
 
     !> AUTHOR_FRANZ_ERIC_SILL
     !| The power of two [[f42_math_impl(module):scaling_exponent(function)]] picks for a set whose
-    !| largest magnitude is `largest`, for callers that know that magnitude already.
+    !| largest magnitude is `largest`, for callers that know that magnitude already, or that scale
+    !| values they compute rather than hold, as [[f42_vector_impl(module):distance(function)]]
+    !| scales differences.
     pure integer(int32) function scaling_exponent_for_largest(largest) result(exponent)
         real(real64), intent(in) :: largest
             !! The largest magnitude in the set, never negative
