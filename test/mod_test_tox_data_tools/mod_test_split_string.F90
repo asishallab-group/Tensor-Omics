@@ -96,12 +96,16 @@ contains
     end subroutine test_split_string_one_field
 
     !> An empty line, a blank one, and one of nothing but delimiters have no field: an array of
-    !| none, without an error.
+    !| none, of strings of length 0, without an error.
     subroutine test_split_string_no_field()
         character(len=1) :: expected(0)
+        character(len=:), allocatable :: fields(:)
+        integer(int32) :: ierr
 
         call check_split("", TAB, expected, "test_split_string_no_field: empty")
         call check_split("   ", ",", expected, "test_split_string_no_field: blank")
         call check_split(",,,", ",", expected, "test_split_string_no_field: only delimiters")
+        call split_string(",,,", fields, ",", ierr)
+        call assert_equal_int(len(fields), 0, "test_split_string_no_field: only delimiters, length of the strings")
     end subroutine test_split_string_no_field
 end module mod_test_split_string

@@ -20,6 +20,7 @@ module tox_data_tools
     use tox_errors, only: ERR_INVALID_INPUT, ERR_FILE_OPEN, ERR_READ_DATA, ERR_SIZE_MISMATCH, ERR_STRING_TOO_LONG
     use tox_errors, only: ERR_EMPTY_INPUT
     use f42_config, only: DEBUG
+    use f42_array_checks_impl, only: any_below
     M_IMPLICIT_NONE
     private
 
@@ -311,7 +312,7 @@ contains
             if (DEBUG) write (*, *) 'Error: No value columns specified.'
             return
         end if
-        if (any(value_cols < 1)) then
+        if (any_below(value_cols, 1_int32)) then
             call set_err_once(ierr, ERR_INVALID_INPUT, 6)
             return
         end if
@@ -586,7 +587,7 @@ contains
         !! delimiter, default is space
         integer(int32), intent(out) :: ierr
         !! Error code
-        integer(int32) :: ios, n, i, n_fields, raw_first, raw_last
+        integer(int32) :: ios, n, i, n_fields, raw_first, raw_last, longest_field
         integer(int32), allocatable :: firsts(:), lasts(:), kept(:)
         character(len=1) :: delim
 
@@ -600,18 +601,16 @@ contains
         call check_io_stat(ios, ierr)
         if (is_err(ierr)) return
         n = 0
+        longest_field = 0
         do i = 1, n_fields
             if (lasts(i) >= firsts(i)) then
                 n = n + 1
                 kept(n) = i
+                longest_field = max(longest_field, lasts(i) - firsts(i) + 1)
             end if
         end do
 
-        if (n == 0) then
-            allocate (character(len=0) :: output(0), stat=ios)
-        else
-            allocate (character(len=maxval(lasts(kept(1:n)) - firsts(kept(1:n)) + 1)) :: output(n), stat=ios)
-        end if
+        allocate (character(len=longest_field) :: output(n), stat=ios)
         call check_io_stat(ios, ierr)
         if (is_err(ierr)) return
         do i = 1, n
