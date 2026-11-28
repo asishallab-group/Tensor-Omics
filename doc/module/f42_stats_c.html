@@ -174,9 +174,9 @@
         <ul class="list-group list-group-flush">
             <li class="list-group-item">
               <ul class="list-inline">
+                  <li class="list-inline-item"><a href='tox_errors.html'>tox_errors</a></li>
                   <li class="list-inline-item"><a href='f42_safeguard.html'>f42_safeguard</a></li>
                   <li class="list-inline-item"><a href='http://fortranwiki.org/fortran/show/iso_c_binding'>iso_c_binding</a></li>
-                  <li class="list-inline-item"><a href='tox_errors.html'>tox_errors</a></li>
               </ul>
             </li>
         </ul>
@@ -215,7 +215,7 @@
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_total"></span>
+              <span class="anchor" id="variable-n_total~2"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -230,7 +230,7 @@
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_target"></span>
+              <span class="anchor" id="variable-n_target~2"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -245,7 +245,7 @@
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-x_ref"></span>
+              <span class="anchor" id="variable-x_ref~2"></span>
               real(kind=c_double),
             </td>
 <td>intent(in),</td>
@@ -260,7 +260,7 @@
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-y_ref"></span>
+              <span class="anchor" id="variable-y_ref~2"></span>
               real(kind=c_double),
             </td>
 <td>intent(in),</td>
@@ -275,7 +275,7 @@
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-indices_used"></span>
+              <span class="anchor" id="variable-indices_used~2"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -292,7 +292,7 @@ The maximum valid value is <code>n_total</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_used"></span>
+              <span class="anchor" id="variable-n_used~2"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -307,7 +307,7 @@ The maximum valid value is <code>n_total</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-x_query"></span>
+              <span class="anchor" id="variable-x_query~2"></span>
               real(kind=c_double),
             </td>
 <td>intent(in),</td>
@@ -322,7 +322,7 @@ The maximum valid value is <code>n_total</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-kernel_sigma"></span>
+              <span class="anchor" id="variable-kernel_sigma~2"></span>
               real(kind=c_double),
             </td>
 <td>intent(in),</td>
@@ -338,7 +338,7 @@ The minimum valid value is <code>0.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-kernel_cutoff"></span>
+              <span class="anchor" id="variable-kernel_cutoff~2"></span>
               real(kind=c_double),
             </td>
 <td>intent(in),</td>
@@ -354,7 +354,7 @@ The minimum valid value is <code>0.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-y_out"></span>
+              <span class="anchor" id="variable-y_out~2"></span>
               real(kind=c_double),
             </td>
 <td>intent(out),</td>
@@ -369,7 +369,7 @@ The minimum valid value is <code>0.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~127"></span>
+              <span class="anchor" id="variable-ierr~56"></span>
               integer(kind=c_int),
             </td>
 <td>intent(out),</td>
@@ -395,123 +395,6 @@ The minimum valid value is <code>0.0_real64</code>.</p>
     <div class="card-body">
           
   <p>C-wrapper for <a href="../proc/compute_edf.html">compute_edf</a></p><a href="../proc/compute_edf_c.html" class="pull-right"><emph>Read more&hellip;</emph></a>
-
-  <h4>Arguments</h4>
-      <table class="table table-striped varlist">
-    <thead>
-      <tr>
-        <th scope="col">Type</th>
-<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
-        <th scope="col"></th>
-        <th scope="col">Name</th>
-        <th scope="col"></th>
-    </thead>
-    <tbody>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-values"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              dimension(n_values), target
-            </td>
-            <td>::</td>
-            <td><strong>values</strong></td>
-            <td>
-<p>Array of observed data values (e.g., contributions or spikes).</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-n_values"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>n_values</strong></td>
-            <td>
-<p>Number of values in the input array.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-unique_values"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_values), target
-            </td>
-            <td>::</td>
-            <td><strong>unique_values</strong></td>
-            <td>
-<p>Sorted unique data values.
-The first <code>n_unique</code> elements will hold the results.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-cdf_values"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_values), target
-            </td>
-            <td>::</td>
-            <td><strong>cdf_values</strong></td>
-            <td>
-<p>Corresponding cumulative frequencies between 0 and 1.
-The first <code>n_unique</code> elements will hold the results.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-n_unique"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>n_unique</strong></td>
-            <td>
-<p>Number of unique values found (actual size of output arrays)</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-ierr~128"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>ierr</strong></td>
-            <td>
-<p>Error code; zero on success, non-zero on failure.</p>
-            </td>
-        </tr>
-    </tbody>
-  </table>
-
-
-    </div>
-  </div>
-
-              <div class="card">
-    <div class="card-header codesum"><span class="anchor" id="proc-compute_edf_expert_c"></span> <h3>public  subroutine <a href='../proc/compute_edf_expert_c.html'>compute_edf_expert_c</a>(values, n_values, values_perm, unique_values, cdf_values, n_unique, ierr) bind(C, name="compute_edf_expert_c")  
-</h3></div>
-    <div class="card-body">
-          
-  <p>C-wrapper for <a href="../proc/compute_edf_expert.html">compute_edf_expert</a></p><a href="../proc/compute_edf_expert_c.html" class="pull-right"><emph>Read more&hellip;</emph></a>
 
   <h4>Arguments</h4>
       <table class="table table-striped varlist">
@@ -552,24 +435,6 @@ The first <code>n_unique</code> elements will hold the results.</p>
             <td><strong>n_values</strong></td>
             <td>
 <p>Number of values in the input array.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-values_perm"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              dimension(n_values), target
-            </td>
-            <td>::</td>
-            <td><strong>values_perm</strong></td>
-            <td>
-<p>Permutation of <code>values</code> in ascending order. The allocating entry point builds
-and heapsorts it for you; the expert one takes whatever order you supply.
-The minimum valid value is <code>1_int32</code>.
-The maximum valid value is <code>n_values</code>.</p>
             </td>
         </tr>
         <tr>
@@ -621,7 +486,142 @@ The first <code>n_unique</code> elements will hold the results.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~129"></span>
+              <span class="anchor" id="variable-ierr~57"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>ierr</strong></td>
+            <td>
+<p>Error code; zero on success, non-zero on failure.</p>
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+
+    </div>
+  </div>
+
+              <div class="card">
+    <div class="card-header codesum"><span class="anchor" id="proc-compute_edf_expert_c"></span> <h3>public  subroutine <a href='../proc/compute_edf_expert_c.html'>compute_edf_expert_c</a>(values, n_values, values_perm, unique_values, cdf_values, n_unique, ierr) bind(C, name="compute_edf_expert_c")  
+</h3></div>
+    <div class="card-body">
+          
+  <p>C-wrapper for <a href="../proc/compute_edf_expert.html">compute_edf_expert</a></p><a href="../proc/compute_edf_expert_c.html" class="pull-right"><emph>Read more&hellip;</emph></a>
+
+  <h4>Arguments</h4>
+      <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-values~3"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(n_values), target
+            </td>
+            <td>::</td>
+            <td><strong>values</strong></td>
+            <td>
+<p>Array of observed data values (e.g., contributions or spikes).</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_values~3"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>n_values</strong></td>
+            <td>
+<p>Number of values in the input array.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-values_perm~2"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(n_values), target
+            </td>
+            <td>::</td>
+            <td><strong>values_perm</strong></td>
+            <td>
+<p>Permutation of <code>values</code> in ascending order. The allocating entry point builds
+and heapsorts it for you; the expert one takes whatever order you supply.
+The minimum valid value is <code>1_int32</code>.
+The maximum valid value is <code>n_values</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-unique_values~3"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_values), target
+            </td>
+            <td>::</td>
+            <td><strong>unique_values</strong></td>
+            <td>
+<p>Sorted unique data values.
+The first <code>n_unique</code> elements will hold the results.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-cdf_values~3"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_values), target
+            </td>
+            <td>::</td>
+            <td><strong>cdf_values</strong></td>
+            <td>
+<p>Corresponding cumulative frequencies between 0 and 1.
+The first <code>n_unique</code> elements will hold the results.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_unique~3"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>n_unique</strong></td>
+            <td>
+<p>Number of unique values found (actual size of output arrays)</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-ierr~58"></span>
               integer(kind=c_int),
             </td>
 <td>intent(out),</td>
@@ -661,7 +661,7 @@ The first <code>n_unique</code> elements will hold the results.</p>
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-array"></span>
+              <span class="anchor" id="variable-array~18"></span>
               real(kind=c_double),
             </td>
 <td>intent(in),</td>
@@ -676,7 +676,7 @@ The first <code>n_unique</code> elements will hold the results.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_array"></span>
+              <span class="anchor" id="variable-n_array~2"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -691,7 +691,7 @@ The first <code>n_unique</code> elements will hold the results.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-level"></span>
+              <span class="anchor" id="variable-level~3"></span>
               real(kind=c_double),
             </td>
 <td>intent(in),</td>
@@ -708,7 +708,7 @@ The maximum valid value is <code>1.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-value~2"></span>
+              <span class="anchor" id="variable-value~4"></span>
               real(kind=c_double),
             </td>
 <td>intent(out),</td>
@@ -723,7 +723,7 @@ The maximum valid value is <code>1.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_considered"></span>
+              <span class="anchor" id="variable-n_considered~2"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -744,7 +744,7 @@ The maximum valid value is <code>n_array</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~130"></span>
+              <span class="anchor" id="variable-ierr~59"></span>
               integer(kind=c_int),
             </td>
 <td>intent(out),</td>
@@ -784,7 +784,7 @@ The maximum valid value is <code>n_array</code>.</p>
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-array~2"></span>
+              <span class="anchor" id="variable-array~19"></span>
               real(kind=c_double),
             </td>
 <td>intent(in),</td>
@@ -799,7 +799,7 @@ The maximum valid value is <code>n_array</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_array~2"></span>
+              <span class="anchor" id="variable-n_array~3"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -814,7 +814,7 @@ The maximum valid value is <code>n_array</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-array_perm"></span>
+              <span class="anchor" id="variable-array_perm~2"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -832,7 +832,7 @@ The maximum valid value is <code>n_array</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-level~2"></span>
+              <span class="anchor" id="variable-level~4"></span>
               real(kind=c_double),
             </td>
 <td>intent(in),</td>
@@ -849,7 +849,7 @@ The maximum valid value is <code>1.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-value~3"></span>
+              <span class="anchor" id="variable-value~5"></span>
               real(kind=c_double),
             </td>
 <td>intent(out),</td>
@@ -864,7 +864,7 @@ The maximum valid value is <code>1.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_considered~2"></span>
+              <span class="anchor" id="variable-n_considered~3"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -885,7 +885,7 @@ The maximum valid value is <code>n_array</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~131"></span>
+              <span class="anchor" id="variable-ierr~60"></span>
               integer(kind=c_int),
             </td>
 <td>intent(out),</td>
@@ -925,122 +925,7 @@ The maximum valid value is <code>n_array</code>.</p>
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_genes~36"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>n_genes</strong></td>
-            <td>
-<p>Number of genes being processed.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-rdi"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              dimension(n_genes), target
-            </td>
-            <td>::</td>
-            <td><strong>rdi</strong></td>
-            <td>
-<p>empirical distribution D</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-sorted_rdi"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              dimension(n_genes), target
-            </td>
-            <td>::</td>
-            <td><strong>sorted_rdi</strong></td>
-            <td>
-<p>empirical distribution D with non negative values</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-tail_probability"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_genes), target
-            </td>
-            <td>::</td>
-            <td><strong>tail_probability</strong></td>
-            <td>
-<p>Output array to store the computed upper-tail probability for each gene.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-c_const"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>c_const</strong></td>
-            <td>
-<p>Constant used in the computation, typically 1</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-ierr~132"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>ierr</strong></td>
-            <td>
-<p>Error code; zero on success, non-zero on failure.</p>
-            </td>
-        </tr>
-    </tbody>
-  </table>
-
-
-    </div>
-  </div>
-
-              <div class="card">
-    <div class="card-header codesum"><span class="anchor" id="proc-compute_scaled_distance_tail_probability_expert_c"></span> <h3>public  subroutine <a href='../proc/compute_scaled_distance_tail_probability_expert_c.html'>compute_scaled_distance_tail_probability_expert_c</a>(n_genes, rdi, sorted_rdi, sorted_rdi_perm, tail_probability, c_const, ierr) bind(C, name="compute_scaled_distance_tail_probability_expert_c")  
-</h3></div>
-    <div class="card-body">
-          
-  <p>C-wrapper for <a href="../proc/compute_scaled_distance_tail_probability_expert.html">compute_scaled_distance_tail_probability_expert</a></p><a href="../proc/compute_scaled_distance_tail_probability_expert_c.html" class="pull-right"><emph>Read more&hellip;</emph></a>
-
-  <h4>Arguments</h4>
-      <table class="table table-striped varlist">
-    <thead>
-      <tr>
-        <th scope="col">Type</th>
-<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
-        <th scope="col"></th>
-        <th scope="col">Name</th>
-        <th scope="col"></th>
-    </thead>
-    <tbody>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-n_genes~37"></span>
+              <span class="anchor" id="variable-n_genes~24"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -1085,24 +970,6 @@ The maximum valid value is <code>n_array</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-sorted_rdi_perm"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              dimension(n_genes), target
-            </td>
-            <td>::</td>
-            <td><strong>sorted_rdi_perm</strong></td>
-            <td>
-<p>Permutation of <code>sorted_rdi</code> in ascending order. The allocating entry point builds
-and heapsorts it for you; the expert one takes whatever order you supply.
-The minimum valid value is <code>1_int32</code>.
-The maximum valid value is <code>n_genes</code>.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
               <span class="anchor" id="variable-tail_probability~2"></span>
               real(kind=c_double),
             </td>
@@ -1133,7 +1000,140 @@ The maximum valid value is <code>n_genes</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~133"></span>
+              <span class="anchor" id="variable-ierr~61"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>ierr</strong></td>
+            <td>
+<p>Error code; zero on success, non-zero on failure.</p>
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+
+    </div>
+  </div>
+
+              <div class="card">
+    <div class="card-header codesum"><span class="anchor" id="proc-compute_scaled_distance_tail_probability_expert_c"></span> <h3>public  subroutine <a href='../proc/compute_scaled_distance_tail_probability_expert_c.html'>compute_scaled_distance_tail_probability_expert_c</a>(n_genes, rdi, sorted_rdi, sorted_rdi_perm, tail_probability, c_const, ierr) bind(C, name="compute_scaled_distance_tail_probability_expert_c")  
+</h3></div>
+    <div class="card-body">
+          
+  <p>C-wrapper for <a href="../proc/compute_scaled_distance_tail_probability_expert.html">compute_scaled_distance_tail_probability_expert</a></p><a href="../proc/compute_scaled_distance_tail_probability_expert_c.html" class="pull-right"><emph>Read more&hellip;</emph></a>
+
+  <h4>Arguments</h4>
+      <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_genes~25"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>n_genes</strong></td>
+            <td>
+<p>Number of genes being processed.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-rdi~3"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(n_genes), target
+            </td>
+            <td>::</td>
+            <td><strong>rdi</strong></td>
+            <td>
+<p>empirical distribution D</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-sorted_rdi~3"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(n_genes), target
+            </td>
+            <td>::</td>
+            <td><strong>sorted_rdi</strong></td>
+            <td>
+<p>empirical distribution D with non negative values</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-sorted_rdi_perm~2"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(n_genes), target
+            </td>
+            <td>::</td>
+            <td><strong>sorted_rdi_perm</strong></td>
+            <td>
+<p>Permutation of <code>sorted_rdi</code> in ascending order. The allocating entry point builds
+and heapsorts it for you; the expert one takes whatever order you supply.
+The minimum valid value is <code>1_int32</code>.
+The maximum valid value is <code>n_genes</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-tail_probability~3"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_genes), target
+            </td>
+            <td>::</td>
+            <td><strong>tail_probability</strong></td>
+            <td>
+<p>Output array to store the computed upper-tail probability for each gene.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-c_const~3"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>c_const</strong></td>
+            <td>
+<p>Constant used in the computation, typically 1</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-ierr~62"></span>
               integer(kind=c_int),
             </td>
 <td>intent(out),</td>
@@ -1176,7 +1176,7 @@ The maximum valid value is <code>n_genes</code>.</p>
             <p class="text-end">
               Documentation generated by
               <a href="https://github.com/Fortran-FOSS-Programmers/ford">FORD</a>
- on 2026-11-28 22:18 +0000             </p>
+ on 2026-11-28 22:30 +0000             </p>
           </div>
         </div>
         <br>

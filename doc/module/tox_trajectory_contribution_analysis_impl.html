@@ -89,7 +89,7 @@
 
             <li class="list-inline-item" id="statements"><i class="fa fa-list-ol"></i>
               <a data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-html="true"
-                 title=" 1.4% of total for modules and submodules.">297 statements</a>
+                 title=" 1.4% of total for modules and submodules.">293 statements</a>
             </li>
 
             <li class="list-inline-item" id="source-file">
@@ -155,7 +155,6 @@
       <div id="subs-0" class="collapse">
         <div class="list-group list-group-flush">
             <a class="list-group-item" href="../module/tox_trajectory_contribution_analysis_impl.html#proc-select_random_sample">select_random_sample</a>
-            <a class="list-group-item" href="../module/tox_trajectory_contribution_analysis_impl.html#proc-select_random_sample_helper">select_random_sample_helper</a>
             <a class="list-group-item" href="../module/tox_trajectory_contribution_analysis_impl.html#proc-perform_permutation_test_impl">perform_permutation_test_impl</a>
             <a class="list-group-item" href="../module/tox_trajectory_contribution_analysis_impl.html#proc-compute_p_values_impl">compute_p_values_impl</a>
             <a class="list-group-item" href="../module/tox_trajectory_contribution_analysis_impl.html#proc-compute_contributions_impl">compute_contributions_impl</a>
@@ -199,8 +198,9 @@ other sample.</p>
             <li class="list-group-item">
               <ul class="list-inline">
                   <li class="list-inline-item"><a href='http://fortranwiki.org/fortran/show/iso_fortran_env'>iso_fortran_env</a></li>
-                  <li class="list-inline-item"><a href='f42_random_impl.html'>f42_random_impl</a></li>
                   <li class="list-inline-item"><a href='tox_errors.html'>tox_errors</a></li>
+                  <li class="list-inline-item"><a href='f42_math_impl.html'>f42_math_impl</a></li>
+                  <li class="list-inline-item"><a href='f42_random_impl.html'>f42_random_impl</a></li>
               </ul>
             </li>
         </ul>
@@ -288,7 +288,7 @@ parameter
         <section>
           <h2>Subroutines</h2>
               <div class="card">
-    <div class="card-header codesum"><span class="anchor" id="proc-select_random_sample"></span> <h3>public  subroutine <a href='../proc/select_random_sample.html'>select_random_sample</a>(n_samples, current_sample, random_sample, ierr)  
+    <div class="card-header codesum"><span class="anchor" id="proc-select_random_sample"></span> <h3>public  subroutine <a href='../proc/select_random_sample.html'>select_random_sample</a>(n_samples, current_sample, random_sample)  
 </h3></div>
     <div class="card-body">
               <dl class="dl-horizontal">
@@ -296,7 +296,8 @@ parameter
         <dt>License</dt><dd><a rel="license" href="https://opensource.org/licenses/MIT">MIT</a></dd>
     </dl>
 
-  <p>Selects a random sample different to <code>current_sample</code>. For reproducibility call <a href="../proc/init_random.html">init_random</a> beforehand.</p>
+  <p>Selects a random sample different to <code>current_sample</code>. For reproducibility call <a href="../proc/init_random.html">init_random</a> beforehand.
+Validates nothing: <code>n_samples</code> must be at least 2 and <code>current_sample</code> in <code>[1, n_samples]</code>.</p>
 
   <h4>Arguments</h4>
       <table class="table table-striped varlist">
@@ -311,7 +312,7 @@ parameter
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_samples~12"></span>
+              <span class="anchor" id="variable-n_samples~34"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -342,95 +343,6 @@ parameter
         <tr>
             <td>
               <span class="anchor" id="variable-random_sample"></span>
-              integer(kind=int32),
-            </td>
-<td>intent(out)</td>
-              <td></td>            <td>
-              
-            </td>
-            <td>::</td>
-            <td><strong>random_sample</strong></td>
-            <td>
-<p>selected random sample</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-ierr~246"></span>
-              integer(kind=int32),
-            </td>
-<td>intent(out)</td>
-              <td></td>            <td>
-              
-            </td>
-            <td>::</td>
-            <td><strong>ierr</strong></td>
-            <td>
-<p>Error code</p>
-            </td>
-        </tr>
-    </tbody>
-  </table>
-
-
-    </div>
-  </div>
-
-              <div class="card">
-    <div class="card-header codesum"><span class="anchor" id="proc-select_random_sample_helper"></span> <h3>public  subroutine <a href='../proc/select_random_sample_helper.html'>select_random_sample_helper</a>(n_samples, current_sample, random_sample)  
-</h3></div>
-    <div class="card-body">
-              <dl class="dl-horizontal">
-        <dt>Author</dt><dd><a href="https://github.com/qwerdenkerXD" target="_blank" >Franz-Eric Sill</a></dd>
-        <dt>License</dt><dd><a rel="license" href="https://opensource.org/licenses/MIT">MIT</a></dd>
-    </dl>
-
-  <p>Selects a random sample different to <code>current_sample</code>. For reproducibility call <a href="../proc/init_random.html">init_random</a> beforehand.</p>
-
-  <h4>Arguments</h4>
-      <table class="table table-striped varlist">
-    <thead>
-      <tr>
-        <th scope="col">Type</th>
-<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
-        <th scope="col"></th>
-        <th scope="col">Name</th>
-        <th scope="col"></th>
-    </thead>
-    <tbody>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-n_samples~13"></span>
-              integer(kind=int32),
-            </td>
-<td>intent(in)</td>
-              <td></td>            <td>
-              
-            </td>
-            <td>::</td>
-            <td><strong>n_samples</strong></td>
-            <td>
-<p>number of samples</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-current_sample~3"></span>
-              integer(kind=int32),
-            </td>
-<td>intent(in)</td>
-              <td></td>            <td>
-              
-            </td>
-            <td>::</td>
-            <td><strong>current_sample</strong></td>
-            <td>
-<p>sample that won't be selected</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-random_sample~2"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -474,7 +386,7 @@ parameter
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-trajectories~5"></span>
+              <span class="anchor" id="variable-trajectories~25"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -489,7 +401,7 @@ parameter
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_factors~6"></span>
+              <span class="anchor" id="variable-n_factors~30"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -504,7 +416,7 @@ parameter
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_samples~14"></span>
+              <span class="anchor" id="variable-n_samples~35"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -514,12 +426,14 @@ parameter
             <td>::</td>
             <td><strong>n_samples</strong></td>
             <td>
-<p>number of samples</p>
+<p>number of samples; a permutation draws a sample other than <code>sample_idx</code>, so there
+must be at least two
+The minimum valid value is <code>2_int32</code>.</p>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_timepoints~6"></span>
+              <span class="anchor" id="variable-n_timepoints~38"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -534,7 +448,7 @@ parameter
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-factor_idx"></span>
+              <span class="anchor" id="variable-factor_idx~5"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -551,7 +465,7 @@ The maximum valid value is <code>n_factors</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-dependent_idx"></span>
+              <span class="anchor" id="variable-dependent_idx~5"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -568,7 +482,7 @@ The maximum valid value is <code>n_factors</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-sample_idx"></span>
+              <span class="anchor" id="variable-sample_idx~5"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -585,7 +499,7 @@ The maximum valid value is <code>n_samples</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-baseline_mode"></span>
+              <span class="anchor" id="variable-baseline_mode~17"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -595,12 +509,12 @@ The maximum valid value is <code>n_samples</code>.</p>
             <td>::</td>
             <td><strong>baseline_mode</strong></td>
             <td>
-<a href="../proc/perform_permutation_test_impl.html#variable-baseline_mode" class="pull-right"><emph>Read more&hellip;</emph></a>
+<a href="../proc/perform_permutation_test_impl.html#variable-baseline_mode~17" class="pull-right"><emph>Read more&hellip;</emph></a>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_permutations~6"></span>
+              <span class="anchor" id="variable-n_permutations~12"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -615,7 +529,7 @@ The maximum valid value is <code>n_samples</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-local_contributions"></span>
+              <span class="anchor" id="variable-local_contributions~11"></span>
               real(kind=real64),
             </td>
 <td>intent(out),</td>
@@ -630,7 +544,7 @@ The maximum valid value is <code>n_samples</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-total_contributions"></span>
+              <span class="anchor" id="variable-total_contributions~9"></span>
               real(kind=real64),
             </td>
 <td>intent(out),</td>
@@ -645,7 +559,7 @@ The maximum valid value is <code>n_samples</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_factor"></span>
+              <span class="anchor" id="variable-tmp_factor~4"></span>
               real(kind=real64),
             </td>
 <td>intent(out),</td>
@@ -660,7 +574,7 @@ The maximum valid value is <code>n_samples</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_dependent"></span>
+              <span class="anchor" id="variable-tmp_dependent~10"></span>
               real(kind=real64),
             </td>
 <td>intent(out),</td>
@@ -675,7 +589,7 @@ The maximum valid value is <code>n_samples</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-random_seed~6"></span>
+              <span class="anchor" id="variable-random_seed~10"></span>
               integer(kind=int32),
             </td>
 <td>intent(in),</td>
@@ -685,12 +599,16 @@ The maximum valid value is <code>n_samples</code>.</p>
             <td>::</td>
             <td><strong>random_seed</strong></td>
             <td>
-<p>Seed to use for random number generation.</p>
+<p>Seed to use for random number generation. Given, it reseeds the process-wide
+generator of the Fortran runtime (the intrinsic <code>random_number</code>'s, shared by every
+procedure that draws), so the draws are reproducible and that generator goes on
+from this seed afterwards; NumPy's and R's own generators are not touched. Absent,
+the draws continue that generator where it stands.</p>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~247"></span>
+              <span class="anchor" id="variable-ierr~417"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -734,7 +652,7 @@ The maximum valid value is <code>n_samples</code>.</p>
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-local_contributions_observed"></span>
+              <span class="anchor" id="variable-local_contributions_observed~3"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -749,7 +667,7 @@ The maximum valid value is <code>n_samples</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-total_contribution_observed"></span>
+              <span class="anchor" id="variable-total_contribution_observed~3"></span>
               real(kind=real64),
             </td>
 <td>intent(in)</td>
@@ -764,7 +682,7 @@ The maximum valid value is <code>n_samples</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-local_contributions_perm_test"></span>
+              <span class="anchor" id="variable-local_contributions_perm_test~3"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -779,7 +697,7 @@ The maximum valid value is <code>n_samples</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-total_contributions_perm_test"></span>
+              <span class="anchor" id="variable-total_contributions_perm_test~3"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -794,7 +712,7 @@ The maximum valid value is <code>n_samples</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_timepoints~7"></span>
+              <span class="anchor" id="variable-n_timepoints~39"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -809,7 +727,7 @@ The maximum valid value is <code>n_samples</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_permutations~7"></span>
+              <span class="anchor" id="variable-n_permutations~13"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -824,7 +742,7 @@ The maximum valid value is <code>n_samples</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-local_p_values"></span>
+              <span class="anchor" id="variable-local_p_values~3"></span>
               real(kind=real64),
             </td>
 <td>intent(out),</td>
@@ -839,7 +757,7 @@ The maximum valid value is <code>n_samples</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-total_p_value"></span>
+              <span class="anchor" id="variable-total_p_value~3"></span>
               real(kind=real64),
             </td>
 <td>intent(out)</td>
@@ -883,7 +801,7 @@ The maximum valid value is <code>n_samples</code>.</p>
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-factor"></span>
+              <span class="anchor" id="variable-factor~5"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -898,7 +816,7 @@ The maximum valid value is <code>n_samples</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-dependent"></span>
+              <span class="anchor" id="variable-dependent~5"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -913,7 +831,7 @@ The maximum valid value is <code>n_samples</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_dims~24"></span>
+              <span class="anchor" id="variable-n_dims~30"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -928,7 +846,7 @@ The maximum valid value is <code>n_samples</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-baseline_mode~2"></span>
+              <span class="anchor" id="variable-baseline_mode~18"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -938,12 +856,12 @@ The maximum valid value is <code>n_samples</code>.</p>
             <td>::</td>
             <td><strong>baseline_mode</strong></td>
             <td>
-<a href="../proc/compute_contributions_impl.html#variable-baseline_mode~2" class="pull-right"><emph>Read more&hellip;</emph></a>
+<a href="../proc/compute_contributions_impl.html#variable-baseline_mode~18" class="pull-right"><emph>Read more&hellip;</emph></a>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-local_contributions~2"></span>
+              <span class="anchor" id="variable-local_contributions~12"></span>
               real(kind=real64),
             </td>
 <td>intent(out),</td>
@@ -958,7 +876,7 @@ The maximum valid value is <code>n_samples</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-total_contribution"></span>
+              <span class="anchor" id="variable-total_contribution~3"></span>
               real(kind=real64),
             </td>
 <td>intent(out)</td>
@@ -973,7 +891,7 @@ The maximum valid value is <code>n_samples</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~248"></span>
+              <span class="anchor" id="variable-ierr~418"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -1017,7 +935,7 @@ The maximum valid value is <code>n_samples</code>.</p>
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-trajectories~6"></span>
+              <span class="anchor" id="variable-trajectories~26"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -1032,7 +950,7 @@ The maximum valid value is <code>n_samples</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_factors~7"></span>
+              <span class="anchor" id="variable-n_factors~31"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1047,7 +965,7 @@ The maximum valid value is <code>n_samples</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_samples~15"></span>
+              <span class="anchor" id="variable-n_samples~36"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1062,7 +980,7 @@ The maximum valid value is <code>n_samples</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_timepoints~8"></span>
+              <span class="anchor" id="variable-n_timepoints~40"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1077,7 +995,7 @@ The maximum valid value is <code>n_samples</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-factor_indices"></span>
+              <span class="anchor" id="variable-factor_indices~5"></span>
               integer(kind=int32),
             </td>
 <td>intent(in),</td>
@@ -1094,7 +1012,7 @@ The maximum valid value is <code>n_factors</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_selected_factors"></span>
+              <span class="anchor" id="variable-n_selected_factors~5"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1109,7 +1027,7 @@ The maximum valid value is <code>n_factors</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-dependent_indices"></span>
+              <span class="anchor" id="variable-dependent_indices~5"></span>
               integer(kind=int32),
             </td>
 <td>intent(in),</td>
@@ -1126,7 +1044,7 @@ The maximum valid value is <code>n_factors</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_selected_dependents"></span>
+              <span class="anchor" id="variable-n_selected_dependents~5"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1141,7 +1059,7 @@ The maximum valid value is <code>n_factors</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-baseline_mode~3"></span>
+              <span class="anchor" id="variable-baseline_mode~19"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1151,12 +1069,12 @@ The maximum valid value is <code>n_factors</code>.</p>
             <td>::</td>
             <td><strong>baseline_mode</strong></td>
             <td>
-<a href="../proc/compute_all_contributions_impl.html#variable-baseline_mode~3" class="pull-right"><emph>Read more&hellip;</emph></a>
+<a href="../proc/compute_all_contributions_impl.html#variable-baseline_mode~19" class="pull-right"><emph>Read more&hellip;</emph></a>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-local_contributions~3"></span>
+              <span class="anchor" id="variable-local_contributions~13"></span>
               real(kind=real64),
             </td>
 <td>intent(out),</td>
@@ -1171,7 +1089,7 @@ The maximum valid value is <code>n_factors</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-total_contributions~2"></span>
+              <span class="anchor" id="variable-total_contributions~10"></span>
               real(kind=real64),
             </td>
 <td>intent(out),</td>
@@ -1186,7 +1104,7 @@ The maximum valid value is <code>n_factors</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_factors"></span>
+              <span class="anchor" id="variable-tmp_factors~7"></span>
               real(kind=real64),
             </td>
 <td>intent(out),</td>
@@ -1201,7 +1119,7 @@ The maximum valid value is <code>n_factors</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_dependent~2"></span>
+              <span class="anchor" id="variable-tmp_dependent~11"></span>
               real(kind=real64),
             </td>
 <td>intent(out),</td>
@@ -1216,7 +1134,7 @@ The maximum valid value is <code>n_factors</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~249"></span>
+              <span class="anchor" id="variable-ierr~419"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -1260,7 +1178,7 @@ The maximum valid value is <code>n_factors</code>.</p>
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_timepoints~9"></span>
+              <span class="anchor" id="variable-n_timepoints~41"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1275,7 +1193,7 @@ The maximum valid value is <code>n_factors</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-factor~2"></span>
+              <span class="anchor" id="variable-factor~6"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -1290,7 +1208,7 @@ The maximum valid value is <code>n_factors</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-dependent~2"></span>
+              <span class="anchor" id="variable-dependent~6"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -1305,7 +1223,7 @@ The maximum valid value is <code>n_factors</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-baseline_mode~4"></span>
+              <span class="anchor" id="variable-baseline_mode~20"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1315,12 +1233,12 @@ The maximum valid value is <code>n_factors</code>.</p>
             <td>::</td>
             <td><strong>baseline_mode</strong></td>
             <td>
-<a href="../proc/compute_baselines_factor_dependent_impl.html#variable-baseline_mode~4" class="pull-right"><emph>Read more&hellip;</emph></a>
+<a href="../proc/compute_baselines_factor_dependent_impl.html#variable-baseline_mode~20" class="pull-right"><emph>Read more&hellip;</emph></a>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-factor_baseline~2"></span>
+              <span class="anchor" id="variable-factor_baseline~4"></span>
               real(kind=real64),
             </td>
 <td>intent(out)</td>
@@ -1335,7 +1253,7 @@ The maximum valid value is <code>n_factors</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-dependent_baseline~2"></span>
+              <span class="anchor" id="variable-dependent_baseline~4"></span>
               real(kind=real64),
             </td>
 <td>intent(out)</td>
@@ -1350,7 +1268,7 @@ The maximum valid value is <code>n_factors</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~250"></span>
+              <span class="anchor" id="variable-ierr~420"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -1394,7 +1312,7 @@ The maximum valid value is <code>n_factors</code>.</p>
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-trajectory~2"></span>
+              <span class="anchor" id="variable-trajectory~6"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -1409,7 +1327,7 @@ The maximum valid value is <code>n_factors</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-velocity"></span>
+              <span class="anchor" id="variable-velocity~9"></span>
               real(kind=real64),
             </td>
 <td>intent(out),</td>
@@ -1424,7 +1342,7 @@ The maximum valid value is <code>n_factors</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_timepoints~10"></span>
+              <span class="anchor" id="variable-n_timepoints~42"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1468,7 +1386,7 @@ The maximum valid value is <code>n_factors</code>.</p>
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-trajectories~7"></span>
+              <span class="anchor" id="variable-trajectories~27"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -1483,7 +1401,7 @@ The maximum valid value is <code>n_factors</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_factors~8"></span>
+              <span class="anchor" id="variable-n_factors~32"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1498,7 +1416,7 @@ The maximum valid value is <code>n_factors</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_samples~16"></span>
+              <span class="anchor" id="variable-n_samples~37"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1513,7 +1431,7 @@ The maximum valid value is <code>n_factors</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_timepoints~11"></span>
+              <span class="anchor" id="variable-n_timepoints~43"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1528,7 +1446,7 @@ The maximum valid value is <code>n_factors</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-factor_idx~2"></span>
+              <span class="anchor" id="variable-factor_idx~6"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1543,7 +1461,7 @@ The maximum valid value is <code>n_factors</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-sample_idx~2"></span>
+              <span class="anchor" id="variable-sample_idx~6"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1558,7 +1476,7 @@ The maximum valid value is <code>n_factors</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-velocity~2"></span>
+              <span class="anchor" id="variable-velocity~10"></span>
               real(kind=real64),
             </td>
 <td>intent(out),</td>
@@ -1602,7 +1520,7 @@ The maximum valid value is <code>n_factors</code>.</p>
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-trajectory~3"></span>
+              <span class="anchor" id="variable-trajectory~7"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -1617,7 +1535,7 @@ The maximum valid value is <code>n_factors</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-velocity~3"></span>
+              <span class="anchor" id="variable-velocity~11"></span>
               real(kind=real64),
             </td>
 <td>intent(out),</td>
@@ -1632,7 +1550,7 @@ The maximum valid value is <code>n_factors</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_timepoints~12"></span>
+              <span class="anchor" id="variable-n_timepoints~44"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1676,7 +1594,7 @@ The maximum valid value is <code>n_factors</code>.</p>
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-velocity~4"></span>
+              <span class="anchor" id="variable-velocity~12"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -1691,7 +1609,7 @@ The maximum valid value is <code>n_factors</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-acceleration"></span>
+              <span class="anchor" id="variable-acceleration~5"></span>
               real(kind=real64),
             </td>
 <td>intent(out),</td>
@@ -1706,7 +1624,7 @@ The maximum valid value is <code>n_factors</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_timepoints~13"></span>
+              <span class="anchor" id="variable-n_timepoints~45"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1716,7 +1634,8 @@ The maximum valid value is <code>n_factors</code>.</p>
             <td>::</td>
             <td><strong>n_timepoints</strong></td>
             <td>
-<p>number of timepoints</p>
+<p>number of timepoints
+The minimum valid value is <code>1_int32</code>.</p>
             </td>
         </tr>
     </tbody>
@@ -1750,7 +1669,7 @@ The maximum valid value is <code>n_factors</code>.</p>
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-trajectories~8"></span>
+              <span class="anchor" id="variable-trajectories~28"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -1765,7 +1684,7 @@ The maximum valid value is <code>n_factors</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-velocity~5"></span>
+              <span class="anchor" id="variable-velocity~13"></span>
               real(kind=real64),
             </td>
 <td>intent(out),</td>
@@ -1780,7 +1699,7 @@ The maximum valid value is <code>n_factors</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_factors~9"></span>
+              <span class="anchor" id="variable-n_factors~33"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1795,7 +1714,7 @@ The maximum valid value is <code>n_factors</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_samples~17"></span>
+              <span class="anchor" id="variable-n_samples~38"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1810,7 +1729,7 @@ The maximum valid value is <code>n_factors</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_timepoints~14"></span>
+              <span class="anchor" id="variable-n_timepoints~46"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1854,7 +1773,7 @@ The maximum valid value is <code>n_factors</code>.</p>
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-velocity~6"></span>
+              <span class="anchor" id="variable-velocity~14"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -1869,7 +1788,7 @@ The maximum valid value is <code>n_factors</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-acceleration~2"></span>
+              <span class="anchor" id="variable-acceleration~6"></span>
               real(kind=real64),
             </td>
 <td>intent(out),</td>
@@ -1884,7 +1803,7 @@ The maximum valid value is <code>n_factors</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_factors~10"></span>
+              <span class="anchor" id="variable-n_factors~34"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1899,7 +1818,7 @@ The maximum valid value is <code>n_factors</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_samples~18"></span>
+              <span class="anchor" id="variable-n_samples~39"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1914,7 +1833,7 @@ The maximum valid value is <code>n_factors</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_timepoints~15"></span>
+              <span class="anchor" id="variable-n_timepoints~47"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1924,7 +1843,8 @@ The maximum valid value is <code>n_factors</code>.</p>
             <td>::</td>
             <td><strong>n_timepoints</strong></td>
             <td>
-<p>number of timepoints</p>
+<p>number of timepoints
+The minimum valid value is <code>1_int32</code>.</p>
             </td>
         </tr>
     </tbody>
@@ -1958,7 +1878,7 @@ The maximum valid value is <code>n_factors</code>.</p>
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-trajectories~9"></span>
+              <span class="anchor" id="variable-trajectories~29"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -1973,7 +1893,7 @@ The maximum valid value is <code>n_factors</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_factors~11"></span>
+              <span class="anchor" id="variable-n_factors~35"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1988,7 +1908,7 @@ The maximum valid value is <code>n_factors</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_samples~19"></span>
+              <span class="anchor" id="variable-n_samples~40"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -2003,7 +1923,7 @@ The maximum valid value is <code>n_factors</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_timepoints~16"></span>
+              <span class="anchor" id="variable-n_timepoints~48"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -2018,7 +1938,7 @@ The maximum valid value is <code>n_factors</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-baseline_mode~5"></span>
+              <span class="anchor" id="variable-baseline_mode~21"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -2028,12 +1948,12 @@ The maximum valid value is <code>n_factors</code>.</p>
             <td>::</td>
             <td><strong>baseline_mode</strong></td>
             <td>
-<a href="../proc/compute_velocity_acceleration_contributions_impl.html#variable-baseline_mode~5" class="pull-right"><emph>Read more&hellip;</emph></a>
+<a href="../proc/compute_velocity_acceleration_contributions_impl.html#variable-baseline_mode~21" class="pull-right"><emph>Read more&hellip;</emph></a>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_factors~2"></span>
+              <span class="anchor" id="variable-tmp_factors~8"></span>
               real(kind=real64),
             </td>
 <td>intent(out),</td>
@@ -2048,7 +1968,7 @@ The maximum valid value is <code>n_factors</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_dependent~3"></span>
+              <span class="anchor" id="variable-tmp_dependent~12"></span>
               real(kind=real64),
             </td>
 <td>intent(out),</td>
@@ -2063,7 +1983,7 @@ The maximum valid value is <code>n_factors</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_contributions"></span>
+              <span class="anchor" id="variable-tmp_contributions~4"></span>
               real(kind=real64),
             </td>
 <td>intent(out),</td>
@@ -2078,7 +1998,7 @@ The maximum valid value is <code>n_factors</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-contrib_velocity"></span>
+              <span class="anchor" id="variable-contrib_velocity~5"></span>
               real(kind=real64),
             </td>
 <td>intent(out),</td>
@@ -2093,7 +2013,7 @@ The maximum valid value is <code>n_factors</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-velocity_contribution_series"></span>
+              <span class="anchor" id="variable-velocity_contribution_series~5"></span>
               real(kind=real64),
             </td>
 <td>intent(out),</td>
@@ -2108,7 +2028,7 @@ The maximum valid value is <code>n_factors</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-contrib_acceleration"></span>
+              <span class="anchor" id="variable-contrib_acceleration~5"></span>
               real(kind=real64),
             </td>
 <td>intent(out),</td>
@@ -2123,7 +2043,7 @@ The maximum valid value is <code>n_factors</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-acceleration_contribution_series"></span>
+              <span class="anchor" id="variable-acceleration_contribution_series~5"></span>
               real(kind=real64),
             </td>
 <td>intent(out),</td>
@@ -2138,7 +2058,7 @@ The maximum valid value is <code>n_factors</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~251"></span>
+              <span class="anchor" id="variable-ierr~421"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -2181,7 +2101,7 @@ The maximum valid value is <code>n_factors</code>.</p>
             <p class="text-end">
               Documentation generated by
               <a href="https://github.com/Fortran-FOSS-Programmers/ford">FORD</a>
- on 2026-11-28 22:18 +0000             </p>
+ on 2026-11-28 22:30 +0000             </p>
           </div>
         </div>
         <br>
