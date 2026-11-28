@@ -20,7 +20,7 @@ program main
     use mod_test_conversions, only: get_all_tests_conversions
     use mod_test_arrays, only: get_all_tests_arrays
     use mod_test_paralog_analysis, only: get_all_tests_paralog_analysis
-    use mod_test_trajectory_contribution_analysis, only: get_all_tests_trajectory_contribution_analysis
+    use mod_test_tox_trajectory_contribution_analysis, only: get_all_tests_tox_trajectory_contribution_analysis
     use mod_test_tox_trajectory_normalization, only: get_all_tests_tox_trajectory_normalization
     use mod_test_clustering, only: get_all_tests_clustering
     use mod_test_data_integration, only: get_all_tests_data_integration
@@ -28,6 +28,7 @@ program main
     use mod_test_tail_probability, only: get_all_tests_tail_probability
     use mod_test_f42_bit_masks, only: get_all_tests_f42_bit_masks
     use mod_test_f42_reductions, only: get_all_tests_f42_reductions
+    use mod_test_f42_array_checks, only: get_all_tests_f42_array_checks
     implicit none
 
     integer :: nargs
@@ -52,7 +53,7 @@ program main
     call add_suite("arrays", get_all_tests_arrays)
     call add_suite("tox_gene_centroids", get_all_tests_tox_gene_centroids)
     call add_suite("paralog_analysis", get_all_tests_paralog_analysis)
-    call add_suite("trajectory_contribution_analysis", get_all_tests_trajectory_contribution_analysis)
+    call add_suite("tox_trajectory_contribution_analysis", get_all_tests_tox_trajectory_contribution_analysis)
     call add_suite("tox_trajectory_normalization", get_all_tests_tox_trajectory_normalization)
     call add_suite("conversions", get_all_tests_conversions)
     call add_suite("clustering", get_all_tests_clustering)
@@ -61,6 +62,7 @@ program main
     call add_suite("tail_probability", get_all_tests_tail_probability)
     call add_suite("f42_bit_masks", get_all_tests_f42_bit_masks)
     call add_suite("f42_reductions", get_all_tests_f42_reductions)
+    call add_suite("f42_array_checks", get_all_tests_f42_array_checks)
 
     nargs = command_argument_count()
 
