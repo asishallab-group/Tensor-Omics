@@ -168,14 +168,19 @@ TSV/CSV files, OrthoFinder-style family files), plus small array-filtering helpe
 <p>These populate the raw <code>gene_ids</code> / <code>expression</code> / <code>gene_to_family</code> / <code>family_ids</code> arrays that
 <a href="../proc/save_tox_data.html">save_tox_data</a> later persists; unlike the archive/serde
 layers, everything here works from delimited text rather than the library's binary array format.</p>
+<p>The readers are deliberately simple, not a general CSV reader: a line is read whole up to
+4096 characters and refused with <code>ERR_STRING_TOO_LONG</code> past that; each delimiter separates two
+fields, so two in a row enclose an empty one; blanks around a field are not part of it; there
+is no quoting. Whatever a reader cannot read as it is meant, it refuses rather than guesses.
+After an error, the contents of every output are undefined.</p>
 <br>          <div class="card mb-4">
       <h3 class="card-header card-title bg-light">Uses</h3>
       <div class="card-body">
         <ul class="list-group list-group-flush">
             <li class="list-group-item">
               <ul class="list-inline">
-                  <li class="list-inline-item"><a href='f42_safeguard.html'>f42_safeguard</a></li>
                   <li class="list-inline-item"><a href='tox_errors.html'>tox_errors</a></li>
+                  <li class="list-inline-item"><a href='f42_safeguard.html'>f42_safeguard</a></li>
                   <li class="list-inline-item"><a href='http://fortranwiki.org/fortran/show/iso_c_binding'>iso_c_binding</a></li>
               </ul>
             </li>
@@ -260,7 +265,7 @@ layers, everything here works from delimited text rather than the library's bina
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-gene_ids~5"></span>
+              <span class="anchor" id="variable-gene_ids~8"></span>
               character(kind=c_char, len=1),
             </td>
 <td>intent(in),</td>
@@ -305,7 +310,7 @@ layers, everything here works from delimited text rather than the library's bina
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-expression_vectors~8"></span>
+              <span class="anchor" id="variable-expression_vectors~12"></span>
               real(kind=c_double),
             </td>
 <td>intent(inout),</td>
@@ -425,7 +430,7 @@ layers, everything here works from delimited text rather than the library's bina
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-delimiter~3"></span>
+              <span class="anchor" id="variable-delimiter~4"></span>
               character(kind=c_char, len=1),
             </td>
 <td>intent(in),</td>
@@ -441,7 +446,7 @@ The default value is <code>char(9)</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~232"></span>
+              <span class="anchor" id="variable-ierr~125"></span>
               integer(kind=c_int),
             </td>
 <td>intent(out),</td>
@@ -481,7 +486,7 @@ The default value is <code>char(9)</code>.</p>
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-filename~52"></span>
+              <span class="anchor" id="variable-filename~27"></span>
               character(kind=c_char, len=1),
             </td>
 <td>intent(in),</td>
@@ -496,7 +501,7 @@ The default value is <code>char(9)</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-filename_strlen~10"></span>
+              <span class="anchor" id="variable-filename_strlen~6"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -511,7 +516,7 @@ The default value is <code>char(9)</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-gene_ids~6"></span>
+              <span class="anchor" id="variable-gene_ids~9"></span>
               character(kind=c_char, len=1),
             </td>
 <td>intent(out),</td>
@@ -586,7 +591,7 @@ The default value is <code>char(9)</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~233"></span>
+              <span class="anchor" id="variable-ierr~126"></span>
               integer(kind=c_int),
             </td>
 <td>intent(out),</td>
@@ -626,7 +631,7 @@ The default value is <code>char(9)</code>.</p>
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-filename~53"></span>
+              <span class="anchor" id="variable-filename~28"></span>
               character(kind=c_char, len=1),
             </td>
 <td>intent(in),</td>
@@ -641,7 +646,7 @@ The default value is <code>char(9)</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-filename_strlen~11"></span>
+              <span class="anchor" id="variable-filename_strlen~7"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -656,7 +661,7 @@ The default value is <code>char(9)</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-gene_ids~7"></span>
+              <span class="anchor" id="variable-gene_ids~10"></span>
               character(kind=c_char, len=1),
             </td>
 <td>intent(in),</td>
@@ -701,7 +706,7 @@ The default value is <code>char(9)</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-family_ids~2"></span>
+              <span class="anchor" id="variable-family_ids~5"></span>
               character(kind=c_char, len=1),
             </td>
 <td>intent(out),</td>
@@ -746,7 +751,7 @@ The default value is <code>char(9)</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-gene_to_fam~19"></span>
+              <span class="anchor" id="variable-gene_to_fam~14"></span>
               integer(kind=c_int),
             </td>
 <td>intent(out),</td>
@@ -776,7 +781,7 @@ The default value is <code>char(9)</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~234"></span>
+              <span class="anchor" id="variable-ierr~127"></span>
               integer(kind=c_int),
             </td>
 <td>intent(out),</td>
@@ -816,7 +821,7 @@ The default value is <code>char(9)</code>.</p>
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-gene_to_fam~20"></span>
+              <span class="anchor" id="variable-gene_to_fam~15"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -846,7 +851,7 @@ The default value is <code>char(9)</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-mask~4"></span>
+              <span class="anchor" id="variable-mask~3"></span>
               logical(kind=c_bool),
             </td>
 <td>intent(out),</td>
@@ -876,7 +881,7 @@ The default value is <code>char(9)</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~235"></span>
+              <span class="anchor" id="variable-ierr~128"></span>
               integer(kind=c_int),
             </td>
 <td>intent(out),</td>
@@ -919,7 +924,7 @@ The default value is <code>char(9)</code>.</p>
             <p class="text-end">
               Documentation generated by
               <a href="https://github.com/Fortran-FOSS-Programmers/ford">FORD</a>
- on 2026-11-28 23:13 +0000             </p>
+ on 2026-11-28 23:26 +0000             </p>
           </div>
         </div>
         <br>

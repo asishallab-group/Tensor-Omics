@@ -866,7 +866,7 @@
   },
   "read_expression_vectors_tsv (call)": {
     "prefix": "tox:read_expression_vectors_tsv",
-    "description": "read_expression_vectors_tsv",
+    "description": "Each file's rows give the values of the gene their `gene_col` names: the `value_cols` of a",
     "body": [
       "call read_expression_vectors_tsv( &",
       "    file_list=${1:file_list}, &",
@@ -882,7 +882,7 @@
   },
   "read_expression_vectors_tsv (call, checked)": {
     "prefix": "tox:read_expression_vectors_tsv.checked",
-    "description": "read_expression_vectors_tsv (with error check)",
+    "description": "Each file's rows give the values of the gene their `gene_col` names: the `value_cols` of a (with error check)",
     "body": [
       "call read_expression_vectors_tsv( &",
       "    file_list=${1:file_list}, &",
@@ -899,7 +899,7 @@
   },
   "read_gene_ids_from_tsv_file (call)": {
     "prefix": "tox:read_gene_ids_from_tsv_file",
-    "description": "read_gene_ids_from_tsv_file",
+    "description": "Each tab-separated row after the header gives one id, from its `gene_col`, in file order.",
     "body": [
       "call read_gene_ids_from_tsv_file( &",
       "    filename=${1:filename}, &",
@@ -911,7 +911,7 @@
   },
   "read_gene_ids_from_tsv_file (call, checked)": {
     "prefix": "tox:read_gene_ids_from_tsv_file.checked",
-    "description": "read_gene_ids_from_tsv_file (with error check)",
+    "description": "Each tab-separated row after the header gives one id, from its `gene_col`, in file order. (with error check)",
     "body": [
       "call read_gene_ids_from_tsv_file( &",
       "    filename=${1:filename}, &",
@@ -924,7 +924,7 @@
   },
   "read_orthofinder_file (call)": {
     "prefix": "tox:read_orthofinder_file",
-    "description": "read_orthofinder_file",
+    "description": "After its header line, each line of an OrthoFinder `Orthogroups.tsv` is a family: its id,",
     "body": [
       "call read_orthofinder_file( &",
       "    filename=${1:filename}, &",
@@ -936,7 +936,7 @@
   },
   "read_orthofinder_file (call, checked)": {
     "prefix": "tox:read_orthofinder_file.checked",
-    "description": "read_orthofinder_file (with error check)",
+    "description": "After its header line, each line of an OrthoFinder `Orthogroups.tsv` is a family: its id, (with error check)",
     "body": [
       "call read_orthofinder_file( &",
       "    filename=${1:filename}, &",

@@ -186,11 +186,11 @@ callers want. The individual routines are published for a caller assembling thei
             <li class="list-group-item">
               <ul class="list-inline">
                   <li class="list-inline-item"><a href='http://fortranwiki.org/fortran/show/iso_fortran_env'>iso_fortran_env</a></li>
-                  <li class="list-inline-item"><a href='tox_errors.html'>tox_errors</a></li>
-                  <li class="list-inline-item"><a href='tox_loess_impl.html'>tox_loess_impl</a></li>
                   <li class="list-inline-item"><a href='f42_safeguard.html'>f42_safeguard</a></li>
-                  <li class="list-inline-item"><a href='tox_normalization_impl.html'>tox_normalization_impl</a></li>
                   <li class="list-inline-item"><a href='tox_loess.html'>tox_loess</a></li>
+                  <li class="list-inline-item"><a href='tox_errors.html'>tox_errors</a></li>
+                  <li class="list-inline-item"><a href='tox_normalization_impl.html'>tox_normalization_impl</a></li>
+                  <li class="list-inline-item"><a href='tox_loess_impl.html'>tox_loess_impl</a></li>
                   <li class="list-inline-item"><a href='http://fortranwiki.org/fortran/show/iso_c_binding'>iso_c_binding</a></li>
               </ul>
             </li>
@@ -245,7 +245,7 @@ callers want. The individual routines are published for a caller assembling thei
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_dims~26"></span>
+              <span class="anchor" id="variable-n_dims~29"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -260,7 +260,7 @@ callers want. The individual routines are published for a caller assembling thei
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~328"></span>
+              <span class="anchor" id="variable-ierr~305"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -331,7 +331,7 @@ Must equal <code>sum(reps_per_tissue)</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-expr~26"></span>
+              <span class="anchor" id="variable-expr~24"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -378,7 +378,7 @@ The minimum valid value is <code>1_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_tissues~15"></span>
+              <span class="anchor" id="variable-n_tissues~16"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -393,7 +393,7 @@ The minimum valid value is <code>1_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-span~19"></span>
+              <span class="anchor" id="variable-span~21"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -411,7 +411,7 @@ The maximum valid value is <code>1.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-degree~19"></span>
+              <span class="anchor" id="variable-degree~22"></span>
               integer(kind=int32),
             </td>
 <td>intent(in),</td>
@@ -445,7 +445,7 @@ The default value is <code>.false.</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~329"></span>
+              <span class="anchor" id="variable-ierr~306"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -516,7 +516,7 @@ Must equal <code>sum(reps_per_tissue)</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-expr~27"></span>
+              <span class="anchor" id="variable-expr~25"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -563,7 +563,7 @@ The minimum valid value is <code>1_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_tissues~16"></span>
+              <span class="anchor" id="variable-n_tissues~17"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -638,7 +638,7 @@ The minimum valid value is <code>1_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_int_workspace~17"></span>
+              <span class="anchor" id="variable-tmp_int_workspace~19"></span>
               integer(kind=int32),
             </td>
 <td>intent(out),</td>
@@ -653,7 +653,7 @@ The minimum valid value is <code>1_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-int_workspace_size~19"></span>
+              <span class="anchor" id="variable-int_workspace_size~25"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -664,12 +664,12 @@ The minimum valid value is <code>1_int32</code>.</p>
             <td><strong>int_workspace_size</strong></td>
             <td>
 <p>Length of integer workspace.
-It is <em>VERY IMPORTANT</em> to compute this argument from the <code>int_workspace_size</code> output produced by <a href="../proc/tox_loess_required_workspace.html">tox_loess_required_workspace</a>.</p><a href="../proc/normalization_pipeline_expert.html#variable-int_workspace_size~19" class="pull-right"><emph>Read more&hellip;</emph></a>
+It is <em>VERY IMPORTANT</em> to compute this argument from the <code>int_workspace_size</code> output produced by <a href="../proc/tox_loess_required_workspace.html">tox_loess_required_workspace</a>.</p><a href="../proc/normalization_pipeline_expert.html#variable-int_workspace_size~25" class="pull-right"><emph>Read more&hellip;</emph></a>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_real_workspace~17"></span>
+              <span class="anchor" id="variable-tmp_real_workspace~19"></span>
               real(kind=real64),
             </td>
 <td>intent(out),</td>
@@ -684,7 +684,7 @@ It is <em>VERY IMPORTANT</em> to compute this argument from the <code>int_worksp
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-real_workspace_size~19"></span>
+              <span class="anchor" id="variable-real_workspace_size~25"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -695,12 +695,12 @@ It is <em>VERY IMPORTANT</em> to compute this argument from the <code>int_worksp
             <td><strong>real_workspace_size</strong></td>
             <td>
 <p>Length of real workspace.
-It is <em>VERY IMPORTANT</em> to compute this argument from the <code>real_workspace_size</code> output produced by <a href="../proc/tox_loess_required_workspace.html">tox_loess_required_workspace</a>.</p><a href="../proc/normalization_pipeline_expert.html#variable-real_workspace_size~19" class="pull-right"><emph>Read more&hellip;</emph></a>
+It is <em>VERY IMPORTANT</em> to compute this argument from the <code>real_workspace_size</code> output produced by <a href="../proc/tox_loess_required_workspace.html">tox_loess_required_workspace</a>.</p><a href="../proc/normalization_pipeline_expert.html#variable-real_workspace_size~25" class="pull-right"><emph>Read more&hellip;</emph></a>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_hat_diag~13"></span>
+              <span class="anchor" id="variable-tmp_hat_diag~15"></span>
               real(kind=real64),
             </td>
 <td>intent(out),</td>
@@ -745,7 +745,7 @@ It is <em>VERY IMPORTANT</em> to compute this argument from the <code>real_works
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_robust_weights~14"></span>
+              <span class="anchor" id="variable-tmp_robust_weights~15"></span>
               real(kind=real64),
             </td>
 <td>intent(out),</td>
@@ -760,7 +760,7 @@ It is <em>VERY IMPORTANT</em> to compute this argument from the <code>real_works
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_combined_weights~14"></span>
+              <span class="anchor" id="variable-tmp_combined_weights~15"></span>
               real(kind=real64),
             </td>
 <td>intent(out),</td>
@@ -775,7 +775,7 @@ It is <em>VERY IMPORTANT</em> to compute this argument from the <code>real_works
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_residuals~14"></span>
+              <span class="anchor" id="variable-tmp_residuals~15"></span>
               real(kind=real64),
             </td>
 <td>intent(out),</td>
@@ -790,7 +790,7 @@ It is <em>VERY IMPORTANT</em> to compute this argument from the <code>real_works
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_permutation_indices~14"></span>
+              <span class="anchor" id="variable-tmp_permutation_indices~15"></span>
               integer(kind=int32),
             </td>
 <td>intent(out),</td>
@@ -805,7 +805,7 @@ It is <em>VERY IMPORTANT</em> to compute this argument from the <code>real_works
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-span~20"></span>
+              <span class="anchor" id="variable-span~22"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -823,7 +823,7 @@ The maximum valid value is <code>1.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-degree~20"></span>
+              <span class="anchor" id="variable-degree~23"></span>
               integer(kind=int32),
             </td>
 <td>intent(in),</td>
@@ -857,7 +857,7 @@ The default value is <code>.false.</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~330"></span>
+              <span class="anchor" id="variable-ierr~307"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -927,7 +927,7 @@ The default value is <code>.false.</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-expr~28"></span>
+              <span class="anchor" id="variable-expr~26"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -957,7 +957,7 @@ The default value is <code>.false.</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-span~21"></span>
+              <span class="anchor" id="variable-span~23"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -975,7 +975,7 @@ The maximum valid value is <code>1.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-degree~21"></span>
+              <span class="anchor" id="variable-degree~24"></span>
               integer(kind=int32),
             </td>
 <td>intent(in),</td>
@@ -993,7 +993,7 @@ The maximum valid value is <code>2_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~331"></span>
+              <span class="anchor" id="variable-ierr~308"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -1063,7 +1063,7 @@ The maximum valid value is <code>2_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-expr~29"></span>
+              <span class="anchor" id="variable-expr~27"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -1153,7 +1153,7 @@ The maximum valid value is <code>2_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_int_workspace~19"></span>
+              <span class="anchor" id="variable-tmp_int_workspace~21"></span>
               integer(kind=int32),
             </td>
 <td>intent(out),</td>
@@ -1168,7 +1168,7 @@ The maximum valid value is <code>2_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-int_workspace_size~21"></span>
+              <span class="anchor" id="variable-int_workspace_size~27"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1179,12 +1179,12 @@ The maximum valid value is <code>2_int32</code>.</p>
             <td><strong>int_workspace_size</strong></td>
             <td>
 <p>Length of integer workspace.
-It is <em>VERY IMPORTANT</em> to compute this argument from the <code>int_workspace_size</code> output produced by <a href="../proc/tox_loess_required_workspace.html">tox_loess_required_workspace</a>.</p><a href="../proc/normalize_by_std_dev_expert.html#variable-int_workspace_size~21" class="pull-right"><emph>Read more&hellip;</emph></a>
+It is <em>VERY IMPORTANT</em> to compute this argument from the <code>int_workspace_size</code> output produced by <a href="../proc/tox_loess_required_workspace.html">tox_loess_required_workspace</a>.</p><a href="../proc/normalize_by_std_dev_expert.html#variable-int_workspace_size~27" class="pull-right"><emph>Read more&hellip;</emph></a>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_real_workspace~19"></span>
+              <span class="anchor" id="variable-tmp_real_workspace~21"></span>
               real(kind=real64),
             </td>
 <td>intent(out),</td>
@@ -1199,7 +1199,7 @@ It is <em>VERY IMPORTANT</em> to compute this argument from the <code>int_worksp
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-real_workspace_size~21"></span>
+              <span class="anchor" id="variable-real_workspace_size~27"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1210,12 +1210,12 @@ It is <em>VERY IMPORTANT</em> to compute this argument from the <code>int_worksp
             <td><strong>real_workspace_size</strong></td>
             <td>
 <p>Length of real workspace.
-It is <em>VERY IMPORTANT</em> to compute this argument from the <code>real_workspace_size</code> output produced by <a href="../proc/tox_loess_required_workspace.html">tox_loess_required_workspace</a>.</p><a href="../proc/normalize_by_std_dev_expert.html#variable-real_workspace_size~21" class="pull-right"><emph>Read more&hellip;</emph></a>
+It is <em>VERY IMPORTANT</em> to compute this argument from the <code>real_workspace_size</code> output produced by <a href="../proc/tox_loess_required_workspace.html">tox_loess_required_workspace</a>.</p><a href="../proc/normalize_by_std_dev_expert.html#variable-real_workspace_size~27" class="pull-right"><emph>Read more&hellip;</emph></a>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_hat_diag~15"></span>
+              <span class="anchor" id="variable-tmp_hat_diag~17"></span>
               real(kind=real64),
             </td>
 <td>intent(out),</td>
@@ -1260,7 +1260,7 @@ It is <em>VERY IMPORTANT</em> to compute this argument from the <code>real_works
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_robust_weights~16"></span>
+              <span class="anchor" id="variable-tmp_robust_weights~17"></span>
               real(kind=real64),
             </td>
 <td>intent(out),</td>
@@ -1275,7 +1275,7 @@ It is <em>VERY IMPORTANT</em> to compute this argument from the <code>real_works
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_combined_weights~16"></span>
+              <span class="anchor" id="variable-tmp_combined_weights~17"></span>
               real(kind=real64),
             </td>
 <td>intent(out),</td>
@@ -1290,7 +1290,7 @@ It is <em>VERY IMPORTANT</em> to compute this argument from the <code>real_works
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_residuals~16"></span>
+              <span class="anchor" id="variable-tmp_residuals~17"></span>
               real(kind=real64),
             </td>
 <td>intent(out),</td>
@@ -1305,7 +1305,7 @@ It is <em>VERY IMPORTANT</em> to compute this argument from the <code>real_works
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_permutation_indices~16"></span>
+              <span class="anchor" id="variable-tmp_permutation_indices~17"></span>
               integer(kind=int32),
             </td>
 <td>intent(out),</td>
@@ -1320,7 +1320,7 @@ It is <em>VERY IMPORTANT</em> to compute this argument from the <code>real_works
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-span~22"></span>
+              <span class="anchor" id="variable-span~24"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -1338,7 +1338,7 @@ The maximum valid value is <code>1.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-degree~22"></span>
+              <span class="anchor" id="variable-degree~25"></span>
               integer(kind=int32),
             </td>
 <td>intent(in),</td>
@@ -1356,7 +1356,7 @@ The maximum valid value is <code>2_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~332"></span>
+              <span class="anchor" id="variable-ierr~309"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -1426,7 +1426,7 @@ The maximum valid value is <code>2_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-expr~30"></span>
+              <span class="anchor" id="variable-expr~28"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -1456,7 +1456,7 @@ The maximum valid value is <code>2_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~333"></span>
+              <span class="anchor" id="variable-ierr~310"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -1526,7 +1526,7 @@ The maximum valid value is <code>2_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-expr~31"></span>
+              <span class="anchor" id="variable-expr~29"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -1571,7 +1571,7 @@ The maximum valid value is <code>2_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~334"></span>
+              <span class="anchor" id="variable-ierr~311"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -1641,7 +1641,7 @@ The maximum valid value is <code>2_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-expr~32"></span>
+              <span class="anchor" id="variable-expr~30"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -1716,7 +1716,7 @@ The maximum valid value is <code>2_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~335"></span>
+              <span class="anchor" id="variable-ierr~312"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -1771,7 +1771,7 @@ The maximum valid value is <code>2_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_tissues~17"></span>
+              <span class="anchor" id="variable-n_tissues~18"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1786,7 +1786,7 @@ The maximum valid value is <code>2_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-expr~33"></span>
+              <span class="anchor" id="variable-expr~31"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -1816,7 +1816,7 @@ The maximum valid value is <code>2_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~336"></span>
+              <span class="anchor" id="variable-ierr~313"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -1871,7 +1871,7 @@ The maximum valid value is <code>2_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_tissues~18"></span>
+              <span class="anchor" id="variable-n_tissues~19"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1903,7 +1903,7 @@ The minimum valid value is <code>1_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-expr~34"></span>
+              <span class="anchor" id="variable-expr~32"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -1933,7 +1933,7 @@ The minimum valid value is <code>1_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~337"></span>
+              <span class="anchor" id="variable-ierr~314"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -1988,7 +1988,7 @@ The minimum valid value is <code>1_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_tissues~19"></span>
+              <span class="anchor" id="variable-n_tissues~20"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -2003,7 +2003,7 @@ The minimum valid value is <code>1_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_pairs~3"></span>
+              <span class="anchor" id="variable-n_pairs~4"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -2052,7 +2052,7 @@ The maximum valid value is <code>n_tissues</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-expr~35"></span>
+              <span class="anchor" id="variable-expr~33"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -2084,7 +2084,7 @@ The maximum valid value is <code>n_tissues</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~338"></span>
+              <span class="anchor" id="variable-ierr~315"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -2127,7 +2127,7 @@ The maximum valid value is <code>n_tissues</code>.</p>
             <p class="text-end">
               Documentation generated by
               <a href="https://github.com/Fortran-FOSS-Programmers/ford">FORD</a>
- on 2026-11-28 23:13 +0000             </p>
+ on 2026-11-28 23:26 +0000             </p>
           </div>
         </div>
         <br>

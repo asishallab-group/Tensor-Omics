@@ -89,7 +89,7 @@
 
             <li class="list-inline-item" id="statements"><i class="fa fa-list-ol"></i>
               <a data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-html="true"
-                 title=" 0.5% of total for modules and submodules.">102 statements</a>
+                 title=" 0.5% of total for modules and submodules.">103 statements</a>
             </li>
 
             <li class="list-inline-item" id="source-file">
@@ -179,6 +179,8 @@
 <p>Thin accessors over the raw gene/family arrays produced and consumed elsewhere in <code>tox_data_*</code>
 (e.g. <a href="../proc/read_tox_data.html">read_tox_data</a>): given an index, return the
 corresponding row/column/slice with bounds and shape checks; given an ID string, find its index.</p>
+<p>The accessors copy what is stored as it is, NaN and Inf included: they check indices and
+shapes, not values. After an error, an output is undefined.</p>
 <br>          <div class="card mb-4">
       <h3 class="card-header card-title bg-light">Uses</h3>
       <div class="card-body">
@@ -228,7 +230,7 @@ corresponding row/column/slice with bounds and shape checks; given an ID string,
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-gene_ids~16"></span>
+              <span class="anchor" id="variable-gene_ids"></span>
               character(len=*),
             </td>
 <td>intent(in)</td>
@@ -243,7 +245,7 @@ corresponding row/column/slice with bounds and shape checks; given an ID string,
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-gene~2"></span>
+              <span class="anchor" id="variable-gene"></span>
               character(len=*),
             </td>
 <td>intent(in)</td>
@@ -292,7 +294,7 @@ corresponding row/column/slice with bounds and shape checks; given an ID string,
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-family_ids~7"></span>
+              <span class="anchor" id="variable-family_ids"></span>
               character(len=*),
             </td>
 <td>intent(in)</td>
@@ -361,7 +363,7 @@ corresponding row/column/slice with bounds and shape checks; given an ID string,
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-gene_idx~4"></span>
+              <span class="anchor" id="variable-gene_idx"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -376,7 +378,7 @@ corresponding row/column/slice with bounds and shape checks; given an ID string,
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-gene_to_fam~37"></span>
+              <span class="anchor" id="variable-gene_to_fam"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -406,7 +408,7 @@ corresponding row/column/slice with bounds and shape checks; given an ID string,
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~394"></span>
+              <span class="anchor" id="variable-ierr~3"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -450,7 +452,7 @@ corresponding row/column/slice with bounds and shape checks; given an ID string,
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-gene_idx~5"></span>
+              <span class="anchor" id="variable-gene_idx~2"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -465,7 +467,7 @@ corresponding row/column/slice with bounds and shape checks; given an ID string,
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-expression_vectors~31"></span>
+              <span class="anchor" id="variable-expression_vectors"></span>
               real(kind=real64),
             </td>
 <td>intent(in)</td>
@@ -495,7 +497,7 @@ corresponding row/column/slice with bounds and shape checks; given an ID string,
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~395"></span>
+              <span class="anchor" id="variable-ierr~4"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -539,7 +541,7 @@ corresponding row/column/slice with bounds and shape checks; given an ID string,
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-family_idx~10"></span>
+              <span class="anchor" id="variable-family_idx"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -554,7 +556,7 @@ corresponding row/column/slice with bounds and shape checks; given an ID string,
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-family_centroids~15"></span>
+              <span class="anchor" id="variable-family_centroids"></span>
               real(kind=real64),
             </td>
 <td>intent(in)</td>
@@ -584,7 +586,7 @@ corresponding row/column/slice with bounds and shape checks; given an ID string,
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~396"></span>
+              <span class="anchor" id="variable-ierr~5"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -628,7 +630,7 @@ corresponding row/column/slice with bounds and shape checks; given an ID string,
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-gene_idx~6"></span>
+              <span class="anchor" id="variable-gene_idx~3"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -643,7 +645,7 @@ corresponding row/column/slice with bounds and shape checks; given an ID string,
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-shift_vectors~13"></span>
+              <span class="anchor" id="variable-shift_vectors"></span>
               real(kind=real64),
             </td>
 <td>intent(in)</td>
@@ -653,12 +655,13 @@ corresponding row/column/slice with bounds and shape checks; given an ID string,
             <td>::</td>
             <td><strong>shift_vectors</strong>(:,:)</td>
             <td>
-<p>shift vectors</p>
+<p>shift vectors: per gene, its family's centroid in rows 1..d and its shift in rows
+d+1..2d; exactly 2d rows</p>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-d~2"></span>
+              <span class="anchor" id="variable-d"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -703,7 +706,7 @@ corresponding row/column/slice with bounds and shape checks; given an ID string,
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~397"></span>
+              <span class="anchor" id="variable-ierr~6"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -746,7 +749,7 @@ corresponding row/column/slice with bounds and shape checks; given an ID string,
             <p class="text-end">
               Documentation generated by
               <a href="https://github.com/Fortran-FOSS-Programmers/ford">FORD</a>
- on 2026-11-28 23:13 +0000             </p>
+ on 2026-11-28 23:26 +0000             </p>
           </div>
         </div>
         <br>

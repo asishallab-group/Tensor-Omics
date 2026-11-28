@@ -89,7 +89,7 @@
 
             <li class="list-inline-item" id="statements"><i class="fa fa-list-ol"></i>
               <a data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-html="true"
-                 title=" 1.8% of total for modules and submodules.">400 statements</a>
+                 title=" 2.3% of total for modules and submodules.">512 statements</a>
             </li>
 
             <li class="list-inline-item" id="source-file">
@@ -170,6 +170,11 @@ TSV/CSV files, OrthoFinder-style family files), plus small array-filtering helpe
 <p>These populate the raw <code>gene_ids</code> / <code>expression</code> / <code>gene_to_family</code> / <code>family_ids</code> arrays that
 <a href="../proc/save_tox_data.html">save_tox_data</a> later persists; unlike the archive/serde
 layers, everything here works from delimited text rather than the library's binary array format.</p>
+<p>The readers are deliberately simple, not a general CSV reader: a line is read whole up to
+4096 characters and refused with <code>ERR_STRING_TOO_LONG</code> past that; each delimiter separates two
+fields, so two in a row enclose an empty one; blanks around a field are not part of it; there
+is no quoting. Whatever a reader cannot read as it is meant, it refuses rather than guesses.
+After an error, the contents of every output are undefined.</p>
 <br>          <div class="card mb-4">
       <h3 class="card-header card-title bg-light">Uses</h3>
       <div class="card-body">
@@ -177,9 +182,10 @@ layers, everything here works from delimited text rather than the library's bina
             <li class="list-group-item">
               <ul class="list-inline">
                   <li class="list-inline-item"><a href='http://fortranwiki.org/fortran/show/iso_fortran_env'>iso_fortran_env</a></li>
+                  <li class="list-inline-item"><a href='f42_safeguard.html'>f42_safeguard</a></li>
+                  <li class="list-inline-item"><a href='f42_array_checks_impl.html'>f42_array_checks_impl</a></li>
                   <li class="list-inline-item"><a href='tox_errors.html'>tox_errors</a></li>
                   <li class="list-inline-item"><a href='f42_config.html'>f42_config</a></li>
-                  <li class="list-inline-item"><a href='f42_safeguard.html'>f42_safeguard</a></li>
                   <li class="list-inline-item"><a href='http://fortranwiki.org/fortran/show/iso_c_binding'>iso_c_binding</a></li>
               </ul>
             </li>
@@ -239,7 +245,7 @@ layers, everything here works from delimited text rather than the library's bina
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-gene_ids"></span>
+              <span class="anchor" id="variable-gene_ids~2"></span>
               character(len=*),
             </td>
 <td>intent(in)</td>
@@ -254,7 +260,7 @@ layers, everything here works from delimited text rather than the library's bina
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-expression_vectors~5"></span>
+              <span class="anchor" id="variable-expression_vectors~8"></span>
               real(kind=real64),
             </td>
 <td>intent(inout)</td>
@@ -329,7 +335,7 @@ layers, everything here works from delimited text rather than the library's bina
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-delimiter"></span>
+              <span class="anchor" id="variable-delimiter~2"></span>
               character(len=1),
             </td>
 <td>intent(in),</td>
@@ -345,7 +351,7 @@ The default value is <code>char(9)</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~195"></span>
+              <span class="anchor" id="variable-ierr~49"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -390,7 +396,7 @@ The default value is <code>char(9)</code>.</p>
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-filename~43"></span>
+              <span class="anchor" id="variable-filename~4"></span>
               character(len=*),
             </td>
 <td>intent(in)</td>
@@ -405,7 +411,7 @@ The default value is <code>char(9)</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-gene_ids~2"></span>
+              <span class="anchor" id="variable-gene_ids~3"></span>
               character(len=*),
             </td>
 <td>intent(out)</td>
@@ -450,7 +456,7 @@ The default value is <code>char(9)</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~196"></span>
+              <span class="anchor" id="variable-ierr~50"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -495,7 +501,7 @@ The default value is <code>char(9)</code>.</p>
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-filename~44"></span>
+              <span class="anchor" id="variable-filename~5"></span>
               character(len=*),
             </td>
 <td>intent(in)</td>
@@ -510,7 +516,7 @@ The default value is <code>char(9)</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-gene_ids~3"></span>
+              <span class="anchor" id="variable-gene_ids~4"></span>
               character(len=*),
             </td>
 <td>intent(in)</td>
@@ -525,7 +531,7 @@ The default value is <code>char(9)</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-family_ids"></span>
+              <span class="anchor" id="variable-family_ids~2"></span>
               character(len=*),
             </td>
 <td>intent(out)</td>
@@ -540,7 +546,7 @@ The default value is <code>char(9)</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-gene_to_fam~11"></span>
+              <span class="anchor" id="variable-gene_to_fam~3"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -555,7 +561,7 @@ The default value is <code>char(9)</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~197"></span>
+              <span class="anchor" id="variable-ierr~51"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -584,7 +590,9 @@ The default value is <code>char(9)</code>.</p>
         <dt>License</dt><dd><a rel="license" href="https://opensource.org/licenses/MIT">MIT</a></dd>
     </dl>
 
-  <p>Helper subroutine to split strings</p>
+  <p>Helper subroutine to split strings: the fields of <code>input</code> between delimiters, each without
+the blanks around it; a run of delimiters separates once, and delimiters at the start or
+the end separate nothing, so no field is empty unless it held only blanks.</p>
 
   <h4>Arguments</h4>
       <table class="table table-striped varlist">
@@ -629,7 +637,7 @@ The default value is <code>char(9)</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-delimiter~2"></span>
+              <span class="anchor" id="variable-delimiter~3"></span>
               character(len=1),
             </td>
 <td>intent(in),</td>
@@ -644,7 +652,7 @@ The default value is <code>char(9)</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~198"></span>
+              <span class="anchor" id="variable-ierr~52"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -689,7 +697,7 @@ The default value is <code>char(9)</code>.</p>
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-gene_to_fam~12"></span>
+              <span class="anchor" id="variable-gene_to_fam~4"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -704,7 +712,7 @@ The default value is <code>char(9)</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-mask~2"></span>
+              <span class="anchor" id="variable-mask"></span>
               logical(kind=c_bool),
             </td>
 <td>intent(out)</td>
@@ -763,7 +771,7 @@ The default value is <code>char(9)</code>.</p>
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-gene_ids~4"></span>
+              <span class="anchor" id="variable-gene_ids~5"></span>
               character(len=*),
             </td>
 <td>intent(inout),</td>
@@ -778,7 +786,7 @@ The default value is <code>char(9)</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-expression_vectors~6"></span>
+              <span class="anchor" id="variable-expression_vectors~9"></span>
               real(kind=real64),
             </td>
 <td>intent(inout),</td>
@@ -793,7 +801,7 @@ The default value is <code>char(9)</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-gene_to_fam~13"></span>
+              <span class="anchor" id="variable-gene_to_fam~5"></span>
               integer(kind=int32),
             </td>
 <td>intent(inout),</td>
@@ -808,7 +816,7 @@ The default value is <code>char(9)</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-mask~3"></span>
+              <span class="anchor" id="variable-mask~2"></span>
               logical(kind=c_bool),
             </td>
 <td>intent(in)</td>
@@ -838,7 +846,7 @@ The default value is <code>char(9)</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~199"></span>
+              <span class="anchor" id="variable-ierr~53"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -881,7 +889,7 @@ The default value is <code>char(9)</code>.</p>
             <p class="text-end">
               Documentation generated by
               <a href="https://github.com/Fortran-FOSS-Programmers/ford">FORD</a>
- on 2026-11-28 23:13 +0000             </p>
+ on 2026-11-28 23:26 +0000             </p>
           </div>
         </div>
         <br>
