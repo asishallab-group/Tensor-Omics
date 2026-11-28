@@ -14,7 +14,7 @@ module tox_data_validation
     use iso_c_binding, only: c_bool
     use tox_errors, only: set_ok, is_ok, set_err_once, ERR_INVALID_INPUT, ERR_SIZE_MISMATCH
     use f42_config, only: DEBUG
-    use f42_array_checks_impl, only: any_below, any_above
+    use f42_array_checks_impl, only: any_below, any_above, all_equal
     M_IMPLICIT_NONE
     private
 
@@ -221,6 +221,19 @@ contains
     !> M_EXPORT_C
     !| summary: Validates shift vectors
     !| AUTHOR_AARON_SCHROEDER
+    !| Checks that `shift_vectors` is the field
+    !| [[tox_shift_vectors_impl(module):compute_shift_vector_field_impl(subroutine)]] computes
+    !| from `expression_vectors`, `family_centroids` and `gene_to_fam`: for each gene, the first
+    !| `n_samples` rows hold its family's centroid and the next `n_samples` rows the expression
+    !| vector minus that centroid. A gene in no family (`M_GENE_TO_FAM_SENTINEL` in
+    !| `gene_to_fam`) has no centroid to shift from, so all `2*n_samples` of its rows must be
+    !| exactly zero; the other genes are compared within a tolerance of 1e-10.
+    !|
+    !| `ERR_SIZE_MISMATCH` if `expression_vectors` or `family_centroids` does not have `n_samples`
+    !| rows, `shift_vectors` is not `2*n_samples` by the number of genes (the columns of
+    !| `expression_vectors`), or `gene_to_fam` is shorter than that. `ERR_INVALID_INPUT` if a
+    !| family index is negative or past the columns of `family_centroids`, `shift_vectors` holds
+    !| a NaN or an infinity, or the field is not the one computed from the inputs.
     subroutine validate_shift_vectors(shift_vectors, expression_vectors, family_centroids, &
                                       gene_to_fam, n_samples, ierr)
         real(real64), intent(in) :: shift_vectors(:, :)
@@ -288,9 +301,16 @@ contains
         do i = 1, n_genes
             fam_idx = gene_to_fam(i)
 
-            if (fam_idx == 0) then
-                call set_err_once(ierr, ERR_INVALID_INPUT)
-                RETURN
+            ! A gene in no family: compute_shift_vector_field writes literal zeros for its
+            ! centroid and for its shift, so its whole column must be exactly zero (-0.0 compares
+            ! equal). No tolerance: a value near 0 is not what it writes.
+            if (fam_idx == M_GENE_TO_FAM_SENTINEL) then
+                if (.not. all_equal(shift_vectors(:, i), 0.0_real64)) then
+                    call set_err_once(ierr, ERR_INVALID_INPUT)
+                    if (DEBUG) write (*, *) 'Error: gene ', i, ' is in no family, but its shift vectors are not zero'
+                    return
+                end if
+                cycle
             end if
 
             ! Check that centroid part (first d rows) matches the family centroid
