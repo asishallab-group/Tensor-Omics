@@ -1154,7 +1154,7 @@
   },
   "euclidean_distance (call)": {
     "prefix": "tox:euclidean_distance",
-    "description": "Calculates the L2 norm: `result = sqrt(sum((vec1_i - vec2_i)**2))`",
+    "description": "Calculates the L2 norm: `result = sqrt(sum((vec1_i - vec2_i)**2))`, for vectors of any",
     "body": [
       "call euclidean_distance( &",
       "    vec1=${1:vec1}, &",
@@ -1166,7 +1166,7 @@
   },
   "euclidean_distance (call, checked)": {
     "prefix": "tox:euclidean_distance.checked",
-    "description": "Calculates the L2 norm: `result = sqrt(sum((vec1_i - vec2_i)**2))` (with error check)",
+    "description": "Calculates the L2 norm: `result = sqrt(sum((vec1_i - vec2_i)**2))`, for vectors of any (with error check)",
     "body": [
       "call euclidean_distance( &",
       "    vec1=${1:vec1}, &",

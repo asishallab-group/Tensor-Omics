@@ -167,6 +167,7 @@
       <div id="funcs-0" class="collapse">
         <div class="list-group list-group-flush">
             <a class="list-group-item" href="../module/f42_math_impl.html#proc-scaling_exponent">scaling_exponent</a>
+            <a class="list-group-item" href="../module/f42_math_impl.html#proc-scaling_exponent_for_largest">scaling_exponent_for_largest</a>
             <a class="list-group-item" href="../module/f42_math_impl.html#proc-mean">mean</a>
             <a class="list-group-item" href="../module/f42_math_impl.html#proc-std_dev">std_dev</a>
             <a class="list-group-item" href="../module/f42_math_impl.html#proc-clamp_real">clamp_real</a>
@@ -743,7 +744,7 @@ own magnitude.</p><a href="../proc/scaling_exponent.html" class="pull-right"><em
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-values~7"></span>
+              <span class="anchor" id="variable-values~11"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -754,6 +755,58 @@ own magnitude.</p><a href="../proc/scaling_exponent.html" class="pull-right"><em
             <td><strong>values</strong></td>
             <td>
 <p>The set of values, of any magnitude</p>
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+    <h4>
+    Return Value
+    <small>integer(kind=int32)</small>
+    </h4>
+    
+
+    </div>
+  </div>
+
+              <div class="card">
+    <div class="card-header codesum"><span class="anchor" id="proc-scaling_exponent_for_largest"></span> <h3>public pure function <a href='../proc/scaling_exponent_for_largest.html'>scaling_exponent_for_largest</a>(largest) result(exponent)  
+</h3></div>
+    <div class="card-body">
+              <dl class="dl-horizontal">
+        <dt>Author</dt><dd><a href="https://github.com/qwerdenkerXD" target="_blank" >Franz-Eric Sill</a></dd>
+        <dt>License</dt><dd><a rel="license" href="https://opensource.org/licenses/MIT">MIT</a></dd>
+    </dl>
+
+  <p>The power of two <a href="../proc/scaling_exponent.html">scaling_exponent</a> picks for a set whose
+largest magnitude is <code>largest</code>, for callers that know that magnitude already, or that scale
+values they compute rather than hold, as <a href="../proc/distance.html">distance</a>
+scales differences.</p>
+
+  <h4>Arguments</h4>
+      <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-largest~2"></span>
+              real(kind=real64),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>largest</strong></td>
+            <td>
+<p>The largest magnitude in the set, never negative</p>
             </td>
         </tr>
     </tbody>
@@ -794,7 +847,7 @@ finite values: the mean of <code>[huge, huge, huge]</code> is <code>huge</code>.
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-vec"></span>
+              <span class="anchor" id="variable-vec~6"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -851,7 +904,7 @@ Bessel's correction gives for <code>[huge, -huge]</code>.</p><a href="../proc/st
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-vec~2"></span>
+              <span class="anchor" id="variable-vec~7"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -1078,7 +1131,7 @@ About Floating-Point Arithmetic", Theorem 4), exact to a few ulps.</p><a href=".
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-x~5"></span>
+              <span class="anchor" id="variable-x~15"></span>
               real(kind=real64),
             </td>
 <td>intent(in)</td>
@@ -1465,7 +1518,7 @@ to compare on that domain's terms rather than the arithmetic's.</p>
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-n~17"></span>
+              <span class="anchor" id="variable-n~28"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1564,7 +1617,7 @@ to compare on that domain's terms rather than the arithmetic's.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~102"></span>
+              <span class="anchor" id="variable-ierr~269"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -1682,7 +1735,7 @@ Ensure <code>val &gt; 0</code>, <code>base &gt; 0</code> and <code>base /= 1</co
             <p class="text-end">
               Documentation generated by
               <a href="https://github.com/Fortran-FOSS-Programmers/ford">FORD</a>
- on 2026-11-28 22:30 +0000             </p>
+ on 2026-11-28 22:38 +0000             </p>
           </div>
         </div>
         <br>
