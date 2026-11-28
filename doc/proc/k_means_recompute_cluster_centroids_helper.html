@@ -90,7 +90,7 @@
 
             <li class="list-inline-item" id="statements"><i class="fa fa-list-ol"></i>
               <a data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-html="true"
-                 title=" 0.1% of total for procedures.">22 statements</a>
+                 title=" 0.2% of total for procedures.">39 statements</a>
             </li>
 
             <li class="list-inline-item" id="source-file">
@@ -151,11 +151,17 @@
     </div>
     
     <div class="col-md-9" id='text'>
-    <h2>public pure subroutine k_means_recompute_cluster_centroids_helper(data_points, n_points, n_dims, centroids, n_clusters, labels, label_counts)  
+    <h2>public pure subroutine k_means_recompute_cluster_centroids_helper(data_points, n_points, n_dims, centroids, n_clusters, labels, label_counts, factors)  
 </h2>
     
 
-    <p>Helper to recompute the centroids in k-means by taking the mean of assigned points</p>
+    <p>Helper to recompute the centroids in k-means by taking the mean of assigned points. Each
+coordinate of a centroid is the mean of one set, its points' values in that dimension, and
+is summed scaled by the power of two f42's rule picks for that set's largest magnitude, as
+f42's mean sums a set: the mean of two values at <code>2**1023</code> is <code>2**1023</code>, and a coordinate of
+small values beside a large one keeps its own. The factors are multiplied in, not applied
+with scale(), which is a library call per element; values whose set needs no scaling are
+summed exactly as before, in point order.</p>
 
 
     <h3>Arguments</h3>
@@ -171,7 +177,7 @@
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-data_points~2"></span>
+              <span class="anchor" id="variable-data_points~4"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -186,7 +192,7 @@
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_points~33"></span>
+              <span class="anchor" id="variable-n_points~75"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -201,7 +207,7 @@
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_dims~8"></span>
+              <span class="anchor" id="variable-n_dims~24"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -216,7 +222,7 @@
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-centroids~5"></span>
+              <span class="anchor" id="variable-centroids~10"></span>
               real(kind=real64),
             </td>
 <td>intent(inout),</td>
@@ -226,14 +232,12 @@
             <td>::</td>
             <td><strong>centroids</strong></td>
             <td>
-                <p>matrix with initial centroids of the clusters, could be random data or actual points or unassigned garbage.
-The centroids should be unique. This is not checked in this routine.</p>
-<p>The final values will be the final centroids of the clusters</p>
+                <p>the centroids, recomputed in place; a cluster without points keeps its own</p>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_clusters~3"></span>
+              <span class="anchor" id="variable-n_clusters~7"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -248,7 +252,7 @@ The centroids should be unique. This is not checked in this routine.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-labels~3"></span>
+              <span class="anchor" id="variable-labels~7"></span>
               integer(kind=int32),
             </td>
 <td>intent(in),</td>
@@ -264,7 +268,7 @@ The centroids should be unique. This is not checked in this routine.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-label_counts~3"></span>
+              <span class="anchor" id="variable-label_counts~7"></span>
               integer(kind=int32),
             </td>
 <td>intent(in),</td>
@@ -275,6 +279,21 @@ The centroids should be unique. This is not checked in this routine.</p>
             <td><strong>label_counts</strong></td>
             <td>
                 <p>holds the number of points having the respective label assigned</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-factors"></span>
+              real(kind=real64),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_dims, n_clusters)
+            </td>
+            <td>::</td>
+            <td><strong>factors</strong></td>
+            <td>
+                
             </td>
         </tr>
     </tbody>
@@ -311,7 +330,7 @@ The centroids should be unique. This is not checked in this routine.</p>
             <p class="text-end">
               Documentation generated by
               <a href="https://github.com/Fortran-FOSS-Programmers/ford">FORD</a>
- on 2026-11-27 08:06 +0000             </p>
+ on 2026-11-28 23:03 +0000             </p>
           </div>
         </div>
         <br>

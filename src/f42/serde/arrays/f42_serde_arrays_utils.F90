@@ -23,6 +23,7 @@ module f42_serde_arrays_utils
     use f42_safeguard
     use, intrinsic :: iso_fortran_env, only: int32, real64
     use f42_serde_utils
+    use f42_array_checks_impl, only: all_equal
     use tox_errors
     M_IMPLICIT_NONE
 
@@ -112,11 +113,8 @@ contains
         if (is_err(ierr)) return
 
         call validate_type_code(type_code, expected_type_code, unit, ierr)
-        if (ndim /= size(expected_shape, kind=int32)) then
-            call set_err_once(ierr, ERR_DIM_MISMATCH)
-        else if (any(expected_shape /= dims)) then
-            call set_err_once(ierr, ERR_DIM_MISMATCH)
-        end if
+        ! `dims` holds the file's `ndim` extents, so a rank that differs is a size that differs
+        if (.not. all_equal(expected_shape, dims)) call set_err_once(ierr, ERR_DIM_MISMATCH)
         if (is_err(ierr)) then
             close(unit)
         end if

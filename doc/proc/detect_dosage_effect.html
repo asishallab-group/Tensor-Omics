@@ -154,6 +154,11 @@
 </h2>
     
 
+    <p>A subset is grown from its genes in index order: it starts from one kept gene and is extended
+only by kept genes after its last one. A single gene is never a result; a result has two genes
+at least, and is not extended further. So which subsets are found depends on the genes' order,
+and a result's superset is found too when the superset's own prefix did not meet the criterion
+(issue #244).</p>
 
 
     <h3>Arguments</h3>
@@ -169,7 +174,7 @@
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-ancestor~3"></span>
+              <span class="anchor" id="variable-ancestor~5"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -179,12 +184,14 @@
             <td>::</td>
             <td><strong>ancestor</strong></td>
             <td>
-                <p>expression vector of ancestral ortholog</p>
+                <p>expression vector of ancestral ortholog. Dosage effect only: it must not be all
+zeros, which have no direction to measure a subset's angle against, and such an
+ancestor is refused with <code>ERR_INVALID_INPUT</code>; subfunctionalization takes it.</p>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-genes~9"></span>
+              <span class="anchor" id="variable-genes~10"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -194,12 +201,17 @@
             <td>::</td>
             <td><strong>genes</strong></td>
             <td>
-                <p>expression vectors of genes</p>
+                <p>expression vectors of genes. Dosage effect only: a subset whose summed vector has
+every component exactly 0.0, bit for bit, has no direction either, and is dropped
+from the search like one past <code>max_angle</code>. A sum that only rounds to near zero is
+not dropped: where its length times the ancestor's is at most 1e-12, the angle's
+computation refuses the whole detection with <code>ERR_DIVISION_BY_ZERO</code> (pending issue</p>
+<h1>223).</h1>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_genes~49"></span>
+              <span class="anchor" id="variable-n_genes~19"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -214,7 +226,7 @@
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_dims~12"></span>
+              <span class="anchor" id="variable-n_dims~14"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -229,7 +241,7 @@
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-filtered_paralogs_bitmask~4"></span>
+              <span class="anchor" id="variable-filtered_paralogs_bitmask~6"></span>
               integer(kind=int32),
             </td>
 <td>intent(in),</td>
@@ -239,7 +251,9 @@
             <td>::</td>
             <td><strong>filtered_paralogs_bitmask</strong></td>
             <td>
-                <p>bit mask with the genes' indices kept by this pattern set to 1, else 0. Build it with the matching <code>filter_paralogs_by_pattern_*</code> routine</p>
+                <p>bit mask with the genes' indices kept by this pattern set to 1, else 0. Build it with the matching <code>filter_paralogs_by_pattern_*</code> routine.
+A bit set past <code>n_genes</code> is refused with <code>ERR_INVALID_INPUT</code>; the sizing routine
+ignores such bits.</p>
             </td>
         </tr>
         <tr>
@@ -260,7 +274,7 @@ The minimum valid value is <code>((n_genes)/32_int32 + min(1_int32, mod((n_genes
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_results~6"></span>
+              <span class="anchor" id="variable-n_results~5"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -275,7 +289,7 @@ The minimum valid value is <code>((n_genes)/32_int32 + min(1_int32, mod((n_genes
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-max_subset_size~3"></span>
+              <span class="anchor" id="variable-max_subset_size~6"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -289,16 +303,16 @@ The minimum valid value is <code>((n_genes)/32_int32 + min(1_int32, mod((n_genes
 maximum valid size. The bindings cap it automatically while sizing the work
 array; a Fortran caller caps it by calling
 <a href="../proc/calc_paralog_subsets_bitmasks_size_impl.html">calc_paralog_subsets_bitmasks_size_impl</a> first.
-Zero is in range and means there is no subset to check -- the sizing routine reports
-it whenever the filtered families hold a single gene each. It reports a work array
-of zero slots along with it, which this routine does not accept, so a caller that
-gets zero back has nothing to detect and should not call here at all.
+Zero is in range and means there is no subset to check; the sizing routine reports it
+when the filter kept no gene. With fewer than two kept genes there is no pair to form:
+the sizing then reports a work array of no subsets (and a size of 1 for one kept
+gene), which this routine takes, finding nothing (<code>n_results</code> 0).
 The minimum valid value is <code>0_int32</code>.</p>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-paralog_subsets_bitmasks~3"></span>
+              <span class="anchor" id="variable-paralog_subsets_bitmasks~5"></span>
               integer(kind=int32),
             </td>
 <td>intent(out),</td>
@@ -317,7 +331,7 @@ The minimum valid value is <code>0_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_paralog_subsets~3"></span>
+              <span class="anchor" id="variable-n_paralog_subsets~5"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -327,13 +341,17 @@ The minimum valid value is <code>0_int32</code>.</p>
             <td>::</td>
             <td><strong>n_paralog_subsets</strong></td>
             <td>
-                <p>number of gene subsets that can be stored in <code>paralog_subsets_bitmasks</code>.
-It is <em>VERY IMPORTANT</em> to compute this argument from the <code>work_array_size</code> output produced by <a href="../proc/calc_paralog_subsets_bitmasks_size.html">calc_paralog_subsets_bitmasks_size</a>.</p>
+                <p>number of gene subsets that can be stored in <code>paralog_subsets_bitmasks</code>. Every kept
+gene but the last starts a subset, so fewer slots than that are refused with
+<code>ERR_SIZE_MISMATCH</code> before any subset is stored, and so is a search that runs out of
+slots later; zero slots are enough when fewer than two genes are kept.
+It is <em>VERY IMPORTANT</em> to compute this argument from the <code>work_array_size</code> output produced by <a href="../proc/calc_paralog_subsets_bitmasks_size.html">calc_paralog_subsets_bitmasks_size</a>.
+The minimum valid value is <code>0_int32</code>.</p>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-max_angle~2"></span>
+              <span class="anchor" id="variable-max_angle~3"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -351,7 +369,7 @@ The maximum valid value is <code>PI</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-gain_gamma~2"></span>
+              <span class="anchor" id="variable-gain_gamma~3"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -368,7 +386,7 @@ The minimum valid value is <code>above(0.0_real64)</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~144"></span>
+              <span class="anchor" id="variable-ierr~136"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -415,7 +433,7 @@ The minimum valid value is <code>above(0.0_real64)</code>.</p>
             <p class="text-end">
               Documentation generated by
               <a href="https://github.com/Fortran-FOSS-Programmers/ford">FORD</a>
- on 2026-11-27 08:06 +0000             </p>
+ on 2026-11-28 23:03 +0000             </p>
           </div>
         </div>
         <br>

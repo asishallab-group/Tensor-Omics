@@ -166,10 +166,13 @@
     </div>
 
 
-    <p>The <code>detect_*</code> subroutines need a work array for the to be tested subsets.
-In worst case, all need to be tried and subsets that cannot be extended will be kept as results.
-This is the reason why the work array holds the results as well, as all subsets that are stored in the array can be results as well.</p>
-<p>This subroutine calculates the needed size for the work array.</p>
+    <p>The <code>detect_*</code> subroutines need a work array for the subsets they try. It holds, side by side,
+the results found so far, the subsets still to be grown and the ones grown from them, so it is
+sized for the worst case: every subset of the first F - 1 kept genes stays a candidate, and every
+subset that adds the last kept gene becomes a result. With F genes kept and subsets of at most m
+genes, that is one subset of the first F - 1 genes for each size 1 to m: the sum over
+k = 1 .. min(m, F - 1) of C(F - 1, k), which is 2**(F - 1) - 1 for m = F, and 0 for fewer
+than two kept genes.</p>
 
 
     <h3>Arguments</h3>
@@ -185,7 +188,7 @@ This is the reason why the work array holds the results as well, as all subsets 
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-max_subset_size~12"></span>
+              <span class="anchor" id="variable-max_subset_size~5"></span>
               integer(kind=c_int),
             </td>
 <td>intent(inout),</td>
@@ -200,14 +203,15 @@ nothing to size a work array for, which is reported back as a size of zero.
 The minimum valid value is <code>0_int32</code>.</p>
 <div class="alert alert-warning">
 <p class="alert-title h4">Warning</p>
-<p>If the desired size is too large and leads to an integer overflow, <code>max_subset_size</code> will be set to the maximum valid size.</p>
-<p>Also, size will be set to number of genes in <code>filtered_paralogs_bitmask</code> if larger.</p>
+<p>It comes back lowered to the number of kept genes if it is larger, and lowered further
+to the largest size whose work array holds at most 2**31 - 1 (2,147,483,647) subsets, the
+maximum valid size, where the size asked for would need more.</p>
 </div>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_genes~93"></span>
+              <span class="anchor" id="variable-n_genes~9"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -217,14 +221,15 @@ The minimum valid value is <code>0_int32</code>.</p>
             <td>::</td>
             <td><strong>n_genes</strong></td>
             <td>
-                <p>number of genes
+                <p>number of genes. It is checked before <code>n_mask_chunks</code>, so a mask of too few words, none
+included, is reported as <code>n_genes</code> out of range.
 The minimum valid value is <code>1_int32</code>.
 The maximum valid value is <code>n_mask_chunks * 32</code>.</p>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-work_array_size~3"></span>
+              <span class="anchor" id="variable-work_array_size"></span>
               integer(kind=c_int),
             </td>
 <td>intent(out),</td>
@@ -234,12 +239,13 @@ The maximum valid value is <code>n_mask_chunks * 32</code>.</p>
             <td>::</td>
             <td><strong>work_array_size</strong></td>
             <td>
-                <p>The calculated needed work array size in absolute worst case scenario. Look into source for details.</p>
+                <p>The number of subsets the work array must hold in the worst case, for the
+<code>max_subset_size</code> handed back</p>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-filtered_paralogs_bitmask~13"></span>
+              <span class="anchor" id="variable-filtered_paralogs_bitmask~5"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -249,12 +255,13 @@ The maximum valid value is <code>n_mask_chunks * 32</code>.</p>
             <td>::</td>
             <td><strong>filtered_paralogs_bitmask</strong></td>
             <td>
-                <p>Output mask with all genes disabled that did not pass the filter</p>
+                <p>bit mask of the genes the filter kept. Only the first <code>n_genes</code> bits are counted;
+a bit past them is ignored here, while the detections refuse it.</p>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_mask_chunks~21"></span>
+              <span class="anchor" id="variable-n_mask_chunks~7"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -269,7 +276,7 @@ The maximum valid value is <code>n_mask_chunks * 32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~349"></span>
+              <span class="anchor" id="variable-ierr~9"></span>
               integer(kind=c_int),
             </td>
 <td>intent(out),</td>
@@ -316,7 +323,7 @@ The maximum valid value is <code>n_mask_chunks * 32</code>.</p>
             <p class="text-end">
               Documentation generated by
               <a href="https://github.com/Fortran-FOSS-Programmers/ford">FORD</a>
- on 2026-11-27 08:06 +0000             </p>
+ on 2026-11-28 23:03 +0000             </p>
           </div>
         </div>
         <br>
