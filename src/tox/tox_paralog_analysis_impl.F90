@@ -25,6 +25,7 @@ module tox_paralog_analysis_impl
     use f42_math_impl, only: PI
     use f42_vector_impl, only: add_vector, subtract_vector, norm, angle_between
     use f42_bit_masks_impl, only: bitmask_set, bitmask_clear, bitmask_last, bitmask_count
+    use f42_array_checks_impl, only: all_equal
     M_IMPLICIT_NONE
 
     integer(int32), parameter :: MODE_DOSAGE_PATTERN = 0_int32
@@ -189,7 +190,7 @@ contains
         call set_ok(ierr)
 
         ! an ancestor of zeros gives the dosage effect no direction to measure angles against
-        if (pattern_mode == MODE_DOSAGE_PATTERN .and. all(ancestor == 0.0_real64)) then
+        if (pattern_mode == MODE_DOSAGE_PATTERN .and. all_equal(ancestor, 0.0_real64)) then
             call set_err(ierr, ERR_INVALID_INPUT, arg_pos=1_int32)
             return
         end if
@@ -342,7 +343,7 @@ contains
                         call add_vector(tmp_paralog_vector, genes(:, i_gene))
 
                         ! a sum of exactly zero has no direction: dropped like a sum past max_angle
-                        if (all(tmp_paralog_vector == 0.0_real64)) then
+                        if (all_equal(tmp_paralog_vector, 0.0_real64)) then
                             subset_angle = huge(subset_angle)
                         else
                             call angle_between(tmp_paralog_vector, ancestor, n_dims, subset_angle, ierr)
