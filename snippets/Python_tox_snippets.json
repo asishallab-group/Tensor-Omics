@@ -459,7 +459,7 @@
   },
   "validate_shift_vectors (call)": {
     "prefix": "tox:validate_shift_vectors",
-    "description": "validate_shift_vectors",
+    "description": "Checks that `shift_vectors` is the field",
     "body": [
       "validate_shift_vectors(",
       "    shift_vectors=${1:shift_vectors},",
@@ -974,7 +974,7 @@
   },
   "compute_shift_vector_field (call)": {
     "prefix": "tox:compute_shift_vector_field",
-    "description": "Computes the shift vectors by subtracting the corresponding family centroid from the expression vector.",
+    "description": "Writes, for each gene, the centroid of its family and the shift from that centroid to the",
     "body": [
       "${1:result} = compute_shift_vector_field(",
       "    expression_vectors=${2:expression_vectors},",

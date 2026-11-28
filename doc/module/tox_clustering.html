@@ -179,8 +179,8 @@ criterion asked for, so the same matrix can be re-clustered without recomputing 
             <li class="list-group-item">
               <ul class="list-inline">
                   <li class="list-inline-item"><a href='http://fortranwiki.org/fortran/show/iso_fortran_env'>iso_fortran_env</a></li>
-                  <li class="list-inline-item"><a href='tox_errors.html'>tox_errors</a></li>
                   <li class="list-inline-item"><a href='tox_clustering_impl.html'>tox_clustering_impl</a></li>
+                  <li class="list-inline-item"><a href='tox_errors.html'>tox_errors</a></li>
               </ul>
             </li>
         </ul>
@@ -219,7 +219,7 @@ criterion asked for, so the same matrix can be re-clustered without recomputing 
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_clusters"></span>
+              <span class="anchor" id="variable-n_clusters~9"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -236,7 +236,7 @@ The maximum valid value is <code>n_samples</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-trajectories~9"></span>
+              <span class="anchor" id="variable-trajectories~28"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -251,7 +251,7 @@ The maximum valid value is <code>n_samples</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_factors~11"></span>
+              <span class="anchor" id="variable-n_factors~34"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -266,7 +266,7 @@ The maximum valid value is <code>n_samples</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_samples~14"></span>
+              <span class="anchor" id="variable-n_samples~39"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -281,7 +281,7 @@ The maximum valid value is <code>n_samples</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_timepoints~15"></span>
+              <span class="anchor" id="variable-n_timepoints~47"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -296,7 +296,7 @@ The maximum valid value is <code>n_samples</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-centroids~2"></span>
+              <span class="anchor" id="variable-centroids~12"></span>
               real(kind=real64),
             </td>
 <td>intent(inout),</td>
@@ -307,12 +307,12 @@ The maximum valid value is <code>n_samples</code>.</p>
             <td><strong>centroids</strong></td>
             <td>
 <p>matrix with initial centroids of the clusters, could be random data or actual points or unassigned garbage.
-The centroids should be unique. This is not checked in this routine.</p><a href="../proc/cluster_factor_trajectories_k_means.html#variable-centroids~2" class="pull-right"><emph>Read more&hellip;</emph></a>
+The centroids should be unique. This is not checked in this routine.</p><a href="../proc/cluster_factor_trajectories_k_means.html#variable-centroids~12" class="pull-right"><emph>Read more&hellip;</emph></a>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-labels"></span>
+              <span class="anchor" id="variable-labels~8"></span>
               integer(kind=int32),
             </td>
 <td>intent(out),</td>
@@ -322,12 +322,12 @@ The centroids should be unique. This is not checked in this routine.</p><a href=
             <td>::</td>
             <td><strong>labels</strong></td>
             <td>
-<p>array of labels, one per sample, so the first label is the first sample's.</p><a href="../proc/cluster_factor_trajectories_k_means.html#variable-labels" class="pull-right"><emph>Read more&hellip;</emph></a>
+<p>array of labels, one per sample, so the first label is the first sample's.</p><a href="../proc/cluster_factor_trajectories_k_means.html#variable-labels~8" class="pull-right"><emph>Read more&hellip;</emph></a>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-label_counts"></span>
+              <span class="anchor" id="variable-label_counts~8"></span>
               integer(kind=int32),
             </td>
 <td>intent(out),</td>
@@ -342,7 +342,7 @@ The centroids should be unique. This is not checked in this routine.</p><a href=
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-max_iterations"></span>
+              <span class="anchor" id="variable-max_iterations~7"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -360,7 +360,7 @@ The minimum valid value is <code>1_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~126"></span>
+              <span class="anchor" id="variable-ierr~429"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -400,7 +400,7 @@ The minimum valid value is <code>1_int32</code>.</p>
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_clusters~2"></span>
+              <span class="anchor" id="variable-n_clusters~10"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -417,7 +417,7 @@ The maximum valid value is <code>n_samples</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-trajectories~10"></span>
+              <span class="anchor" id="variable-trajectories~29"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -432,7 +432,7 @@ The maximum valid value is <code>n_samples</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_factors~12"></span>
+              <span class="anchor" id="variable-n_factors~35"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -447,7 +447,7 @@ The maximum valid value is <code>n_samples</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_samples~15"></span>
+              <span class="anchor" id="variable-n_samples~40"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -462,7 +462,7 @@ The maximum valid value is <code>n_samples</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_timepoints~16"></span>
+              <span class="anchor" id="variable-n_timepoints~48"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -477,7 +477,7 @@ The maximum valid value is <code>n_samples</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-centroids~3"></span>
+              <span class="anchor" id="variable-centroids~13"></span>
               real(kind=real64),
             </td>
 <td>intent(inout),</td>
@@ -488,12 +488,12 @@ The maximum valid value is <code>n_samples</code>.</p>
             <td><strong>centroids</strong></td>
             <td>
 <p>matrix with initial centroids of the clusters, could be random data or actual points or unassigned garbage.
-The centroids should be unique. This is not checked in this routine.</p><a href="../proc/cluster_factor_trajectories_k_means_expert.html#variable-centroids~3" class="pull-right"><emph>Read more&hellip;</emph></a>
+The centroids should be unique. This is not checked in this routine.</p><a href="../proc/cluster_factor_trajectories_k_means_expert.html#variable-centroids~13" class="pull-right"><emph>Read more&hellip;</emph></a>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-labels~2"></span>
+              <span class="anchor" id="variable-labels~9"></span>
               integer(kind=int32),
             </td>
 <td>intent(out),</td>
@@ -503,12 +503,12 @@ The centroids should be unique. This is not checked in this routine.</p><a href=
             <td>::</td>
             <td><strong>labels</strong></td>
             <td>
-<p>array of labels, one per sample, so the first label is the first sample's.</p><a href="../proc/cluster_factor_trajectories_k_means_expert.html#variable-labels~2" class="pull-right"><emph>Read more&hellip;</emph></a>
+<p>array of labels, one per sample, so the first label is the first sample's.</p><a href="../proc/cluster_factor_trajectories_k_means_expert.html#variable-labels~9" class="pull-right"><emph>Read more&hellip;</emph></a>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-label_counts~2"></span>
+              <span class="anchor" id="variable-label_counts~9"></span>
               integer(kind=int32),
             </td>
 <td>intent(out),</td>
@@ -523,7 +523,7 @@ The centroids should be unique. This is not checked in this routine.</p><a href=
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_flattened_trajectories~2"></span>
+              <span class="anchor" id="variable-tmp_flattened_trajectories~4"></span>
               real(kind=real64),
             </td>
 <td>intent(out),</td>
@@ -538,7 +538,7 @@ The centroids should be unique. This is not checked in this routine.</p><a href=
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_centroid_factors~2"></span>
+              <span class="anchor" id="variable-tmp_centroid_factors~6"></span>
               real(kind=real64),
             </td>
 <td>intent(out),</td>
@@ -554,7 +554,7 @@ two its values are summed with when the centroids are recomputed</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-max_iterations~2"></span>
+              <span class="anchor" id="variable-max_iterations~8"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -572,7 +572,7 @@ The minimum valid value is <code>1_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~127"></span>
+              <span class="anchor" id="variable-ierr~430"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -612,7 +612,7 @@ The minimum valid value is <code>1_int32</code>.</p>
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_clusters~3"></span>
+              <span class="anchor" id="variable-n_clusters~11"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -629,7 +629,7 @@ The maximum valid value is <code>n_points</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-data_points"></span>
+              <span class="anchor" id="variable-data_points~6"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -644,7 +644,7 @@ The maximum valid value is <code>n_points</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_points~16"></span>
+              <span class="anchor" id="variable-n_points~95"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -659,7 +659,7 @@ The maximum valid value is <code>n_points</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_dims~12"></span>
+              <span class="anchor" id="variable-n_dims~35"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -674,7 +674,7 @@ The maximum valid value is <code>n_points</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-centroids~4"></span>
+              <span class="anchor" id="variable-centroids~14"></span>
               real(kind=real64),
             </td>
 <td>intent(inout),</td>
@@ -685,12 +685,12 @@ The maximum valid value is <code>n_points</code>.</p>
             <td><strong>centroids</strong></td>
             <td>
 <p>matrix with initial centroids of the clusters, could be random data or actual points or unassigned garbage.
-The centroids should be unique. This is not checked in this routine.</p><a href="../proc/k_means_clustering.html#variable-centroids~4" class="pull-right"><emph>Read more&hellip;</emph></a>
+The centroids should be unique. This is not checked in this routine.</p><a href="../proc/k_means_clustering.html#variable-centroids~14" class="pull-right"><emph>Read more&hellip;</emph></a>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-labels~3"></span>
+              <span class="anchor" id="variable-labels~10"></span>
               integer(kind=int32),
             </td>
 <td>intent(out),</td>
@@ -700,12 +700,12 @@ The centroids should be unique. This is not checked in this routine.</p><a href=
             <td>::</td>
             <td><strong>labels</strong></td>
             <td>
-<p>array of labels, each index corresponds to the respective point's index, so first label is first point's label.</p><a href="../proc/k_means_clustering.html#variable-labels~3" class="pull-right"><emph>Read more&hellip;</emph></a>
+<p>array of labels, each index corresponds to the respective point's index, so first label is first point's label.</p><a href="../proc/k_means_clustering.html#variable-labels~10" class="pull-right"><emph>Read more&hellip;</emph></a>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-label_counts~3"></span>
+              <span class="anchor" id="variable-label_counts~10"></span>
               integer(kind=int32),
             </td>
 <td>intent(out),</td>
@@ -720,7 +720,7 @@ The centroids should be unique. This is not checked in this routine.</p><a href=
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-max_iterations~3"></span>
+              <span class="anchor" id="variable-max_iterations~9"></span>
               integer(kind=int32),
             </td>
 <td>intent(in),</td>
@@ -739,7 +739,7 @@ The default value is <code>300_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~128"></span>
+              <span class="anchor" id="variable-ierr~431"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -779,7 +779,7 @@ The default value is <code>300_int32</code>.</p>
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_clusters~4"></span>
+              <span class="anchor" id="variable-n_clusters~12"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -796,7 +796,7 @@ The maximum valid value is <code>n_points</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-data_points~2"></span>
+              <span class="anchor" id="variable-data_points~7"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -811,7 +811,7 @@ The maximum valid value is <code>n_points</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_points~17"></span>
+              <span class="anchor" id="variable-n_points~96"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -826,7 +826,7 @@ The maximum valid value is <code>n_points</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_dims~13"></span>
+              <span class="anchor" id="variable-n_dims~36"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -841,7 +841,7 @@ The maximum valid value is <code>n_points</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-centroids~5"></span>
+              <span class="anchor" id="variable-centroids~15"></span>
               real(kind=real64),
             </td>
 <td>intent(inout),</td>
@@ -852,12 +852,12 @@ The maximum valid value is <code>n_points</code>.</p>
             <td><strong>centroids</strong></td>
             <td>
 <p>matrix with initial centroids of the clusters, could be random data or actual points or unassigned garbage.
-The centroids should be unique. This is not checked in this routine.</p><a href="../proc/k_means_clustering_expert.html#variable-centroids~5" class="pull-right"><emph>Read more&hellip;</emph></a>
+The centroids should be unique. This is not checked in this routine.</p><a href="../proc/k_means_clustering_expert.html#variable-centroids~15" class="pull-right"><emph>Read more&hellip;</emph></a>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-labels~4"></span>
+              <span class="anchor" id="variable-labels~11"></span>
               integer(kind=int32),
             </td>
 <td>intent(out),</td>
@@ -867,12 +867,12 @@ The centroids should be unique. This is not checked in this routine.</p><a href=
             <td>::</td>
             <td><strong>labels</strong></td>
             <td>
-<p>array of labels, each index corresponds to the respective point's index, so first label is first point's label.</p><a href="../proc/k_means_clustering_expert.html#variable-labels~4" class="pull-right"><emph>Read more&hellip;</emph></a>
+<p>array of labels, each index corresponds to the respective point's index, so first label is first point's label.</p><a href="../proc/k_means_clustering_expert.html#variable-labels~11" class="pull-right"><emph>Read more&hellip;</emph></a>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-label_counts~4"></span>
+              <span class="anchor" id="variable-label_counts~11"></span>
               integer(kind=int32),
             </td>
 <td>intent(out),</td>
@@ -887,7 +887,7 @@ The centroids should be unique. This is not checked in this routine.</p><a href=
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_centroid_factors~4"></span>
+              <span class="anchor" id="variable-tmp_centroid_factors~8"></span>
               real(kind=real64),
             </td>
 <td>intent(out),</td>
@@ -903,7 +903,7 @@ with when the centroids are recomputed</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-max_iterations~4"></span>
+              <span class="anchor" id="variable-max_iterations~10"></span>
               integer(kind=int32),
             </td>
 <td>intent(in),</td>
@@ -922,7 +922,7 @@ The default value is <code>300_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~129"></span>
+              <span class="anchor" id="variable-ierr~432"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -962,7 +962,7 @@ The default value is <code>300_int32</code>.</p>
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-distances~6"></span>
+              <span class="anchor" id="variable-distances~35"></span>
               real(kind=real64),
             </td>
 <td>intent(inout),</td>
@@ -972,12 +972,12 @@ The default value is <code>300_int32</code>.</p>
             <td>::</td>
             <td><strong>distances</strong></td>
             <td>
-<p>symmetric distance matrix, holding the non-negative distances between points. Distance of X-&gt;X is always zero.</p><a href="../proc/linkage_clustering.html#variable-distances~6" class="pull-right"><emph>Read more&hellip;</emph></a>
+<p>symmetric distance matrix, holding the non-negative distances between points. Distance of X-&gt;X is always zero.</p><a href="../proc/linkage_clustering.html#variable-distances~35" class="pull-right"><emph>Read more&hellip;</emph></a>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_points~18"></span>
+              <span class="anchor" id="variable-n_points~97"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -992,7 +992,7 @@ The default value is <code>300_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-merge_i"></span>
+              <span class="anchor" id="variable-merge_i~3"></span>
               integer(kind=int32),
             </td>
 <td>intent(out),</td>
@@ -1004,12 +1004,12 @@ The default value is <code>300_int32</code>.</p>
             <td>
 <p>the first of the two clusters merged at merge k: a positive label is a point, its
 1-based index; a negative label <code>-j</code> is the cluster made by merge j. Of the two, this
-is the one whose lowest point index is the higher.</p><a href="../proc/linkage_clustering.html#variable-merge_i" class="pull-right"><emph>Read more&hellip;</emph></a>
+is the one whose lowest point index is the higher.</p><a href="../proc/linkage_clustering.html#variable-merge_i~3" class="pull-right"><emph>Read more&hellip;</emph></a>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-merge_j"></span>
+              <span class="anchor" id="variable-merge_j~3"></span>
               integer(kind=int32),
             </td>
 <td>intent(out),</td>
@@ -1020,12 +1020,12 @@ is the one whose lowest point index is the higher.</p><a href="../proc/linkage_c
             <td><strong>merge_j</strong></td>
             <td>
 <p>the second of the two clusters merged at merge k, labelled as in <code>merge_i</code>: the one
-whose lowest point index is the lower.</p><a href="../proc/linkage_clustering.html#variable-merge_j" class="pull-right"><emph>Read more&hellip;</emph></a>
+whose lowest point index is the lower.</p><a href="../proc/linkage_clustering.html#variable-merge_j~3" class="pull-right"><emph>Read more&hellip;</emph></a>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-heights"></span>
+              <span class="anchor" id="variable-heights~3"></span>
               real(kind=real64),
             </td>
 <td>intent(out),</td>
@@ -1041,7 +1041,7 @@ criterion. The heights never decrease from one merge to the next.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-cluster_sizes"></span>
+              <span class="anchor" id="variable-cluster_sizes~5"></span>
               integer(kind=int32),
             </td>
 <td>intent(out),</td>
@@ -1056,7 +1056,7 @@ criterion. The heights never decrease from one merge to the next.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-method"></span>
+              <span class="anchor" id="variable-method~3"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1066,12 +1066,12 @@ criterion. The heights never decrease from one merge to the next.</p>
             <td>::</td>
             <td><strong>method</strong></td>
             <td>
-<p>used algorithm</p><a href="../proc/linkage_clustering.html#variable-method" class="pull-right"><emph>Read more&hellip;</emph></a>
+<p>used algorithm</p><a href="../proc/linkage_clustering.html#variable-method~3" class="pull-right"><emph>Read more&hellip;</emph></a>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~130"></span>
+              <span class="anchor" id="variable-ierr~433"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -1117,7 +1117,7 @@ are not written, and the matrix still comes back unchanged.</p>
             <p class="text-end">
               Documentation generated by
               <a href="https://github.com/Fortran-FOSS-Programmers/ford">FORD</a>
- on 2026-11-28 23:03 +0000             </p>
+ on 2026-11-28 23:13 +0000             </p>
           </div>
         </div>
         <br>
