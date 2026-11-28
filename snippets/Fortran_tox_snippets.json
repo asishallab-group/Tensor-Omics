@@ -43,7 +43,7 @@
   },
   "k_means_clustering (call)": {
     "prefix": "tox:k_means_clustering",
-    "description": "1. Assigns each data point to one of `k` clusters whose centroid is clostest",
+    "description": "1. Assigns each data point to one of `k` clusters whose centroid is closest",
     "body": [
       "call k_means_clustering( &",
       "    n_clusters=${1:n_clusters}, &",
@@ -59,7 +59,7 @@
   },
   "k_means_clustering (call, checked)": {
     "prefix": "tox:k_means_clustering.checked",
-    "description": "1. Assigns each data point to one of `k` clusters whose centroid is clostest (with error check)",
+    "description": "1. Assigns each data point to one of `k` clusters whose centroid is closest (with error check)",
     "body": [
       "call k_means_clustering( &",
       "    n_clusters=${1:n_clusters}, &",
@@ -1154,7 +1154,7 @@
   },
   "euclidean_distance (call)": {
     "prefix": "tox:euclidean_distance",
-    "description": "Calculates the L2 norm: `result = sqrt(sum((vec1_i - vec2_i)**2))`",
+    "description": "Calculates the L2 norm: `result = sqrt(sum((vec1_i - vec2_i)**2))`, for vectors of any",
     "body": [
       "call euclidean_distance( &",
       "    vec1=${1:vec1}, &",
@@ -1166,7 +1166,7 @@
   },
   "euclidean_distance (call, checked)": {
     "prefix": "tox:euclidean_distance.checked",
-    "description": "Calculates the L2 norm: `result = sqrt(sum((vec1_i - vec2_i)**2))` (with error check)",
+    "description": "Calculates the L2 norm: `result = sqrt(sum((vec1_i - vec2_i)**2))`, for vectors of any (with error check)",
     "body": [
       "call euclidean_distance( &",
       "    vec1=${1:vec1}, &",
