@@ -89,7 +89,7 @@
 
             <li class="list-inline-item" id="statements"><i class="fa fa-list-ol"></i>
               <a data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-html="true"
-                 title=" 0.1% of total for procedures.">19 statements</a>
+                 title=" 0.1% of total for procedures.">26 statements</a>
             </li>
 
             <li class="list-inline-item" id="source-file">
@@ -155,10 +155,24 @@
     
 
     <ol>
-<li>Assigns each data point to one of <code>k</code> clusters whose centroid is clostest</li>
+<li>Assigns each data point to one of <code>k</code> clusters whose centroid is closest</li>
 <li>Recalculates the centroids using the mean of its assigned points</li>
 <li>repeat 1-2 until assignment remains unchanged</li>
 </ol>
+<p>A point exactly as close to several centroids goes to the last of them, the one with the
+highest cluster index.</p>
+<p>Each point's squared distances are compared scaled by a power of two picked for that point,
+by f42's rule for sums of squares, from its largest coordinate difference to the nearest
+centroid in that measure, and each coordinate of a centroid is the mean of its cluster's
+values in that dimension, summed scaled by the power of two picked for that set. So for
+finite input the squared distances that decide a label neither overflow nor vanish beside
+larger values, and no centroid's sum overflows; only the distances to centroids far from a
+point may overflow, and those centroids lose. One limit stays: where the build or the host
+flushes subnormal numbers to zero, coordinates closer than <code>2**-1022</code> read as equal.</p>
+<p>Ordinary data needs no scaling: its distances and means are computed with the plain
+formulas' arithmetic, rounded as those formulas round in builds that do not contract a
+multiplication and an addition into one fused operation (FMA); where a build does, a near
+tie can fall the other way.</p>
 
 
     <h3>Arguments</h3>
@@ -174,7 +188,7 @@
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_clusters~6"></span>
+              <span class="anchor" id="variable-n_clusters~3"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -191,7 +205,7 @@ The maximum valid value is <code>n_points</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-data_points~2"></span>
+              <span class="anchor" id="variable-data_points"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -206,7 +220,7 @@ The maximum valid value is <code>n_points</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_points~32"></span>
+              <span class="anchor" id="variable-n_points~60"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -221,7 +235,7 @@ The maximum valid value is <code>n_points</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_dims~15"></span>
+              <span class="anchor" id="variable-n_dims~13"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -236,7 +250,7 @@ The maximum valid value is <code>n_points</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-centroids~8"></span>
+              <span class="anchor" id="variable-centroids~5"></span>
               real(kind=real64),
             </td>
 <td>intent(inout),</td>
@@ -248,12 +262,14 @@ The maximum valid value is <code>n_points</code>.</p>
             <td>
                 <p>matrix with initial centroids of the clusters, could be random data or actual points or unassigned garbage.
 The centroids should be unique. This is not checked in this routine.</p>
-<p>The final values will be the final centroids of the clusters</p>
+<p>The final values will be the final centroids of the clusters. A cluster that ends up
+without points (its <code>label_counts</code> is 0) keeps the centroid it had when it lost its
+last point, or its starting centroid if it never had one.</p>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-labels~6"></span>
+              <span class="anchor" id="variable-labels~3"></span>
               integer(kind=int32),
             </td>
 <td>intent(out),</td>
@@ -269,7 +285,7 @@ The centroids should be unique. This is not checked in this routine.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-label_counts~6"></span>
+              <span class="anchor" id="variable-label_counts~3"></span>
               integer(kind=int32),
             </td>
 <td>intent(out),</td>
@@ -284,7 +300,7 @@ The centroids should be unique. This is not checked in this routine.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-max_iterations~6"></span>
+              <span class="anchor" id="variable-max_iterations~3"></span>
               integer(kind=int32),
             </td>
 <td>intent(in),</td>
@@ -294,13 +310,16 @@ The centroids should be unique. This is not checked in this routine.</p>
             <td>::</td>
             <td><strong>max_iterations</strong></td>
             <td>
-                <p>number of maximum iterations of the clustering.
+                <p>number of maximum iterations of the clustering. Defaults to 300, while
+<a href="../proc/cluster_factor_trajectories_k_means_impl.html">cluster_factor_trajectories_k_means_impl</a>
+requires it.
+The minimum valid value is <code>1_int32</code>.
 The default value is <code>300_int32</code>.</p>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~174"></span>
+              <span class="anchor" id="variable-ierr~272"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -347,7 +366,7 @@ The default value is <code>300_int32</code>.</p>
             <p class="text-end">
               Documentation generated by
               <a href="https://github.com/Fortran-FOSS-Programmers/ford">FORD</a>
- on 2026-11-19 11:49 +0000             </p>
+ on 2026-11-28 22:55 +0000             </p>
           </div>
         </div>
         <br>

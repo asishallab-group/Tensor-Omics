@@ -89,7 +89,7 @@
 
             <li class="list-inline-item" id="statements"><i class="fa fa-list-ol"></i>
               <a data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-html="true"
-                 title=" 0.9% of total for modules and submodules.">193 statements</a>
+                 title=" 0.9% of total for modules and submodules.">200 statements</a>
             </li>
 
             <li class="list-inline-item" id="source-file">
@@ -167,6 +167,7 @@
       <div id="funcs-0" class="collapse">
         <div class="list-group list-group-flush">
             <a class="list-group-item" href="../module/f42_math_impl.html#proc-scaling_exponent">scaling_exponent</a>
+            <a class="list-group-item" href="../module/f42_math_impl.html#proc-scaling_exponent_for_largest">scaling_exponent_for_largest</a>
             <a class="list-group-item" href="../module/f42_math_impl.html#proc-mean">mean</a>
             <a class="list-group-item" href="../module/f42_math_impl.html#proc-std_dev">std_dev</a>
             <a class="list-group-item" href="../module/f42_math_impl.html#proc-clamp_real">clamp_real</a>
@@ -190,6 +191,7 @@
       </a>
       <div id="subs-0" class="collapse">
         <div class="list-group list-group-flush">
+            <a class="list-group-item" href="../module/f42_math_impl.html#proc-scaling_factors">scaling_factors</a>
             <a class="list-group-item" href="../module/f42_math_impl.html#proc-logx">logx</a>
             <a class="list-group-item" href="../module/f42_math_impl.html#proc-logx_helper">logx_helper</a>
         </div>
@@ -219,10 +221,10 @@
             <li class="list-group-item">
               <ul class="list-inline">
                   <li class="list-inline-item"><a href='http://fortranwiki.org/fortran/show/iso_fortran_env'>iso_fortran_env</a></li>
-                  <li class="list-inline-item"><a href='tox_errors.html'>tox_errors</a></li>
-                  <li class="list-inline-item"><a href='http://fortranwiki.org/fortran/show/iso_c_binding'>iso_c_binding</a></li>
                   <li class="list-inline-item"><a href='f42_safeguard.html'>f42_safeguard</a></li>
                   <li class="list-inline-item"><a href='http://fortranwiki.org/fortran/show/ieee_arithmetic'>ieee_arithmetic</a></li>
+                  <li class="list-inline-item"><a href='tox_errors.html'>tox_errors</a></li>
+                  <li class="list-inline-item"><a href='http://fortranwiki.org/fortran/show/iso_c_binding'>iso_c_binding</a></li>
               </ul>
             </li>
         </ul>
@@ -513,7 +515,7 @@ itself would justify. See <a href="../proc/is_close_within.html">is_close_within
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-a"></span>
+              <span class="anchor" id="variable-a~3"></span>
               real(kind=real64),
             </td>
 <td>intent(in)</td>
@@ -528,7 +530,7 @@ itself would justify. See <a href="../proc/is_close_within.html">is_close_within
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-b"></span>
+              <span class="anchor" id="variable-b~3"></span>
               real(kind=real64),
             </td>
 <td>intent(in)</td>
@@ -572,7 +574,7 @@ itself would justify. See <a href="../proc/is_close_within.html">is_close_within
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-a~2"></span>
+              <span class="anchor" id="variable-a~4"></span>
               real(kind=real64),
             </td>
 <td>intent(in)</td>
@@ -587,7 +589,7 @@ itself would justify. See <a href="../proc/is_close_within.html">is_close_within
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-b~2"></span>
+              <span class="anchor" id="variable-b~4"></span>
               real(kind=real64),
             </td>
 <td>intent(in)</td>
@@ -666,7 +668,7 @@ only by calling <a href="../interface/is_close.html">is_close</a> directly.</p>
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-a"></span>
+              <span class="anchor" id="variable-a~3"></span>
               real(kind=real64),
             </td>
 <td>intent(in)</td>
@@ -681,7 +683,7 @@ only by calling <a href="../interface/is_close.html">is_close</a> directly.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-b"></span>
+              <span class="anchor" id="variable-b~3"></span>
               real(kind=real64),
             </td>
 <td>intent(in)</td>
@@ -743,7 +745,7 @@ own magnitude.</p><a href="../proc/scaling_exponent.html" class="pull-right"><em
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-values"></span>
+              <span class="anchor" id="variable-values~11"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -754,6 +756,58 @@ own magnitude.</p><a href="../proc/scaling_exponent.html" class="pull-right"><em
             <td><strong>values</strong></td>
             <td>
 <p>The set of values, of any magnitude</p>
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+    <h4>
+    Return Value
+    <small>integer(kind=int32)</small>
+    </h4>
+    
+
+    </div>
+  </div>
+
+              <div class="card">
+    <div class="card-header codesum"><span class="anchor" id="proc-scaling_exponent_for_largest"></span> <h3>public pure function <a href='../proc/scaling_exponent_for_largest.html'>scaling_exponent_for_largest</a>(largest) result(exponent)  
+</h3></div>
+    <div class="card-body">
+              <dl class="dl-horizontal">
+        <dt>Author</dt><dd><a href="https://github.com/qwerdenkerXD" target="_blank" >Franz-Eric Sill</a></dd>
+        <dt>License</dt><dd><a rel="license" href="https://opensource.org/licenses/MIT">MIT</a></dd>
+    </dl>
+
+  <p>The power of two <a href="../proc/scaling_exponent.html">scaling_exponent</a> picks for a set whose
+largest magnitude is <code>largest</code>, for callers that know that magnitude already, or that scale
+values they compute rather than hold, as <a href="../proc/distance.html">distance</a>
+scales differences.</p>
+
+  <h4>Arguments</h4>
+      <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-largest~2"></span>
+              real(kind=real64),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>largest</strong></td>
+            <td>
+<p>The largest magnitude in the set, never negative</p>
             </td>
         </tr>
     </tbody>
@@ -794,7 +848,7 @@ finite values: the mean of <code>[huge, huge, huge]</code> is <code>huge</code>.
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-vec"></span>
+              <span class="anchor" id="variable-vec~3"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -851,7 +905,7 @@ Bessel's correction gives for <code>[huge, -huge]</code>.</p><a href="../proc/st
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-vec~2"></span>
+              <span class="anchor" id="variable-vec~4"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -1078,7 +1132,7 @@ About Floating-Point Arithmetic", Theorem 4), exact to a few ulps.</p><a href=".
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-x"></span>
+              <span class="anchor" id="variable-x~13"></span>
               real(kind=real64),
             </td>
 <td>intent(in)</td>
@@ -1225,7 +1279,7 @@ About Floating-Point Arithmetic", Theorem 4), exact to a few ulps.</p><a href=".
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-a"></span>
+              <span class="anchor" id="variable-a~3"></span>
               real(kind=real64),
             </td>
 <td>intent(in)</td>
@@ -1240,7 +1294,7 @@ About Floating-Point Arithmetic", Theorem 4), exact to a few ulps.</p><a href=".
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-b"></span>
+              <span class="anchor" id="variable-b~3"></span>
               real(kind=real64),
             </td>
 <td>intent(in)</td>
@@ -1285,7 +1339,7 @@ About Floating-Point Arithmetic", Theorem 4), exact to a few ulps.</p><a href=".
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-a~2"></span>
+              <span class="anchor" id="variable-a~4"></span>
               real(kind=real64),
             </td>
 <td>intent(in)</td>
@@ -1300,7 +1354,7 @@ About Floating-Point Arithmetic", Theorem 4), exact to a few ulps.</p><a href=".
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-b~2"></span>
+              <span class="anchor" id="variable-b~4"></span>
               real(kind=real64),
             </td>
 <td>intent(in)</td>
@@ -1465,7 +1519,7 @@ to compare on that domain's terms rather than the arithmetic's.</p>
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-n~2"></span>
+              <span class="anchor" id="variable-n~28"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1495,6 +1549,85 @@ to compare on that domain's terms rather than the arithmetic's.</p>
 
         <section>
           <h2>Subroutines</h2>
+              <div class="card">
+    <div class="card-header codesum"><span class="anchor" id="proc-scaling_factors"></span> <h3>public pure subroutine <a href='../proc/scaling_factors.html'>scaling_factors</a>(exponent, down, up)  
+</h3></div>
+    <div class="card-body">
+              <dl class="dl-horizontal">
+        <dt>Author</dt><dd><a href="https://github.com/qwerdenkerXD" target="_blank" >Franz-Eric Sill</a></dd>
+        <dt>License</dt><dd><a rel="license" href="https://opensource.org/licenses/MIT">MIT</a></dd>
+    </dl>
+
+  <p>The two constant factors that apply the power of two <code>2**exponent</code> in two steps, for an
+<code>exponent</code> from <a href="../proc/scaling_exponent_for_largest.html">scaling_exponent_for_largest</a>: <code>down</code> is
+<code>2**min(exponent, 0)</code> and <code>up</code> is <code>2**max(exponent, 0)</code>, so for the rule's exponents -600, 0
+and 600 they are <code>2**-600</code> and 1, 1 and 1, or 1 and <code>2**600</code> -- exact, normal numbers. A
+difference formed as <code>(a*down - b*down)*up</code> cannot overflow where a scale-down is needed,
+and is scaled up only after it is formed.</p><a href="../proc/scaling_factors.html" class="pull-right"><emph>Read more&hellip;</emph></a>
+
+  <h4>Arguments</h4>
+      <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-exponent~6"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>exponent</strong></td>
+            <td>
+<p>The power of two, from <a href="../proc/scaling_exponent_for_largest.html">scaling_exponent_for_largest</a></p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-down"></span>
+              real(kind=real64),
+            </td>
+<td>intent(out)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>down</strong></td>
+            <td>
+<p><code>2**min(exponent, 0)</code>, applied first</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-up"></span>
+              real(kind=real64),
+            </td>
+<td>intent(out)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>up</strong></td>
+            <td>
+<p><code>2**max(exponent, 0)</code>, applied second</p>
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+
+    </div>
+  </div>
+
               <div class="card">
     <div class="card-header codesum"><span class="anchor" id="proc-logx"></span> <h3>public pure subroutine <a href='../proc/logx.html'>logx</a>(val, base, exponent, ierr)  
 </h3></div>
@@ -1549,7 +1682,7 @@ to compare on that domain's terms rather than the arithmetic's.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-exponent~6"></span>
+              <span class="anchor" id="variable-exponent~10"></span>
               real(kind=real64),
             </td>
 <td>intent(out)</td>
@@ -1564,7 +1697,7 @@ to compare on that domain's terms rather than the arithmetic's.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~24"></span>
+              <span class="anchor" id="variable-ierr~195"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -1639,7 +1772,7 @@ Ensure <code>val &gt; 0</code>, <code>base &gt; 0</code> and <code>base /= 1</co
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-exponent~7"></span>
+              <span class="anchor" id="variable-exponent~11"></span>
               real(kind=real64),
             </td>
 <td>intent(out)</td>
@@ -1682,7 +1815,7 @@ Ensure <code>val &gt; 0</code>, <code>base &gt; 0</code> and <code>base /= 1</co
             <p class="text-end">
               Documentation generated by
               <a href="https://github.com/Fortran-FOSS-Programmers/ford">FORD</a>
- on 2026-11-19 11:49 +0000             </p>
+ on 2026-11-28 22:55 +0000             </p>
           </div>
         </div>
         <br>

@@ -120,16 +120,148 @@ This routine adds a result mask to <code>subsets</code> array.</p></td>
                  <td><p>Adds two vectors in-place</p></td>
                </tr>
 			   <tr>
+                 <td><a href='../interface/all_equal.html'>all_equal</a></td>
+                 <td><a href='../module/f42_array_checks_impl.html'>f42_array_checks_impl</a></td>
+                 <td>Interface</td>
+                 <td><p><code>.true.</code> when every element of <code>array</code> equals <code>value</code>, as <code>all(array == value)</code> without its
+temporary; <code>.not. all_equal(array, value)</code> asks whether any element differs.
+<code>all_equal(array, other)</code> compares two vectors element by element instead: <code>.true.</code> when they
+have the same size and every pair is equal, so vectors of different sizes are not equal.</p></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/all_equal_int.html'>all_equal_int</a></td>
+                 <td><a href='../module/f42_array_checks_impl.html'>f42_array_checks_impl</a></td>
+                 <td>Function</td>
+                 <td><p>Whether every element of <code>array</code> equals <code>value</code>; <code>.true.</code> for an empty array, as <code>all</code> gives.</p></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/all_equal_int_2d.html'>all_equal_int_2d</a></td>
+                 <td><a href='../module/f42_array_checks_impl.html'>f42_array_checks_impl</a></td>
+                 <td>Function</td>
+                 <td><p><a href="../proc/all_equal_int.html">all_equal_int</a> over a matrix, column by column, so each
+extent, not the element count, has to fit <code>int32</code>.</p></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/all_equal_int_array.html'>all_equal_int_array</a></td>
+                 <td><a href='../module/f42_array_checks_impl.html'>f42_array_checks_impl</a></td>
+                 <td>Function</td>
+                 <td><p>Whether <code>array</code> and <code>other</code> have the same size and <code>array(i) == other(i)</code> for every <code>i</code>;
+<code>.false.</code> for different sizes, <code>.true.</code> for two empty arrays, as <code>all</code> gives.</p></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/all_equal_real.html'>all_equal_real</a></td>
+                 <td><a href='../module/f42_array_checks_impl.html'>f42_array_checks_impl</a></td>
+                 <td>Function</td>
+                 <td><p>Whether every element of <code>array</code> equals <code>value</code>, compared exactly with <code>==</code>, so <code>-0.0</code> equals
+<code>0.0</code>; <code>.true.</code> for an empty array, as <code>all</code> gives. No NaN in <code>array</code> or <code>value</code>.</p></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/all_equal_real_2d.html'>all_equal_real_2d</a></td>
+                 <td><a href='../module/f42_array_checks_impl.html'>f42_array_checks_impl</a></td>
+                 <td>Function</td>
+                 <td><p><a href="../proc/all_equal_real.html">all_equal_real</a> over a matrix, column by column, so each
+extent, not the element count, has to fit <code>int32</code>.</p></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/all_equal_real_array.html'>all_equal_real_array</a></td>
+                 <td><a href='../module/f42_array_checks_impl.html'>f42_array_checks_impl</a></td>
+                 <td>Function</td>
+                 <td><p>Whether <code>array</code> and <code>other</code> have the same size and <code>array(i) == other(i)</code> for every <code>i</code>,
+compared exactly with <code>==</code>, so <code>-0.0</code> equals <code>0.0</code>; <code>.false.</code> for different sizes, <code>.true.</code>
+for two empty arrays, as <code>all</code> gives. No NaN in <code>array</code> or <code>other</code>.</p></td>
+               </tr>
+			   <tr>
                  <td><a href='../proc/angle_between.html'>angle_between</a></td>
                  <td><a href='../module/f42_vector_impl.html'>f42_vector_impl</a></td>
                  <td>Subroutine</td>
                  <td><p>Computes the radian angle between two vectors</p></td>
                </tr>
 			   <tr>
+                 <td><a href='../interface/any_above.html'>any_above</a></td>
+                 <td><a href='../module/f42_array_checks_impl.html'>f42_array_checks_impl</a></td>
+                 <td>Interface</td>
+                 <td><p><code>.true.</code> when some element of <code>array</code> is strictly greater than <code>bound</code>, as
+<code>any(array &gt; bound)</code> without its temporary.</p></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/any_above_int.html'>any_above_int</a></td>
+                 <td><a href='../module/f42_array_checks_impl.html'>f42_array_checks_impl</a></td>
+                 <td>Function</td>
+                 <td><p>Whether some element of <code>array</code> is strictly greater than <code>bound</code>; <code>.false.</code> for an empty array.</p></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/any_above_int_2d.html'>any_above_int_2d</a></td>
+                 <td><a href='../module/f42_array_checks_impl.html'>f42_array_checks_impl</a></td>
+                 <td>Function</td>
+                 <td><p><a href="../proc/any_above_int.html">any_above_int</a> over a matrix, column by column, so each
+extent, not the element count, has to fit <code>int32</code>.</p></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/any_above_real.html'>any_above_real</a></td>
+                 <td><a href='../module/f42_array_checks_impl.html'>f42_array_checks_impl</a></td>
+                 <td>Function</td>
+                 <td><p>Whether some element of <code>array</code> is strictly greater than <code>bound</code>; <code>.false.</code> for an empty array.
+<code>0.0</code> is not above <code>-0.0</code>, and <code>Inf</code> is above every finite bound. No NaN in <code>array</code> or <code>bound</code>.</p></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/any_above_real_2d.html'>any_above_real_2d</a></td>
+                 <td><a href='../module/f42_array_checks_impl.html'>f42_array_checks_impl</a></td>
+                 <td>Function</td>
+                 <td><p><a href="../proc/any_above_real.html">any_above_real</a> over a matrix, column by column, so each
+extent, not the element count, has to fit <code>int32</code>.</p></td>
+               </tr>
+			   <tr>
+                 <td><a href='../interface/any_below.html'>any_below</a></td>
+                 <td><a href='../module/f42_array_checks_impl.html'>f42_array_checks_impl</a></td>
+                 <td>Interface</td>
+                 <td><p><code>.true.</code> when some element of <code>array</code> is strictly less than <code>bound</code>, as <code>any(array &lt; bound)</code>
+without its temporary.</p></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/any_below_int.html'>any_below_int</a></td>
+                 <td><a href='../module/f42_array_checks_impl.html'>f42_array_checks_impl</a></td>
+                 <td>Function</td>
+                 <td><p>Whether some element of <code>array</code> is strictly less than <code>bound</code>; <code>.false.</code> for an empty array.</p></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/any_below_int_2d.html'>any_below_int_2d</a></td>
+                 <td><a href='../module/f42_array_checks_impl.html'>f42_array_checks_impl</a></td>
+                 <td>Function</td>
+                 <td><p><a href="../proc/any_below_int.html">any_below_int</a> over a matrix, column by column, so each
+extent, not the element count, has to fit <code>int32</code>.</p></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/any_below_real.html'>any_below_real</a></td>
+                 <td><a href='../module/f42_array_checks_impl.html'>f42_array_checks_impl</a></td>
+                 <td>Function</td>
+                 <td><p>Whether some element of <code>array</code> is strictly less than <code>bound</code>; <code>.false.</code> for an empty array.
+<code>-0.0</code> is not below <code>0.0</code>, and <code>-Inf</code> is below every finite bound. No NaN in <code>array</code> or <code>bound</code>.</p></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/any_below_real_2d.html'>any_below_real_2d</a></td>
+                 <td><a href='../module/f42_array_checks_impl.html'>f42_array_checks_impl</a></td>
+                 <td>Function</td>
+                 <td><p><a href="../proc/any_below_real.html">any_below_real</a> over a matrix, column by column, so each
+extent, not the element count, has to fit <code>int32</code>.</p></td>
+               </tr>
+			   <tr>
                  <td><a href='../proc/apply_unassigned_mask.html'>apply_unassigned_mask</a></td>
                  <td><a href='../module/tox_data_tools.html'>tox_data_tools</a></td>
                  <td>Subroutine</td>
                  <td><p>Applies a precomputed mask to filter out unassigned genes</p></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/average_linkage_update_helper.html'>average_linkage_update_helper</a></td>
+                 <td><a href='../module/tox_clustering_impl.html'>tox_clustering_impl</a></td>
+                 <td>Function</td>
+                 <td><p>Helper for the *PGMA algorithms: the Lance-Williams update of one distance,
+<code>(size_A*d(A,C) + size_B*d(B,C))/(size_A + size_B)</code>. The two distances are scaled by the
+power of two f42's rule picks for the larger of them before they are weighted, so the sum
+cannot overflow, and the result is scaled back. The weighted mean lies between the two
+distances, and is clamped there, as rounding can land it just outside: so two equal distances
+average to themselves, and, as both are at least the merge's height, no later height is
+lower than this merge's. Distances that need no scaling get the exponent 0 and the
+multiply-first formula as it always was.</p></td>
                </tr>
 			   <tr>
                  <td><a href='../proc/below.html'>below</a></td>
@@ -1658,6 +1790,19 @@ responsibility to close it.</p></td>
                  <td><p>Compute the shared residual range [-R, R] from the neighborhood residuals of two studies</p><a href="../proc/determine_study_shared_residual_range_impl.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
                </tr>
 			   <tr>
+                 <td><a href='../proc/distance.html'>distance</a></td>
+                 <td><a href='../module/f42_vector_impl.html'>f42_vector_impl</a></td>
+                 <td>Function</td>
+                 <td><p>Calculates the euclidean distance between two vectors, <code>sqrt(sum((vec1 - vec2)**2))</code>, with
+the differences scaled before they are squared by the power of two
+<a href="../proc/scaling_exponent_for_largest.html">scaling_exponent_for_largest</a> picks for the largest of
+them, and the root scaled back: squaring a difference neither overflows (past about 1e154)
+nor underflows to zero (below about 1e-162), so two vectors of any finite magnitude get their
+distance. The result is Inf only where the true distance exceeds <code>huge</code>, as for <code>[huge]</code> and
+<code>[-huge]</code>; identical vectors are at distance 0. Differences whose largest magnitude lies in
+<script type="math/tex">[2^{-470}, 2^{496}]</script>, as in ordinary data, are not scaled at all.</p><a href="../proc/distance.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
                  <td><a href='../proc/distance_to_centroid.html'>distance_to_centroid</a></td>
                  <td><a href='../module/tox_euclidean_distance.html'>tox_euclidean_distance</a></td>
                  <td>Subroutine</td>
@@ -2246,13 +2391,25 @@ itself would justify. See <a href="../proc/is_close_within.html">is_close_within
                  <td><a href='../proc/k_means_clustering.html'>k_means_clustering</a></td>
                  <td><a href='../module/tox_clustering.html'>tox_clustering</a></td>
                  <td>Subroutine</td>
-                 <td><p>Validates its inputs, then calls <a href="../proc/k_means_clustering_impl.html">k_means_clustering_impl</a>.</p><a href="../proc/k_means_clustering.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+                 <td><p>Validates its inputs, prepares what <a href="../proc/k_means_clustering_impl.html">k_means_clustering_impl</a> needs, then calls it. The entry point to reach for first; see <a href="../proc/k_means_clustering_expert.html">k_means_clustering_expert</a> to prepare it yourself.</p><a href="../proc/k_means_clustering.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
                </tr>
 			   <tr>
                  <td><a href='../proc/k_means_clustering_c.html'>k_means_clustering_c</a></td>
                  <td><a href='../module/tox_clustering_c.html'>tox_clustering_c</a></td>
                  <td>Subroutine</td>
                  <td><p>C-wrapper for <a href="../proc/k_means_clustering.html">k_means_clustering</a></p><a href="../proc/k_means_clustering_c.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/k_means_clustering_expert.html'>k_means_clustering_expert</a></td>
+                 <td><a href='../module/tox_clustering.html'>tox_clustering</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Validates its inputs, then calls <a href="../proc/k_means_clustering_impl.html">k_means_clustering_impl</a> with what you supply. The expert entry point: it allocates nothing and prepares nothing; <a href="../proc/k_means_clustering.html">k_means_clustering</a> does both.</p><a href="../proc/k_means_clustering_expert.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/k_means_clustering_expert_c.html'>k_means_clustering_expert_c</a></td>
+                 <td><a href='../module/tox_clustering_c.html'>tox_clustering_c</a></td>
+                 <td>Subroutine</td>
+                 <td><p>C-wrapper for <a href="../proc/k_means_clustering_expert.html">k_means_clustering_expert</a></p><a href="../proc/k_means_clustering_expert_c.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
                </tr>
 			   <tr>
                  <td><a href='../proc/k_means_clustering_impl.html'>k_means_clustering_impl</a></td>
@@ -2264,7 +2421,13 @@ itself would justify. See <a href="../proc/is_close_within.html">is_close_within
                  <td><a href='../proc/k_means_recompute_cluster_centroids_helper.html'>k_means_recompute_cluster_centroids_helper</a></td>
                  <td><a href='../module/tox_clustering_impl.html'>tox_clustering_impl</a></td>
                  <td>Subroutine</td>
-                 <td><p>Helper to recompute the centroids in k-means by taking the mean of assigned points</p></td>
+                 <td><p>Helper to recompute the centroids in k-means by taking the mean of assigned points. Each
+coordinate of a centroid is the mean of one set, its points' values in that dimension, and
+is summed scaled by the power of two f42's rule picks for that set's largest magnitude, as
+f42's mean sums a set: the mean of two values at <code>2**1023</code> is <code>2**1023</code>, and a coordinate of
+small values beside a large one keeps its own. The factors are multiplied in, not applied
+with scale(), which is a library call per element; values whose set needs no scaling are
+summed exactly as before, in point order.</p></td>
                </tr>
 			   <tr>
                  <td><a href='../proc/kd_knn_heapify_down.html'>kd_knn_heapify_down</a></td>
@@ -3309,6 +3472,26 @@ is exact, and <code>scale(result, -exponent)</code> brings a sum, a mean or a le
 own magnitude.</p><a href="../proc/scaling_exponent.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
                </tr>
 			   <tr>
+                 <td><a href='../proc/scaling_exponent_for_largest.html'>scaling_exponent_for_largest</a></td>
+                 <td><a href='../module/f42_math_impl.html'>f42_math_impl</a></td>
+                 <td>Function</td>
+                 <td><p>The power of two <a href="../proc/scaling_exponent.html">scaling_exponent</a> picks for a set whose
+largest magnitude is <code>largest</code>, for callers that know that magnitude already, or that scale
+values they compute rather than hold, as <a href="../proc/distance.html">distance</a>
+scales differences.</p></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/scaling_factors.html'>scaling_factors</a></td>
+                 <td><a href='../module/f42_math_impl.html'>f42_math_impl</a></td>
+                 <td>Subroutine</td>
+                 <td><p>The two constant factors that apply the power of two <code>2**exponent</code> in two steps, for an
+<code>exponent</code> from <a href="../proc/scaling_exponent_for_largest.html">scaling_exponent_for_largest</a>: <code>down</code> is
+<code>2**min(exponent, 0)</code> and <code>up</code> is <code>2**max(exponent, 0)</code>, so for the rule's exponents -600, 0
+and 600 they are <code>2**-600</code> and 1, 1 and 1, or 1 and <code>2**600</code> -- exact, normal numbers. A
+difference formed as <code>(a*down - b*down)*up</code> cannot overflow where a scale-down is needed,
+and is scaled up only after it is formed.</p><a href="../proc/scaling_factors.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
                  <td><a href='../proc/seed_word.html'>seed_word</a></td>
                  <td><a href='../module/f42_random_impl.html'>f42_random_impl</a></td>
                  <td>Function</td>
@@ -3320,13 +3503,8 @@ below the int64 range, and every word lands in [1, 2^31 - 2], a valid default in
                  <td><a href='../proc/select_random_sample.html'>select_random_sample</a></td>
                  <td><a href='../module/tox_trajectory_contribution_analysis_impl.html'>tox_trajectory_contribution_analysis_impl</a></td>
                  <td>Subroutine</td>
-                 <td><p>Selects a random sample different to <code>current_sample</code>. For reproducibility call <a href="../proc/init_random.html">init_random</a> beforehand.</p></td>
-               </tr>
-			   <tr>
-                 <td><a href='../proc/select_random_sample_helper.html'>select_random_sample_helper</a></td>
-                 <td><a href='../module/tox_trajectory_contribution_analysis_impl.html'>tox_trajectory_contribution_analysis_impl</a></td>
-                 <td>Subroutine</td>
-                 <td><p>Selects a random sample different to <code>current_sample</code>. For reproducibility call <a href="../proc/init_random.html">init_random</a> beforehand.</p></td>
+                 <td><p>Selects a random sample different to <code>current_sample</code>. For reproducibility call <a href="../proc/init_random.html">init_random</a> beforehand.
+Validates nothing: <code>n_samples</code> must be at least 2 and <code>current_sample</code> in <code>[1, n_samples]</code>.</p></td>
                </tr>
 			   <tr>
                  <td><a href='../proc/serialize_char_1d.html'>serialize_char_1d</a></td>
@@ -3955,7 +4133,7 @@ Closes the connected unit in case of an error</p></td>
             <p class="text-end">
               Documentation generated by
               <a href="https://github.com/Fortran-FOSS-Programmers/ford">FORD</a>
- on 2026-11-19 11:49 +0000             </p>
+ on 2026-11-28 22:55 +0000             </p>
           </div>
         </div>
         <br>
