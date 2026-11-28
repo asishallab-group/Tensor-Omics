@@ -14,7 +14,7 @@ module tox_data_validation
     use iso_c_binding, only: c_bool
     use tox_errors, only: set_ok, is_ok, set_err_once, ERR_INVALID_INPUT, ERR_SIZE_MISMATCH
     use f42_config, only: DEBUG
-    use f42_array_checks_impl, only: any_below, any_above
+    use f42_array_checks_impl, only: any_below, any_above, all_equal
     M_IMPLICIT_NONE
     private
 
@@ -305,7 +305,7 @@ contains
             ! centroid and for its shift, so its whole column must be exactly zero (-0.0 compares
             ! equal). No tolerance: a value near 0 is not what it writes.
             if (fam_idx == M_GENE_TO_FAM_SENTINEL) then
-                if (any(shift_vectors(:, i) /= 0.0_real64)) then
+                if (.not. all_equal(shift_vectors(:, i), 0.0_real64)) then
                     call set_err_once(ierr, ERR_INVALID_INPUT)
                     if (DEBUG) write (*, *) 'Error: gene ', i, ' is in no family, but its shift vectors are not zero'
                     return
