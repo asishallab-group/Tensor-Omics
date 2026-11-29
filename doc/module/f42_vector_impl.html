@@ -89,7 +89,7 @@
 
             <li class="list-inline-item" id="statements"><i class="fa fa-list-ol"></i>
               <a data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-html="true"
-                 title=" 0.3% of total for modules and submodules.">70 statements</a>
+                 title=" 0.4% of total for modules and submodules.">87 statements</a>
             </li>
 
             <li class="list-inline-item" id="source-file">
@@ -141,6 +141,7 @@
       <div id="funcs-0" class="collapse">
         <div class="list-group list-group-flush">
             <a class="list-group-item" href="../module/f42_vector_impl.html#proc-norm">norm</a>
+            <a class="list-group-item" href="../module/f42_vector_impl.html#proc-distance">distance</a>
         </div>
       </div>
     </div>
@@ -183,8 +184,8 @@
             <li class="list-group-item">
               <ul class="list-inline">
                   <li class="list-inline-item"><a href='http://fortranwiki.org/fortran/show/iso_fortran_env'>iso_fortran_env</a></li>
-                  <li class="list-inline-item"><a href='f42_math_impl.html'>f42_math_impl</a></li>
                   <li class="list-inline-item"><a href='tox_errors.html'>tox_errors</a></li>
+                  <li class="list-inline-item"><a href='f42_math_impl.html'>f42_math_impl</a></li>
               </ul>
             </li>
         </ul>
@@ -230,7 +231,7 @@ for <code>[huge, huge]</code>; the zero vector has norm 0.</p>
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-vector~2"></span>
+              <span class="anchor" id="variable-vector~4"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -241,6 +242,78 @@ for <code>[huge, huge]</code>; the zero vector has norm 0.</p>
             <td><strong>vector</strong></td>
             <td>
 <p>Input vector the norm will be calculated for</p>
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+    <h4>
+    Return Value
+    <small>real(kind=real64)</small>
+    </h4>
+    
+
+    </div>
+  </div>
+
+              <div class="card">
+    <div class="card-header codesum"><span class="anchor" id="proc-distance"></span> <h3>public pure function <a href='../proc/distance.html'>distance</a>(vec1, vec2)  
+</h3></div>
+    <div class="card-body">
+              <dl class="dl-horizontal">
+        <dt>Author</dt><dd><a href="https://github.com/qwerdenkerXD" target="_blank" >Franz-Eric Sill</a></dd>
+        <dt>License</dt><dd><a rel="license" href="https://opensource.org/licenses/MIT">MIT</a></dd>
+    </dl>
+
+  <p>Calculates the euclidean distance between two vectors, <code>sqrt(sum((vec1 - vec2)**2))</code>, with
+the differences scaled before they are squared by the power of two
+<a href="../proc/scaling_exponent_for_largest.html">scaling_exponent_for_largest</a> picks for the largest of
+them, and the root scaled back: squaring a difference neither overflows (past about 1e154)
+nor underflows to zero (below about 1e-162), so two vectors of any finite magnitude get their
+distance. The result is Inf only where the true distance exceeds <code>huge</code>, as for <code>[huge]</code> and
+<code>[-huge]</code>; identical vectors are at distance 0. Differences whose largest magnitude lies in
+<script type="math/tex">[2^{-470}, 2^{496}]</script>, as in ordinary data, are not scaled at all.</p><a href="../proc/distance.html" class="pull-right"><emph>Read more&hellip;</emph></a>
+
+  <h4>Arguments</h4>
+      <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-vec1~3"></span>
+              real(kind=real64),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(:), contiguous
+            </td>
+            <td>::</td>
+            <td><strong>vec1</strong></td>
+            <td>
+<p>First vector, of any finite magnitude</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-vec2~3"></span>
+              real(kind=real64),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(size(vec1))
+            </td>
+            <td>::</td>
+            <td><strong>vec2</strong></td>
+            <td>
+<p>Second vector, of any finite magnitude. It must have <code>vec1</code>'s size: it is declared
+with that size, so a shorter one is not detected.</p>
             </td>
         </tr>
     </tbody>
@@ -284,7 +357,7 @@ for <code>[huge, huge]</code>; the zero vector has norm 0.</p>
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-v1~5"></span>
+              <span class="anchor" id="variable-v1~4"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -299,7 +372,7 @@ for <code>[huge, huge]</code>; the zero vector has norm 0.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-v2~5"></span>
+              <span class="anchor" id="variable-v2~4"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -314,7 +387,7 @@ for <code>[huge, huge]</code>; the zero vector has norm 0.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_dims~23"></span>
+              <span class="anchor" id="variable-n_dims~30"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -344,7 +417,7 @@ for <code>[huge, huge]</code>; the zero vector has norm 0.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~285"></span>
+              <span class="anchor" id="variable-ierr~354"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -391,7 +464,7 @@ ordinary data, and the sum of squares overflows or underflows for no finite vect
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_dims~24"></span>
+              <span class="anchor" id="variable-n_dims~31"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -406,7 +479,7 @@ ordinary data, and the sum of squares overflows or underflows for no finite vect
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-vector~3"></span>
+              <span class="anchor" id="variable-vector~5"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -421,7 +494,7 @@ ordinary data, and the sum of squares overflows or underflows for no finite vect
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-exponent~9"></span>
+              <span class="anchor" id="variable-exponent~14"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -437,7 +510,7 @@ the zero vector</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-scaled_norm~2"></span>
+              <span class="anchor" id="variable-scaled_norm~4"></span>
               real(kind=real64),
             </td>
 <td>intent(out)</td>
@@ -481,7 +554,7 @@ the zero vector</p>
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-vector~4"></span>
+              <span class="anchor" id="variable-vector~6"></span>
               real(kind=real64),
             </td>
 <td>intent(inout),</td>
@@ -540,7 +613,7 @@ the zero vector</p>
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-vector~5"></span>
+              <span class="anchor" id="variable-vector~7"></span>
               real(kind=real64),
             </td>
 <td>intent(inout),</td>
@@ -598,7 +671,7 @@ the zero vector</p>
             <p class="text-end">
               Documentation generated by
               <a href="https://github.com/Fortran-FOSS-Programmers/ford">FORD</a>
- on 2026-11-25 16:32 +0000             </p>
+ on 2026-11-28 23:26 +0000             </p>
           </div>
         </div>
         <br>

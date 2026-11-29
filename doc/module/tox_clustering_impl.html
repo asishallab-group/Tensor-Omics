@@ -89,7 +89,7 @@
 
             <li class="list-inline-item" id="statements"><i class="fa fa-list-ol"></i>
               <a data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-html="true"
-                 title=" 1.3% of total for modules and submodules.">274 statements</a>
+                 title=" 1.6% of total for modules and submodules.">344 statements</a>
             </li>
 
             <li class="list-inline-item" id="source-file">
@@ -146,7 +146,18 @@
   
   
   
-  
+      <div class="card mb-4">
+      <a data-bs-toggle="collapse" href="#funcs-0"
+         aria-expanded="false" aria-controls="funcs-0">
+         <h4 class="card-header bg-primary text-white">Functions</h4>
+      </a>
+      <div id="funcs-0" class="collapse">
+        <div class="list-group list-group-flush">
+            <a class="list-group-item" href="../module/tox_clustering_impl.html#proc-average_linkage_update_helper">average_linkage_update_helper</a>
+        </div>
+      </div>
+    </div>
+
       <div class="card mb-4">
       <a data-bs-toggle="collapse" href="#subs-0"
          aria-expanded="false" aria-controls="subs-0">
@@ -186,7 +197,8 @@
       <p>Clustering for tensor omics: k-means over factors and trajectories, and hierarchical
 (agglomerative) linkage clustering over a precomputed distance matrix.</p>
 <p><code>k_means_clustering</code> partitions points in n dimensions; <code>cluster_factor_trajectories_k_means</code>
-applies the same to whole time series, treating each factor's trajectory as one point.
+applies the same to whole time series, treating each sample's trajectory, over all its factors
+and timepoints, as one point.
 <code>linkage_clustering</code> takes the distances already computed and merges under the linkage
 criterion asked for, so the same matrix can be re-clustered without recomputing it.</p>
 <br>          <div class="card mb-4">
@@ -196,9 +208,11 @@ criterion asked for, so the same matrix can be re-clustered without recomputing 
             <li class="list-group-item">
               <ul class="list-inline">
                   <li class="list-inline-item"><a href='http://fortranwiki.org/fortran/show/iso_fortran_env'>iso_fortran_env</a></li>
-                  <li class="list-inline-item"><a href='http://fortranwiki.org/fortran/show/ieee_arithmetic'>ieee_arithmetic</a></li>
-                  <li class="list-inline-item"><a href='http://fortranwiki.org/fortran/show/iso_c_binding'>iso_c_binding</a></li>
                   <li class="list-inline-item"><a href='f42_safeguard.html'>f42_safeguard</a></li>
+                  <li class="list-inline-item"><a href='tox_errors.html'>tox_errors</a></li>
+                  <li class="list-inline-item"><a href='http://fortranwiki.org/fortran/show/ieee_arithmetic'>ieee_arithmetic</a></li>
+                  <li class="list-inline-item"><a href='f42_math_impl.html'>f42_math_impl</a></li>
+                  <li class="list-inline-item"><a href='http://fortranwiki.org/fortran/show/iso_c_binding'>iso_c_binding</a></li>
               </ul>
             </li>
         </ul>
@@ -282,11 +296,116 @@ parameter
 
 
 
+        <section>
+          <h2>Functions</h2>
+              <div class="card">
+    <div class="card-header codesum"><span class="anchor" id="proc-average_linkage_update_helper"></span> <h3>public pure function <a href='../proc/average_linkage_update_helper.html'>average_linkage_update_helper</a>(dist_AC, dist_BC, size_A, size_B) result(new_dist)  
+</h3></div>
+    <div class="card-body">
+              <dl class="dl-horizontal">
+        <dt>Author</dt><dd><a href="https://github.com/qwerdenkerXD" target="_blank" >Franz-Eric Sill</a></dd>
+        <dt>License</dt><dd><a rel="license" href="https://opensource.org/licenses/MIT">MIT</a></dd>
+    </dl>
+
+  <p>Helper for the *PGMA algorithms: the Lance-Williams update of one distance,
+<code>(size_A*d(A,C) + size_B*d(B,C))/(size_A + size_B)</code>. The two distances are scaled by the
+power of two f42's rule picks for the larger of them before they are weighted, so the sum
+cannot overflow, and the result is scaled back. The weighted mean lies between the two
+distances, and is clamped there, as rounding can land it just outside: so two equal distances
+average to themselves, and, as both are at least the merge's height, no later height is
+lower than this merge's. Distances that need no scaling get the exponent 0 and the
+multiply-first formula as it always was.</p>
+
+  <h4>Arguments</h4>
+      <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-dist_ac"></span>
+              real(kind=real64),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>dist_AC</strong></td>
+            <td>
+<p>distance from cluster A to the other cluster C</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-dist_bc"></span>
+              real(kind=real64),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>dist_BC</strong></td>
+            <td>
+<p>distance from cluster B to C</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-size_a~3"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>size_A</strong></td>
+            <td>
+<p>weight of A: its size for UPGMA, 1 for WPGMA</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-size_b~3"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>size_B</strong></td>
+            <td>
+<p>weight of B: its size for UPGMA, 1 for WPGMA</p>
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+    <h4>
+    Return Value
+    <small>real(kind=real64)</small>
+    </h4>
+    
+
+    </div>
+  </div>
+
+        </section>
+        <br>
 
         <section>
           <h2>Subroutines</h2>
               <div class="card">
-    <div class="card-header codesum"><span class="anchor" id="proc-cluster_factor_trajectories_k_means_impl"></span> <h3>public pure subroutine <a href='../proc/cluster_factor_trajectories_k_means_impl.html'>cluster_factor_trajectories_k_means_impl</a>(n_clusters, trajectories, n_factors, n_samples, n_timepoints, centroids, labels, label_counts, tmp_flattened_trajectories, max_iterations)  
+    <div class="card-header codesum"><span class="anchor" id="proc-cluster_factor_trajectories_k_means_impl"></span> <h3>public pure subroutine <a href='../proc/cluster_factor_trajectories_k_means_impl.html'>cluster_factor_trajectories_k_means_impl</a>(n_clusters, trajectories, n_factors, n_samples, n_timepoints, centroids, labels, label_counts, tmp_flattened_trajectories, tmp_centroid_factors, max_iterations)  
 </h3></div>
     <div class="card-body">
               <dl class="dl-horizontal">
@@ -356,7 +475,7 @@ The maximum valid value is <code>n_samples</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_samples"></span>
+              <span class="anchor" id="variable-n_samples~2"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -386,7 +505,7 @@ The maximum valid value is <code>n_samples</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-centroids"></span>
+              <span class="anchor" id="variable-centroids~2"></span>
               real(kind=real64),
             </td>
 <td>intent(inout),</td>
@@ -397,7 +516,7 @@ The maximum valid value is <code>n_samples</code>.</p>
             <td><strong>centroids</strong></td>
             <td>
 <p>matrix with initial centroids of the clusters, could be random data or actual points or unassigned garbage.
-The centroids should be unique. This is not checked in this routine.</p><a href="../proc/cluster_factor_trajectories_k_means_impl.html#variable-centroids" class="pull-right"><emph>Read more&hellip;</emph></a>
+The centroids should be unique. This is not checked in this routine.</p><a href="../proc/cluster_factor_trajectories_k_means_impl.html#variable-centroids~2" class="pull-right"><emph>Read more&hellip;</emph></a>
             </td>
         </tr>
         <tr>
@@ -447,6 +566,22 @@ The centroids should be unique. This is not checked in this routine.</p><a href=
         </tr>
         <tr>
             <td>
+              <span class="anchor" id="variable-tmp_centroid_factors"></span>
+              real(kind=real64),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_factors*n_timepoints, n_clusters)
+            </td>
+            <td>::</td>
+            <td><strong>tmp_centroid_factors</strong></td>
+            <td>
+<p>Work matrix: for each cluster and each entry of a flattened trajectory, the power of
+two its values are summed with when the centroids are recomputed</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
               <span class="anchor" id="variable-max_iterations"></span>
               integer(kind=int32),
             </td>
@@ -457,7 +592,10 @@ The centroids should be unique. This is not checked in this routine.</p><a href=
             <td>::</td>
             <td><strong>max_iterations</strong></td>
             <td>
-<p>number of maximum iterations of the clustering</p>
+<p>number of maximum iterations of the clustering. Unlike
+<a href="../proc/k_means_clustering_impl.html">k_means_clustering_impl</a>, which defaults to
+300, this one has to be given.
+The minimum valid value is <code>1_int32</code>.</p>
             </td>
         </tr>
     </tbody>
@@ -468,7 +606,7 @@ The centroids should be unique. This is not checked in this routine.</p><a href=
   </div>
 
               <div class="card">
-    <div class="card-header codesum"><span class="anchor" id="proc-k_means_clustering_impl"></span> <h3>public pure subroutine <a href='../proc/k_means_clustering_impl.html'>k_means_clustering_impl</a>(n_clusters, data_points, n_points, n_dims, centroids, labels, label_counts, max_iterations)  
+    <div class="card-header codesum"><span class="anchor" id="proc-k_means_clustering_impl"></span> <h3>public pure subroutine <a href='../proc/k_means_clustering_impl.html'>k_means_clustering_impl</a>(n_clusters, data_points, n_points, n_dims, centroids, labels, label_counts, tmp_centroid_factors, max_iterations)  
 </h3></div>
     <div class="card-body">
               <dl class="dl-horizontal">
@@ -523,7 +661,7 @@ The maximum valid value is <code>n_points</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_points"></span>
+              <span class="anchor" id="variable-n_points~20"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -553,7 +691,7 @@ The maximum valid value is <code>n_points</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-centroids~2"></span>
+              <span class="anchor" id="variable-centroids~3"></span>
               real(kind=real64),
             </td>
 <td>intent(inout),</td>
@@ -564,7 +702,7 @@ The maximum valid value is <code>n_points</code>.</p>
             <td><strong>centroids</strong></td>
             <td>
 <p>matrix with initial centroids of the clusters, could be random data or actual points or unassigned garbage.
-The centroids should be unique. This is not checked in this routine.</p><a href="../proc/k_means_clustering_impl.html#variable-centroids~2" class="pull-right"><emph>Read more&hellip;</emph></a>
+The centroids should be unique. This is not checked in this routine.</p><a href="../proc/k_means_clustering_impl.html#variable-centroids~3" class="pull-right"><emph>Read more&hellip;</emph></a>
             </td>
         </tr>
         <tr>
@@ -599,6 +737,22 @@ The centroids should be unique. This is not checked in this routine.</p><a href=
         </tr>
         <tr>
             <td>
+              <span class="anchor" id="variable-tmp_centroid_factors~2"></span>
+              real(kind=real64),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_dims, n_clusters)
+            </td>
+            <td>::</td>
+            <td><strong>tmp_centroid_factors</strong></td>
+            <td>
+<p>Work matrix: for each cluster and dimension, the power of two the values are summed
+with when the centroids are recomputed</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
               <span class="anchor" id="variable-max_iterations~2"></span>
               integer(kind=int32),
             </td>
@@ -609,7 +763,10 @@ The centroids should be unique. This is not checked in this routine.</p><a href=
             <td>::</td>
             <td><strong>max_iterations</strong></td>
             <td>
-<p>number of maximum iterations of the clustering.
+<p>number of maximum iterations of the clustering. Defaults to 300, while
+<a href="../proc/cluster_factor_trajectories_k_means_impl.html">cluster_factor_trajectories_k_means_impl</a>
+requires it.
+The minimum valid value is <code>1_int32</code>.
 The default value is <code>300_int32</code>.</p>
             </td>
         </tr>
@@ -621,7 +778,7 @@ The default value is <code>300_int32</code>.</p>
   </div>
 
               <div class="card">
-    <div class="card-header codesum"><span class="anchor" id="proc-k_means_recompute_cluster_centroids_helper"></span> <h3>public pure subroutine <a href='../proc/k_means_recompute_cluster_centroids_helper.html'>k_means_recompute_cluster_centroids_helper</a>(data_points, n_points, n_dims, centroids, n_clusters, labels, label_counts)  
+    <div class="card-header codesum"><span class="anchor" id="proc-k_means_recompute_cluster_centroids_helper"></span> <h3>public pure subroutine <a href='../proc/k_means_recompute_cluster_centroids_helper.html'>k_means_recompute_cluster_centroids_helper</a>(data_points, n_points, n_dims, centroids, n_clusters, labels, label_counts, factors)  
 </h3></div>
     <div class="card-body">
               <dl class="dl-horizontal">
@@ -629,7 +786,13 @@ The default value is <code>300_int32</code>.</p>
         <dt>License</dt><dd><a rel="license" href="https://opensource.org/licenses/MIT">MIT</a></dd>
     </dl>
 
-  <p>Helper to recompute the centroids in k-means by taking the mean of assigned points</p>
+  <p>Helper to recompute the centroids in k-means by taking the mean of assigned points. Each
+coordinate of a centroid is the mean of one set, its points' values in that dimension, and
+is summed scaled by the power of two f42's rule picks for that set's largest magnitude, as
+f42's mean sums a set: the mean of two values at <code>2**1023</code> is <code>2**1023</code>, and a coordinate of
+small values beside a large one keeps its own. The factors are multiplied in, not applied
+with scale(), which is a library call per element; values whose set needs no scaling are
+summed exactly as before, in point order.</p>
 
   <h4>Arguments</h4>
       <table class="table table-striped varlist">
@@ -659,7 +822,7 @@ The default value is <code>300_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_points~2"></span>
+              <span class="anchor" id="variable-n_points~21"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -689,7 +852,7 @@ The default value is <code>300_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-centroids~3"></span>
+              <span class="anchor" id="variable-centroids~4"></span>
               real(kind=real64),
             </td>
 <td>intent(inout),</td>
@@ -699,8 +862,7 @@ The default value is <code>300_int32</code>.</p>
             <td>::</td>
             <td><strong>centroids</strong></td>
             <td>
-<p>matrix with initial centroids of the clusters, could be random data or actual points or unassigned garbage.
-The centroids should be unique. This is not checked in this routine.</p><a href="../proc/k_means_recompute_cluster_centroids_helper.html#variable-centroids~3" class="pull-right"><emph>Read more&hellip;</emph></a>
+<p>the centroids, recomputed in place; a cluster without points keeps its own</p>
             </td>
         </tr>
         <tr>
@@ -748,6 +910,21 @@ The centroids should be unique. This is not checked in this routine.</p><a href=
 <p>holds the number of points having the respective label assigned</p>
             </td>
         </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-factors"></span>
+              real(kind=real64),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_dims, n_clusters)
+            </td>
+            <td>::</td>
+            <td><strong>factors</strong></td>
+            <td>
+
+            </td>
+        </tr>
     </tbody>
   </table>
 
@@ -756,7 +933,7 @@ The centroids should be unique. This is not checked in this routine.</p><a href=
   </div>
 
               <div class="card">
-    <div class="card-header codesum"><span class="anchor" id="proc-k_means_assign_cluster_helper"></span> <h3>public pure subroutine <a href='../proc/k_means_assign_cluster_helper.html'>k_means_assign_cluster_helper</a>(i_point, n_clusters, data_points, n_points, n_dims, centroids, label)  
+    <div class="card-header codesum"><span class="anchor" id="proc-k_means_assign_cluster_helper"></span> <h3>public pure subroutine <a href='../proc/k_means_assign_cluster_helper.html'>k_means_assign_cluster_helper</a>(i_point, n_clusters, data_points, n_points, n_dims, centroids, positive_infinity, label)  
 </h3></div>
     <div class="card-body">
               <dl class="dl-horizontal">
@@ -824,7 +1001,7 @@ The centroids should be unique. This is not checked in this routine.</p><a href=
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_points~3"></span>
+              <span class="anchor" id="variable-n_points~22"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -854,7 +1031,7 @@ The centroids should be unique. This is not checked in this routine.</p><a href=
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-centroids~4"></span>
+              <span class="anchor" id="variable-centroids~5"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -865,7 +1042,23 @@ The centroids should be unique. This is not checked in this routine.</p><a href=
             <td><strong>centroids</strong></td>
             <td>
 <p>matrix with initial centroids of the clusters, could be random data or actual points or unassigned garbage.
-The centroids should be unique. This is not checked in this routine.</p><a href="../proc/k_means_assign_cluster_helper.html#variable-centroids~4" class="pull-right"><emph>Read more&hellip;</emph></a>
+The centroids should be unique. This is not checked in this routine.</p><a href="../proc/k_means_assign_cluster_helper.html#variable-centroids~5" class="pull-right"><emph>Read more&hellip;</emph></a>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-positive_infinity~2"></span>
+              real(kind=real64),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>positive_infinity</strong></td>
+            <td>
+<p>+Inf, which the searches for the smallest values start from; passed in, as
+<code>ieee_value</code> is a library call on ifx and this runs once per point</p>
             </td>
         </tr>
         <tr>
@@ -891,7 +1084,7 @@ The centroids should be unique. This is not checked in this routine.</p><a href=
   </div>
 
               <div class="card">
-    <div class="card-header codesum"><span class="anchor" id="proc-linkage_clustering_impl"></span> <h3>public pure subroutine <a href='../proc/linkage_clustering_impl.html'>linkage_clustering_impl</a>(distances, n_points, merge_i, merge_j, heights, cluster_sizes, method)  
+    <div class="card-header codesum"><span class="anchor" id="proc-linkage_clustering_impl"></span> <h3>public pure subroutine <a href='../proc/linkage_clustering_impl.html'>linkage_clustering_impl</a>(distances, n_points, merge_i, merge_j, heights, cluster_sizes, method, ierr)  
 </h3></div>
     <div class="card-body">
               <dl class="dl-horizontal">
@@ -914,7 +1107,7 @@ The centroids should be unique. This is not checked in this routine.</p><a href=
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-distances"></span>
+              <span class="anchor" id="variable-distances~4"></span>
               real(kind=real64),
             </td>
 <td>intent(inout),</td>
@@ -924,12 +1117,12 @@ The centroids should be unique. This is not checked in this routine.</p><a href=
             <td>::</td>
             <td><strong>distances</strong></td>
             <td>
-<p>symmetric distance matrix, holding the positive distances between points. Distance of X-&gt;X is always zero.</p><a href="../proc/linkage_clustering_impl.html#variable-distances" class="pull-right"><emph>Read more&hellip;</emph></a>
+<p>symmetric distance matrix, holding the non-negative distances between points. Distance of X-&gt;X is always zero.</p><a href="../proc/linkage_clustering_impl.html#variable-distances~4" class="pull-right"><emph>Read more&hellip;</emph></a>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_points~4"></span>
+              <span class="anchor" id="variable-n_points~23"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -954,7 +1147,9 @@ The centroids should be unique. This is not checked in this routine.</p><a href=
             <td>::</td>
             <td><strong>merge_i</strong></td>
             <td>
-<p>holds cluster labels of the merged node pair at iteration k -&gt; positives relate to leafs/data point indices, negatives to inner nodes</p>
+<p>the first of the two clusters merged at merge k: a positive label is a point, its
+1-based index; a negative label <code>-j</code> is the cluster made by merge j. Of the two, this
+is the one whose lowest point index is the higher.</p><a href="../proc/linkage_clustering_impl.html#variable-merge_i" class="pull-right"><emph>Read more&hellip;</emph></a>
             </td>
         </tr>
         <tr>
@@ -969,7 +1164,8 @@ The centroids should be unique. This is not checked in this routine.</p><a href=
             <td>::</td>
             <td><strong>merge_j</strong></td>
             <td>
-<p>holds cluster labels of the merged node pair at iteration k -&gt; positives relate to leafs/data point indices, negatives to inner nodes</p>
+<p>the second of the two clusters merged at merge k, labelled as in <code>merge_i</code>: the one
+whose lowest point index is the lower.</p><a href="../proc/linkage_clustering_impl.html#variable-merge_j" class="pull-right"><emph>Read more&hellip;</emph></a>
             </td>
         </tr>
         <tr>
@@ -984,7 +1180,8 @@ The centroids should be unique. This is not checked in this routine.</p><a href=
             <td>::</td>
             <td><strong>heights</strong></td>
             <td>
-<p>height of the shorter branch of the merge, e.g. if (A,B)+(C) merges to ((A,B),C), the branch to (A,B) is shorter</p>
+<p>the linkage distance at which merge k joins its two clusters, by the method's
+criterion. The heights never decrease from one merge to the next.</p>
             </td>
         </tr>
         <tr>
@@ -999,7 +1196,7 @@ The centroids should be unique. This is not checked in this routine.</p><a href=
             <td>::</td>
             <td><strong>cluster_sizes</strong></td>
             <td>
-<p>size of cluster at iteration k</p>
+<p>number of points in the cluster made by merge k</p>
             </td>
         </tr>
         <tr>
@@ -1014,9 +1211,25 @@ The centroids should be unique. This is not checked in this routine.</p><a href=
             <td>::</td>
             <td><strong>method</strong></td>
             <td>
-<p>used algorithm
-The minimum valid value is <code>0_int32</code>.
-The maximum valid value is <code>2_int32</code>.</p><a href="../proc/linkage_clustering_impl.html#variable-method" class="pull-right"><emph>Read more&hellip;</emph></a>
+<p>used algorithm</p><a href="../proc/linkage_clustering_impl.html#variable-method" class="pull-right"><emph>Read more&hellip;</emph></a>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-ierr~56"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(out)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>ierr</strong></td>
+            <td>
+<p>Error code; zero on success, non-zero on failure: <code>ERR_NAN_INF</code> when a merge's true
+height passes <code>huge</code>, which only Ward's can for finite input, as its distances grow
+with the clusters' sizes. The merges before it are written and right, the later ones
+are not written, and the matrix still comes back unchanged.</p>
             </td>
         </tr>
     </tbody>
@@ -1050,7 +1263,7 @@ The maximum valid value is <code>2_int32</code>.</p><a href="../proc/linkage_clu
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-distances~2"></span>
+              <span class="anchor" id="variable-distances~5"></span>
               real(kind=real64),
             </td>
 <td>intent(inout),</td>
@@ -1065,7 +1278,7 @@ The maximum valid value is <code>2_int32</code>.</p><a href="../proc/linkage_clu
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_points~5"></span>
+              <span class="anchor" id="variable-n_points~24"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1110,7 +1323,7 @@ by using the self-distance as indicator in which iteration the cluster was merge
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-distances~3"></span>
+              <span class="anchor" id="variable-distances~6"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -1125,7 +1338,7 @@ by using the self-distance as indicator in which iteration the cluster was merge
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_points~6"></span>
+              <span class="anchor" id="variable-n_points~25"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1155,7 +1368,7 @@ by using the self-distance as indicator in which iteration the cluster was merge
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-idx"></span>
+              <span class="anchor" id="variable-idx~4"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1229,7 +1442,7 @@ by using the self-distance as indicator in which iteration the cluster was merge
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-distances~4"></span>
+              <span class="anchor" id="variable-distances~7"></span>
               real(kind=real64),
             </td>
 <td>intent(inout),</td>
@@ -1244,7 +1457,7 @@ by using the self-distance as indicator in which iteration the cluster was merge
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_points~7"></span>
+              <span class="anchor" id="variable-n_points~26"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1363,7 +1576,7 @@ by using the self-distance as indicator in which iteration the cluster was merge
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-distances~5"></span>
+              <span class="anchor" id="variable-distances~8"></span>
               real(kind=real64),
             </td>
 <td>intent(inout),</td>
@@ -1378,7 +1591,7 @@ by using the self-distance as indicator in which iteration the cluster was merge
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_points~8"></span>
+              <span class="anchor" id="variable-n_points~27"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1423,7 +1636,7 @@ by using the self-distance as indicator in which iteration the cluster was merge
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-size_a~3"></span>
+              <span class="anchor" id="variable-size_a~4"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1438,7 +1651,7 @@ by using the self-distance as indicator in which iteration the cluster was merge
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-size_b~3"></span>
+              <span class="anchor" id="variable-size_b~4"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1527,7 +1740,7 @@ by using the self-distance as indicator in which iteration the cluster was merge
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-distances~6"></span>
+              <span class="anchor" id="variable-distances~9"></span>
               real(kind=real64),
             </td>
 <td>intent(inout),</td>
@@ -1542,7 +1755,7 @@ by using the self-distance as indicator in which iteration the cluster was merge
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_points~9"></span>
+              <span class="anchor" id="variable-n_points~28"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1608,7 +1821,7 @@ by using the self-distance as indicator in which iteration the cluster was merge
   </div>
 
               <div class="card">
-    <div class="card-header codesum"><span class="anchor" id="proc-get_min_distance_indices_helper"></span> <h3>public pure subroutine <a href='../proc/get_min_distance_indices_helper.html'>get_min_distance_indices_helper</a>(distances, n, row_idx, col_idx, min_dist)  
+    <div class="card-header codesum"><span class="anchor" id="proc-get_min_distance_indices_helper"></span> <h3>public pure subroutine <a href='../proc/get_min_distance_indices_helper.html'>get_min_distance_indices_helper</a>(distances, n, row_idx, col_idx, min_dist, found)  
 </h3></div>
     <div class="card-body">
               <dl class="dl-horizontal">
@@ -1631,7 +1844,7 @@ by using the self-distance as indicator in which iteration the cluster was merge
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-distances~7"></span>
+              <span class="anchor" id="variable-distances~10"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -1646,7 +1859,7 @@ by using the self-distance as indicator in which iteration the cluster was merge
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n~5"></span>
+              <span class="anchor" id="variable-n~13"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1704,6 +1917,21 @@ by using the self-distance as indicator in which iteration the cluster was merge
 <p>min distance</p>
             </td>
         </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-found~3"></span>
+              logical(kind=c_bool),
+            </td>
+<td>intent(out)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>found</strong></td>
+            <td>
+<p>whether an entry below +Inf was found; if not, <code>row_idx</code> and <code>col_idx</code> are 0</p>
+            </td>
+        </tr>
     </tbody>
   </table>
 
@@ -1734,7 +1962,7 @@ by using the self-distance as indicator in which iteration the cluster was merge
             <p class="text-end">
               Documentation generated by
               <a href="https://github.com/Fortran-FOSS-Programmers/ford">FORD</a>
- on 2026-11-25 16:32 +0000             </p>
+ on 2026-11-28 23:26 +0000             </p>
           </div>
         </div>
         <br>
