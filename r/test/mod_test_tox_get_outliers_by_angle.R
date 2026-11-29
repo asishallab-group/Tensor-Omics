@@ -3,7 +3,7 @@
 # Only what the R layer adds is tested here: every published procedure can be called, returns
 # the documented type, shape and names, passes one value through unchanged, and signals the
 # documented error for each reachable bad argument. The numbers themselves are pinned by the
-# Fortran suite, test/mod_test_tox_get_outliers_by_angle.F90.
+# Fortran suite, test/mod_test_tox_get_outliers_by_angle/.
 source("r/load_tensor_omics.R")
 source("r/test_helpers.R")
 

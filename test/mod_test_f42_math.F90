@@ -1,5 +1,5 @@
-!> Unit test suite for the angle and logarithm helpers of f42_math_impl: `angular_distance`,
-!| `one_minus_cosine` and `log_one_minus`.
+!> Unit test suite for the angle and logarithm helpers of f42_math_impl: `wrap_angle`,
+!| `angular_distance`, `one_minus_cosine` and `log_one_minus`.
 !|
 !| Expected values are derived by hand in the comments. Where a value is not exact, the reference
 !| is the true value rounded to double precision -- for `log_one_minus` computed to 60 digits
@@ -8,7 +8,7 @@
 module mod_test_f42_math
     use asserts
     use, intrinsic :: iso_fortran_env, only: real64, int32
-    use f42_math_impl, only: PI, angular_distance, one_minus_cosine, log_one_minus
+    use f42_math_impl, only: PI, wrap_angle, angular_distance, one_minus_cosine, log_one_minus
     use test_suite, only: test_case
     implicit none
     private
@@ -24,13 +24,14 @@ contains
     function get_all_tests_f42_math() result(all_tests)
         type(test_case), allocatable :: all_tests(:)
 
-        allocate (all_tests(6))
-        all_tests(1) = test_case("test_angular_distance", test_angular_distance)
-        all_tests(2) = test_case("test_one_minus_cosine", test_one_minus_cosine)
-        all_tests(3) = test_case("test_log_one_minus_small", test_log_one_minus_small)
-        all_tests(4) = test_case("test_log_one_minus_correctly_rounded", test_log_one_minus_correctly_rounded)
-        all_tests(5) = test_case("test_log_one_minus_near_1e_3", test_log_one_minus_near_1e_3)
-        all_tests(6) = test_case("test_log_one_minus_large", test_log_one_minus_large)
+        allocate (all_tests(7))
+        all_tests(1) = test_case("test_wrap_angle", test_wrap_angle)
+        all_tests(2) = test_case("test_angular_distance", test_angular_distance)
+        all_tests(3) = test_case("test_one_minus_cosine", test_one_minus_cosine)
+        all_tests(4) = test_case("test_log_one_minus_small", test_log_one_minus_small)
+        all_tests(5) = test_case("test_log_one_minus_correctly_rounded", test_log_one_minus_correctly_rounded)
+        all_tests(6) = test_case("test_log_one_minus_near_1e_3", test_log_one_minus_near_1e_3)
+        all_tests(7) = test_case("test_log_one_minus_large", test_log_one_minus_large)
     end function get_all_tests_f42_math
 
     !> `abs(actual - expected) <= tol`, which a NaN fails
@@ -48,6 +49,40 @@ contains
 
         call assert_true(abs(actual - expected) <= 0.0_real64, msg//": got "//actual//", expected "//expected)
     end subroutine assert_exact
+
+    !> wrap_angle maps into (-pi, pi]: pi and -pi both give pi, and a full turn is removed.
+    subroutine test_wrap_angle()
+        real(real64) :: just_above_pi, wrapped
+
+        ! PI - modulo(PI - x, 2*PI) with x = 0: modulo(PI, 2*PI) = PI, so 0 exactly
+        call assert_equal_real(wrap_angle(0.0_real64), 0.0_real64, 0.0_real64, "wrap(0)")
+        ! x = PI: modulo(0, 2*PI) = 0, so PI exactly
+        call assert_equal_real(wrap_angle(PI), PI, 0.0_real64, "wrap(pi) stays pi")
+        ! x = -PI: modulo(2*PI, 2*PI) = 0, so PI exactly -- the interval is open at -pi
+        call assert_equal_real(wrap_angle(-PI), PI, 0.0_real64, "wrap(-pi) is pi")
+        ! x = PI/2: modulo(PI/2, 2*PI) = PI/2, so PI/2 exactly (halving is exact)
+        call assert_equal_real(wrap_angle(PI/2), PI/2, 0.0_real64, "wrap(pi/2)")
+        call assert_equal_real(wrap_angle(-PI/2), -PI/2, TOL_ULP, "wrap(-pi/2)")
+        ! a full turn is removed: 3*pi/2 is -pi/2, 2*pi is 0, 3*pi is pi, -3*pi/2 is pi/2
+        call assert_equal_real(wrap_angle(3*PI/2), -PI/2, TOL_ULP, "wrap(3pi/2)")
+        call assert_equal_real(wrap_angle(2*PI), 0.0_real64, TOL_ULP, "wrap(2pi)")
+        call assert_equal_real(wrap_angle(3*PI), PI, TOL_ULP, "wrap(3pi)")
+        call assert_equal_real(wrap_angle(-3*PI/2), PI/2, TOL_ULP, "wrap(-3pi/2)")
+
+        ! an angle already in (-pi, pi] comes back unchanged, to the last bit
+        call assert_equal_real(wrap_angle(-1.0e-20_real64), -1.0e-20_real64, 0.0_real64, "wrap(-1e-20) unchanged")
+        call assert_equal_real(wrap_angle(nearest(-PI, 1.0_real64)), nearest(-PI, 1.0_real64), 0.0_real64, &
+                               "wrap(-pi + ulp) unchanged")
+        call assert_equal_real(wrap_angle(0.7_real64), 0.7_real64, 0.0_real64, "wrap(0.7) unchanged")
+
+        ! one ulp beyond pi is the same direction as pi: rounding may land it on exactly -pi,
+        ! which must come back as pi, never below or at -pi
+        just_above_pi = nearest(PI, 1.0_real64)
+        wrapped = wrap_angle(just_above_pi)
+        call assert_true(wrapped > -PI, "wrap(pi + ulp) is inside (-pi, pi]")
+        call assert_true(wrapped <= PI, "wrap(pi + ulp) is at most pi")
+        call assert_equal_real(abs(wrapped), PI, TOL_ULP, "wrap(pi + ulp) is next to +-pi")
+    end subroutine test_wrap_angle
 
     !> The distance goes around the circle: never more than pi, the same both ways.
     subroutine test_angular_distance()

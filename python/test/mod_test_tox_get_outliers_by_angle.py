@@ -4,7 +4,7 @@
 Only what the Python layer adds is tested here: every published procedure can be called,
 returns the documented type, shape and keys, passes one value through unchanged, and raises
 the documented error for each reachable bad argument. The numbers themselves are pinned by
-the Fortran suite, test/mod_test_tox_get_outliers_by_angle.F90.
+the Fortran suite, test/mod_test_tox_get_outliers_by_angle/.
 """
 
 from math import pi as PI, sqrt, log
