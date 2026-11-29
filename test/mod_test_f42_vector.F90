@@ -39,22 +39,6 @@ contains
         all_tests(6) = test_case("test_angle_to_direction_subnormal", test_angle_to_direction_subnormal)
     end function get_all_tests_f42_vector
 
-    !> `abs(actual - expected) <= tol`, which a NaN fails
-    subroutine assert_close(actual, expected, tol, msg)
-        real(real64), intent(in) :: actual, expected, tol
-        character(*), intent(in) :: msg
-
-        call assert_true(abs(actual - expected) <= tol, msg//": got "//actual//", expected "//expected)
-    end subroutine assert_close
-
-    !> `actual` equals `expected` to the last bit (+0 and -0 alike), which a NaN fails
-    subroutine assert_exact(actual, expected, msg)
-        real(real64), intent(in) :: actual, expected
-        character(*), intent(in) :: msg
-
-        call assert_true(abs(actual - expected) <= 0.0_real64, msg//": got "//actual//", expected "//expected)
-    end subroutine assert_exact
-
     !> Every vector but the zero vector has a direction, one made only of subnormal numbers too,
     !| unless the build reads those as zero.
     subroutine test_has_direction()
@@ -88,19 +72,19 @@ contains
         real(real64), parameter :: at_60_degrees(2) = [0.5_real64, sqrt(3.0_real64)/2]
 
         ! u = v: |u - v| = 0, so 2 atan2(0, 2) = 0
-        call assert_exact(angle_to_direction(3, v, v), 0.0_real64, "identical")
-        call assert_exact(angle_to_direction(2, three_four, three_four), 0.0_real64, "identical (3, 4)")
+        call assert_equal_real(angle_to_direction(3, v, v), 0.0_real64, 0.0_real64, "identical")
+        call assert_equal_real(angle_to_direction(2, three_four, three_four), 0.0_real64, 0.0_real64, "identical (3, 4)")
         ! power-of-two multiples have the same unit vector, unscaled (2^40), across the
         ! scale-down boundary (2^600) and across the scale-up boundary (2^-700)
-        call assert_exact(angle_to_direction(3, v, v_times_2_40), 0.0_real64, "v and v * 2^40")
-        call assert_exact(angle_to_direction(3, v_times_2_600, v), 0.0_real64, "v * 2^600 and v")
-        call assert_exact(angle_to_direction(3, v, v_times_2_minus_700), 0.0_real64, "v and v * 2^-700")
+        call assert_equal_real(angle_to_direction(3, v, v_times_2_40), 0.0_real64, 0.0_real64, "v and v * 2^40")
+        call assert_equal_real(angle_to_direction(3, v_times_2_600, v), 0.0_real64, 0.0_real64, "v * 2^600 and v")
+        call assert_equal_real(angle_to_direction(3, v, v_times_2_minus_700), 0.0_real64, 0.0_real64, "v and v * 2^-700")
         ! -2v has the unit vector -u exactly: u + v = 0, so 2 atan2(2, 0) = 2 fl(pi/2) = PI
-        call assert_exact(angle_to_direction(3, v, minus_2_v), PI, "v and -2v")
+        call assert_equal_real(angle_to_direction(3, v, minus_2_v), PI, 0.0_real64, "v and -2v")
         ! orthogonal: |u - v| = |u + v| = sqrt(2), 2 atan2(1, 1) = pi/2
-        call assert_close(angle_to_direction(2, e1, five_e2), PI/2, TOL_ULP, "orthogonal")
+        call assert_equal_real(angle_to_direction(2, e1, five_e2), PI/2, TOL_ULP, "orthogonal")
         ! 60 degrees: (1, 0) and (1, sqrt 3)/2
-        call assert_close(angle_to_direction(2, e1, at_60_degrees), PI/3, 2*TOL_ULP, "60 degrees")
+        call assert_equal_real(angle_to_direction(2, e1, at_60_degrees), PI/3, 2*TOL_ULP, "60 degrees")
     end subroutine test_angle_to_direction_exact
 
     !> Near 0 and pi the angle keeps its full relative precision, where the acos of a dot product
@@ -113,12 +97,12 @@ contains
         real(real64), parameter :: e1(2) = [1.0_real64, 0.0_real64], minus_e1(2) = [-1.0_real64, 0.0_real64]
         real(real64), parameter :: off_by_d(2) = [1.0_real64, d], off_by_2_minus_60(2) = [1.0_real64, 2.0_real64**(-60)]
 
-        call assert_close(angle_to_direction(2, off_by_d, e1), d, 4*EPS*d, "near 0")
-        call assert_close(angle_to_direction(2, e1, off_by_d), d, 4*EPS*d, "near 0, swapped")
-        call assert_close(angle_to_direction(2, off_by_d, minus_e1), PI - d, 2*spacing(PI), "near pi")
+        call assert_equal_real(angle_to_direction(2, off_by_d, e1), d, 4*EPS*d, "near 0")
+        call assert_equal_real(angle_to_direction(2, e1, off_by_d), d, 4*EPS*d, "near 0, swapped")
+        call assert_equal_real(angle_to_direction(2, off_by_d, minus_e1), PI - d, 2*spacing(PI), "near pi")
         ! the smallest angle a direction can have from another: (1, 2^-60) against (1, 0) is 2^-60
-        call assert_close(angle_to_direction(2, off_by_2_minus_60, e1), 2.0_real64**(-60), 4*EPS*2.0_real64**(-60), &
-                          "2^-60")
+        call assert_equal_real(angle_to_direction(2, off_by_2_minus_60, e1), 2.0_real64**(-60), 4*EPS*2.0_real64**(-60), &
+                               "2^-60")
     end subroutine test_angle_to_direction_near_0_and_pi
 
     !> Magnitudes whose squares overflow or underflow still give the right angle: 45 degrees
@@ -136,8 +120,8 @@ contains
                 vector = a
                 direction(1) = b
                 direction(2) = 0.0_real64
-                call assert_close(angle_to_direction(2, vector, direction), PI/4, TOL_ULP, &
-                                  "45 degrees, a = "//a//", b = "//b)
+                call assert_equal_real(angle_to_direction(2, vector, direction), PI/4, TOL_ULP, &
+                                       "45 degrees, a = "//a//", b = "//b)
             end do
         end do
     end subroutine test_angle_to_direction_extreme_magnitudes
@@ -147,10 +131,10 @@ contains
         real(real64), parameter :: zero_vector(2) = 0.0_real64, e1(2) = [1.0_real64, 0.0_real64]
         real(real64) :: no_axes(0)
 
-        call assert_exact(angle_to_direction(2, zero_vector, e1), -1.0_real64, "zero vector")
-        call assert_exact(angle_to_direction(2, e1, zero_vector), -1.0_real64, "zero direction")
+        call assert_equal_real(angle_to_direction(2, zero_vector, e1), -1.0_real64, 0.0_real64, "zero vector")
+        call assert_equal_real(angle_to_direction(2, e1, zero_vector), -1.0_real64, 0.0_real64, "zero direction")
         ! a zero-length vector has no direction either
-        call assert_exact(angle_to_direction(0, no_axes, no_axes), -1.0_real64, "no axes")
+        call assert_equal_real(angle_to_direction(0, no_axes, no_axes), -1.0_real64, 0.0_real64, "no axes")
     end subroutine test_angle_to_direction_without_direction
 
     !> Vectors made only of subnormal numbers have their directions: (s, s) scales to
@@ -161,13 +145,15 @@ contains
         real(real64), parameter :: minus_subnormal_e1(2) = [-SUBNORMAL, 0.0_real64]
 
         if (reads_subnormal_inputs()) then
-            call assert_exact(angle_to_direction(2, subnormal_diagonal, diagonal), 0.0_real64, "subnormal vector")
-            call assert_close(angle_to_direction(2, diagonal, minus_subnormal_e1), 3*PI/4, 2*TOL_ULP, "subnormal direction")
+            call assert_equal_real(angle_to_direction(2, subnormal_diagonal, diagonal), 0.0_real64, 0.0_real64, &
+                                   "subnormal vector")
+            call assert_equal_real(angle_to_direction(2, diagonal, minus_subnormal_e1), 3*PI/4, 2*TOL_ULP, &
+                                   "subnormal direction")
         else
-            call assert_exact(angle_to_direction(2, subnormal_diagonal, diagonal), -1.0_real64, &
-                              "subnormal vector, read as zero")
-            call assert_exact(angle_to_direction(2, diagonal, minus_subnormal_e1), -1.0_real64, &
-                              "subnormal direction, read as zero")
+            call assert_equal_real(angle_to_direction(2, subnormal_diagonal, diagonal), -1.0_real64, 0.0_real64, &
+                                   "subnormal vector, read as zero")
+            call assert_equal_real(angle_to_direction(2, diagonal, minus_subnormal_e1), -1.0_real64, 0.0_real64, &
+                                   "subnormal direction, read as zero")
         end if
     end subroutine test_angle_to_direction_subnormal
 end module mod_test_f42_vector
