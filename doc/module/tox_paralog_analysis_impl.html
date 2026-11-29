@@ -202,12 +202,12 @@ site, and each routine takes only the thresholds its own pattern needs.</p>
             <li class="list-group-item">
               <ul class="list-inline">
                   <li class="list-inline-item"><a href='http://fortranwiki.org/fortran/show/iso_fortran_env'>iso_fortran_env</a></li>
-                  <li class="list-inline-item"><a href='f42_vector_impl.html'>f42_vector_impl</a></li>
+                  <li class="list-inline-item"><a href='f42_math_impl.html'>f42_math_impl</a></li>
                   <li class="list-inline-item"><a href='f42_safeguard.html'>f42_safeguard</a></li>
                   <li class="list-inline-item"><a href='f42_array_checks_impl.html'>f42_array_checks_impl</a></li>
-                  <li class="list-inline-item"><a href='tox_errors.html'>tox_errors</a></li>
-                  <li class="list-inline-item"><a href='f42_math_impl.html'>f42_math_impl</a></li>
                   <li class="list-inline-item"><a href='f42_bit_masks_impl.html'>f42_bit_masks_impl</a></li>
+                  <li class="list-inline-item"><a href='f42_vector_impl.html'>f42_vector_impl</a></li>
+                  <li class="list-inline-item"><a href='tox_errors.html'>tox_errors</a></li>
                   <li class="list-inline-item"><a href='http://fortranwiki.org/fortran/show/iso_c_binding'>iso_c_binding</a></li>
               </ul>
             </li>
@@ -319,7 +319,7 @@ The maximum valid value is <code>1.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_families~17"></span>
+              <span class="anchor" id="variable-n_families~31"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -351,7 +351,7 @@ The maximum valid value is <code>1.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_axes~14"></span>
+              <span class="anchor" id="variable-n_axes~25"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -366,7 +366,7 @@ The maximum valid value is <code>1.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-gene_to_fam~23"></span>
+              <span class="anchor" id="variable-gene_to_fam~34"></span>
               integer(kind=int32),
             </td>
 <td>intent(in),</td>
@@ -384,7 +384,7 @@ The value <code>0_int32</code> is additionally accepted.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_genes~47"></span>
+              <span class="anchor" id="variable-n_genes~81"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -496,7 +496,7 @@ computation refuses the whole detection with <code>ERR_DIVISION_BY_ZERO</code> (
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_genes~48"></span>
+              <span class="anchor" id="variable-n_genes~82"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -511,7 +511,7 @@ computation refuses the whole detection with <code>ERR_DIVISION_BY_ZERO</code> (
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_dims~20"></span>
+              <span class="anchor" id="variable-n_dims~28"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -792,7 +792,7 @@ This optional argument needs to be passed if used mode (<code>pattern_mode</code
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~183"></span>
+              <span class="anchor" id="variable-ierr~314"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -928,7 +928,7 @@ others will be added to the work array, either as new active subset that will be
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_genes~49"></span>
+              <span class="anchor" id="variable-n_genes~83"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -943,7 +943,7 @@ others will be added to the work array, either as new active subset that will be
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_dims~21"></span>
+              <span class="anchor" id="variable-n_dims~29"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1145,7 +1145,7 @@ pruning reads uninitialised values.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~184"></span>
+              <span class="anchor" id="variable-ierr~315"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -1249,7 +1249,7 @@ pruning reads uninitialised values.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~185"></span>
+              <span class="anchor" id="variable-ierr~316"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -1400,7 +1400,7 @@ This routine removes an active mask from the <code>subsets</code> array and retu
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~186"></span>
+              <span class="anchor" id="variable-ierr~317"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -1551,7 +1551,7 @@ This routine adds a result mask to <code>subsets</code> array.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~187"></span>
+              <span class="anchor" id="variable-ierr~318"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -1702,7 +1702,7 @@ This routine adds a new active mask to the <code>subsets</code> array.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~188"></span>
+              <span class="anchor" id="variable-ierr~319"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -1778,7 +1778,7 @@ The maximum valid value is <code>PI</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-threshold~6"></span>
+              <span class="anchor" id="variable-threshold~8"></span>
               real(kind=real64),
             </td>
 <td>intent(in)</td>
@@ -1793,7 +1793,7 @@ The maximum valid value is <code>PI</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_genes~50"></span>
+              <span class="anchor" id="variable-n_genes~84"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1808,7 +1808,7 @@ The maximum valid value is <code>PI</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_families~18"></span>
+              <span class="anchor" id="variable-n_families~32"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1825,7 +1825,7 @@ The maximum valid value is <code>n_genes</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-gene_to_fam~24"></span>
+              <span class="anchor" id="variable-gene_to_fam~35"></span>
               integer(kind=int32),
             </td>
 <td>intent(in),</td>
@@ -1917,7 +1917,7 @@ The minimum valid value is <code>((n_genes)/32_int32 + min(1_int32, mod((n_genes
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_dims~22"></span>
+              <span class="anchor" id="variable-n_dims~30"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1932,7 +1932,7 @@ The minimum valid value is <code>((n_genes)/32_int32 + min(1_int32, mod((n_genes
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_genes~51"></span>
+              <span class="anchor" id="variable-n_genes~85"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -2008,7 +2008,7 @@ The minimum valid value is <code>0_int32</code>.</p><a href="../proc/calc_paralo
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_genes~52"></span>
+              <span class="anchor" id="variable-n_genes~86"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -2101,7 +2101,7 @@ a bit past them is ignored here, while the detections refuse it.</p>
             <p class="text-end">
               Documentation generated by
               <a href="https://github.com/Fortran-FOSS-Programmers/ford">FORD</a>
- on 2026-11-28 23:26 +0000             </p>
+ on 2026-11-29 14:24 +0000             </p>
           </div>
         </div>
         <br>
