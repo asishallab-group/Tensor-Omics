@@ -166,6 +166,18 @@
     </div>
 
 
+    <p>Checks that <code>shift_vectors</code> is the field
+<a href="../proc/compute_shift_vector_field_impl.html">compute_shift_vector_field_impl</a> computes
+from <code>expression_vectors</code>, <code>family_centroids</code> and <code>gene_to_fam</code>: for each gene, the first
+<code>n_samples</code> rows hold its family's centroid and the next <code>n_samples</code> rows the expression
+vector minus that centroid. A gene in no family (<code>0_int32</code> in
+<code>gene_to_fam</code>) has no centroid to shift from, so all <code>2*n_samples</code> of its rows must be
+exactly zero; the other genes are compared within a tolerance of 1e-10.</p>
+<p><code>ERR_SIZE_MISMATCH</code> if <code>expression_vectors</code> or <code>family_centroids</code> does not have <code>n_samples</code>
+rows, <code>shift_vectors</code> is not <code>2*n_samples</code> by the number of genes (the columns of
+<code>expression_vectors</code>), or <code>gene_to_fam</code> is shorter than that. <code>ERR_INVALID_INPUT</code> if a
+family index is negative or past the columns of <code>family_centroids</code>, <code>shift_vectors</code> holds
+a NaN or an infinity, or the field is not the one computed from the inputs.</p>
 
 
     <h3>Arguments</h3>
@@ -181,7 +193,7 @@
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-shift_vectors~8"></span>
+              <span class="anchor" id="variable-shift_vectors~15"></span>
               real(kind=c_double),
             </td>
 <td>intent(in),</td>
@@ -196,7 +208,7 @@
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_shift_vectors_elements_dim_1~2"></span>
+              <span class="anchor" id="variable-n_shift_vectors_elements_dim_1~3"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -213,7 +225,7 @@
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_shift_vectors_elements_dim_2~2"></span>
+              <span class="anchor" id="variable-n_shift_vectors_elements_dim_2~3"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -230,7 +242,7 @@
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-expression_vectors~23"></span>
+              <span class="anchor" id="variable-expression_vectors~21"></span>
               real(kind=c_double),
             </td>
 <td>intent(in),</td>
@@ -245,7 +257,7 @@
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_expression_vectors_elements_dim_1~3"></span>
+              <span class="anchor" id="variable-n_expression_vectors_elements_dim_1~4"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -262,7 +274,7 @@
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_expression_vectors_elements_dim_2~3"></span>
+              <span class="anchor" id="variable-n_expression_vectors_elements_dim_2~4"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -279,7 +291,7 @@
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-family_centroids~10"></span>
+              <span class="anchor" id="variable-family_centroids~17"></span>
               real(kind=c_double),
             </td>
 <td>intent(in),</td>
@@ -294,7 +306,7 @@
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_family_centroids_elements_dim_1~3"></span>
+              <span class="anchor" id="variable-n_family_centroids_elements_dim_1~4"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -311,7 +323,7 @@
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_family_centroids_elements_dim_2~3"></span>
+              <span class="anchor" id="variable-n_family_centroids_elements_dim_2~4"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -328,7 +340,7 @@
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-gene_to_fam~27"></span>
+              <span class="anchor" id="variable-gene_to_fam~32"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -343,7 +355,7 @@
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_gene_to_fam_elements~3"></span>
+              <span class="anchor" id="variable-n_gene_to_fam_elements~5"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -358,7 +370,7 @@
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_samples~30"></span>
+              <span class="anchor" id="variable-n_samples~35"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -373,7 +385,7 @@
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~199"></span>
+              <span class="anchor" id="variable-ierr~277"></span>
               integer(kind=c_int),
             </td>
 <td>intent(out),</td>
@@ -420,7 +432,7 @@
             <p class="text-end">
               Documentation generated by
               <a href="https://github.com/Fortran-FOSS-Programmers/ford">FORD</a>
- on 2026-11-25 16:32 +0000             </p>
+ on 2026-11-28 23:26 +0000             </p>
           </div>
         </div>
         <br>
