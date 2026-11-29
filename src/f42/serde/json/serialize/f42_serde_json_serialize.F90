@@ -575,10 +575,13 @@ contains
 
         do block_start = 1_int64, size(values, kind=int64), int(NUMBER_BLOCK, int64)
             block_end = min(block_start + NUMBER_BLOCK - 1, size(values, kind=int64))
-            if (.not. all(ieee_is_finite(values(block_start:block_end)))) then
-                call fail(w, ERR_NAN_INF)
-                return
-            end if
+            ! the whole block is checked before any of it is formatted
+            do i_value = block_start, block_end
+                if (.not. ieee_is_finite(values(i_value))) then
+                    call fail(w, ERR_NAN_INF)
+                    return
+                end if
+            end do
             ! an implied do, not a section: a section of a strided array is copied first by ifx
             write (block_text, REAL_FORMAT) (values(i_value), i_value = block_start, block_end)
             do i_value = block_start, block_end
