@@ -228,7 +228,10 @@ contains
         call remove_scratch_directory(scratch)
     end subroutine test_zeros_and_subnormals
 
-    !> An empty array is [] whatever its element type, a type the writer cannot write included.
+    !> An empty array is [] whatever its element type, a type the writer cannot write included,
+    !| and whatever holds it: an allocatable, a section, or a named constant. nvfortran 26.9 sends a
+    !| zero-size named constant (like a zero-size typed constructor) to `class default`, so the
+    !| constants check that the writer does not ask an empty array for its type.
     subroutine test_empty_arrays()
         type(scratch_directory_type) :: scratch
         character(len=:), allocatable :: filename
@@ -244,6 +247,14 @@ contains
         character(len=5), allocatable :: no_character(:)
         real(real32), allocatable :: no_real32(:)
         integer, allocatable :: no_default_integer(:)
+        integer(int32), parameter :: no_int32_constant(0) = [integer(int32) ::]
+        integer(int64), parameter :: no_int64_constant(0) = [integer(int64) ::]
+        real(real64), parameter :: no_real64_constant(0) = [real(real64) ::]
+        logical(c_bool), parameter :: no_c_bool_constant(0) = [logical(c_bool) ::]
+        logical, parameter :: no_logical_constant(0) = [logical ::]
+        character(len=5), parameter :: no_character_constant(0) = [character(len=5) ::]
+        real(real32), parameter :: no_real32_constant(0) = [real(real32) ::]
+        integer, parameter :: no_default_integer_constant(0) = [integer ::]
 
         call create_scratch_directory(scratch, "empty_arrays")
         filename = scratch_file(scratch, "empty_arrays.json")
@@ -264,11 +275,23 @@ contains
         call json_element(w, no_default_integer)
         call json_element(w, values(5:1))
         call json_end_array(w)
+        call json_begin_object(w, "named_constants")
+        call json_member(w, "int32", no_int32_constant)
+        call json_member(w, "int64", no_int64_constant)
+        call json_member(w, "real64", no_real64_constant)
+        call json_member(w, "c_bool", no_c_bool_constant)
+        call json_member(w, "logical", no_logical_constant)
+        call json_member(w, "character", no_character_constant)
+        call json_member(w, "real32", no_real32_constant)
+        call json_member(w, "default_integer", no_default_integer_constant)
+        call json_end_object(w)
         call json_end_object(w)
         call json_close(w, ierr)
         call assert_err(ierr, ERR_OK, "empty arrays")
         call assert_file_equals(filename, '{"int32":[],"int64":[],"real64":[],"c_bool":[],"logical":[],' &
-                                //'"character":[],"section":[],"real32":[],"elements":[[],[]]}'//LF, "empty arrays")
+                                //'"character":[],"section":[],"real32":[],"elements":[[],[]],' &
+                                //'"named_constants":{"int32":[],"int64":[],"real64":[],"c_bool":[],"logical":[],' &
+                                //'"character":[],"real32":[],"default_integer":[]}}'//LF, "empty arrays")
         call remove_scratch_directory(scratch)
     end subroutine test_empty_arrays
 

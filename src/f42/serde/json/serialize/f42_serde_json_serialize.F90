@@ -503,7 +503,8 @@ contains
         call put(w, '[')
         ! An empty array is `[]` whatever its type, so the type is only asked for when there
         ! are elements. That is also what keeps nvfortran 26.9 right: it sends a zero-size typed
-        ! array constructor such as `[integer ::]` to `class default`.
+        ! array constructor such as `[integer ::]`, and a zero-size named constant, to
+        ! `class default`.
         if (size(values, kind=int64) > 0) then
             select type (values)
             type is (integer(int32))
