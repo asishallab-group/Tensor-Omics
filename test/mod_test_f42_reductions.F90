@@ -16,6 +16,9 @@ module mod_test_f42_reductions
     public
 
     real(real64), parameter :: EPS = epsilon(1.0_real64)
+    !> The edges of the range `scaling_exponent` leaves unscaled: a largest magnitude in
+    !| [2**-470, 2**496] gets the exponent 0
+    real(real64), parameter :: SMALLEST_UNSCALED = 2.0_real64**(-470), LARGEST_UNSCALED = 2.0_real64**496
 
 contains
 
@@ -49,13 +52,13 @@ contains
     !| above the range they are scaled down by 2**600, one ulp below it up by 2**600. Checked on
     !| `scaling_exponent` and on the exponent `scaled_length` reports, which comes from it.
     subroutine test_scaling_exponent_range_edges()
-        real(real64), parameter :: LOWER_EDGE = 2.0_real64**(-470), UPPER_EDGE = 2.0_real64**496
         real(real64) :: edges(4), vector(2), scaled_norm
         integer(int32) :: expected(4), exponent, i_edge
         character(len=*), parameter :: names(4) = [character(len=21) :: "2**-470", "one ulp below 2**-470", &
                                                     "2**496", "one ulp above 2**496"]
 
-        edges = [LOWER_EDGE, nearest(LOWER_EDGE, -1.0_real64), UPPER_EDGE, nearest(UPPER_EDGE, 1.0_real64)]
+        edges = [SMALLEST_UNSCALED, nearest(SMALLEST_UNSCALED, -1.0_real64), LARGEST_UNSCALED, &
+                 nearest(LARGEST_UNSCALED, 1.0_real64)]
         expected = [0_int32, 600_int32, 0_int32, -600_int32]
         do i_edge = 1, size(edges)
             ! the largest magnitude decides, whatever its sign and whatever the smaller entries
@@ -284,8 +287,7 @@ contains
         ! the smallest normal number, and one below it that is subnormal
         real(real64), parameter :: SMALLEST_NORMAL = tiny(1.0_real64)
         real(real64), parameter :: SUBNORMAL = tiny(1.0_real64)/4
-        ! the scaling boundaries and exponents scaling_exponent documents
-        real(real64), parameter :: LARGEST_UNSCALED = 2.0_real64**496, SMALLEST_UNSCALED = 2.0_real64**(-470)
+        ! the scaling exponents scaling_exponent documents
         integer(int32), parameter :: SCALE_DOWN = -600_int32, SCALE_UP = 600_int32
         real(real64), parameter :: all_subnormal(3) = [SUBNORMAL, -SUBNORMAL/2, 0.0_real64]
         real(real64), parameter :: smallest_normal_vector(2) = [SMALLEST_NORMAL, 0.0_real64]
