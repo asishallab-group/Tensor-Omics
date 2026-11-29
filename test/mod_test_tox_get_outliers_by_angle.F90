@@ -36,6 +36,13 @@ module mod_test_tox_get_outliers_by_angle
     real(real64), parameter :: UNWRITTEN = 777.0_real64
     integer(int32), parameter :: UNWRITTEN_INT = -777_int32
 
+    !> The zero vector, which a family without a direction gets, and the unit diagonal (1, 1)/sqrt(2),
+    !| the direction of several two-axis families below
+    real(real64), parameter :: ZERO_DIRECTION(2) = 0.0_real64
+    real(real64), parameter :: DIAGONAL_DIRECTION(2) = [1.0_real64, 1.0_real64]/sqrt(2.0_real64)
+    !> Three genes of the one family 1
+    integer(int32), parameter :: ONE_FAMILY_OF_THREE(3) = 1
+
     ! The sentinels and defaults the implementation documents, repeated here on purpose: they are
     ! the published contract, and a change to one in the implementation must fail this suite
     real(real64), parameter :: ANGULAR_DEVIATIONS_SENTINEL = -1.0_real64
@@ -162,6 +169,8 @@ contains
     !> Three families with exact statistics, and one unassigned gene.
     subroutine test_family_direction_exact()
         integer(int32), parameter :: n_axes = 2, n_genes = 12, n_families = 3
+        integer(int32), parameter :: expected_counts(n_families) = [4, 3, 4]
+        integer(int32), parameter :: expected_status(n_families) = [ERR_OK, STAT_NO_STABLE_DIRECTION, STAT_NO_STABLE_DIRECTION]
         real(real64) :: expression_vectors(n_axes, n_genes)
         integer(int32) :: gene_to_fam(n_genes)
         real(real64) :: family_directions(n_axes, n_families), angular_dispersions(n_families)
@@ -190,18 +199,17 @@ contains
                                       family_directions, angular_dispersions, member_counts, status, ierr=ierr)
 
         call assert_err(ierr, ERR_OK, "family direction exact: ierr")
-        call assert_equal_array_int(member_counts, [4, 3, 4], n_families, "family direction exact: member counts")
-        call assert_equal_array_int(status, [ERR_OK, STAT_NO_STABLE_DIRECTION, STAT_NO_STABLE_DIRECTION], n_families, &
-                                    "family direction exact: status")
-        call assert_equal_array_real(family_directions(:, 1), [1.0_real64, 1.0_real64]/sqrt(2.0_real64), n_axes, &
-                                     TOL_ULP, "family direction exact: family 1 direction")
+        call assert_equal_array_int(member_counts, expected_counts, n_families, "family direction exact: member counts")
+        call assert_equal_array_int(status, expected_status, n_families, "family direction exact: status")
+        call assert_equal_array_real(family_directions(:, 1), DIAGONAL_DIRECTION, n_axes, TOL_ULP, &
+                                     "family direction exact: family 1 direction")
         call assert_equal_real(angular_dispersions(1), sqrt(log(2.0_real64)), TOL_ULP, &
                                "family direction exact: family 1 dispersion sqrt(ln 2)")
-        call assert_equal_array_real(family_directions(:, 2), [0.0_real64, 0.0_real64], n_axes, 0.0_real64, &
+        call assert_equal_array_real(family_directions(:, 2), ZERO_DIRECTION, n_axes, 0.0_real64, &
                                      "family direction exact: family 2 without a stable direction gets the zero vector")
         call assert_equal_real(angular_dispersions(2), ANGULAR_DISPERSION_SENTINEL, 0.0_real64, &
                                "family direction exact: family 2 dispersion above max is the sentinel")
-        call assert_equal_array_real(family_directions(:, 3), [0.0_real64, 0.0_real64], n_axes, 0.0_real64, &
+        call assert_equal_array_real(family_directions(:, 3), ZERO_DIRECTION, n_axes, 0.0_real64, &
                                      "family direction exact: family 3 cancelling out gets the zero vector")
         call assert_equal_real(angular_dispersions(3), ANGULAR_DISPERSION_SENTINEL, 0.0_real64, &
                                "family direction exact: family 3 dispersion is the sentinel")
@@ -252,6 +260,9 @@ contains
     !| zero, all give STAT_TOO_FEW_MEMBERS, the zero vector and the sentinel.
     subroutine test_family_direction_too_few_members()
         integer(int32), parameter :: n_axes = 2, n_genes = 11, n_families = 5
+        integer(int32), parameter :: expected_counts(n_families) = [1, 2, 2, 0, 3]
+        integer(int32), parameter :: expected_status(n_families) = [STAT_TOO_FEW_MEMBERS, STAT_TOO_FEW_MEMBERS, &
+                                                                    STAT_TOO_FEW_MEMBERS, STAT_TOO_FEW_MEMBERS, ERR_OK]
         real(real64) :: expression_vectors(n_axes, n_genes)
         integer(int32) :: gene_to_fam(n_genes)
         real(real64) :: family_directions(n_axes, n_families), angular_dispersions(n_families)
@@ -274,11 +285,10 @@ contains
                                       family_directions, angular_dispersions, member_counts, status, ierr=ierr)
 
         call assert_err(ierr, ERR_OK, "too few members: ierr")
-        call assert_equal_array_int(member_counts, [1, 2, 2, 0, 3], n_families, "too few members: member counts")
-        call assert_equal_array_int(status, [STAT_TOO_FEW_MEMBERS, STAT_TOO_FEW_MEMBERS, STAT_TOO_FEW_MEMBERS, &
-                                             STAT_TOO_FEW_MEMBERS, ERR_OK], n_families, "too few members: status")
+        call assert_equal_array_int(member_counts, expected_counts, n_families, "too few members: member counts")
+        call assert_equal_array_int(status, expected_status, n_families, "too few members: status")
         do i_family = 1, 4
-            call assert_equal_array_real(family_directions(:, i_family), [0.0_real64, 0.0_real64], n_axes, 0.0_real64, &
+            call assert_equal_array_real(family_directions(:, i_family), ZERO_DIRECTION, n_axes, 0.0_real64, &
                                          "too few members: zero vector, never the raw sum, for family "//i_family)
             call assert_equal_real(angular_dispersions(i_family), ANGULAR_DISPERSION_SENTINEL, 0.0_real64, &
                                    "too few members: sentinel dispersion for family "//i_family)
@@ -289,10 +299,14 @@ contains
     !| within the noise floor: STAT_NO_ANGULAR_VARIATION whatever the minimum, and never NaN.
     subroutine test_family_direction_identical_vectors_never_nan()
         integer(int32), parameter :: n_axes = 3, n_sweep = 200
+        integer(int32), parameter :: no_variation_twice(2) = STAT_NO_ANGULAR_VARIATION
+        real(real64), parameter :: two_sentinels(2) = ANGULAR_DISPERSION_SENTINEL
+        real(real64), parameter :: e1(3) = [1.0_real64, 0.0_real64, 0.0_real64]
         real(real64) :: exact(n_axes, 6), sweep(n_axes, 3*n_sweep)
         integer(int32) :: gene_to_fam_exact(6), gene_to_fam_sweep(3*n_sweep)
         real(real64) :: directions_exact(n_axes, 2), dispersions_exact(2)
         real(real64) :: directions_sweep(n_axes, n_sweep), dispersions_sweep(n_sweep)
+        real(real64), parameter :: sweep_sentinels(n_sweep) = ANGULAR_DISPERSION_SENTINEL
         integer(int32) :: counts_exact(2), status_exact(2), counts_sweep(n_sweep), status_sweep(n_sweep)
         integer(int32) :: ierr, i_family, i_copy
         real(real64) :: base(n_axes)
@@ -308,11 +322,10 @@ contains
         call compute_family_direction(n_axes, 6, 2, exact, gene_to_fam_exact, directions_exact, dispersions_exact, &
                                       counts_exact, status_exact, min_angular_dispersion=0.0_real64, ierr=ierr)
         call assert_err(ierr, ERR_OK, "identical vectors: ierr")
-        call assert_equal_array_int(status_exact, [STAT_NO_ANGULAR_VARIATION, STAT_NO_ANGULAR_VARIATION], 2, &
+        call assert_equal_array_int(status_exact, no_variation_twice, 2, &
                                     "identical vectors: sigma 0 is no angular variation, even with min 0")
-        call assert_equal_array_real(dispersions_exact, [ANGULAR_DISPERSION_SENTINEL, ANGULAR_DISPERSION_SENTINEL], 2, &
-                                     0.0_real64, "identical vectors: sentinel dispersion")
-        call assert_equal_array_real(directions_exact(:, 2), [1.0_real64, 0.0_real64, 0.0_real64], n_axes, 0.0_real64, &
+        call assert_equal_array_real(dispersions_exact, two_sentinels, 2, 0.0_real64, "identical vectors: sentinel dispersion")
+        call assert_equal_array_real(directions_exact(:, 2), e1, n_axes, 0.0_real64, &
                                      "proportional vectors: direction kept")
 
         ! 200 families of three copies of a generic vector, scaled by 1, 3 and 1/7: their unit
@@ -343,8 +356,8 @@ contains
                                       ierr=ierr)
         call assert_err(ierr, ERR_OK, "identical sweep, min 0: ierr")
         call assert_true(all(status_sweep == STAT_NO_ANGULAR_VARIATION), "identical sweep, min 0: all no variation")
-        call assert_equal_array_real(dispersions_sweep, spread(ANGULAR_DISPERSION_SENTINEL, 1, n_sweep), n_sweep, &
-                                     0.0_real64, "identical sweep, min 0: all sentinels")
+        call assert_equal_array_real(dispersions_sweep, sweep_sentinels, n_sweep, 0.0_real64, &
+                                     "identical sweep, min 0: all sentinels")
         call assert_all_finite(directions_sweep, n_axes*n_sweep, "identical sweep, min 0: directions")
     end subroutine test_family_direction_identical_vectors_never_nan
 
@@ -352,6 +365,8 @@ contains
     !| every dispersion.
     subroutine test_family_direction_dispersion_bounds()
         integer(int32), parameter :: n_axes = 2, n_genes = 7, n_families = 2
+        integer(int32), parameter :: expected_status_min_above_max(n_families) = [STAT_NO_ANGULAR_VARIATION, &
+                                                                                  STAT_NO_STABLE_DIRECTION]
         real(real64) :: expression_vectors(n_axes, n_genes)
         integer(int32) :: gene_to_fam(n_genes)
         real(real64) :: family_directions(n_axes, n_families), angular_dispersions(n_families), sigma_1
@@ -374,7 +389,7 @@ contains
         call assert_equal_int(status(1), STAT_NO_STABLE_DIRECTION, "bounds, max 0.8: family 1 above max")
         call assert_equal_real(angular_dispersions(1), ANGULAR_DISPERSION_SENTINEL, 0.0_real64, &
                                "bounds, max 0.8: sentinel")
-        call assert_equal_array_real(family_directions(:, 1), [0.0_real64, 0.0_real64], n_axes, 0.0_real64, &
+        call assert_equal_array_real(family_directions(:, 1), ZERO_DIRECTION, n_axes, 0.0_real64, &
                                      "bounds, max 0.8: zero vector")
 
         ! a minimum of 0.9 rejects family 1 as too tight
@@ -402,7 +417,7 @@ contains
                                       angular_dispersions, member_counts, status, min_angular_dispersion=1.0_real64, &
                                       max_angular_dispersion=0.5_real64, ierr=ierr)
         call assert_err(ierr, ERR_OK, "bounds, min > max: ierr")
-        call assert_equal_array_int(status, [STAT_NO_ANGULAR_VARIATION, STAT_NO_STABLE_DIRECTION], n_families, &
+        call assert_equal_array_int(status, expected_status_min_above_max, n_families, &
                                     "bounds, min > max: every family reported")
     end subroutine test_family_direction_dispersion_bounds
 
@@ -432,8 +447,8 @@ contains
         call assert_err(ierr, ERR_OK, "extreme magnitudes: ierr")
         call assert_equal_int(status(1), ERR_OK, "extreme magnitudes: status")
         call assert_all_finite(family_directions, n_axes, "extreme magnitudes: direction")
-        call assert_equal_array_real(family_directions(:, 1), [1.0_real64, 1.0_real64]/sqrt(2.0_real64), n_axes, &
-                                     TOL_ULP, "extreme magnitudes: direction")
+        call assert_equal_array_real(family_directions(:, 1), DIAGONAL_DIRECTION, n_axes, TOL_ULP, &
+                                     "extreme magnitudes: direction")
         call assert_equal_real(angular_dispersions(1), sqrt(-2.0_real64*log(mean_resultant_length)), TOL_ULP, &
                                "extreme magnitudes: dispersion")
     end subroutine test_family_direction_extreme_magnitudes
@@ -492,6 +507,8 @@ contains
     !> Circular means and dispersions, including a family straddling +-pi.
     subroutine test_family_direction_rap_exact()
         integer(int32), parameter :: n_genes = 11, n_families = 3
+        integer(int32), parameter :: expected_counts(n_families) = [4, 3, 3]
+        integer(int32), parameter :: expected_status(n_families) = [ERR_OK, ERR_OK, STAT_NO_STABLE_DIRECTION]
         real(real64) :: signed_angles(n_genes), family_mean_angles(n_families), angular_dispersions(n_families)
         integer(int32) :: gene_to_fam(n_genes), member_counts(n_families), status(n_families), ierr
         real(real64) :: mean_resultant_length
@@ -516,9 +533,8 @@ contains
                                           angular_dispersions, member_counts, status, ierr=ierr)
 
         call assert_err(ierr, ERR_OK, "rap family exact: ierr")
-        call assert_equal_array_int(member_counts, [4, 3, 3], n_families, "rap family exact: member counts")
-        call assert_equal_array_int(status, [ERR_OK, ERR_OK, STAT_NO_STABLE_DIRECTION], n_families, &
-                                    "rap family exact: status")
+        call assert_equal_array_int(member_counts, expected_counts, n_families, "rap family exact: member counts")
+        call assert_equal_array_int(status, expected_status, n_families, "rap family exact: status")
         call assert_equal_real(family_mean_angles(1), PI/4, TOL_ULP, "rap family exact: family 1 mean pi/4")
         call assert_equal_real(angular_dispersions(1), sqrt(log(2.0_real64)), TOL_ULP, &
                                "rap family exact: family 1 dispersion sqrt(ln 2)")
@@ -541,6 +557,7 @@ contains
     !| identical angles deviate by rounding noise only: no angular variation, never NaN.
     subroutine test_family_direction_rap_too_few_and_clamp()
         integer(int32), parameter :: n_genes = 9, n_families = 4
+        integer(int32), parameter :: expected_counts(n_families) = [1, 2, 3, 0]
         real(real64) :: signed_angles(n_genes), family_mean_angles(n_families), angular_dispersions(n_families)
         integer(int32) :: gene_to_fam(n_genes), member_counts(n_families), status(n_families), ierr, i_family
 
@@ -559,7 +576,7 @@ contains
                                           ierr=ierr)
 
         call assert_err(ierr, ERR_OK, "rap too few: ierr")
-        call assert_equal_array_int(member_counts, [1, 2, 3, 0], n_families, "rap too few: member counts")
+        call assert_equal_array_int(member_counts, expected_counts, n_families, "rap too few: member counts")
         call assert_equal_int(status(1), STAT_TOO_FEW_MEMBERS, "rap too few: one member")
         call assert_equal_int(status(2), STAT_TOO_FEW_MEMBERS, "rap too few: two members")
         call assert_equal_int(status(4), STAT_TOO_FEW_MEMBERS, "rap too few: no member")
@@ -621,6 +638,9 @@ contains
     !> Quotients of exactly representable values, and every case that gives the sentinel.
     subroutine test_relative_angular_deviations_exact()
         integer(int32), parameter :: n_genes = 10, n_families = 6
+        real(real64), parameter :: expected_first_nine(9) = [2.0_real64, 1.0_real64, 0.0_real64, RELATIVE_SENTINEL, &
+                                                             3.0_real64, RELATIVE_SENTINEL, RELATIVE_SENTINEL, &
+                                                             RELATIVE_SENTINEL, RELATIVE_SENTINEL]
         real(real64) :: angular_deviations(n_genes), angular_dispersions(n_families), relative(n_genes)
         integer(int32) :: gene_to_fam(n_genes), ierr
         real(real64) :: smallest_normal, subnormal
@@ -647,9 +667,8 @@ contains
                                                  gene_to_fam, relative, ierr=ierr)
 
         call assert_err(ierr, ERR_OK, "relative: ierr")
-        call assert_equal_array_real(relative(1:9), [2.0_real64, 1.0_real64, 0.0_real64, RELATIVE_SENTINEL, 3.0_real64, &
-                                     RELATIVE_SENTINEL, RELATIVE_SENTINEL, RELATIVE_SENTINEL, RELATIVE_SENTINEL], 9, &
-                                     0.0_real64, "relative: exact quotients and sentinels")
+        call assert_equal_array_real(relative(1:9), expected_first_nine, 9, 0.0_real64, &
+                                     "relative: exact quotients and sentinels")
         call assert_true(ieee_is_finite(relative(10)), "relative: pi over the smallest normal dispersion is finite")
         call assert_equal_real(relative(10)/(PI/smallest_normal), 1.0_real64, TOL_ULP, "relative: pi / tiny")
     end subroutine test_relative_angular_deviations_exact
@@ -661,6 +680,7 @@ contains
     !> The type-7 quantile of the values that exist, in both tiers.
     subroutine test_threshold_quantile()
         integer(int32), parameter :: n_genes = 5
+        integer(int32), parameter :: expected_perm(n_genes) = [1, 4, 5, 2, 0]
         real(real64) :: values(n_genes), threshold
         integer(int32) :: perm(n_genes), ierr
 
@@ -690,7 +710,7 @@ contains
                                                     ierr=ierr)
         call assert_err(ierr, ERR_OK, "threshold expert: ierr")
         call assert_equal_real(threshold, 1.5_real64, 0.0_real64, "threshold expert: 1.5")
-        call assert_equal_array_int(perm, [1, 4, 5, 2, 0], n_genes, "threshold expert: sorted valid indices, then 0")
+        call assert_equal_array_int(perm, expected_perm, n_genes, "threshold expert: sorted valid indices, then 0")
     end subroutine test_threshold_quantile
 
     !> Fewer than two values leave nothing to rank: the threshold is huge and nothing is flagged.
@@ -749,6 +769,9 @@ contains
 
     !> is_outlier = v > 0 .and. v > threshold, whatever threshold the caller passes.
     subroutine test_flag_rule()
+        logical(c_bool), parameter :: expected_below_all(4) = [.false._c_bool, .false._c_bool, .true._c_bool, .true._c_bool]
+        logical(c_bool), parameter :: expected_largest_only(4) = [.false._c_bool, .false._c_bool, .false._c_bool, &
+                                                                  .true._c_bool]
         real(real64) :: values(4)
         logical(c_bool) :: is_outlier(4)
         integer(int32) :: ierr
@@ -759,15 +782,13 @@ contains
         is_outlier = .true.
         call flag_angle_outliers(4, values, -5.0_real64, is_outlier, ierr=ierr)
         call assert_err(ierr, ERR_OK, "flag rule: ierr")
-        call assert_equal_array_logical(is_outlier, [.false._c_bool, .false._c_bool, .true._c_bool, .true._c_bool], 4, &
-                                        "flag rule: negative threshold")
+        call assert_equal_array_logical(is_outlier, expected_below_all, 4, "flag rule: negative threshold")
         ! a value exactly equal to the threshold is not flagged
         call flag_angle_outliers(4, values, 0.5_real64, is_outlier, ierr=ierr)
-        call assert_equal_array_logical(is_outlier, [.false._c_bool, .false._c_bool, .false._c_bool, .true._c_bool], 4, &
+        call assert_equal_array_logical(is_outlier, expected_largest_only, 4, &
                                         "flag rule: a value equal to the threshold is not flagged")
         call flag_angle_outliers(4, values, 0.6_real64, is_outlier, ierr=ierr)
-        call assert_equal_array_logical(is_outlier, [.false._c_bool, .false._c_bool, .false._c_bool, .true._c_bool], 4, &
-                                        "flag rule: above one value")
+        call assert_equal_array_logical(is_outlier, expected_largest_only, 4, "flag rule: above one value")
         call flag_angle_outliers(4, values, huge(1.0_real64), is_outlier, ierr=ierr)
         call assert_false(any(is_outlier), "flag rule: huge threshold flags nothing")
     end subroutine test_flag_rule
@@ -826,6 +847,16 @@ contains
     !| called one by one.
     subroutine test_detect_angle_outliers()
         integer(int32), parameter :: n_axes = 2, n_genes = 17, n_families = 6
+        integer(int32), parameter :: expected_counts(n_families) = [4, 2, 3, 3, 3, 0]
+        integer(int32), parameter :: expected_status(n_families) = [ERR_OK, STAT_TOO_FEW_MEMBERS, STAT_NO_STABLE_DIRECTION, &
+                                                                    STAT_NO_ANGULAR_VARIATION, ERR_OK, STAT_TOO_FEW_MEMBERS]
+        integer(int32), parameter :: expected_gene_status(n_genes) = [ERR_OK, ERR_OK, ERR_OK, ERR_OK, STAT_ZERO_VECTOR, &
+                                                                      STAT_TOO_FEW_MEMBERS, STAT_TOO_FEW_MEMBERS, &
+                                                                      STAT_NO_STABLE_DIRECTION, STAT_NO_STABLE_DIRECTION, &
+                                                                      STAT_NO_STABLE_DIRECTION, STAT_NO_FAMILY, ERR_OK, ERR_OK, &
+                                                                      ERR_OK, STAT_NO_ANGULAR_VARIATION, &
+                                                                      STAT_NO_ANGULAR_VARIATION, STAT_NO_ANGULAR_VARIATION]
+        real(real64), parameter :: four_angles_pi_over_4(4) = PI/4
         real(real64) :: expression_vectors(n_axes, n_genes)
         integer(int32) :: gene_to_fam(n_genes)
         real(real64) :: family_directions(n_axes, n_families), angular_dispersions(n_families)
@@ -888,16 +919,9 @@ contains
                                    gene_status, quantile_level=level, ierr=ierr)
 
         call assert_err(ierr, ERR_OK, "detect: ierr")
-        call assert_equal_array_int(member_counts, [4, 2, 3, 3, 3, 0], n_families, "detect: member counts")
-        call assert_equal_array_int(status, [ERR_OK, STAT_TOO_FEW_MEMBERS, STAT_NO_STABLE_DIRECTION, &
-                                             STAT_NO_ANGULAR_VARIATION, ERR_OK, STAT_TOO_FEW_MEMBERS], n_families, &
-                                    "detect: family status")
-        call assert_equal_array_int(gene_status, [ERR_OK, ERR_OK, ERR_OK, ERR_OK, STAT_ZERO_VECTOR, &
-                                                  STAT_TOO_FEW_MEMBERS, STAT_TOO_FEW_MEMBERS, &
-                                                  STAT_NO_STABLE_DIRECTION, STAT_NO_STABLE_DIRECTION, &
-                                                  STAT_NO_STABLE_DIRECTION, STAT_NO_FAMILY, ERR_OK, ERR_OK, ERR_OK, &
-                                                  STAT_NO_ANGULAR_VARIATION, STAT_NO_ANGULAR_VARIATION, &
-                                                  STAT_NO_ANGULAR_VARIATION], n_genes, "detect: gene status")
+        call assert_equal_array_int(member_counts, expected_counts, n_families, "detect: member counts")
+        call assert_equal_array_int(status, expected_status, n_families, "detect: family status")
+        call assert_equal_array_int(gene_status, expected_gene_status, n_genes, "detect: gene status")
         ! the sentinel exactly where the gene status is not zero
         expected_relative = RELATIVE_SENTINEL
         expected_relative(1:4) = relative_family_1
@@ -906,9 +930,9 @@ contains
         expected_relative(14) = relative_family_5
         call assert_equal_array_real(relative, expected_relative, n_genes, TOL_ULP*4, "detect: relative deviations")
         call assert_equal_real(angular_dispersions(5), sigma_family_5, TOL_ULP, "detect: family 5 dispersion")
-        call assert_equal_array_real(family_directions(:, 5), [1.0_real64, 1.0_real64]/sqrt(2.0_real64), n_axes, &
-                                     TOL_ULP, "detect: family 5 direction")
-        call assert_equal_array_real(family_directions(:, 6), [0.0_real64, 0.0_real64], n_axes, 0.0_real64, &
+        call assert_equal_array_real(family_directions(:, 5), DIAGONAL_DIRECTION, n_axes, TOL_ULP, &
+                                     "detect: family 5 direction")
+        call assert_equal_array_real(family_directions(:, 6), ZERO_DIRECTION, n_axes, 0.0_real64, &
                                      "detect: empty family has the zero vector")
         call assert_in_range_real(threshold, relative_family_1, relative_family_5 + TOL_ULP*4, &
                                   "detect: threshold between the two groups")
@@ -932,7 +956,7 @@ contains
                                      "detect expert: directions")
         call assert_equal_array_real(expert_dispersions, angular_dispersions, n_families, 0.0_real64, &
                                      "detect expert: dispersions")
-        call assert_equal_array_real(tmp_angular_deviations(1:4), [PI/4, PI/4, PI/4, PI/4], 4, TOL_ULP, &
+        call assert_equal_array_real(tmp_angular_deviations(1:4), four_angles_pi_over_4, 4, TOL_ULP, &
                                      "detect expert: the work array held the angles")
 
         ! and the same as the steps, called one by one
@@ -965,6 +989,7 @@ contains
     !> No family has statistics: the threshold is huge and nothing is flagged, and nothing aborts.
     subroutine test_detect_angle_outliers_no_family_has_statistics()
         integer(int32), parameter :: n_axes = 2, n_genes = 4, n_families = 2
+        real(real64), parameter :: all_sentinels(n_genes) = RELATIVE_SENTINEL
         real(real64) :: expression_vectors(n_axes, n_genes)
         integer(int32) :: gene_to_fam(n_genes)
         real(real64) :: family_directions(n_axes, n_families), angular_dispersions(n_families)
@@ -987,7 +1012,7 @@ contains
         call assert_err(ierr, ERR_OK, "no statistics: ierr")
         call assert_true(all(status == STAT_TOO_FEW_MEMBERS), "no statistics: every family too small")
         call assert_true(all(gene_status == STAT_TOO_FEW_MEMBERS), "no statistics: every gene reports its family")
-        call assert_equal_array_real(relative, spread(RELATIVE_SENTINEL, 1, n_genes), n_genes, 0.0_real64, &
+        call assert_equal_array_real(relative, all_sentinels, n_genes, 0.0_real64, &
                                      "no statistics: all relative deviations are sentinels")
         call assert_equal_real(threshold, huge(1.0_real64), 0.0_real64, "no statistics: threshold huge")
         call assert_false(any(is_outlier), "no statistics: nothing flagged")
@@ -1001,6 +1026,10 @@ contains
     !| steps called one by one.
     subroutine test_detect_angle_outliers_rap()
         integer(int32), parameter :: n_genes = 10, n_families = 3
+        integer(int32), parameter :: expected_counts(n_families) = [4, 3, 2]
+        integer(int32), parameter :: expected_status(n_families) = [ERR_OK, ERR_OK, STAT_TOO_FEW_MEMBERS]
+        integer(int32), parameter :: expected_gene_status(n_genes) = [ERR_OK, ERR_OK, ERR_OK, ERR_OK, ERR_OK, ERR_OK, ERR_OK, &
+                                                                      STAT_TOO_FEW_MEMBERS, STAT_TOO_FEW_MEMBERS, STAT_NO_FAMILY]
         real(real64) :: signed_angles(n_genes), family_mean_angles(n_families), angular_dispersions(n_families)
         real(real64) :: relative(n_genes), threshold
         integer(int32) :: gene_to_fam(n_genes), member_counts(n_families), status(n_families), gene_status(n_genes)
@@ -1049,11 +1078,9 @@ contains
                                        gene_status, quantile_level=level, ierr=ierr)
 
         call assert_err(ierr, ERR_OK, "detect rap: ierr")
-        call assert_equal_array_int(member_counts, [4, 3, 2], n_families, "detect rap: member counts")
-        call assert_equal_array_int(status, [ERR_OK, ERR_OK, STAT_TOO_FEW_MEMBERS], n_families, "detect rap: status")
-        call assert_equal_array_int(gene_status, [ERR_OK, ERR_OK, ERR_OK, ERR_OK, ERR_OK, ERR_OK, ERR_OK, &
-                                                  STAT_TOO_FEW_MEMBERS, STAT_TOO_FEW_MEMBERS, STAT_NO_FAMILY], n_genes, &
-                                    "detect rap: gene status")
+        call assert_equal_array_int(member_counts, expected_counts, n_families, "detect rap: member counts")
+        call assert_equal_array_int(status, expected_status, n_families, "detect rap: status")
+        call assert_equal_array_int(gene_status, expected_gene_status, n_genes, "detect rap: gene status")
         call assert_equal_real(family_mean_angles(3), FAMILY_MEAN_ANGLE_SENTINEL, 0.0_real64, &
                                "detect rap: too small family has the mean sentinel")
         ! family 1 at (pi/4)/sqrt(ln 2); the gene at pi deviates by 0 and the two across the cut by
@@ -1106,6 +1133,7 @@ contains
     ! ------------------------------------------------------------------------------------------
 
     subroutine test_validation_compute_family_direction()
+        integer(int32), parameter :: fam_below_1(3) = [1, -1, 1], fam_above_n_families(3) = [1, 2, 1]
         real(real64) :: expression_vectors(2, 3), bad(2, 3), directions(2, 1), dispersions(1)
         integer(int32) :: gene_to_fam(3), counts(1), status(1), ierr
 
@@ -1134,11 +1162,11 @@ contains
         bad(2, 2) = -INF_VALUE
         call compute_family_direction(2, 3, 1, bad, gene_to_fam, directions, dispersions, counts, status, ierr=ierr)
         call assert_err(ierr, ERR_NAN_INF, "family direction: infinite expression", 4)
-        call compute_family_direction(2, 3, 1, expression_vectors, [1, -1, 1], directions, dispersions, counts, status, &
+        call compute_family_direction(2, 3, 1, expression_vectors, fam_below_1, directions, dispersions, counts, status, &
                                       ierr=ierr)
         call assert_err(ierr, ERR_INVALID_INPUT, "family direction: gene_to_fam below 1", 5)
-        call compute_family_direction(2, 3, 1, expression_vectors, [1, 2, 1], directions, dispersions, counts, status, &
-                                      ierr=ierr)
+        call compute_family_direction(2, 3, 1, expression_vectors, fam_above_n_families, directions, dispersions, counts, &
+                                      status, ierr=ierr)
         call assert_err(ierr, ERR_INVALID_INPUT, "family direction: gene_to_fam above n_families", 5)
         call compute_family_direction(2, 3, 1, expression_vectors, gene_to_fam, directions, dispersions, counts, status, &
                                       min_angular_dispersion=-0.1_real64, ierr=ierr)
@@ -1161,6 +1189,7 @@ contains
     end subroutine test_validation_compute_family_direction
 
     subroutine test_validation_compute_angular_deviations()
+        integer(int32), parameter :: fam_above_n_families(2) = [2, 1], fam_below_1(2) = [-3, 1]
         real(real64) :: expression_vectors(2, 2), directions(2, 1), bad_directions(2, 1), bad(2, 2), deviations(2)
         integer(int32) :: gene_to_fam(2), ierr
 
@@ -1192,13 +1221,19 @@ contains
         bad_directions = reshape([0.0_real64, NAN_VALUE], [2, 1])
         call compute_angular_deviations(2, 2, 1, expression_vectors, bad_directions, gene_to_fam, deviations, ierr=ierr)
         call assert_err(ierr, ERR_NAN_INF, "angular deviations: NaN direction", 5)
-        call compute_angular_deviations(2, 2, 1, expression_vectors, directions, [2, 1], deviations, ierr=ierr)
+        call compute_angular_deviations(2, 2, 1, expression_vectors, directions, fam_above_n_families, deviations, ierr=ierr)
         call assert_err(ierr, ERR_INVALID_INPUT, "angular deviations: gene_to_fam above n_families", 6)
-        call compute_angular_deviations(2, 2, 1, expression_vectors, directions, [-3, 1], deviations, ierr=ierr)
+        call compute_angular_deviations(2, 2, 1, expression_vectors, directions, fam_below_1, deviations, ierr=ierr)
         call assert_err(ierr, ERR_INVALID_INPUT, "angular deviations: gene_to_fam below 1", 6)
     end subroutine test_validation_compute_angular_deviations
 
     subroutine test_validation_compute_family_direction_rap()
+        real(real64), parameter :: angle_minus_pi(3) = [0.0_real64, -PI, 0.0_real64]
+        real(real64), parameter :: angle_above_pi(3) = [0.0_real64, nearest(PI, 1.0_real64), 0.0_real64]
+        real(real64), parameter :: angle_out_of_range_without_family(3) = [0.0_real64, 0.0_real64, -1.0_real64 - PI]
+        real(real64), parameter :: angle_nan(3) = [0.0_real64, NAN_VALUE, 0.0_real64]
+        real(real64), parameter :: angle_inf(3) = [0.0_real64, INF_VALUE, 0.0_real64]
+        integer(int32), parameter :: fam_above_n_families(3) = [1, 2, 0], fam_below_1(3) = [1, -1, 0]
         real(real64) :: signed_angles(3), means(1), dispersions(1)
         integer(int32) :: gene_to_fam(3), counts(1), status(1), ierr
 
@@ -1214,25 +1249,22 @@ contains
         call assert_err(ierr, ERR_EMPTY_INPUT, "rap family: n_families 0", 2)
         call compute_family_direction_rap(3, -2, signed_angles, gene_to_fam, means, dispersions, counts, status, ierr=ierr)
         call assert_err(ierr, ERR_INVALID_INPUT, "rap family: n_families negative", 2)
-        call compute_family_direction_rap(3, 1, [0.0_real64, -PI, 0.0_real64], gene_to_fam, means, dispersions, counts, &
-                                          status, ierr=ierr)
+        call compute_family_direction_rap(3, 1, angle_minus_pi, gene_to_fam, means, dispersions, counts, status, ierr=ierr)
         call assert_err(ierr, ERR_INVALID_INPUT, "rap family: -pi is outside (-pi, pi]", 3)
-        call compute_family_direction_rap(3, 1, [0.0_real64, nearest(PI, 1.0_real64), 0.0_real64], gene_to_fam, means, &
-                                          dispersions, counts, status, ierr=ierr)
+        call compute_family_direction_rap(3, 1, angle_above_pi, gene_to_fam, means, dispersions, counts, status, ierr=ierr)
         call assert_err(ierr, ERR_INVALID_INPUT, "rap family: above pi", 3)
         ! a gene without a family still needs an angle in range: there is no angle sentinel
-        call compute_family_direction_rap(3, 1, [0.0_real64, 0.0_real64, -1.0_real64 - PI], gene_to_fam, means, &
-                                          dispersions, counts, status, ierr=ierr)
+        call compute_family_direction_rap(3, 1, angle_out_of_range_without_family, gene_to_fam, means, dispersions, counts, &
+                                          status, ierr=ierr)
         call assert_err(ierr, ERR_INVALID_INPUT, "rap family: out of range even without a family", 3)
-        call compute_family_direction_rap(3, 1, [0.0_real64, NAN_VALUE, 0.0_real64], gene_to_fam, means, dispersions, counts, &
-                                          status, ierr=ierr)
+        call compute_family_direction_rap(3, 1, angle_nan, gene_to_fam, means, dispersions, counts, status, ierr=ierr)
         call assert_err(ierr, ERR_NAN_INF, "rap family: NaN angle", 3)
-        call compute_family_direction_rap(3, 1, [0.0_real64, INF_VALUE, 0.0_real64], gene_to_fam, means, dispersions, counts, &
-                                          status, ierr=ierr)
+        call compute_family_direction_rap(3, 1, angle_inf, gene_to_fam, means, dispersions, counts, status, ierr=ierr)
         call assert_err(ierr, ERR_NAN_INF, "rap family: infinite angle", 3)
-        call compute_family_direction_rap(3, 1, signed_angles, [1, 2, 0], means, dispersions, counts, status, ierr=ierr)
+        call compute_family_direction_rap(3, 1, signed_angles, fam_above_n_families, means, dispersions, counts, status, &
+                                          ierr=ierr)
         call assert_err(ierr, ERR_INVALID_INPUT, "rap family: gene_to_fam above n_families", 4)
-        call compute_family_direction_rap(3, 1, signed_angles, [1, -1, 0], means, dispersions, counts, status, ierr=ierr)
+        call compute_family_direction_rap(3, 1, signed_angles, fam_below_1, means, dispersions, counts, status, ierr=ierr)
         call assert_err(ierr, ERR_INVALID_INPUT, "rap family: gene_to_fam below 1", 4)
         call compute_family_direction_rap(3, 1, signed_angles, gene_to_fam, means, dispersions, counts, status, &
                                           min_angular_dispersion=-1.0_real64, ierr=ierr)
@@ -1252,6 +1284,10 @@ contains
     end subroutine test_validation_compute_family_direction_rap
 
     subroutine test_validation_compute_angular_deviations_rap()
+        real(real64), parameter :: angle_minus_pi(2) = [-PI, 0.0_real64], angle_nan(2) = [NAN_VALUE, 0.0_real64]
+        real(real64), parameter :: mean_minus_pi(2) = [-PI, 0.0_real64], mean_above_pi(2) = [3.5_real64, 0.0_real64]
+        real(real64), parameter :: mean_inf(2) = [-1.0_real64, INF_VALUE]
+        integer(int32), parameter :: fam_above_n_families(2) = [3, 1], fam_below_1(2) = [1, -1]
         real(real64) :: signed_angles(2), means(2), deviations(2)
         integer(int32) :: gene_to_fam(2), ierr
 
@@ -1265,24 +1301,29 @@ contains
         call assert_err(ierr, ERR_EMPTY_INPUT, "rap deviations: n_genes 0", 1)
         call compute_angular_deviations_rap(2, 0, signed_angles, means, gene_to_fam, deviations, ierr=ierr)
         call assert_err(ierr, ERR_EMPTY_INPUT, "rap deviations: n_families 0", 2)
-        call compute_angular_deviations_rap(2, 2, [-PI, 0.0_real64], means, gene_to_fam, deviations, ierr=ierr)
+        call compute_angular_deviations_rap(2, 2, angle_minus_pi, means, gene_to_fam, deviations, ierr=ierr)
         call assert_err(ierr, ERR_INVALID_INPUT, "rap deviations: angle -pi", 3)
-        call compute_angular_deviations_rap(2, 2, [NAN_VALUE, 0.0_real64], means, gene_to_fam, deviations, ierr=ierr)
+        call compute_angular_deviations_rap(2, 2, angle_nan, means, gene_to_fam, deviations, ierr=ierr)
         call assert_err(ierr, ERR_NAN_INF, "rap deviations: NaN angle", 3)
-        call compute_angular_deviations_rap(2, 2, signed_angles, [-PI, 0.0_real64], gene_to_fam, deviations, ierr=ierr)
+        call compute_angular_deviations_rap(2, 2, signed_angles, mean_minus_pi, gene_to_fam, deviations, ierr=ierr)
         call assert_err(ierr, ERR_INVALID_INPUT, "rap deviations: mean -pi", 4)
-        call compute_angular_deviations_rap(2, 2, signed_angles, [3.5_real64, 0.0_real64], gene_to_fam, deviations, &
-                                            ierr=ierr)
+        call compute_angular_deviations_rap(2, 2, signed_angles, mean_above_pi, gene_to_fam, deviations, ierr=ierr)
         call assert_err(ierr, ERR_INVALID_INPUT, "rap deviations: mean above pi", 4)
-        call compute_angular_deviations_rap(2, 2, signed_angles, [-1.0_real64, INF_VALUE], gene_to_fam, deviations, ierr=ierr)
+        call compute_angular_deviations_rap(2, 2, signed_angles, mean_inf, gene_to_fam, deviations, ierr=ierr)
         call assert_err(ierr, ERR_NAN_INF, "rap deviations: infinite mean", 4)
-        call compute_angular_deviations_rap(2, 2, signed_angles, means, [3, 1], deviations, ierr=ierr)
+        call compute_angular_deviations_rap(2, 2, signed_angles, means, fam_above_n_families, deviations, ierr=ierr)
         call assert_err(ierr, ERR_INVALID_INPUT, "rap deviations: gene_to_fam above n_families", 5)
-        call compute_angular_deviations_rap(2, 2, signed_angles, means, [1, -1], deviations, ierr=ierr)
+        call compute_angular_deviations_rap(2, 2, signed_angles, means, fam_below_1, deviations, ierr=ierr)
         call assert_err(ierr, ERR_INVALID_INPUT, "rap deviations: gene_to_fam below 1", 5)
     end subroutine test_validation_compute_angular_deviations_rap
 
     subroutine test_validation_compute_relative_angular_deviations()
+        real(real64), parameter :: deviation_negative(3) = [0.0_real64, -0.5_real64, 0.0_real64]
+        real(real64), parameter :: deviation_above_pi(3) = [0.0_real64, 3.2_real64, 0.0_real64]
+        real(real64), parameter :: deviation_nan(3) = [0.0_real64, NAN_VALUE, 0.0_real64]
+        real(real64), parameter :: dispersion_negative(2) = [-0.5_real64, 1.0_real64]
+        real(real64), parameter :: dispersion_inf(2) = [1.0_real64, INF_VALUE]
+        integer(int32), parameter :: fam_above_n_families(3) = [1, 3, 0], fam_below_1(3) = [1, -1, 0]
         real(real64) :: deviations(3), dispersions(2), relative(3)
         integer(int32) :: gene_to_fam(3), ierr
 
@@ -1296,27 +1337,27 @@ contains
         call assert_err(ierr, ERR_EMPTY_INPUT, "relative: n_genes 0", 1)
         call compute_relative_angular_deviations(3, 0, deviations, dispersions, gene_to_fam, relative, ierr=ierr)
         call assert_err(ierr, ERR_EMPTY_INPUT, "relative: n_families 0", 2)
-        call compute_relative_angular_deviations(3, 2, [0.0_real64, -0.5_real64, 0.0_real64], dispersions, gene_to_fam, &
-                                                 relative, ierr=ierr)
+        call compute_relative_angular_deviations(3, 2, deviation_negative, dispersions, gene_to_fam, relative, ierr=ierr)
         call assert_err(ierr, ERR_INVALID_INPUT, "relative: negative deviation other than the sentinel", 3)
-        call compute_relative_angular_deviations(3, 2, [0.0_real64, 3.2_real64, 0.0_real64], dispersions, gene_to_fam, &
-                                                 relative, ierr=ierr)
+        call compute_relative_angular_deviations(3, 2, deviation_above_pi, dispersions, gene_to_fam, relative, ierr=ierr)
         call assert_err(ierr, ERR_INVALID_INPUT, "relative: deviation above pi", 3)
-        call compute_relative_angular_deviations(3, 2, [0.0_real64, NAN_VALUE, 0.0_real64], dispersions, gene_to_fam, &
-                                                 relative, ierr=ierr)
+        call compute_relative_angular_deviations(3, 2, deviation_nan, dispersions, gene_to_fam, relative, ierr=ierr)
         call assert_err(ierr, ERR_NAN_INF, "relative: NaN deviation", 3)
-        call compute_relative_angular_deviations(3, 2, deviations, [-0.5_real64, 1.0_real64], gene_to_fam, relative, &
-                                                 ierr=ierr)
+        call compute_relative_angular_deviations(3, 2, deviations, dispersion_negative, gene_to_fam, relative, ierr=ierr)
         call assert_err(ierr, ERR_INVALID_INPUT, "relative: negative dispersion other than the sentinel", 4)
-        call compute_relative_angular_deviations(3, 2, deviations, [1.0_real64, INF_VALUE], gene_to_fam, relative, ierr=ierr)
+        call compute_relative_angular_deviations(3, 2, deviations, dispersion_inf, gene_to_fam, relative, ierr=ierr)
         call assert_err(ierr, ERR_NAN_INF, "relative: infinite dispersion", 4)
-        call compute_relative_angular_deviations(3, 2, deviations, dispersions, [1, 3, 0], relative, ierr=ierr)
+        call compute_relative_angular_deviations(3, 2, deviations, dispersions, fam_above_n_families, relative, ierr=ierr)
         call assert_err(ierr, ERR_INVALID_INPUT, "relative: gene_to_fam above n_families", 5)
-        call compute_relative_angular_deviations(3, 2, deviations, dispersions, [1, -1, 0], relative, ierr=ierr)
+        call compute_relative_angular_deviations(3, 2, deviations, dispersions, fam_below_1, relative, ierr=ierr)
         call assert_err(ierr, ERR_INVALID_INPUT, "relative: gene_to_fam below 1", 5)
     end subroutine test_validation_compute_relative_angular_deviations
 
     subroutine test_validation_compute_angle_outlier_threshold()
+        real(real64), parameter :: value_negative(3) = [0.0_real64, -0.5_real64, 1.0_real64]
+        real(real64), parameter :: value_nan(3) = [0.0_real64, NAN_VALUE, 1.0_real64]
+        real(real64), parameter :: value_inf(3) = [0.0_real64, INF_VALUE, 1.0_real64]
+        real(real64), parameter :: value_negative_expert(3) = [0.0_real64, -2.0_real64, 1.0_real64]
         real(real64) :: values(3), threshold
         integer(int32) :: perm(3), ierr
 
@@ -1326,11 +1367,11 @@ contains
         call assert_err(ierr, ERR_OK, "threshold: valid input, level 1 included")
         call compute_angle_outlier_threshold(0, values, threshold, ierr=ierr)
         call assert_err(ierr, ERR_EMPTY_INPUT, "threshold: n_genes 0", 1)
-        call compute_angle_outlier_threshold(3, [0.0_real64, -0.5_real64, 1.0_real64], threshold, ierr=ierr)
+        call compute_angle_outlier_threshold(3, value_negative, threshold, ierr=ierr)
         call assert_err(ierr, ERR_INVALID_INPUT, "threshold: negative value other than the sentinel", 2)
-        call compute_angle_outlier_threshold(3, [0.0_real64, NAN_VALUE, 1.0_real64], threshold, ierr=ierr)
+        call compute_angle_outlier_threshold(3, value_nan, threshold, ierr=ierr)
         call assert_err(ierr, ERR_NAN_INF, "threshold: NaN value", 2)
-        call compute_angle_outlier_threshold(3, [0.0_real64, INF_VALUE, 1.0_real64], threshold, ierr=ierr)
+        call compute_angle_outlier_threshold(3, value_inf, threshold, ierr=ierr)
         call assert_err(ierr, ERR_NAN_INF, "threshold: infinite value", 2)
         call compute_angle_outlier_threshold(3, values, threshold, quantile_level=-0.1_real64, ierr=ierr)
         call assert_err(ierr, ERR_INVALID_INPUT, "threshold: level below 0", 4)
@@ -1345,13 +1386,14 @@ contains
         call assert_err(ierr, ERR_OK, "threshold expert: valid input, level 0 included")
         call compute_angle_outlier_threshold_expert(0, values, perm, threshold, ierr=ierr)
         call assert_err(ierr, ERR_EMPTY_INPUT, "threshold expert: n_genes 0", 1)
-        call compute_angle_outlier_threshold_expert(3, [0.0_real64, -2.0_real64, 1.0_real64], perm, threshold, ierr=ierr)
+        call compute_angle_outlier_threshold_expert(3, value_negative_expert, perm, threshold, ierr=ierr)
         call assert_err(ierr, ERR_INVALID_INPUT, "threshold expert: negative value", 2)
         call compute_angle_outlier_threshold_expert(3, values, perm, threshold, quantile_level=1.5_real64, ierr=ierr)
         call assert_err(ierr, ERR_INVALID_INPUT, "threshold expert: level above 1", 5)
     end subroutine test_validation_compute_angle_outlier_threshold
 
     subroutine test_validation_flag_angle_outliers()
+        real(real64), parameter :: value_negative(2) = [-0.5_real64, 0.0_real64], value_nan(2) = [NAN_VALUE, 0.0_real64]
         real(real64) :: values(2)
         logical(c_bool) :: is_outlier(2)
         integer(int32) :: ierr
@@ -1362,9 +1404,9 @@ contains
         call assert_err(ierr, ERR_OK, "flag: valid input, any finite threshold")
         call flag_angle_outliers(0, values, 1.0_real64, is_outlier, ierr=ierr)
         call assert_err(ierr, ERR_EMPTY_INPUT, "flag: n_genes 0", 1)
-        call flag_angle_outliers(2, [-0.5_real64, 0.0_real64], 1.0_real64, is_outlier, ierr=ierr)
+        call flag_angle_outliers(2, value_negative, 1.0_real64, is_outlier, ierr=ierr)
         call assert_err(ierr, ERR_INVALID_INPUT, "flag: negative value other than the sentinel", 2)
-        call flag_angle_outliers(2, [NAN_VALUE, 0.0_real64], 1.0_real64, is_outlier, ierr=ierr)
+        call flag_angle_outliers(2, value_nan, 1.0_real64, is_outlier, ierr=ierr)
         call assert_err(ierr, ERR_NAN_INF, "flag: NaN value", 2)
         call flag_angle_outliers(2, values, NAN_VALUE, is_outlier, ierr=ierr)
         call assert_err(ierr, ERR_NAN_INF, "flag: NaN threshold", 3)
@@ -1373,6 +1415,7 @@ contains
     end subroutine test_validation_flag_angle_outliers
 
     subroutine test_validation_detect_angle_outliers()
+        integer(int32), parameter :: fam_above_n_families(3) = [1, 2, 1], fam_below_1(3) = [1, -1, 1]
         real(real64) :: expression_vectors(2, 3), bad(2, 3), directions(2, 1), dispersions(1), relative(3), threshold
         real(real64) :: tmp_deviations(3)
         integer(int32) :: gene_to_fam(3), counts(1), status(1), gene_status(3), tmp_perm(3), ierr
@@ -1402,10 +1445,10 @@ contains
         call detect_angle_outliers(2, 3, 1, bad, gene_to_fam, directions, dispersions, counts, status, &
                                    relative, threshold, is_outlier, gene_status, ierr=ierr)
         call assert_err(ierr, ERR_NAN_INF, "detect: infinite expression", 4)
-        call detect_angle_outliers(2, 3, 1, expression_vectors, [1, 2, 1], directions, dispersions, counts, status, &
+        call detect_angle_outliers(2, 3, 1, expression_vectors, fam_above_n_families, directions, dispersions, counts, status, &
                                    relative, threshold, is_outlier, gene_status, ierr=ierr)
         call assert_err(ierr, ERR_INVALID_INPUT, "detect: gene_to_fam above n_families", 5)
-        call detect_angle_outliers(2, 3, 1, expression_vectors, [1, -1, 1], directions, dispersions, counts, status, &
+        call detect_angle_outliers(2, 3, 1, expression_vectors, fam_below_1, directions, dispersions, counts, status, &
                                    relative, threshold, is_outlier, gene_status, ierr=ierr)
         call assert_err(ierr, ERR_INVALID_INPUT, "detect: gene_to_fam below 1", 5)
         call detect_angle_outliers(2, 3, 1, expression_vectors, gene_to_fam, directions, dispersions, counts, status, &
@@ -1458,6 +1501,10 @@ contains
     end subroutine test_validation_detect_angle_outliers
 
     subroutine test_validation_detect_angle_outliers_rap()
+        real(real64), parameter :: angle_minus_pi(3) = [0.1_real64, -PI, 0.3_real64]
+        real(real64), parameter :: angle_above_pi(3) = [0.1_real64, 4.0_real64, 0.3_real64]
+        real(real64), parameter :: angle_nan(3) = [0.1_real64, NAN_VALUE, 0.3_real64]
+        integer(int32), parameter :: fam_above_n_families(3) = [1, 2, 1], fam_below_1(3) = [1, -5, 1]
         real(real64) :: signed_angles(3), means(1), dispersions(1), relative(3), threshold, tmp_deviations(3)
         integer(int32) :: gene_to_fam(3), counts(1), status(1), gene_status(3), tmp_perm(3), ierr
         logical(c_bool) :: is_outlier(3)
@@ -1474,19 +1521,19 @@ contains
         call detect_angle_outliers_rap(3, 0, signed_angles, gene_to_fam, means, dispersions, counts, status, relative, &
                                        threshold, is_outlier, gene_status, ierr=ierr)
         call assert_err(ierr, ERR_EMPTY_INPUT, "detect rap: n_families 0", 2)
-        call detect_angle_outliers_rap(3, 1, [0.1_real64, -PI, 0.3_real64], gene_to_fam, means, dispersions, counts, &
-                                       status, relative, threshold, is_outlier, gene_status, ierr=ierr)
+        call detect_angle_outliers_rap(3, 1, angle_minus_pi, gene_to_fam, means, dispersions, counts, status, relative, &
+                                       threshold, is_outlier, gene_status, ierr=ierr)
         call assert_err(ierr, ERR_INVALID_INPUT, "detect rap: angle -pi", 3)
-        call detect_angle_outliers_rap(3, 1, [0.1_real64, 4.0_real64, 0.3_real64], gene_to_fam, means, dispersions, &
-                                       counts, status, relative, threshold, is_outlier, gene_status, ierr=ierr)
+        call detect_angle_outliers_rap(3, 1, angle_above_pi, gene_to_fam, means, dispersions, counts, status, relative, &
+                                       threshold, is_outlier, gene_status, ierr=ierr)
         call assert_err(ierr, ERR_INVALID_INPUT, "detect rap: angle above pi", 3)
-        call detect_angle_outliers_rap(3, 1, [0.1_real64, NAN_VALUE, 0.3_real64], gene_to_fam, means, dispersions, counts, &
-                                       status, relative, threshold, is_outlier, gene_status, ierr=ierr)
+        call detect_angle_outliers_rap(3, 1, angle_nan, gene_to_fam, means, dispersions, counts, status, relative, &
+                                       threshold, is_outlier, gene_status, ierr=ierr)
         call assert_err(ierr, ERR_NAN_INF, "detect rap: NaN angle", 3)
-        call detect_angle_outliers_rap(3, 1, signed_angles, [1, 2, 1], means, dispersions, counts, status, relative, &
+        call detect_angle_outliers_rap(3, 1, signed_angles, fam_above_n_families, means, dispersions, counts, status, relative, &
                                        threshold, is_outlier, gene_status, ierr=ierr)
         call assert_err(ierr, ERR_INVALID_INPUT, "detect rap: gene_to_fam above n_families", 4)
-        call detect_angle_outliers_rap(3, 1, signed_angles, [1, -5, 1], means, dispersions, counts, status, relative, &
+        call detect_angle_outliers_rap(3, 1, signed_angles, fam_below_1, means, dispersions, counts, status, relative, &
                                        threshold, is_outlier, gene_status, ierr=ierr)
         call assert_err(ierr, ERR_INVALID_INPUT, "detect rap: gene_to_fam below 1", 4)
         call detect_angle_outliers_rap(3, 1, signed_angles, gene_to_fam, means, dispersions, counts, status, relative, &
@@ -1609,7 +1656,7 @@ contains
         end do
         wide(:, 2) = 1.0e200_real64*wide(:, 1)
         wide(:, 3) = 3.0e-150_real64*wide(:, 1)
-        call compute_family_direction(n_wide, 3, 1, wide, [1, 1, 1], wide_directions, dispersions, counts, status, &
+        call compute_family_direction(n_wide, 3, 1, wide, ONE_FAMILY_OF_THREE, wide_directions, dispersions, counts, status, &
                                       ierr=ierr)
         call assert_err(ierr, ERR_OK, "noise floor, 10000 axes: ierr")
         call assert_equal_int(status(1), STAT_NO_ANGULAR_VARIATION, "noise floor, 10000 axes: no angular variation")
@@ -1687,7 +1734,7 @@ contains
             vectors(2, 1) = -d
             vectors(2, 2) = 0.0_real64
             vectors(2, 3) = d
-            call compute_family_direction(2, 3, 1, vectors, [1, 1, 1], directions, dispersions, counts, status, &
+            call compute_family_direction(2, 3, 1, vectors, ONE_FAMILY_OF_THREE, directions, dispersions, counts, status, &
                                           ierr=ierr)
             call assert_err(ierr, ERR_OK, "tiny dispersion: ierr")
             call assert_equal_int(status(1), ERR_OK, "tiny dispersion: accepted at d = "//d)
@@ -1696,17 +1743,17 @@ contains
             angles(1) = -d
             angles(2) = 0.0_real64
             angles(3) = d
-            call compute_family_direction_rap(3, 1, angles, [1, 1, 1], means, dispersions, counts, status, ierr=ierr)
+            call compute_family_direction_rap(3, 1, angles, ONE_FAMILY_OF_THREE, means, dispersions, counts, status, ierr=ierr)
             call assert_equal_int(status(1), ERR_OK, "rap tiny dispersion: accepted at d = "//d)
             call assert_equal_real(dispersions(1)/sigma, 1.0_real64, 1.0e-9_real64, "rap tiny dispersion: sigma at d = "//d)
         end do
 
         vectors(1, :) = 1.0_real64
         vectors(2, :) = [-d_rejected, 0.0_real64, d_rejected]
-        call compute_family_direction(2, 3, 1, vectors, [1, 1, 1], directions, dispersions, counts, status, ierr=ierr)
+        call compute_family_direction(2, 3, 1, vectors, ONE_FAMILY_OF_THREE, directions, dispersions, counts, status, ierr=ierr)
         call assert_equal_int(status(1), STAT_NO_ANGULAR_VARIATION, "tiny dispersion 1e-17: below the floor")
         angles = [-d_rejected, 0.0_real64, d_rejected]
-        call compute_family_direction_rap(3, 1, angles, [1, 1, 1], means, dispersions, counts, status, ierr=ierr)
+        call compute_family_direction_rap(3, 1, angles, ONE_FAMILY_OF_THREE, means, dispersions, counts, status, ierr=ierr)
         call assert_equal_int(status(1), STAT_NO_ANGULAR_VARIATION, "rap tiny dispersion 1e-17: below the floor")
     end subroutine test_tiny_dispersion_above_and_below_floor
 
@@ -1737,7 +1784,7 @@ contains
             angles(2) = 0.0_real64
             angles(3) = d
             dispersions = UNWRITTEN
-            call compute_family_direction_rap(3, 1, angles, [1, 1, 1], means, dispersions, counts, status, ierr=ierr)
+            call compute_family_direction_rap(3, 1, angles, ONE_FAMILY_OF_THREE, means, dispersions, counts, status, ierr=ierr)
             call assert_err(ierr, ERR_OK, "rap floor boundary: ierr")
             call assert_equal_int(status(1), expected_rap(i_d), &
                                   "rap floor boundary: status at d/eps = "//d_values(i_d)/epsilon(1.0_real64))
@@ -1751,7 +1798,7 @@ contains
             vectors(2, 2) = 0.0_real64
             vectors(2, 3) = d
             dispersions = UNWRITTEN
-            call compute_family_direction(2, 3, 1, vectors, [1, 1, 1], directions, dispersions, counts, status, &
+            call compute_family_direction(2, 3, 1, vectors, ONE_FAMILY_OF_THREE, directions, dispersions, counts, status, &
                                           ierr=ierr)
             call assert_err(ierr, ERR_OK, "spherical floor boundary: ierr")
             call assert_equal_int(status(1), expected_spherical(i_d), &
@@ -1768,6 +1815,7 @@ contains
     !| arbitrary angle) and spherical {e1, -e1, 2 e2, -3 e2} (unit vectors e1, -e1, e2, -e2, which
     !| a fast floating-point model need not cancel exactly). Their genes then get no deviation.
     subroutine test_nearly_cancelling_resultant()
+        real(real64), parameter :: no_deviations(4) = ANGULAR_DEVIATIONS_SENTINEL
         real(real64) :: signed_angles(4), vectors(2, 4), means(1), directions(2, 1), dispersions(1)
         real(real64) :: deviations(4), relative(4), threshold
         integer(int32) :: gene_to_fam(4), counts(1), status(1), gene_status(4), ierr
@@ -1782,7 +1830,7 @@ contains
         call assert_equal_int(status(1), STAT_NO_STABLE_DIRECTION, "nearly cancelling rap: no stable direction")
         call assert_equal_real(means(1), FAMILY_MEAN_ANGLE_SENTINEL, 0.0_real64, "nearly cancelling rap: no mean angle")
         call compute_angular_deviations_rap(4, 1, signed_angles, means, gene_to_fam, deviations, ierr=ierr)
-        call assert_equal_array_real(deviations, spread(ANGULAR_DEVIATIONS_SENTINEL, 1, 4), 4, 0.0_real64, &
+        call assert_equal_array_real(deviations, no_deviations, 4, 0.0_real64, &
                                      "nearly cancelling rap: no deviations")
         call detect_angle_outliers_rap(4, 1, signed_angles, gene_to_fam, means, dispersions, counts, status, relative, &
                                        threshold, is_outlier, gene_status, ierr=ierr)
@@ -1795,10 +1843,10 @@ contains
         call compute_family_direction(2, 4, 1, vectors, gene_to_fam, directions, dispersions, counts, status, ierr=ierr)
         call assert_err(ierr, ERR_OK, "nearly cancelling spherical: ierr")
         call assert_equal_int(status(1), STAT_NO_STABLE_DIRECTION, "nearly cancelling spherical: no stable direction")
-        call assert_equal_array_real(directions(:, 1), [0.0_real64, 0.0_real64], 2, 0.0_real64, &
+        call assert_equal_array_real(directions(:, 1), ZERO_DIRECTION, 2, 0.0_real64, &
                                      "nearly cancelling spherical: zero vector")
         call compute_angular_deviations(2, 4, 1, vectors, directions, gene_to_fam, deviations, ierr=ierr)
-        call assert_equal_array_real(deviations, spread(ANGULAR_DEVIATIONS_SENTINEL, 1, 4), 4, 0.0_real64, &
+        call assert_equal_array_real(deviations, no_deviations, 4, 0.0_real64, &
                                      "nearly cancelling spherical: no deviations")
     end subroutine test_nearly_cancelling_resultant
 
@@ -1825,6 +1873,8 @@ contains
     end subroutine test_subnormal_vector_in_both_underflow_modes
 
     subroutine check_subnormal_vector()
+        real(real64), parameter :: three_right_angles(3) = PI/2, three_sentinels(3) = ANGULAR_DEVIATIONS_SENTINEL
+        integer(int32), parameter :: three_ok(3) = ERR_OK, three_zero_vectors(3) = STAT_ZERO_VECTOR
         real(real64) :: vectors(6, 4), directions(6, 1), dispersions(1), deviations(4), relative(4), threshold
         integer(int32) :: gene_to_fam(4), counts(1), status(1), gene_status(4), ierr
         logical(c_bool) :: is_outlier(4)
@@ -1861,20 +1911,18 @@ contains
         directions(:, 1) = [1.0_real64, 0.0_real64, 0.0_real64, 0.0_real64, 0.0_real64, 0.0_real64]
         call compute_angular_deviations(6, 4, 1, vectors, directions, gene_to_fam, deviations, ierr=ierr)
         if (subnormals_read) then
-            call assert_equal_array_real(deviations(1:3), spread(PI/2, 1, 3), 3, TOL_ULP, label//"angle pi/2")
+            call assert_equal_array_real(deviations(1:3), three_right_angles, 3, TOL_ULP, label//"angle pi/2")
         else
-            call assert_equal_array_real(deviations(1:3), spread(ANGULAR_DEVIATIONS_SENTINEL, 1, 3), 3, 0.0_real64, &
-                                         label//"no angle")
+            call assert_equal_array_real(deviations(1:3), three_sentinels, 3, 0.0_real64, label//"no angle")
         end if
         call assert_all_finite(deviations, 4, label//"angles")
 
         call detect_angle_outliers(6, 4, 1, vectors, gene_to_fam, directions, dispersions, counts, status, relative, &
                                    threshold, is_outlier, gene_status, ierr=ierr)
         if (subnormals_read) then
-            call assert_equal_array_int(gene_status(1:3), [ERR_OK, ERR_OK, ERR_OK], 3, label//"gene status")
+            call assert_equal_array_int(gene_status(1:3), three_ok, 3, label//"gene status")
         else
-            call assert_equal_array_int(gene_status(1:3), [STAT_ZERO_VECTOR, STAT_ZERO_VECTOR, STAT_ZERO_VECTOR], 3, &
-                                        label//"gene status")
+            call assert_equal_array_int(gene_status(1:3), three_zero_vectors, 3, label//"gene status")
         end if
         call assert_all_finite(relative, 4, label//"relative deviations")
     end subroutine check_subnormal_vector
@@ -1918,6 +1966,8 @@ contains
     !| variation: its genes report it and none is flagged, while a usable family beside it is ranked.
     subroutine test_detect_identical_family_default_min()
         integer(int32), parameter :: n_genes = 6
+        integer(int32), parameter :: expected_status(2) = [STAT_NO_ANGULAR_VARIATION, ERR_OK]
+        integer(int32), parameter :: three_no_variation(3) = STAT_NO_ANGULAR_VARIATION, three_ok(3) = ERR_OK
         real(real64) :: vectors(2, n_genes), directions(2, 2), dispersions(2), relative(n_genes), threshold
         integer(int32) :: gene_to_fam(n_genes), counts(2), status(2), gene_status(n_genes), ierr
         logical(c_bool) :: is_outlier(n_genes)
@@ -1930,11 +1980,10 @@ contains
         call detect_angle_outliers(2, n_genes, 2, vectors, gene_to_fam, directions, dispersions, counts, status, &
                                    relative, threshold, is_outlier, gene_status, ierr=ierr)
         call assert_err(ierr, ERR_OK, "identical family, default min: ierr")
-        call assert_equal_array_int(status, [STAT_NO_ANGULAR_VARIATION, ERR_OK], 2, "identical family, default min: status")
-        call assert_equal_array_int(gene_status(1:3), [STAT_NO_ANGULAR_VARIATION, STAT_NO_ANGULAR_VARIATION, &
-                                    STAT_NO_ANGULAR_VARIATION], 3, "identical family, default min: gene status")
+        call assert_equal_array_int(status, expected_status, 2, "identical family, default min: status")
+        call assert_equal_array_int(gene_status(1:3), three_no_variation, 3, "identical family, default min: gene status")
         call assert_false(any(is_outlier(1:3)), "identical family, default min: none flagged")
-        call assert_equal_array_int(gene_status(4:6), [ERR_OK, ERR_OK, ERR_OK], 3, &
+        call assert_equal_array_int(gene_status(4:6), three_ok, 3, &
                                     "identical family, default min: the other family ranked")
     end subroutine test_detect_identical_family_default_min
 
@@ -1969,6 +2018,7 @@ contains
 
     !> The documented defaults are what an absent argument means.
     subroutine test_published_defaults()
+        integer(int32), parameter :: gene_to_fam(7) = [1, 1, 1, 1, 2, 2, 2]
         real(real64) :: vectors(2, 7), directions(2, 2), dispersions(2), directions_explicit(2, 2)
         real(real64) :: dispersions_explicit(2), threshold, threshold_explicit, values(4)
         integer(int32) :: counts(2), status(2), status_explicit(2), ierr
@@ -1976,9 +2026,9 @@ contains
         ! family 1 has sigma sqrt(ln 2), family 2 sigma sqrt(2 ln 3) (see test_family_direction_exact)
         vectors = reshape([1.0_real64, 0.0_real64, 3.0_real64, 0.0_real64, 0.0_real64, 2.0_real64, 0.0_real64, 0.5_real64, &
                            1.0_real64, 0.0_real64, 0.0_real64, 1.0_real64, -1.0_real64, 0.0_real64], [2, 7])
-        call compute_family_direction(2, 7, 2, vectors, [1, 1, 1, 1, 2, 2, 2], directions, dispersions, counts, status, &
+        call compute_family_direction(2, 7, 2, vectors, gene_to_fam, directions, dispersions, counts, status, &
                                       ierr=ierr)
-        call compute_family_direction(2, 7, 2, vectors, [1, 1, 1, 1, 2, 2, 2], directions_explicit, &
+        call compute_family_direction(2, 7, 2, vectors, gene_to_fam, directions_explicit, &
                                       dispersions_explicit, counts, status_explicit, &
                                       min_angular_dispersion=MIN_DISPERSION_DEFAULT, &
                                       max_angular_dispersion=MAX_DISPERSION_DEFAULT, ierr=ierr)
