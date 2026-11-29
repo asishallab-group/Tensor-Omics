@@ -326,7 +326,7 @@ class TestTheDocsStateTheStringRules:
         assert TRAILING_BLANKS in RWrapperEmitter().function(wrapper)
 
     @pytest.mark.parametrize("procedure, line_before", [
-        ("linkage_clustering", "The maximum valid value is `2`."),
+        ("linkage_clustering", "used algorithm"),
         ("compute_family_scaling", "The default value is `'robust'`."),
     ])
     def test_a_mode_s_sentence_follows_its_text_as_a_string_s_does(self, real_binding,

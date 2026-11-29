@@ -449,6 +449,7 @@ contains
     !| other coordinates hold, beside vectors that are not and project as before.
     subroutine test_omics_vector_RAP_projection_equal_selected_exact_zeros()
         real(real64) :: vecs(4, 3), projections(3, 3), zeros(3)
+        real(real64), parameter :: unequal_projection(3) = [-1.0_real64, 2.0_real64, -1.0_real64]
         logical(c_bool) :: axes_mask(4), vecs_mask(3)
         integer(int32) :: ierr
 
@@ -466,7 +467,7 @@ contains
                                          //"first vector")
         ! The unequal vector takes the ordinary route, the mean over three axes, which may miss by a
         ! few ulps (see test_omics_vector_RAP_projection_three_axes); only the equal ones are exact.
-        call assert_equal_array_real(projections(:, 2), [-1.0_real64, 2.0_real64, -1.0_real64], 3, 1d-14, &
+        call assert_equal_array_real(projections(:, 2), unequal_projection, 3, 1d-14, &
                                      "test_omics_vector_RAP_projection_equal_selected_exact_zeros: " &
                                      //"the unequal vector")
         call assert_identical_array_real(projections(:, 3), zeros, 3, &
@@ -479,6 +480,7 @@ contains
     !| this calls the implementation directly to reach the comparison with one).
     subroutine test_omics_vector_RAP_projection_nan_stays_quiet()
         real(real64) :: vecs(3, 5), projections(3, 5), nan
+        real(real64), parameter :: zeros(3) = 0.0_real64
         logical(c_bool) :: axes_mask(3), vecs_mask(5)
         type(ieee_status_type) :: status_on_entry
         logical :: invalid_signalled
@@ -501,7 +503,7 @@ contains
 
         call assert_false(invalid_signalled, &
                           "test_omics_vector_RAP_projection_nan_stays_quiet: a NaN coordinate raised the IEEE invalid flag")
-        call assert_identical_array_real(projections(:, 5), [0.0_real64, 0.0_real64, 0.0_real64], 3, &
+        call assert_identical_array_real(projections(:, 5), zeros, 3, &
                                          "test_omics_vector_RAP_projection_nan_stays_quiet: the equal vector beside the NaNs")
     end subroutine test_omics_vector_RAP_projection_nan_stays_quiet
 
