@@ -4,7 +4,8 @@
 !|
 !| The cases that hold the spherical and the RAP family statistics side by side live here too:
 !| the noise floor of large families and at its boundary, dispersions just above and below it,
-!| nearly cancelling resultants, the cap on the maximum dispersion, and the published defaults.
+!| nearly cancelling resultants, and the cap on the maximum dispersion. So do the published
+!| defaults, of the dispersion bounds and of `compute_angle_outlier_threshold`'s quantile level.
 module mod_test_compute_family_direction
     use asserts
     use, intrinsic :: iso_fortran_env, only: real64, int32
