@@ -9,8 +9,8 @@ module mod_test_json_member
     use scratch_directory
     use tox_errors, only: ERR_OK, ERR_INVALID_UTF8, ERR_INVALID_INPUT
     use f42_serde_json_serialize
-    use mod_test_f42_serde_json_serialize_fixtures, only: LF, BS, bytes, n_invalid_utf8_cases, invalid_utf8_case, &
-                                                          remove_file, assert_file_equals, assert_no_file
+    use mod_test_f42_serde_json_serialize_fixtures, only: LF, BS, bytes, n_invalid_utf8_cases, invalid_utf8_case
+    use file_contents, only: remove_file, assert_file_equals, assert_no_file
     implicit none
     private
     public :: get_all_tests_json_member

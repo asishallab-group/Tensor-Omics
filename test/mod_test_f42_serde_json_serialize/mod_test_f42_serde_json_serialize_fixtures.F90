@@ -1,17 +1,17 @@
 !> What the children of the `f42_serde_json_serialize` suite share: the line feed and the
 !| backslash, the malformed UTF-8 sequences, the helpers of the sequence-violation cases, and
-!| reading a written file back.
+!| reading a file of reals back.
 module mod_test_f42_serde_json_serialize_fixtures
     use asserts
     use, intrinsic :: iso_fortran_env, only: int32, int64, real64
     use tox_errors, only: ERR_OK, ERR_JSON_SEQUENCE
     use f42_serde_json_serialize
+    use file_contents, only: read_whole_file, remove_file, assert_no_file
     implicit none
     private
     public :: LF, BS
     public :: bytes, n_invalid_utf8_cases, invalid_utf8_case, open_fresh, assert_sequence_failure, &
-              read_real_array_file, count_bit_mismatches, read_whole_file, file_exists, remove_file, &
-              assert_file_equals, assert_no_file
+              read_real_array_file, count_bit_mismatches
 
     character(len=*), parameter :: LF = achar(10)
     character(len=*), parameter :: BS = achar(92)
@@ -125,76 +125,5 @@ contains
                 count_bit_mismatches = count_bit_mismatches + 1
         end do
     end function count_bit_mismatches
-
-    !> The whole content of a file, byte for byte.
-    subroutine read_whole_file(filename, content, found)
-        character(len=*), intent(in) :: filename
-            !! Path of the file
-        character(len=:), allocatable, intent(out) :: content
-            !! Its bytes; empty when it does not exist
-        logical, intent(out) :: found
-            !! Whether it exists
-        integer(int64) :: file_size
-        integer :: unit, iostat
-
-        inquire (file=filename, exist=found)
-        if (.not. found) then
-            allocate (character(len=0) :: content)
-            return
-        end if
-        inquire (file=filename, size=file_size)
-        allocate (character(len=file_size) :: content)
-        open (newunit=unit, file=filename, access="stream", form="unformatted", status="old", action="read", &
-              iostat=iostat)
-        if (iostat /= 0) return
-        if (file_size > 0) read (unit, iostat=iostat) content
-        close (unit)
-    end subroutine read_whole_file
-
-    logical function file_exists(filename)
-        character(len=*), intent(in) :: filename
-        inquire (file=filename, exist=file_exists)
-    end function file_exists
-
-    subroutine remove_file(filename)
-        character(len=*), intent(in) :: filename
-        integer :: unit, iostat
-
-        if (.not. file_exists(filename)) return
-        open (newunit=unit, file=filename, status="old", iostat=iostat)
-        if (iostat == 0) close (unit, status="delete")
-    end subroutine remove_file
-
-    !> Assert that a file holds exactly `expected`, showing the first difference otherwise.
-    subroutine assert_file_equals(filename, expected, msg)
-        character(len=*), intent(in) :: filename, expected, msg
-        character(len=:), allocatable :: content
-        logical :: found
-        integer :: first_difference, shown_end
-
-        call read_whole_file(filename, content, found)
-        if (.not. found) then
-            call assert_true(.false., msg//": file '"//filename//"' does not exist")
-            return
-        end if
-        if (len(content) == len(expected)) then
-            if (content == expected) return
-        end if
-        first_difference = 1
-        do while (first_difference <= min(len(content), len(expected)))
-            if (content(first_difference:first_difference) /= expected(first_difference:first_difference)) exit
-            first_difference = first_difference + 1
-        end do
-        shown_end = min(len(content), first_difference + 60)
-        call assert_true(.false., msg//": content differs from byte "//first_difference//" (length " &
-                         //len(content)//", expected "//len(expected)//"): got '" &
-                         //content(max(1, first_difference - 20):shown_end)//"', expected '" &
-                         //expected(max(1, first_difference - 20):min(len(expected), first_difference + 60))//"'")
-    end subroutine assert_file_equals
-
-    subroutine assert_no_file(filename, msg)
-        character(len=*), intent(in) :: filename, msg
-        call assert_false(file_exists(filename), msg//": '"//filename//"' must not exist")
-    end subroutine assert_no_file
 
 end module mod_test_f42_serde_json_serialize_fixtures

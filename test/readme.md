@@ -18,6 +18,7 @@ test_framework/                          # The Fortran test framework, a local f
 ├── fpm.toml                             # (a dev-dependency of tensor_omics, see below)
 └── src/
     ├── asserts.F90                      # Assertions
+    ├── file_contents.F90                # Reading a written file back, asserting on it
     ├── scratch_directory.F90            # A directory of its own for a case's files
     └── test_suite.F90                   # Suite registry, running, reporting
 test/
@@ -160,10 +161,12 @@ unique within the suite.
 - **Files in a scratch directory.** A case that reads or writes files creates a directory of its
   own with `create_scratch_directory`, names its files with `scratch_file`, writes their exact
   bytes with `write_scratch_file`, and ends with `remove_scratch_directory`, which fails if
-  anything unexpected is left (`test_framework/src/scratch_directory.F90`). A case where the
-  procedure fails to open a file calls `clear_stack` before and `check_error_unit_connected`
-  after, which catches a close of a unit that was never opened. The content of a file
-  a case reads is spelled out in the case, so its expected values can be read off it.
+  anything unexpected is left (`test_framework/src/scratch_directory.F90`). It reads a file back
+  with `read_whole_file`, or checks it with `assert_file_equals` and `assert_no_file`
+  (`test_framework/src/file_contents.F90`). A case where the procedure fails to open a file
+  calls `clear_stack` before and `check_error_unit_connected` after, which catches a close of a
+  unit that was never opened. The content of a file a case reads is spelled out in the case, so
+  its expected values can be read off it.
 
 ### Assertions
 

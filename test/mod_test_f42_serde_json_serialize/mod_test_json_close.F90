@@ -6,7 +6,8 @@ module mod_test_json_close
     use scratch_directory
     use tox_errors, only: ERR_JSON_SEQUENCE
     use f42_serde_json_serialize
-    use mod_test_f42_serde_json_serialize_fixtures, only: open_fresh, assert_no_file
+    use mod_test_f42_serde_json_serialize_fixtures, only: open_fresh
+    use file_contents, only: assert_no_file
     implicit none
     private
     public :: get_all_tests_json_close

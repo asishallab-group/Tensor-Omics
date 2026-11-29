@@ -6,7 +6,7 @@
 !| refused input is checked for its error code, its argument position, and that no file was
 !| created. Every case writes into a scratch directory of its own and leaves nothing behind.
 module mod_test_save_flyer_json
-    use, intrinsic :: iso_fortran_env, only: int32, int64, real64
+    use, intrinsic :: iso_fortran_env, only: int32, real64
     use, intrinsic :: iso_c_binding, only: c_bool
     use, intrinsic :: ieee_arithmetic, only: ieee_value, ieee_quiet_nan, ieee_positive_inf, ieee_negative_inf
     use asserts
@@ -14,6 +14,7 @@ module mod_test_save_flyer_json
     use scratch_directory
     use tox_errors, only: ERR_OK, ERR_EMPTY_INPUT, ERR_INVALID_INPUT, ERR_NAN_INF, ERR_INVALID_UTF8, ERR_FILE_OPEN
     use tox_data_flyer_json, only: save_flyer_json
+    use file_contents, only: read_whole_file, remove_file, assert_file_equals, assert_no_file
     implicit none
     private
     public :: get_all_tests_save_flyer_json
@@ -580,79 +581,5 @@ contains
             if (search_start > len(text)) exit
         end do
     end function count_occurrences
-
-    ! The file helpers of the f42_serde_json_serialize suite, copied: fpm lets a test module use
-    ! only modules in its own directory or below, so that suite's fixtures cannot be shared.
-
-    !> The whole content of a file, byte for byte.
-    subroutine read_whole_file(filename, content, found)
-        character(len=*), intent(in) :: filename
-            !! Path of the file
-        character(len=:), allocatable, intent(out) :: content
-            !! Its bytes; empty when it does not exist
-        logical, intent(out) :: found
-            !! Whether it exists
-        integer(int64) :: file_size
-        integer :: unit, iostat
-
-        inquire (file=filename, exist=found)
-        if (.not. found) then
-            allocate (character(len=0) :: content)
-            return
-        end if
-        inquire (file=filename, size=file_size)
-        allocate (character(len=file_size) :: content)
-        open (newunit=unit, file=filename, access="stream", form="unformatted", status="old", action="read", &
-              iostat=iostat)
-        if (iostat /= 0) return
-        if (file_size > 0) read (unit, iostat=iostat) content
-        close (unit)
-    end subroutine read_whole_file
-
-    logical function file_exists(filename)
-        character(len=*), intent(in) :: filename
-        inquire (file=filename, exist=file_exists)
-    end function file_exists
-
-    subroutine remove_file(filename)
-        character(len=*), intent(in) :: filename
-        integer :: unit, iostat
-
-        if (.not. file_exists(filename)) return
-        open (newunit=unit, file=filename, status="old", iostat=iostat)
-        if (iostat == 0) close (unit, status="delete")
-    end subroutine remove_file
-
-    !> Assert that a file holds exactly `expected`, showing the first difference otherwise.
-    subroutine assert_file_equals(filename, expected, msg)
-        character(len=*), intent(in) :: filename, expected, msg
-        character(len=:), allocatable :: content
-        logical :: found
-        integer :: first_difference, shown_end
-
-        call read_whole_file(filename, content, found)
-        if (.not. found) then
-            call assert_true(.false., msg//": file '"//filename//"' does not exist")
-            return
-        end if
-        if (len(content) == len(expected)) then
-            if (content == expected) return
-        end if
-        first_difference = 1
-        do while (first_difference <= min(len(content), len(expected)))
-            if (content(first_difference:first_difference) /= expected(first_difference:first_difference)) exit
-            first_difference = first_difference + 1
-        end do
-        shown_end = min(len(content), first_difference + 60)
-        call assert_true(.false., msg//": content differs from byte "//first_difference//" (length " &
-                         //len(content)//", expected "//len(expected)//"): got '" &
-                         //content(max(1, first_difference - 20):shown_end)//"', expected '" &
-                         //expected(max(1, first_difference - 20):min(len(expected), first_difference + 60))//"'")
-    end subroutine assert_file_equals
-
-    subroutine assert_no_file(filename, msg)
-        character(len=*), intent(in) :: filename, msg
-        call assert_false(file_exists(filename), msg//": '"//filename//"' must not exist")
-    end subroutine assert_no_file
 
 end module mod_test_save_flyer_json

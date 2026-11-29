@@ -12,8 +12,8 @@ module mod_test_json_writer
     use tox_errors, only: ERR_OK, ERR_JSON_SEQUENCE, ERR_NAN_INF, ERR_INVALID_UTF8
     use f42_serde_json_serialize
     use mod_test_f42_serde_json_serialize_fixtures, only: LF, BS, open_fresh, assert_sequence_failure, &
-                                                          read_real_array_file, count_bit_mismatches, read_whole_file, &
-                                                          file_exists, remove_file, assert_file_equals, assert_no_file
+                                                          read_real_array_file, count_bit_mismatches
+    use file_contents, only: read_whole_file, file_exists, remove_file, assert_file_equals, assert_no_file
     implicit none
     private
     public :: get_all_tests_json_writer

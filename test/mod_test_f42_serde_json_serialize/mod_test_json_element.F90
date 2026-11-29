@@ -9,8 +9,8 @@ module mod_test_json_element
     use scratch_directory
     use tox_errors, only: ERR_OK, ERR_NAN_INF
     use f42_serde_json_serialize
-    use mod_test_f42_serde_json_serialize_fixtures, only: LF, read_real_array_file, count_bit_mismatches, remove_file, &
-                                                          assert_file_equals, assert_no_file
+    use mod_test_f42_serde_json_serialize_fixtures, only: LF, read_real_array_file, count_bit_mismatches
+    use file_contents, only: remove_file, assert_file_equals, assert_no_file
     implicit none
     private
     public :: get_all_tests_json_element
