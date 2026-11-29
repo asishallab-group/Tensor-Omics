@@ -206,15 +206,17 @@ contains
         character(len=:), allocatable :: content, expected_members
         character(len=12) :: number
         logical :: found
-        integer(int32) :: ierr, i_gene, i_family
+        integer(int32) :: ierr, i_gene, i_family, n_without_family
 
         expression_vectors = 1.0_real64
         family_centroids = 2.0_real64
         is_outlier = .false._c_bool
         labels = "x"
         axis_labels = "axis"
+        n_without_family = 0
         do i_gene = 1, n_genes
             gene_to_fam(i_gene) = mod(7*i_gene, n_families + 1)
+            if (gene_to_fam(i_gene) == 0) n_without_family = n_without_family + 1
             write (gene_ids(i_gene), "(A,I0)") "g", i_gene
         end do
         do i_family = 1, n_families
@@ -236,7 +238,7 @@ contains
             call assert_string_contains(content, '"family":"'//trim(family_ids(i_family))//'","gene_indices":[' &
                                         //expected_members//"]", "members of family "//i_family)
         end do
-        call assert_equal_int(count_occurrences(content, '"family":null'), count(gene_to_fam == 0), &
+        call assert_equal_int(count_occurrences(content, '"family":null'), n_without_family, &
                               "genes without family")
         call remove_file(filename)
     end subroutine test_flyer_gene_indices_ascending

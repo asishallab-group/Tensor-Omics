@@ -154,6 +154,10 @@ contains
         integer(int32) :: ierr
         logical(c_bool), parameter :: flags(3) = [.true._c_bool, .false._c_bool, .true._c_bool]
         character(len=5), parameter :: words(3) = ["ab   ", "c    ", "     "]
+        integer(int32), parameter :: int32_values(3) = [1_int32, -2_int32, 3_int32]
+        integer(int64), parameter :: int64_value(1) = [4_int64], int64_pair(2) = [6_int64, 7_int64]
+        real(real64), parameter :: real_values(2) = [0.25_real64, 0.0_real64]
+        logical, parameter :: default_flags(2) = [.false., .true.]
         integer(int32) :: no_values(0)
         character(len=:), allocatable :: expected
 
@@ -167,18 +171,18 @@ contains
         call json_member(w, "d", .false.)
         call json_member(w, "s", "text")
         call json_null(w, "n")
-        call json_member(w, "ia", [1_int32, -2_int32, 3_int32])
-        call json_member(w, "la", [4_int64])
-        call json_member(w, "ra", [0.25_real64, 0.0_real64])
+        call json_member(w, "ia", int32_values)
+        call json_member(w, "la", int64_value)
+        call json_member(w, "ra", real_values)
         call json_member(w, "ba", flags)
-        call json_member(w, "da", [.false., .true.])
+        call json_member(w, "da", default_flags)
         call json_member(w, "sa", words)
         call json_member(w, "empty", no_values)
         call json_begin_object(w, "o")
         call json_end_object(w)
         call json_begin_array(w, "a")
         call json_element(w, 5_int32)
-        call json_element(w, [6_int64, 7_int64])
+        call json_element(w, int64_pair)
         call json_begin_object(w)
         call json_member(w, "x", "y")
         call json_end_object(w)
@@ -283,6 +287,7 @@ contains
     !> Reals whose 17 significant digits are exact print identically everywhere; zeros come from the bits.
     subroutine test_real_exact_text()
         character(len=*), parameter :: filename = "json_real_text.test.json"
+        real(real64), parameter :: zeros_and_three(3) = [0.0_real64, -0.0_real64, 3.0_real64]
         type(json_writer) :: w
         integer(int32) :: ierr
 
@@ -297,7 +302,7 @@ contains
         call json_element(w, 1024.0_real64)
         call json_element(w, -0.125_real64)
         call json_element(w, 2.0_real64**(-20))
-        call json_element(w, [0.0_real64, -0.0_real64, 3.0_real64])
+        call json_element(w, zeros_and_three)
         call json_end_array(w)
         call json_close(w, ierr)
         call assert_err(ierr, ERR_OK, "exact reals")
@@ -365,8 +370,10 @@ contains
         integer(int32) :: ierr, i_case, i_role
         real(real64) :: non_finite(3)
 
-        non_finite = [ieee_value(1.0_real64, ieee_quiet_nan), ieee_value(1.0_real64, ieee_positive_inf), &
-                      ieee_value(1.0_real64, ieee_negative_inf)]
+        ! one by one: a constructor of function results is built in a temporary first
+        non_finite(1) = ieee_value(1.0_real64, ieee_quiet_nan)
+        non_finite(2) = ieee_value(1.0_real64, ieee_positive_inf)
+        non_finite(3) = ieee_value(1.0_real64, ieee_negative_inf)
         do i_case = 1, 3
             do i_role = 1, 2
                 call remove_file(filename)
@@ -493,13 +500,14 @@ contains
         character(len=*), parameter :: filename = "json_utf8_valid.test.json"
         type(json_writer) :: w
         integer(int32) :: ierr
+        ! U+0080, U+00E9, U+07FF, U+0800, U+20AC, U+D7FF, U+E000, U+FFFF, U+10000, U+1F600, U+10FFFF
+        integer, parameter :: sequences(*) = [194, 128, 195, 169, 223, 191, 224, 160, 128, &
+                                              226, 130, 172, 237, 159, 191, 238, 128, 128, &
+                                              239, 191, 191, 240, 144, 128, 128, 240, 159, 152, 128, &
+                                              244, 143, 191, 191]
         character(len=:), allocatable :: text
 
-        ! U+0080, U+00E9, U+07FF, U+0800, U+20AC, U+D7FF, U+E000, U+FFFF, U+10000, U+1F600, U+10FFFF
-        text = bytes([194, 128]) // bytes([195, 169]) // bytes([223, 191]) // bytes([224, 160, 128]) &
-               //bytes([226, 130, 172]) // bytes([237, 159, 191]) // bytes([238, 128, 128]) &
-               //bytes([239, 191, 191]) // bytes([240, 144, 128, 128]) // bytes([240, 159, 152, 128]) &
-               //bytes([244, 143, 191, 191])
+        text = bytes(sequences)
 
         call remove_file(filename)
         call json_open(w, filename, ierr)
@@ -540,12 +548,13 @@ contains
     end subroutine test_utf8_invalid_refused
 
     subroutine test_utf8_validator()
+        integer, parameter :: emoji(4) = [240, 159, 152, 128], largest_code_point(4) = [244, 143, 191, 191]
         integer(int32) :: i_case
 
         call assert_true(json_is_valid_utf8(""), "empty is valid")
         call assert_true(json_is_valid_utf8("plain ascii "//achar(0)//char(127)), "ASCII is valid")
-        call assert_true(json_is_valid_utf8(bytes([240, 159, 152, 128])//"   "), "emoji then blanks")
-        call assert_true(json_is_valid_utf8(bytes([244, 143, 191, 191])), "U+10FFFF")
+        call assert_true(json_is_valid_utf8(bytes(emoji)//"   "), "emoji then blanks")
+        call assert_true(json_is_valid_utf8(bytes(largest_code_point)), "U+10FFFF")
         do i_case = 1, n_invalid_utf8_cases()
             call assert_false(json_is_valid_utf8("a"//invalid_utf8_case(i_case)), "invalid case "//i_case)
         end do
@@ -884,6 +893,7 @@ contains
         character(len=*), parameter :: filename = "json_booleans.test.json"
         type(json_writer) :: w
         integer(int32) :: ierr
+        logical, parameter :: default_pair(2) = [.true., .false.]
         logical(c_bool) :: c_true(2)
 
         c_true(1) = transfer(1_int8, c_true(1))
@@ -893,7 +903,7 @@ contains
         call json_begin_array(w)
         call json_element(w, c_true(1))
         call json_element(w, c_true)
-        call json_element(w, [.true., .false.])
+        call json_element(w, default_pair)
         call json_end_array(w)
         call json_close(w, ierr)
         call assert_err(ierr, ERR_OK, "booleans")
@@ -945,16 +955,19 @@ contains
         character(len=*), parameter :: filename = "json_zero_bits.test.json"
         type(json_writer) :: w
         integer(int32) :: ierr
-        real(real64) :: smallest_subnormal
+        real(real64) :: smallest_subnormal, subnormal_and_zeros(3)
 
         smallest_subnormal = transfer(1_int64, smallest_subnormal)
+        subnormal_and_zeros(1) = smallest_subnormal
+        subnormal_and_zeros(2) = -0.0_real64
+        subnormal_and_zeros(3) = 0.0_real64
         call remove_file(filename)
         call json_open(w, filename, ierr)
         call json_begin_object(w)
         call json_member(w, "negative_zero", -0.0_real64)
         call json_member(w, "subnormal", smallest_subnormal)
         call json_member(w, "negative_subnormal", -smallest_subnormal)
-        call json_member(w, "array", [smallest_subnormal, -0.0_real64, 0.0_real64])
+        call json_member(w, "array", subnormal_and_zeros)
         call json_end_object(w)
         call json_close(w, ierr)
         call assert_err(ierr, ERR_OK, "zeros and subnormals")
@@ -970,21 +983,32 @@ contains
         type(json_writer) :: w
         integer(int32) :: ierr
         integer(int32) :: values(5)
+        ! allocated with no elements, since nvfortran warns about an array declared with zero size
+        integer(int32), allocatable :: no_int32(:)
+        integer(int64), allocatable :: no_int64(:)
+        real(real64), allocatable :: no_real64(:)
+        logical(c_bool), allocatable :: no_c_bool(:)
+        logical, allocatable :: no_logical(:)
+        character(len=5), allocatable :: no_character(:)
+        real(real32), allocatable :: no_real32(:)
+        integer, allocatable :: no_default_integer(:)
 
+        allocate (no_int32(0), no_int64(0), no_real64(0), no_c_bool(0), no_logical(0), no_character(0), &
+                  no_real32(0), no_default_integer(0))
         values = 1
         call remove_file(filename)
         call json_open(w, filename, ierr)
         call json_begin_object(w)
-        call json_member(w, "int32", [integer(int32) ::])
-        call json_member(w, "int64", [integer(int64) ::])
-        call json_member(w, "real64", [real(real64) ::])
-        call json_member(w, "c_bool", [logical(c_bool) ::])
-        call json_member(w, "logical", [logical ::])
-        call json_member(w, "character", [character(len=5) ::])
+        call json_member(w, "int32", no_int32)
+        call json_member(w, "int64", no_int64)
+        call json_member(w, "real64", no_real64)
+        call json_member(w, "c_bool", no_c_bool)
+        call json_member(w, "logical", no_logical)
+        call json_member(w, "character", no_character)
         call json_member(w, "section", values(4:3))
-        call json_member(w, "real32", [real(real32) ::])
+        call json_member(w, "real32", no_real32)
         call json_begin_array(w, "elements")
-        call json_element(w, [integer ::])
+        call json_element(w, no_default_integer)
         call json_element(w, values(5:1))
         call json_end_array(w)
         call json_end_object(w)
@@ -1148,6 +1172,7 @@ contains
         character(len=*), parameter :: filename = "json_fuzz.test.json"
         integer(int32), parameter :: n_sequences = 400, max_calls = 40, max_depth = 64
         integer(int32), parameter :: OBJECT = 1, ARRAY = 2
+        real(real64), parameter :: real_pair(2) = [0.5_real64, -0.0_real64]
         type(json_writer) :: w
         integer(int64) :: random_state
         integer(int32) :: i_sequence, i_call, n_calls, operation, ierr, i_pick, expected_ierr, expected_call
@@ -1240,9 +1265,9 @@ contains
                     piece = "null"
                 case (9)
                     if (with_key) then
-                        call json_member(w, trim(key_pool(i_pick)), [0.5_real64, -0.0_real64])
+                        call json_member(w, trim(key_pool(i_pick)), real_pair)
                     else
-                        call json_element(w, [0.5_real64, -0.0_real64])
+                        call json_element(w, real_pair)
                     end if
                     piece = "[5.0000000000000000E-001,-0.0]"
                 case (10)
@@ -1389,31 +1414,33 @@ contains
     function invalid_utf8_case(i_case) result(text)
         integer(int32), intent(in) :: i_case
         character(len=8) :: text
+        integer, allocatable :: sequence(:)
 
-        text = ""
+        allocate (sequence(0))
         select case (i_case)
-        case (1); text = bytes([128])                 ! lone continuation
-        case (2); text = bytes([191])                 ! lone continuation
-        case (3); text = bytes([192, 128])            ! overlong NUL
-        case (4); text = bytes([193, 191])            ! overlong U+007F
-        case (5); text = bytes([224, 128, 128])       ! overlong 3-byte
-        case (6); text = bytes([224, 159, 191])       ! overlong U+07FF
-        case (7); text = bytes([240, 128, 128, 128])  ! overlong 4-byte
-        case (8); text = bytes([240, 143, 191, 191])  ! overlong U+FFFF
-        case (9); text = bytes([237, 160, 128])       ! surrogate U+D800
-        case (10); text = bytes([237, 191, 191])      ! surrogate U+DFFF
-        case (11); text = bytes([244, 144, 128, 128]) ! U+110000
-        case (12); text = bytes([245, 128, 128, 128]) ! lead byte beyond U+10FFFF
-        case (13); text = bytes([255])                ! never valid
-        case (14); text = bytes([195])                ! truncated 2-byte
-        case (15); text = bytes([226, 130])           ! truncated 3-byte
-        case (16); text = bytes([240, 159, 152])      ! truncated 4-byte
-        case (17); text = bytes([195, 65])            ! continuation that is ASCII
-        case (18); text = bytes([226, 130, 32, 172])  ! blank inside a sequence
-        case (19); text = bytes([226, 130, 65])       ! ASCII as the third byte of three
-        case (20); text = bytes([240, 159, 152, 65])  ! ASCII as the fourth byte of four
-        case (21); text = bytes([240, 159, 65, 128])  ! ASCII as the third byte of four
+        case (1); sequence = [128]                    ! lone continuation
+        case (2); sequence = [191]                    ! lone continuation
+        case (3); sequence = [192, 128]               ! overlong NUL
+        case (4); sequence = [193, 191]               ! overlong U+007F
+        case (5); sequence = [224, 128, 128]          ! overlong 3-byte
+        case (6); sequence = [224, 159, 191]          ! overlong U+07FF
+        case (7); sequence = [240, 128, 128, 128]     ! overlong 4-byte
+        case (8); sequence = [240, 143, 191, 191]     ! overlong U+FFFF
+        case (9); sequence = [237, 160, 128]          ! surrogate U+D800
+        case (10); sequence = [237, 191, 191]         ! surrogate U+DFFF
+        case (11); sequence = [244, 144, 128, 128]    ! U+110000
+        case (12); sequence = [245, 128, 128, 128]    ! lead byte beyond U+10FFFF
+        case (13); sequence = [255]                   ! never valid
+        case (14); sequence = [195]                   ! truncated 2-byte
+        case (15); sequence = [226, 130]              ! truncated 3-byte
+        case (16); sequence = [240, 159, 152]         ! truncated 4-byte
+        case (17); sequence = [195, 65]               ! continuation that is ASCII
+        case (18); sequence = [226, 130, 32, 172]     ! blank inside a sequence
+        case (19); sequence = [226, 130, 65]          ! ASCII as the third byte of three
+        case (20); sequence = [240, 159, 152, 65]     ! ASCII as the fourth byte of four
+        case (21); sequence = [240, 159, 65, 128]     ! ASCII as the third byte of four
         end select
+        text = bytes(sequence)
     end function invalid_utf8_case
 
     !> Remove a leftover file and open the writer on it.
