@@ -1,22 +1,22 @@
-!> Unit tests for save_flyer_json, the flyer JSON export in tox_data_flyer_json.
+!> The `save_flyer_json` cases: the file it writes, and every refused input.
 !|
 !| The reference data set (3 axes, 3 families of which one is empty, 5 genes of which one has
 !| no family) uses only reals whose 17-digit form is exact, so its file is compared byte for
 !| byte with the hand-written test/test_files/flyer_expected.json on every compiler. Every
 !| refused input is checked for its error code, its argument position, and that no file was
-!| created.
-module mod_test_flyer_json
-    use, intrinsic :: iso_fortran_env, only: int32, real64
+!| created. Every case writes into a scratch directory of its own and leaves nothing behind.
+module mod_test_save_flyer_json
+    use, intrinsic :: iso_fortran_env, only: int32, int64, real64
     use, intrinsic :: iso_c_binding, only: c_bool
     use, intrinsic :: ieee_arithmetic, only: ieee_value, ieee_quiet_nan, ieee_positive_inf, ieee_negative_inf
     use asserts
-    use test_suite
+    use test_suite, only: test_case
+    use scratch_directory
     use tox_errors, only: ERR_OK, ERR_EMPTY_INPUT, ERR_INVALID_INPUT, ERR_NAN_INF, ERR_INVALID_UTF8, ERR_FILE_OPEN
     use tox_data_flyer_json, only: save_flyer_json
-    use mod_test_json_serialize, only: read_whole_file, remove_file, assert_file_equals, assert_no_file
     implicit none
     private
-    public :: get_all_tests_flyer_json
+    public :: get_all_tests_save_flyer_json
 
     character(len=*), parameter :: LF = achar(10)
     character(len=*), parameter :: EXPECTED_FILE = "test/test_files/flyer_expected.json"
@@ -24,7 +24,8 @@ module mod_test_flyer_json
 
 contains
 
-    function get_all_tests_flyer_json() result(all_tests)
+    !> Every case of `save_flyer_json`.
+    function get_all_tests_save_flyer_json() result(all_tests)
         type(test_case), allocatable :: all_tests(:)
 
         allocate (all_tests(19))
@@ -47,7 +48,7 @@ contains
         all_tests(17) = test_case("test_flyer_existing_file", test_flyer_existing_file)
         all_tests(18) = test_case("test_flyer_unwritable_path", test_flyer_unwritable_path)
         all_tests(19) = test_case("test_flyer_first_error_wins", test_flyer_first_error_wins)
-    end function get_all_tests_flyer_json
+    end function get_all_tests_save_flyer_json
 
     !> The reference data set, identical to the one in the Python and R suites.
     subroutine reference_data(expression_vectors, family_centroids, gene_to_fam, is_outlier, axis_labels, &
@@ -108,26 +109,32 @@ contains
 
     !> The reference data set, byte for byte as the hand-written file.
     subroutine test_flyer_matches_expected_file()
-        character(len=*), parameter :: filename = "flyer_reference.test.json"
+        type(scratch_directory_type) :: scratch
+        character(len=:), allocatable :: filename
         character(len=:), allocatable :: expected
         logical :: found
         integer(int32) :: ierr
 
+        call create_scratch_directory(scratch, "flyer_matches_expected_file")
+        filename = scratch_file(scratch, "reference.json")
         call write_reference(filename, ierr)
         call assert_err(ierr, ERR_OK, "reference data set")
         call read_whole_file(EXPECTED_FILE, expected, found)
         call assert_true(found, "the expected file exists")
         call assert_file_equals(filename, expected, "reference data set against "//EXPECTED_FILE)
-        call remove_file(filename)
+        call remove_scratch_directory(scratch)
     end subroutine test_flyer_matches_expected_file
 
     !> The same file, checked for its structure rather than its bytes.
     subroutine test_flyer_structure()
-        character(len=*), parameter :: filename = "flyer_structure.test.json"
+        type(scratch_directory_type) :: scratch
+        character(len=:), allocatable :: filename
         character(len=:), allocatable :: content
         logical :: found
         integer(int32) :: ierr
 
+        call create_scratch_directory(scratch, "flyer_structure")
+        filename = scratch_file(scratch, "structure.json")
         call write_reference(filename, ierr)
         call assert_err(ierr, ERR_OK, "reference data set")
         call read_whole_file(filename, content, found)
@@ -144,16 +151,19 @@ contains
         call assert_equal_int(count_occurrences(content, '"is_outlier":true'), 2, "two outliers")
         call assert_equal_int(count_occurrences(content, '"is_outlier":false'), 3, "three others")
         call assert_string_contains(content, '"id":"g4","family":null,', "g4 has a null family")
-        call remove_file(filename)
+        call remove_scratch_directory(scratch)
     end subroutine test_flyer_structure
 
     subroutine test_flyer_zero_families()
-        character(len=*), parameter :: filename = "flyer_zero_families.test.json"
+        type(scratch_directory_type) :: scratch
+        character(len=:), allocatable :: filename
         real(real64) :: expression_vectors(2, 2), family_centroids(2, 0)
         integer(int32) :: gene_to_fam(2), ierr
         logical(c_bool) :: is_outlier(2)
         character(len=1) :: no_family_ids(0), axis_labels(2), gene_ids(2), gene_species(2), gene_types(2)
 
+        call create_scratch_directory(scratch, "flyer_zero_families")
+        filename = scratch_file(scratch, "zero_families.json")
         expression_vectors(:, 1) = [1.0_real64, 2.0_real64]
         expression_vectors(:, 2) = [3.0_real64, 4.0_real64]
         gene_to_fam = 0
@@ -162,7 +172,6 @@ contains
         gene_ids = ["a", "b"]
         gene_species = "s"
         gene_types = "t"
-        call remove_file(filename)
         call save_flyer_json(2, 2, 0, expression_vectors, family_centroids, gene_to_fam, is_outlier, &
                              axis_labels, no_family_ids, gene_ids, gene_species, gene_types, filename, ierr)
         call assert_err(ierr, ERR_OK, "zero families")
@@ -171,33 +180,36 @@ contains
                                 //'"family":null,"species":"s","is_outlier":true,"type":"t"},' &
                                 //'{"coordinates":[3.0000000000000000E+000,4.0000000000000000E+000],"id":"b",' &
                                 //'"family":null,"species":"s","is_outlier":false,"type":"t"}]}'//LF, "zero families")
-        call remove_file(filename)
+        call remove_scratch_directory(scratch)
     end subroutine test_flyer_zero_families
 
     subroutine test_flyer_zero_genes()
-        character(len=*), parameter :: filename = "flyer_zero_genes.test.json"
+        type(scratch_directory_type) :: scratch
+        character(len=:), allocatable :: filename
         real(real64) :: expression_vectors(1, 0), family_centroids(1, 2)
         integer(int32) :: no_gene_to_fam(0)
         logical(c_bool) :: no_is_outlier(0)
         character(len=4) :: no_strings(0), axis_labels(1), family_ids(2)
         integer(int32) :: ierr
 
+        call create_scratch_directory(scratch, "flyer_zero_genes")
+        filename = scratch_file(scratch, "zero_genes.json")
         family_centroids(1, :) = [0.5_real64, -0.0_real64]
         axis_labels = "axis"
         family_ids = ["F1", "F2"]
-        call remove_file(filename)
         call save_flyer_json(1, 0, 2, expression_vectors, family_centroids, no_gene_to_fam, no_is_outlier, &
                              axis_labels, family_ids, no_strings, no_strings, no_strings, filename, ierr)
         call assert_err(ierr, ERR_OK, "zero genes")
         call assert_file_equals(filename, '{"kind":"tox-flyer","version":1,"tissues":["axis"],"families":[' &
                                 //'{"family":"F1","gene_indices":[],"centroid":[5.0000000000000000E-001]},' &
                                 //'{"family":"F2","gene_indices":[],"centroid":[-0.0]}],"genes":[]}'//LF, "zero genes")
-        call remove_file(filename)
+        call remove_scratch_directory(scratch)
     end subroutine test_flyer_zero_genes
 
     !> Families interleaved over many genes: each lists exactly its genes, ascending.
     subroutine test_flyer_gene_indices_ascending()
-        character(len=*), parameter :: filename = "flyer_gene_indices.test.json"
+        type(scratch_directory_type) :: scratch
+        character(len=:), allocatable :: filename
         integer(int32), parameter :: n_genes = 50, n_families = 4
         real(real64) :: expression_vectors(1, n_genes), family_centroids(1, n_families)
         integer(int32) :: gene_to_fam(n_genes)
@@ -208,6 +220,8 @@ contains
         logical :: found
         integer(int32) :: ierr, i_gene, i_family, n_without_family
 
+        call create_scratch_directory(scratch, "flyer_gene_indices_ascending")
+        filename = scratch_file(scratch, "gene_indices.json")
         expression_vectors = 1.0_real64
         family_centroids = 2.0_real64
         is_outlier = .false._c_bool
@@ -222,7 +236,6 @@ contains
         do i_family = 1, n_families
             write (family_ids(i_family), "(A,I0)") "F", i_family
         end do
-        call remove_file(filename)
         call save_flyer_json(1, n_genes, n_families, expression_vectors, family_centroids, gene_to_fam, is_outlier, &
                              axis_labels, family_ids, gene_ids, labels, labels, filename, ierr)
         call assert_err(ierr, ERR_OK, "interleaved families")
@@ -240,17 +253,20 @@ contains
         end do
         call assert_equal_int(count_occurrences(content, '"family":null'), n_without_family, &
                               "genes without family")
-        call remove_file(filename)
+        call remove_scratch_directory(scratch)
     end subroutine test_flyer_gene_indices_ascending
 
     !> Species and type are not identifiers: empty ones are written as "".
     subroutine test_flyer_empty_species_and_type()
-        character(len=*), parameter :: filename = "flyer_empty_species.test.json"
+        type(scratch_directory_type) :: scratch
+        character(len=:), allocatable :: filename
         character(len=12) :: gene_species(N_GENES), gene_types(N_GENES)
         character(len=:), allocatable :: content
         logical :: found
         integer(int32) :: ierr
 
+        call create_scratch_directory(scratch, "flyer_empty_species_and_type")
+        filename = scratch_file(scratch, "empty_species.json")
         gene_species = ""
         gene_types = ""
         call write_reference(filename, ierr, gene_species=gene_species, gene_types=gene_types)
@@ -258,7 +274,7 @@ contains
         call read_whole_file(filename, content, found)
         call assert_equal_int(count_occurrences(content, '"species":"","is_outlier"'), N_GENES, "empty species")
         call assert_equal_int(count_occurrences(content, '"type":""}'), N_GENES, "empty types")
-        call remove_file(filename)
+        call remove_scratch_directory(scratch)
     end subroutine test_flyer_empty_species_and_type
 
     ! ============================================================================================
@@ -266,31 +282,37 @@ contains
     ! ============================================================================================
 
     subroutine test_flyer_zero_axes()
-        character(len=*), parameter :: filename = "flyer_zero_axes.test.json"
+        type(scratch_directory_type) :: scratch
+        character(len=:), allocatable :: filename
         real(real64) :: expression_vectors(0, 1), family_centroids(0, 1)
         integer(int32) :: gene_to_fam(1), ierr
         logical(c_bool) :: is_outlier(1)
         character(len=1) :: no_labels(0), family_ids(1), gene_ids(1), gene_species(1), gene_types(1)
 
+        call create_scratch_directory(scratch, "flyer_zero_axes")
+        filename = scratch_file(scratch, "zero_axes.json")
         gene_to_fam = 1
         is_outlier = .false._c_bool
         family_ids = "F"
         gene_ids = "g"
         gene_species = "s"
         gene_types = "t"
-        call remove_file(filename)
         call save_flyer_json(0, 1, 1, expression_vectors, family_centroids, gene_to_fam, is_outlier, no_labels, &
                              family_ids, gene_ids, gene_species, gene_types, filename, ierr)
         call assert_refused(ierr, ERR_EMPTY_INPUT, 1, filename, "zero axes")
+        call remove_scratch_directory(scratch)
     end subroutine test_flyer_zero_axes
 
     subroutine test_flyer_negative_counts()
-        character(len=*), parameter :: filename = "flyer_negative.test.json"
+        type(scratch_directory_type) :: scratch
+        character(len=:), allocatable :: filename
         real(real64) :: expression_vectors(1, 1), family_centroids(1, 1)
         integer(int32) :: gene_to_fam(1), ierr
         logical(c_bool) :: is_outlier(1)
         character(len=1) :: axis_labels(1), family_ids(1), gene_ids(1), gene_species(1), gene_types(1)
 
+        call create_scratch_directory(scratch, "flyer_negative_counts")
+        filename = scratch_file(scratch, "negative.json")
         expression_vectors = 1.0_real64
         family_centroids = 1.0_real64
         gene_to_fam = 0
@@ -300,23 +322,26 @@ contains
         gene_ids = "g"
         gene_species = "s"
         gene_types = "t"
-        call remove_file(filename)
         call save_flyer_json(1, -1, 1, expression_vectors, family_centroids, gene_to_fam, is_outlier, axis_labels, &
                              family_ids, gene_ids, gene_species, gene_types, filename, ierr)
         call assert_refused(ierr, ERR_INVALID_INPUT, 2, filename, "negative gene count")
         call save_flyer_json(1, 1, -1, expression_vectors, family_centroids, gene_to_fam, is_outlier, axis_labels, &
                              family_ids, gene_ids, gene_species, gene_types, filename, ierr)
         call assert_refused(ierr, ERR_INVALID_INPUT, 3, filename, "negative family count")
+        call remove_scratch_directory(scratch)
     end subroutine test_flyer_negative_counts
 
     subroutine test_flyer_non_finite_expression()
-        character(len=*), parameter :: filename = "flyer_nan_expression.test.json"
+        type(scratch_directory_type) :: scratch
+        character(len=:), allocatable :: filename
         real(real64) :: expression_vectors(N_AXES, N_GENES), family_centroids(N_AXES, N_FAMILIES)
         integer(int32) :: gene_to_fam(N_GENES), ierr
         logical(c_bool) :: is_outlier(N_GENES)
         character(len=8) :: axis_labels(N_AXES), family_ids(N_FAMILIES), gene_ids(N_GENES)
         character(len=12) :: gene_species(N_GENES), gene_types(N_GENES)
 
+        call create_scratch_directory(scratch, "flyer_non_finite_expression")
+        filename = scratch_file(scratch, "nan_expression.json")
         call reference_data(expression_vectors, family_centroids, gene_to_fam, is_outlier, axis_labels, family_ids, &
                             gene_ids, gene_species, gene_types)
         expression_vectors(2, 3) = ieee_value(1.0_real64, ieee_quiet_nan)
@@ -329,71 +354,95 @@ contains
         expression_vectors(1, 1) = ieee_value(1.0_real64, ieee_quiet_nan)
         call write_reference(filename, ierr, expression_vectors=expression_vectors)
         call assert_refused(ierr, ERR_NAN_INF, 4, filename, "NaN in the first gene")
+        call remove_scratch_directory(scratch)
     end subroutine test_flyer_non_finite_expression
 
     subroutine test_flyer_non_finite_centroid()
-        character(len=*), parameter :: filename = "flyer_inf_centroid.test.json"
+        type(scratch_directory_type) :: scratch
+        character(len=:), allocatable :: filename
         real(real64) :: expression_vectors(N_AXES, N_GENES), family_centroids(N_AXES, N_FAMILIES)
         integer(int32) :: gene_to_fam(N_GENES), ierr
         logical(c_bool) :: is_outlier(N_GENES)
         character(len=8) :: axis_labels(N_AXES), family_ids(N_FAMILIES), gene_ids(N_GENES)
         character(len=12) :: gene_species(N_GENES), gene_types(N_GENES)
 
+        call create_scratch_directory(scratch, "flyer_non_finite_centroid")
+        filename = scratch_file(scratch, "inf_centroid.json")
         call reference_data(expression_vectors, family_centroids, gene_to_fam, is_outlier, axis_labels, family_ids, &
                             gene_ids, gene_species, gene_types)
         ! the empty family's centroid is checked like any other
         family_centroids(3, 3) = ieee_value(1.0_real64, ieee_negative_inf)
         call write_reference(filename, ierr, family_centroids=family_centroids)
         call assert_refused(ierr, ERR_NAN_INF, 5, filename, "-Inf in family_centroids")
+        call remove_scratch_directory(scratch)
     end subroutine test_flyer_non_finite_centroid
 
     subroutine test_flyer_gene_to_fam_out_of_range()
-        character(len=*), parameter :: filename = "flyer_gene_to_fam.test.json"
+        type(scratch_directory_type) :: scratch
+        character(len=:), allocatable :: filename
         integer(int32) :: gene_to_fam(N_GENES), ierr
 
+        call create_scratch_directory(scratch, "flyer_gene_to_fam_out_of_range")
+        filename = scratch_file(scratch, "gene_to_fam.json")
         gene_to_fam = [2, 1, -1, 0, 1]
         call write_reference(filename, ierr, gene_to_fam=gene_to_fam)
         call assert_refused(ierr, ERR_INVALID_INPUT, 6, filename, "gene_to_fam below 0")
         gene_to_fam = [2, 1, 2, 0, N_FAMILIES + 1]
         call write_reference(filename, ierr, gene_to_fam=gene_to_fam)
         call assert_refused(ierr, ERR_INVALID_INPUT, 6, filename, "gene_to_fam above n_families")
+        call remove_scratch_directory(scratch)
     end subroutine test_flyer_gene_to_fam_out_of_range
 
     subroutine test_flyer_duplicate_axis_labels()
-        character(len=*), parameter :: filename = "flyer_dup_axes.test.json"
+        type(scratch_directory_type) :: scratch
+        character(len=:), allocatable :: filename
         character(len=8) :: axis_labels(N_AXES)
         integer(int32) :: ierr
 
+        call create_scratch_directory(scratch, "flyer_duplicate_axis_labels")
+        filename = scratch_file(scratch, "dup_axes.json")
         axis_labels = [character(len=8) :: "liver", "brain", "liver"]
         call write_reference(filename, ierr, axis_labels=axis_labels)
         call assert_refused(ierr, ERR_INVALID_INPUT, 8, filename, "repeated axis label")
+        call remove_scratch_directory(scratch)
     end subroutine test_flyer_duplicate_axis_labels
 
     subroutine test_flyer_duplicate_family_ids()
-        character(len=*), parameter :: filename = "flyer_dup_families.test.json"
+        type(scratch_directory_type) :: scratch
+        character(len=:), allocatable :: filename
         character(len=8) :: family_ids(N_FAMILIES)
         integer(int32) :: ierr
 
+        call create_scratch_directory(scratch, "flyer_duplicate_family_ids")
+        filename = scratch_file(scratch, "dup_families.json")
         family_ids = [character(len=8) :: "F2", "F1", "F2"]
         call write_reference(filename, ierr, family_ids=family_ids)
         call assert_refused(ierr, ERR_INVALID_INPUT, 9, filename, "repeated family id")
+        call remove_scratch_directory(scratch)
     end subroutine test_flyer_duplicate_family_ids
 
     subroutine test_flyer_duplicate_gene_ids()
-        character(len=*), parameter :: filename = "flyer_dup_genes.test.json"
+        type(scratch_directory_type) :: scratch
+        character(len=:), allocatable :: filename
         character(len=8) :: gene_ids(N_GENES)
         integer(int32) :: ierr
 
+        call create_scratch_directory(scratch, "flyer_duplicate_gene_ids")
+        filename = scratch_file(scratch, "dup_genes.json")
         gene_ids = [character(len=8) :: "g1", "g2", "g3", "g4", "g2"]
         call write_reference(filename, ierr, gene_ids=gene_ids)
         call assert_refused(ierr, ERR_INVALID_INPUT, 10, filename, "repeated gene id")
+        call remove_scratch_directory(scratch)
     end subroutine test_flyer_duplicate_gene_ids
 
     subroutine test_flyer_empty_ids()
-        character(len=*), parameter :: filename = "flyer_empty_ids.test.json"
+        type(scratch_directory_type) :: scratch
+        character(len=:), allocatable :: filename
         character(len=8) :: axis_labels(N_AXES), family_ids(N_FAMILIES), gene_ids(N_GENES)
         integer(int32) :: ierr
 
+        call create_scratch_directory(scratch, "flyer_empty_ids")
+        filename = scratch_file(scratch, "empty_ids.json")
         axis_labels = [character(len=8) :: "liver", "  ", "heart"]
         call write_reference(filename, ierr, axis_labels=axis_labels)
         call assert_refused(ierr, ERR_INVALID_INPUT, 8, filename, "empty axis label")
@@ -403,15 +452,19 @@ contains
         gene_ids = [character(len=8) :: "", "g2", "g3", "g4", "g5"]
         call write_reference(filename, ierr, gene_ids=gene_ids)
         call assert_refused(ierr, ERR_INVALID_INPUT, 10, filename, "empty gene id")
+        call remove_scratch_directory(scratch)
     end subroutine test_flyer_empty_ids
 
     subroutine test_flyer_invalid_utf8()
-        character(len=*), parameter :: filename = "flyer_utf8.test.json"
+        type(scratch_directory_type) :: scratch
+        character(len=:), allocatable :: filename
         character(len=*), parameter :: BAD = "x"//char(237)//char(160)//char(128)   ! a surrogate
         character(len=8) :: axis_labels(N_AXES), family_ids(N_FAMILIES), gene_ids(N_GENES)
         character(len=12) :: gene_species(N_GENES), gene_types(N_GENES)
         integer(int32) :: ierr
 
+        call create_scratch_directory(scratch, "flyer_invalid_utf8")
+        filename = scratch_file(scratch, "utf8.json")
         axis_labels = [character(len=8) :: "liver", BAD, "heart"]
         call write_reference(filename, ierr, axis_labels=axis_labels)
         call assert_refused(ierr, ERR_INVALID_UTF8, 8, filename, "invalid UTF-8 in axis_labels")
@@ -427,46 +480,60 @@ contains
         gene_types = [character(len=12) :: char(128), "b", "c", "d", "e"]
         call write_reference(filename, ierr, gene_types=gene_types)
         call assert_refused(ierr, ERR_INVALID_UTF8, 12, filename, "invalid UTF-8 in gene_types")
+        call remove_scratch_directory(scratch)
     end subroutine test_flyer_invalid_utf8
 
     !> An existing file is never overwritten.
     subroutine test_flyer_existing_file()
-        character(len=*), parameter :: filename = "flyer_existing.test.json"
-        integer(int32) :: ierr, unit
+        type(scratch_directory_type) :: scratch
+        character(len=:), allocatable :: filename
+        integer(int32) :: ierr
 
-        call remove_file(filename)
-        open (newunit=unit, file=filename, access="stream", form="unformatted", status="new", action="write")
-        write (unit) "keep me"
-        close (unit)
+        call create_scratch_directory(scratch, "flyer_existing_file")
+        filename = scratch_file(scratch, "existing.json")
+        call write_scratch_file(filename, "keep me")
+        call clear_stack()
         call write_existing(filename, ierr)
+        call check_error_unit_connected("existing file")
         call assert_err(ierr, ERR_FILE_OPEN, "existing file", 13)
         call assert_file_equals(filename, "keep me", "the existing file is untouched")
-        call remove_file(filename)
+        call remove_scratch_directory(scratch)
     end subroutine test_flyer_existing_file
 
     subroutine test_flyer_unwritable_path()
-        character(len=*), parameter :: filename = "flyer_no_such_directory.test/out.json"
+        type(scratch_directory_type) :: scratch
+        character(len=:), allocatable :: filename
         integer(int32) :: ierr
 
+        call create_scratch_directory(scratch, "flyer_unwritable_path")
+        ! not recorded: neither the directory nor the file may come into being
+        filename = scratch%path//"/no_such_directory/out.json"
+        call clear_stack()
         call write_reference(filename, ierr)
+        call check_error_unit_connected("path in a missing directory")
         call assert_refused(ierr, ERR_FILE_OPEN, 13, filename, "path in a missing directory")
+        call remove_scratch_directory(scratch)
     end subroutine test_flyer_unwritable_path
 
     !> Checks run in argument order, and the first failure is the one reported.
     subroutine test_flyer_first_error_wins()
-        character(len=*), parameter :: filename = "flyer_first_error.test.json"
+        type(scratch_directory_type) :: scratch
+        character(len=:), allocatable :: filename
         real(real64) :: expression_vectors(N_AXES, N_GENES), family_centroids(N_AXES, N_FAMILIES)
         integer(int32) :: gene_to_fam(N_GENES), ierr
         logical(c_bool) :: is_outlier(N_GENES)
         character(len=8) :: axis_labels(N_AXES), family_ids(N_FAMILIES), gene_ids(N_GENES)
         character(len=12) :: gene_species(N_GENES), gene_types(N_GENES)
 
+        call create_scratch_directory(scratch, "flyer_first_error_wins")
+        filename = scratch_file(scratch, "first_error.json")
         call reference_data(expression_vectors, family_centroids, gene_to_fam, is_outlier, axis_labels, family_ids, &
                             gene_ids, gene_species, gene_types)
         family_centroids(1, 1) = ieee_value(1.0_real64, ieee_quiet_nan)
         gene_ids(2) = gene_ids(1)
         call write_reference(filename, ierr, family_centroids=family_centroids, gene_ids=gene_ids)
         call assert_refused(ierr, ERR_NAN_INF, 5, filename, "NaN before a duplicate id")
+        call remove_scratch_directory(scratch)
     end subroutine test_flyer_first_error_wins
 
     ! ============================================================================================
@@ -514,4 +581,78 @@ contains
         end do
     end function count_occurrences
 
-end module mod_test_flyer_json
+    ! The file helpers of the f42_serde_json_serialize suite, copied: fpm lets a test module use
+    ! only modules in its own directory or below, so that suite's fixtures cannot be shared.
+
+    !> The whole content of a file, byte for byte.
+    subroutine read_whole_file(filename, content, found)
+        character(len=*), intent(in) :: filename
+            !! Path of the file
+        character(len=:), allocatable, intent(out) :: content
+            !! Its bytes; empty when it does not exist
+        logical, intent(out) :: found
+            !! Whether it exists
+        integer(int64) :: file_size
+        integer :: unit, iostat
+
+        inquire (file=filename, exist=found)
+        if (.not. found) then
+            allocate (character(len=0) :: content)
+            return
+        end if
+        inquire (file=filename, size=file_size)
+        allocate (character(len=file_size) :: content)
+        open (newunit=unit, file=filename, access="stream", form="unformatted", status="old", action="read", &
+              iostat=iostat)
+        if (iostat /= 0) return
+        if (file_size > 0) read (unit, iostat=iostat) content
+        close (unit)
+    end subroutine read_whole_file
+
+    logical function file_exists(filename)
+        character(len=*), intent(in) :: filename
+        inquire (file=filename, exist=file_exists)
+    end function file_exists
+
+    subroutine remove_file(filename)
+        character(len=*), intent(in) :: filename
+        integer :: unit, iostat
+
+        if (.not. file_exists(filename)) return
+        open (newunit=unit, file=filename, status="old", iostat=iostat)
+        if (iostat == 0) close (unit, status="delete")
+    end subroutine remove_file
+
+    !> Assert that a file holds exactly `expected`, showing the first difference otherwise.
+    subroutine assert_file_equals(filename, expected, msg)
+        character(len=*), intent(in) :: filename, expected, msg
+        character(len=:), allocatable :: content
+        logical :: found
+        integer :: first_difference, shown_end
+
+        call read_whole_file(filename, content, found)
+        if (.not. found) then
+            call assert_true(.false., msg//": file '"//filename//"' does not exist")
+            return
+        end if
+        if (len(content) == len(expected)) then
+            if (content == expected) return
+        end if
+        first_difference = 1
+        do while (first_difference <= min(len(content), len(expected)))
+            if (content(first_difference:first_difference) /= expected(first_difference:first_difference)) exit
+            first_difference = first_difference + 1
+        end do
+        shown_end = min(len(content), first_difference + 60)
+        call assert_true(.false., msg//": content differs from byte "//first_difference//" (length " &
+                         //len(content)//", expected "//len(expected)//"): got '" &
+                         //content(max(1, first_difference - 20):shown_end)//"', expected '" &
+                         //expected(max(1, first_difference - 20):min(len(expected), first_difference + 60))//"'")
+    end subroutine assert_file_equals
+
+    subroutine assert_no_file(filename, msg)
+        character(len=*), intent(in) :: filename, msg
+        call assert_false(file_exists(filename), msg//": '"//filename//"' must not exist")
+    end subroutine assert_no_file
+
+end module mod_test_save_flyer_json

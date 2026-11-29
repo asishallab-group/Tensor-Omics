@@ -1,6 +1,6 @@
 """Contract tests for save_flyer_json: the call, the file it writes, and its documented errors.
 
-The values themselves are tested in Fortran (test/mod_test_flyer_json.F90); here the file is
+The values themselves are tested in Fortran (test/mod_test_tox_data_flyer_json/); here the file is
 compared with the same hand-written expected file and read back by an independent JSON parser.
 """
 import sys

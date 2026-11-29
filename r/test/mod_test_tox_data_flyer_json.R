@@ -35,6 +35,13 @@ reference_data <- function() {
   )
 }
 
+# A new temporary directory; the case removes it with on.exit(unlink(directory, recursive = TRUE))
+.scratch <- function() {
+  directory <- tempfile("tox_data_flyer_json_")
+  dir.create(directory)
+  directory
+}
+
 write_flyer <- function(data, path) {
   do.call(save_flyer_json, c(data, list(filename = path)))
 }
@@ -53,8 +60,9 @@ assert_tox_error <- function(expr, code, argument, msg) {
 }
 
 test_reference_file_matches_expected <- function() {
-  path <- tempfile(fileext = ".json")
-  on.exit(if (file.exists(path)) file.remove(path))
+  directory <- .scratch()
+  on.exit(unlink(directory, recursive = TRUE), add = TRUE)
+  path <- file.path(directory, "flyer.json")
   write_flyer(reference_data(), path)
 
   written <- readBin(path, "raw", n = file.size(path))
@@ -67,8 +75,9 @@ test_reference_file_matches_expected <- function() {
 }
 
 test_documented_errors_name_the_argument <- function() {
-  path <- tempfile(fileext = ".json")
-  on.exit(if (file.exists(path)) file.remove(path))
+  directory <- .scratch()
+  on.exit(unlink(directory, recursive = TRUE), add = TRUE)
+  path <- file.path(directory, "flyer.json")
 
   data <- reference_data(); data$expression_vectors[2, 3] <- NaN
   assert_tox_error(write_flyer(data, path), ERR_NAN_INF, "expression_vectors", "NaN")
@@ -93,8 +102,9 @@ test_documented_errors_name_the_argument <- function() {
 }
 
 test_existing_file_is_refused <- function() {
-  path <- tempfile(fileext = ".json")
-  on.exit(if (file.exists(path)) file.remove(path))
+  directory <- .scratch()
+  on.exit(unlink(directory, recursive = TRUE), add = TRUE)
+  path <- file.path(directory, "flyer.json")
   writeLines("keep me", path)
 
   assert_tox_error(write_flyer(reference_data(), path), ERR_FILE_OPEN, "filename", "existing file")
@@ -102,7 +112,9 @@ test_existing_file_is_refused <- function() {
 }
 
 test_shape_mismatch_is_refused_before_the_call <- function() {
-  path <- tempfile(fileext = ".json")
+  directory <- .scratch()
+  on.exit(unlink(directory, recursive = TRUE), add = TRUE)
+  path <- file.path(directory, "flyer.json")
   data <- reference_data(); data$gene_ids <- c("g1", "g2", "g3", "g4")
   assert_error(write_flyer(data, path), "gene_ids shorter than the genes")
   assert_false(file.exists(path), "a refused call creates no file")
