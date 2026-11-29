@@ -14,9 +14,9 @@ contains
 
     !> Whether arithmetic reads a subnormal operand as itself, decided at run time: false where the
     !| floating-point mode reads subnormal inputs as zero (denormals-are-zero, as ifx's flushing mode
-    !| does; gfortran's flushes results only). A vector made only of subnormal numbers has a direction
-    !| exactly when this holds, since scaled_length scales it into the normal range before any other
-    !| arithmetic. The subnormal 2^-1024 is loaded from its bits so that nothing can be folded.
+    !| does; gfortran's flushes results only). It scales the subnormal 2^-1024 by 2^600: the product
+    !| is positive exactly when the operand was read as itself, and zero where it was read as zero.
+    !| The subnormal is loaded from its bits so that nothing can be folded.
     logical function reads_subnormal_inputs()
         integer(int64), volatile :: bits
         real(real64), volatile :: subnormal
