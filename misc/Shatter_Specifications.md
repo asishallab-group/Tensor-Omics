@@ -41,7 +41,7 @@ Inputs `vectors(D, N)`, density labels, dimension order, tree indices and seed i
 shared read-only. Ambient density statistics are calculated once before processing the seeds.
 
 `obtain_ensembles_impl` distributes seeds across T independent concurrent tiles. Each tile
-processes its seeds serially with `grow_single_seed_helper`. The tiles reuse these workspaces:
+processes its seeds serially with `grow_single_seed`. The tiles reuse these workspaces:
 
 | Workspace | Shape | Role |
 |---|---|---|
@@ -55,11 +55,16 @@ processes its seeds serially with `grow_single_seed_helper`. The tiles reuse the
 | `ensemble_matrix` | N x S | Raw membership output; also holds trial membership during growth |
 
 Each seed starts with its own point. Growth queries only the frontier of newly accepted members
-and adds their neighborhoods to the cached surface. `build_ensemble_trial_helper` preserves all
+and adds their neighborhoods to the cached surface. `build_ensemble_trial` preserves all
 accepted members and adds density-compatible candidates. The observable update records the trial,
 then acceptance compares consecutive heterogeneity values. Rejected trial membership is discarded;
 accepted membership becomes the next current mask. No backup-mask array or N-by-N vicinity matrix
 is allocated. At exit, the raw output contains the last accepted mask.
+
+Neighborhood queries, density labels and seed coverage all use f42's `vicinity_vectors` search,
+which keeps a point whose distance equals the radius inside. Seed radii are often exactly a
+neighbor's distance, so this matters: comparing squared distances against a rounded `r**2`, as
+`kd_range_query_mask` does, can drop that neighbor and change which seeds are selected.
 
 The five observables are arithmetic-mean density, harmonic-mean density, their ratio,
 ensemble size, and candidate count. A full history shifts left by one column on each update.

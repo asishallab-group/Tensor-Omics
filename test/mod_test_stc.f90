@@ -16,7 +16,7 @@ module mod_test_stc
                        obtain_ensembles_global_radius, obtain_ensembles_seed_radius, &
                        obtain_ensembles_seed_radius_expert, merge_ensembles, merge_ensembles_expert
     use tox_stc_impl, only: grow_ensemble_impl, obtain_ensembles_impl, MODE_GLOBAL_RADIUS, grow_single_seed, compute_ensemble_observable_core, accept_ensemble_core, &
-                            compute_ambient_density_stats_helper => compute_ambient_density_stats_impl, &
+                            compute_ambient_density_stats_impl, &
                             STC_STOP_FIXED_POINT, STC_STOP_REJECT_AFTER_ACCEPT, &
                             STC_STOP_NEVER_ACCEPTED, STC_STOP_NO_CANDIDATES
 
@@ -64,7 +64,7 @@ contains
         all_tests(34) = test_case("test_accept_ensemble_alpha_sensitivity", test_accept_ensemble_alpha_sensitivity)
         all_tests(35) = test_case("test_accept_ensemble_boundary_and_window", test_accept_ensemble_boundary_and_window)
         all_tests(36) = test_case("test_accept_ensemble_invalid_inputs", test_accept_ensemble_invalid_inputs)
-        all_tests(37) = test_case("test_accept_ensemble_helper_basic", test_accept_ensemble_helper_basic)
+        all_tests(37) = test_case("test_accept_ensemble_core_basic", test_accept_ensemble_core_basic)
         all_tests(38) = test_case("test_obtain_ensembles_basic", test_obtain_ensembles_basic)
         all_tests(39) = test_case("test_obtain_ensembles_unmerged", test_obtain_ensembles_unmerged)
         all_tests(40) = test_case("test_obtain_ensembles_zero_seeds", test_obtain_ensembles_zero_seeds)
@@ -537,8 +537,8 @@ contains
         call build_kd_index_expert(vectors, n_dims, n_vecs, kd_indices, dimension_order, &
                                    tmp_workspace, tmp_values, tmp_perm, tmp_rec_stack, ierr)
         call assert_equal_int(ierr, ERR_OK, "commit reference: build tree")
-        call compute_ambient_density_stats_helper(densities, n_vecs, tmp_perm, tmp_abs_diff, &
-                                                  median_ambient, mad_ambient)
+        call compute_ambient_density_stats_impl(densities, n_vecs, tmp_perm, tmp_abs_diff, &
+                                                median_ambient, mad_ambient)
         saw_fixed = .false.
         saw_isolated = .false.
         saw_first_reject = .false.
@@ -1707,7 +1707,7 @@ contains
         call assert_true(ierr /= ERR_OK, "negative alpha_accept must fail")
     end subroutine test_accept_ensemble_invalid_inputs
 
-    subroutine test_accept_ensemble_helper_basic()
+    subroutine test_accept_ensemble_core_basic()
 
         real(real64) :: observables(5, 4)
         logical(c_bool) :: is_accepted
@@ -1716,22 +1716,22 @@ contains
 
         call accept_ensemble_core(observables, 1_int32, alpha_accept=0.5_real64, &
                                     is_accepted=is_accepted)
-        call assert_true(logical(is_accepted), "helper iter 1 must always accept")
+        call assert_true(logical(is_accepted), "core iter 1 must always accept")
 
         observables(3, 1) = 1.0_real64
         observables(3, 2) = 1.2_real64
 
         call accept_ensemble_core(observables, 2_int32, alpha_accept=0.5_real64, &
                                     is_accepted=is_accepted)
-        call assert_true(logical(is_accepted), "helper accepts smooth fold change")
+        call assert_true(logical(is_accepted), "core accepts smooth fold change")
 
         observables(3, 3) = 2.0_real64
 
         call accept_ensemble_core(observables, 3_int32, alpha_accept=0.5_real64, &
                                     is_accepted=is_accepted)
-        call assert_false(logical(is_accepted), "helper rejects sharp heterogeneity jump")
+        call assert_false(logical(is_accepted), "core rejects sharp heterogeneity jump")
 
-    end subroutine test_accept_ensemble_helper_basic
+    end subroutine test_accept_ensemble_core_basic
 
     subroutine test_obtain_ensembles_basic()
 
@@ -2748,8 +2748,8 @@ contains
 
         density_labels = [8.0_real64, 2.0_real64, 4.0_real64, 10.0_real64, 1.0_real64]
 
-        call compute_ambient_density_stats_helper(density_labels, n_vecs, tmp_perm, &
-                                                  tmp_abs_diff, median_ambient, mad_ambient)
+        call compute_ambient_density_stats_impl(density_labels, n_vecs, tmp_perm, &
+                                                tmp_abs_diff, median_ambient, mad_ambient)
 
         call assert_equal_real(median_ambient, 4.0_real64, 1.0e-12_real64, &
                                "ambient median of odd sample")

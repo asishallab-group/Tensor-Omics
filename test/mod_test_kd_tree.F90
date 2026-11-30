@@ -1,14 +1,14 @@
 !> Unit test suite for kd_tree module.
 module mod_test_kd_tree
     use f42_kd_tree
-    use f42_kd_tree_impl, only: get_kd_point, vicinity_vectors_helper, &
-                                vicinity_vectors_count_helper, &
-                                KD_STACK_ENTRY_SIZE, KD_TRAVERSAL_STACK_DEPTH
+    use f42_kd_tree_impl, only: get_kd_point, KD_STACK_ENTRY_SIZE, KD_TRAVERSAL_STACK_DEPTH
     use f42_utils_impl
     use tox_errors
     use asserts
     use, intrinsic :: iso_fortran_env, only: real64, int32
     use, intrinsic :: iso_c_binding, only: c_bool
+    use, intrinsic :: ieee_arithmetic, only: ieee_value, ieee_quiet_nan, ieee_positive_inf, &
+                                             ieee_negative_inf
     use test_suite, only: test_case
     implicit none
     public
@@ -18,7 +18,7 @@ contains
     !> Get array of all available tests.
     function get_all_tests_kd_tree() result(all_tests)
         type(test_case), allocatable :: all_tests(:)
-        allocate (all_tests(37))
+        allocate (all_tests(41))
 
         all_tests(1) = test_case("test_kd_2d_cartesian", test_kd_2d_cartesian)
         all_tests(2) = test_case("test_kd_3d_spherical", test_kd_3d_spherical)
@@ -43,20 +43,24 @@ contains
         all_tests(21) = test_case("test_kd_range_query_count_matches_list", test_kd_range_query_count_matches_list)
         all_tests(22) = test_case("test_kd_adversarial_duplicates_large", test_kd_adversarial_duplicates_large)
         all_tests(23) = test_case("test_vicinity_vectors_basic_2d", test_vicinity_vectors_basic_2d)
-        all_tests(24) = test_case("test_vicinity_vectors_helper_matches_alloc", test_vicinity_vectors_helper_matches_alloc)
+        all_tests(24) = test_case("test_vicinity_vectors_expert_matches_plain", test_vicinity_vectors_expert_matches_plain)
         all_tests(25) = test_case("test_vicinity_vectors_zero_radius_duplicates", test_vicinity_vectors_zero_radius_duplicates)
         all_tests(26) = test_case("test_vicinity_vectors_boundary_inclusive", test_vicinity_vectors_boundary_inclusive)
-        all_tests(27) = test_case("test_vicinity_vectors_no_matches", test_vicinity_vectors_no_matches)
-        all_tests(28) = test_case("test_vicinity_vectors_all_matches", test_vicinity_vectors_all_matches)
-        all_tests(29) = test_case("test_vicinity_vectors_single_point", test_vicinity_vectors_single_point)
-        all_tests(30) = test_case("test_vicinity_vectors_large_1d_bruteforce", test_vicinity_vectors_large_1d_bruteforce)
-        all_tests(31) = test_case("test_vicinity_vectors_negative_radius", test_vicinity_vectors_negative_radius)
-        all_tests(32) = test_case("test_vicinity_vectors_dimension_order_low", test_vicinity_vectors_dimension_order_low)
-        all_tests(33) = test_case("test_vicinity_vectors_dimension_order_high", test_vicinity_vectors_dimension_order_high)
-        all_tests(34) = test_case("test_vicinity_vectors_kd_index_low", test_vicinity_vectors_kd_index_low)
-        all_tests(35) = test_case("test_vicinity_vectors_kd_index_high", test_vicinity_vectors_kd_index_high)
-        all_tests(36) = test_case("test_vicinity_vectors_zero_points", test_vicinity_vectors_zero_points)
-        all_tests(37) = test_case("test_vicinity_vectors_zero_dimensions", test_vicinity_vectors_zero_dimensions)
+        all_tests(27) = test_case("test_vicinity_vectors_rounded_boundary", test_vicinity_vectors_rounded_boundary)
+        all_tests(28) = test_case("test_vicinity_vectors_no_matches", test_vicinity_vectors_no_matches)
+        all_tests(29) = test_case("test_vicinity_vectors_all_matches", test_vicinity_vectors_all_matches)
+        all_tests(30) = test_case("test_vicinity_vectors_single_point", test_vicinity_vectors_single_point)
+        all_tests(31) = test_case("test_vicinity_vectors_large_1d_bruteforce", test_vicinity_vectors_large_1d_bruteforce)
+        all_tests(32) = test_case("test_vicinity_vectors_negative_radius", test_vicinity_vectors_negative_radius)
+        all_tests(33) = test_case("test_vicinity_vectors_nonfinite_radius", test_vicinity_vectors_nonfinite_radius)
+        all_tests(34) = test_case("test_vicinity_vectors_nonfinite_query_point", test_vicinity_vectors_nonfinite_query_point)
+        all_tests(35) = test_case("test_vicinity_vectors_nonfinite_points", test_vicinity_vectors_nonfinite_points)
+        all_tests(36) = test_case("test_vicinity_vectors_dimension_order_low", test_vicinity_vectors_dimension_order_low)
+        all_tests(37) = test_case("test_vicinity_vectors_dimension_order_high", test_vicinity_vectors_dimension_order_high)
+        all_tests(38) = test_case("test_vicinity_vectors_kd_index_low", test_vicinity_vectors_kd_index_low)
+        all_tests(39) = test_case("test_vicinity_vectors_kd_index_high", test_vicinity_vectors_kd_index_high)
+        all_tests(40) = test_case("test_vicinity_vectors_zero_points", test_vicinity_vectors_zero_points)
+        all_tests(41) = test_case("test_vicinity_vectors_zero_dimensions", test_vicinity_vectors_zero_dimensions)
     end function get_all_tests_kd_tree
 
     !> Test 2D Cartesian KD-Tree.
@@ -614,8 +618,8 @@ contains
 
     end subroutine test_vicinity_vectors_basic_2d
 
-    !> Test that helper and allocating routines produce identical results.
-    subroutine test_vicinity_vectors_helper_matches_alloc()
+    !> Test that the expert routines, given a dirty caller-owned stack, match the plain ones.
+    subroutine test_vicinity_vectors_expert_matches_plain()
 
         integer(int32), parameter :: n_dimensions = 2_int32, n_points = 5_int32
         real(real64) :: points(n_dimensions, n_points), query_point(n_dimensions)
@@ -623,10 +627,9 @@ contains
         integer(int32) :: dimension_order(n_dimensions), kd_indices(n_points)
         integer(int32) :: tmp_workspace(n_points), tmp_permutation(n_points)
         integer(int32) :: tmp_recursion_stack(3, n_points)
-        integer(int32) :: tmp_mask_stack(KD_STACK_ENTRY_SIZE, KD_TRAVERSAL_STACK_DEPTH)
-        integer(int32) :: tmp_count_stack(KD_STACK_ENTRY_SIZE, KD_TRAVERSAL_STACK_DEPTH)
-        integer(int32) :: alloc_count, helper_count, ierr
-        logical(c_bool) :: alloc_mask(n_points), helper_mask(n_points)
+        integer(int32) :: tmp_stack(KD_STACK_ENTRY_SIZE, KD_TRAVERSAL_STACK_DEPTH)
+        integer(int32) :: plain_count, expert_count, ierr
+        logical(c_bool) :: plain_mask(n_points), expert_mask(n_points)
 
         points(:, 1) = [0.0_real64, 0.0_real64]
         points(:, 2) = [1.0_real64, 0.0_real64]
@@ -643,43 +646,40 @@ contains
                                    tmp_recursion_stack, ierr)
 
         call assert_true(is_ok(ierr), &
-                         "test_vicinity_vectors_helper_matches_alloc: build K-D index")
+                         "test_vicinity_vectors_expert_matches_plain: build K-D index")
         if (.not. is_ok(ierr)) return
 
         call vicinity_vectors(query_point, points, n_dimensions, n_points, radius, &
-                              dimension_order, kd_indices, alloc_mask, ierr)
-
-        call assert_true(is_ok(ierr), &
-                         "test_vicinity_vectors_helper_matches_alloc: mask alloc")
+                              dimension_order, kd_indices, plain_mask, ierr)
+        call assert_true(is_ok(ierr), "test_vicinity_vectors_expert_matches_plain: plain mask")
         if (.not. is_ok(ierr)) return
 
-        tmp_mask_stack = -1_int32
+        tmp_stack = -1_int32
+        call vicinity_vectors_expert(query_point, points, n_dimensions, n_points, radius, &
+                                     dimension_order, kd_indices, tmp_stack, expert_mask, ierr)
+        call assert_true(is_ok(ierr), "test_vicinity_vectors_expert_matches_plain: expert mask")
+        if (.not. is_ok(ierr)) return
 
-        call vicinity_vectors_helper(query_point, points, n_dimensions, n_points, radius, &
-                                     dimension_order, kd_indices, tmp_mask_stack, helper_mask)
-
-        call assert_true(logical(all(helper_mask .eqv. alloc_mask)), &
-                         "test_vicinity_vectors_helper_matches_alloc: masks agree")
+        call assert_true(logical(all(expert_mask .eqv. plain_mask)), &
+                         "test_vicinity_vectors_expert_matches_plain: masks agree")
 
         call vicinity_vectors_count(query_point, points, n_dimensions, n_points, radius, &
-                                    dimension_order, kd_indices, alloc_count, ierr)
-
-        call assert_true(is_ok(ierr), &
-                         "test_vicinity_vectors_helper_matches_alloc: count alloc")
+                                    dimension_order, kd_indices, plain_count, ierr)
+        call assert_true(is_ok(ierr), "test_vicinity_vectors_expert_matches_plain: plain count")
         if (.not. is_ok(ierr)) return
 
-        tmp_count_stack = -1_int32
+        tmp_stack = -1_int32
+        call vicinity_vectors_count_expert(query_point, points, n_dimensions, n_points, radius, &
+                                           dimension_order, kd_indices, tmp_stack, expert_count, ierr)
+        call assert_true(is_ok(ierr), "test_vicinity_vectors_expert_matches_plain: expert count")
+        if (.not. is_ok(ierr)) return
 
-        call vicinity_vectors_count_helper(query_point, points, n_dimensions, n_points, radius, &
-                                           dimension_order, kd_indices, tmp_count_stack, helper_count)
+        call assert_equal_int(expert_count, plain_count, &
+                              "test_vicinity_vectors_expert_matches_plain: counts agree")
+        call assert_equal_int(expert_count, count(expert_mask, kind=int32), &
+                              "test_vicinity_vectors_expert_matches_plain: mask and count agree")
 
-        call assert_equal_int(helper_count, alloc_count, &
-                              "test_vicinity_vectors_helper_matches_alloc: counts agree")
-
-        call assert_equal_int(helper_count, count(helper_mask, kind=int32), &
-                              "test_vicinity_vectors_helper_matches_alloc: mask and count agree")
-
-    end subroutine test_vicinity_vectors_helper_matches_alloc
+    end subroutine test_vicinity_vectors_expert_matches_plain
 
     !> Test zero-radius search with duplicate points.
     subroutine test_vicinity_vectors_zero_radius_duplicates()
@@ -782,6 +782,62 @@ contains
                               "test_vicinity_vectors_boundary_inclusive: expected count")
 
     end subroutine test_vicinity_vectors_boundary_inclusive
+
+    !> Test that a point whose computed distance equals the radius stays inside, even when
+    !| squaring that radius rounds below the point's squared distance.
+    subroutine test_vicinity_vectors_rounded_boundary()
+
+        integer(int32), parameter :: n_dimensions = 2_int32, n_points = 4_int32
+        real(real64), parameter :: radius = 0.6082762530298219_real64
+            !! sqrt(0.1**2 + 0.6**2) in real64, the distance from the origin to point 1
+        real(real64) :: points(n_dimensions, n_points), query_point(n_dimensions)
+        real(real64) :: tmp_value_buffer(n_points), squared_distance
+        integer(int32) :: dimension_order(n_dimensions), kd_indices(n_points)
+        integer(int32) :: tmp_workspace(n_points), tmp_permutation(n_points)
+        integer(int32) :: tmp_recursion_stack(3, n_points), neighbor_count, ierr, i_dim
+        logical(c_bool) :: vicinity_mask(n_points), expected_mask(n_points)
+
+        points(:, 1) = [0.1_real64, 0.6_real64]
+        points(:, 2) = [0.0_real64, 0.0_real64]
+        points(:, 3) = [0.1_real64, 0.61_real64]
+        points(:, 4) = [1.0_real64, 1.0_real64]
+
+        query_point = [0.0_real64, 0.0_real64]
+        dimension_order = [1_int32, 2_int32]
+        expected_mask = [.true., .true., .false., .false.]
+
+        ! The fixture only means something if point 1 sits exactly on the radius while
+        ! radius**2 rounds below its squared distance.
+        squared_distance = 0.0_real64
+        do i_dim = 1_int32, n_dimensions
+            squared_distance = squared_distance + (query_point(i_dim) - points(i_dim, 1))**2
+        end do
+        call assert_true(sqrt(squared_distance) == radius, &
+                         "test_vicinity_vectors_rounded_boundary: point 1 lies on the radius")
+        call assert_true(radius*radius < squared_distance, &
+                         "test_vicinity_vectors_rounded_boundary: radius**2 rounds below")
+
+        call build_kd_index_expert(points, n_dimensions, n_points, kd_indices, dimension_order, &
+                                   tmp_workspace, tmp_value_buffer, tmp_permutation, &
+                                   tmp_recursion_stack, ierr)
+        call assert_true(is_ok(ierr), "test_vicinity_vectors_rounded_boundary: build K-D index")
+        if (.not. is_ok(ierr)) return
+
+        call vicinity_vectors(query_point, points, n_dimensions, n_points, radius, &
+                              dimension_order, kd_indices, vicinity_mask, ierr)
+        call assert_true(is_ok(ierr), "test_vicinity_vectors_rounded_boundary: mask call")
+        if (.not. is_ok(ierr)) return
+        call assert_true(logical(all(vicinity_mask .eqv. expected_mask)), &
+                         "test_vicinity_vectors_rounded_boundary: boundary point inside")
+
+        call vicinity_vectors_count(query_point, points, n_dimensions, n_points, radius, &
+                                    dimension_order, kd_indices, neighbor_count, ierr)
+        call assert_true(is_ok(ierr), "test_vicinity_vectors_rounded_boundary: count call")
+        if (.not. is_ok(ierr)) return
+        call assert_equal_int(neighbor_count, 2_int32, &
+                              "test_vicinity_vectors_rounded_boundary: boundary point counted")
+
+    end subroutine test_vicinity_vectors_rounded_boundary
 
     !> Test a vicinity search with no matching points.
     subroutine test_vicinity_vectors_no_matches()
@@ -1007,200 +1063,164 @@ contains
 
     end subroutine test_vicinity_vectors_large_1d_bruteforce
 
+    !> Call both generated vicinity routines and check that each reports `expected_code`
+    !| against the argument at `expected_pos` (1 query_point, 2 points, 3 n_dimensions,
+    !| 4 n_points, 5 r, 6 dimension_order, 7 kd_indices).
+    subroutine check_vicinity_rejects(query_point, points, n_dimensions, n_points, r, &
+                                      dimension_order, kd_indices, expected_code, expected_pos, label)
+
+        integer(int32), intent(in) :: n_dimensions, n_points
+        real(real64), intent(in) :: query_point(n_dimensions), points(n_dimensions, n_points), r
+        integer(int32), intent(in) :: dimension_order(n_dimensions), kd_indices(n_points)
+        integer(int32), intent(in) :: expected_code, expected_pos
+        character(len=*), intent(in) :: label
+
+        integer(int32) :: neighbor_count, ierr
+        logical(c_bool) :: vicinity_mask(n_points)
+
+        call vicinity_vectors(query_point, points, n_dimensions, n_points, r, &
+                              dimension_order, kd_indices, vicinity_mask, ierr)
+        call assert_equal_int(get_err_code(ierr), expected_code, label//": mask error code")
+        call assert_equal_int(get_err_arg_pos(ierr), expected_pos, label//": mask error argument")
+
+        call vicinity_vectors_count(query_point, points, n_dimensions, n_points, r, &
+                                    dimension_order, kd_indices, neighbor_count, ierr)
+        call assert_equal_int(get_err_code(ierr), expected_code, label//": count error code")
+        call assert_equal_int(get_err_arg_pos(ierr), expected_pos, label//": count error argument")
+
+    end subroutine check_vicinity_rejects
+
     !> Test rejection of a negative radius.
     subroutine test_vicinity_vectors_negative_radius()
 
-        integer(int32), parameter :: n_dimensions = 1_int32, n_points = 3_int32
-        real(real64) :: points(n_dimensions, n_points), query_point(n_dimensions)
-        integer(int32) :: dimension_order(n_dimensions), kd_indices(n_points)
-        integer(int32) :: neighbor_count, ierr
-        logical(c_bool) :: vicinity_mask(n_points)
+        real(real64) :: points(1, 3)
 
         points(1, :) = [0.0_real64, 1.0_real64, 2.0_real64]
-        query_point = [0.0_real64]
-        dimension_order = [1_int32]
-        kd_indices = [1_int32, 2_int32, 3_int32]
-
-        call vicinity_vectors(query_point, points, n_dimensions, n_points, -1.0_real64, &
-                              dimension_order, kd_indices, vicinity_mask, ierr)
-
-        call assert_false(is_ok(ierr), &
-                          "test_vicinity_vectors_negative_radius: mask rejects radius")
-
-        call vicinity_vectors_count(query_point, points, n_dimensions, n_points, -1.0_real64, &
-                                    dimension_order, kd_indices, neighbor_count, ierr)
-
-        call assert_false(is_ok(ierr), &
-                          "test_vicinity_vectors_negative_radius: count rejects radius")
+        call check_vicinity_rejects([0.0_real64], points, 1_int32, 3_int32, -1.0_real64, &
+                                    [1_int32], [1_int32, 2_int32, 3_int32], &
+                                    ERR_INVALID_INPUT, 5_int32, "test_vicinity_vectors_negative_radius")
 
     end subroutine test_vicinity_vectors_negative_radius
 
-    !> Test rejection of a dimension-order value below one.
-    subroutine test_vicinity_vectors_dimension_order_low()
+    !> Test rejection of a NaN or infinite radius.
+    subroutine test_vicinity_vectors_nonfinite_radius()
 
-        integer(int32), parameter :: n_dimensions = 2_int32, n_points = 3_int32
-        real(real64) :: points(n_dimensions, n_points), query_point(n_dimensions)
-        integer(int32) :: dimension_order(n_dimensions), kd_indices(n_points)
-        integer(int32) :: neighbor_count, ierr
-        logical(c_bool) :: vicinity_mask(n_points)
+        real(real64) :: points(1, 3)
+
+        points(1, :) = [0.0_real64, 1.0_real64, 2.0_real64]
+        call check_vicinity_rejects([0.0_real64], points, 1_int32, 3_int32, &
+                                    ieee_value(0.0_real64, ieee_quiet_nan), &
+                                    [1_int32], [1_int32, 2_int32, 3_int32], &
+                                    ERR_NAN_INF, 5_int32, "test_vicinity_vectors_nonfinite_radius: NaN")
+        call check_vicinity_rejects([0.0_real64], points, 1_int32, 3_int32, &
+                                    ieee_value(0.0_real64, ieee_positive_inf), &
+                                    [1_int32], [1_int32, 2_int32, 3_int32], &
+                                    ERR_NAN_INF, 5_int32, "test_vicinity_vectors_nonfinite_radius: infinity")
+
+    end subroutine test_vicinity_vectors_nonfinite_radius
+
+    !> Test rejection of a non-finite query point coordinate.
+    subroutine test_vicinity_vectors_nonfinite_query_point()
+
+        real(real64) :: points(2, 3), query_point(2)
 
         points(:, 1) = [0.0_real64, 0.0_real64]
         points(:, 2) = [1.0_real64, 0.0_real64]
         points(:, 3) = [0.0_real64, 1.0_real64]
+        query_point = [0.0_real64, ieee_value(0.0_real64, ieee_quiet_nan)]
+        call check_vicinity_rejects(query_point, points, 2_int32, 3_int32, 1.0_real64, &
+                                    [1_int32, 2_int32], [1_int32, 2_int32, 3_int32], &
+                                    ERR_NAN_INF, 1_int32, "test_vicinity_vectors_nonfinite_query_point")
 
-        query_point = [0.0_real64, 0.0_real64]
-        dimension_order = [0_int32, 2_int32]
-        kd_indices = [1_int32, 2_int32, 3_int32]
+    end subroutine test_vicinity_vectors_nonfinite_query_point
 
-        call vicinity_vectors(query_point, points, n_dimensions, n_points, 1.0_real64, &
-                              dimension_order, kd_indices, vicinity_mask, ierr)
+    !> Test rejection of a non-finite point coordinate.
+    subroutine test_vicinity_vectors_nonfinite_points()
 
-        call assert_false(is_ok(ierr), &
-                          "test_vicinity_vectors_dimension_order_low: mask rejects order")
+        real(real64) :: points(2, 3)
 
-        call vicinity_vectors_count(query_point, points, n_dimensions, n_points, 1.0_real64, &
-                                    dimension_order, kd_indices, neighbor_count, ierr)
+        points(:, 1) = [0.0_real64, 0.0_real64]
+        points(:, 2) = [1.0_real64, ieee_value(0.0_real64, ieee_negative_inf)]
+        points(:, 3) = [0.0_real64, 1.0_real64]
+        call check_vicinity_rejects([0.0_real64, 0.0_real64], points, 2_int32, 3_int32, 1.0_real64, &
+                                    [1_int32, 2_int32], [1_int32, 2_int32, 3_int32], &
+                                    ERR_NAN_INF, 2_int32, "test_vicinity_vectors_nonfinite_points")
 
-        call assert_false(is_ok(ierr), &
-                          "test_vicinity_vectors_dimension_order_low: count rejects order")
+    end subroutine test_vicinity_vectors_nonfinite_points
+
+    !> Test rejection of a dimension-order value below one.
+    subroutine test_vicinity_vectors_dimension_order_low()
+
+        real(real64) :: points(2, 3)
+
+        points(:, 1) = [0.0_real64, 0.0_real64]
+        points(:, 2) = [1.0_real64, 0.0_real64]
+        points(:, 3) = [0.0_real64, 1.0_real64]
+        call check_vicinity_rejects([0.0_real64, 0.0_real64], points, 2_int32, 3_int32, 1.0_real64, &
+                                    [0_int32, 2_int32], [1_int32, 2_int32, 3_int32], &
+                                    ERR_INVALID_INPUT, 6_int32, "test_vicinity_vectors_dimension_order_low")
 
     end subroutine test_vicinity_vectors_dimension_order_low
 
     !> Test rejection of a dimension-order value above n_dimensions.
     subroutine test_vicinity_vectors_dimension_order_high()
 
-        integer(int32), parameter :: n_dimensions = 2_int32, n_points = 3_int32
-        real(real64) :: points(n_dimensions, n_points), query_point(n_dimensions)
-        integer(int32) :: dimension_order(n_dimensions), kd_indices(n_points)
-        integer(int32) :: neighbor_count, ierr
-        logical(c_bool) :: vicinity_mask(n_points)
+        real(real64) :: points(2, 3)
 
         points(:, 1) = [0.0_real64, 0.0_real64]
         points(:, 2) = [1.0_real64, 0.0_real64]
         points(:, 3) = [0.0_real64, 1.0_real64]
-
-        query_point = [0.0_real64, 0.0_real64]
-        dimension_order = [1_int32, 3_int32]
-        kd_indices = [1_int32, 2_int32, 3_int32]
-
-        call vicinity_vectors(query_point, points, n_dimensions, n_points, 1.0_real64, &
-                              dimension_order, kd_indices, vicinity_mask, ierr)
-
-        call assert_false(is_ok(ierr), &
-                          "test_vicinity_vectors_dimension_order_high: mask rejects order")
-
-        call vicinity_vectors_count(query_point, points, n_dimensions, n_points, 1.0_real64, &
-                                    dimension_order, kd_indices, neighbor_count, ierr)
-
-        call assert_false(is_ok(ierr), &
-                          "test_vicinity_vectors_dimension_order_high: count rejects order")
+        call check_vicinity_rejects([0.0_real64, 0.0_real64], points, 2_int32, 3_int32, 1.0_real64, &
+                                    [1_int32, 3_int32], [1_int32, 2_int32, 3_int32], &
+                                    ERR_INVALID_INPUT, 6_int32, "test_vicinity_vectors_dimension_order_high")
 
     end subroutine test_vicinity_vectors_dimension_order_high
 
     !> Test rejection of a K-D index below one.
     subroutine test_vicinity_vectors_kd_index_low()
 
-        integer(int32), parameter :: n_dimensions = 1_int32, n_points = 3_int32
-        real(real64) :: points(n_dimensions, n_points), query_point(n_dimensions)
-        integer(int32) :: dimension_order(n_dimensions), kd_indices(n_points)
-        integer(int32) :: neighbor_count, ierr
-        logical(c_bool) :: vicinity_mask(n_points)
+        real(real64) :: points(1, 3)
 
         points(1, :) = [0.0_real64, 1.0_real64, 2.0_real64]
-        query_point = [0.0_real64]
-        dimension_order = [1_int32]
-        kd_indices = [1_int32, 0_int32, 3_int32]
-
-        call vicinity_vectors(query_point, points, n_dimensions, n_points, 1.0_real64, &
-                              dimension_order, kd_indices, vicinity_mask, ierr)
-
-        call assert_false(is_ok(ierr), &
-                          "test_vicinity_vectors_kd_index_low: mask rejects K-D index")
-
-        call vicinity_vectors_count(query_point, points, n_dimensions, n_points, 1.0_real64, &
-                                    dimension_order, kd_indices, neighbor_count, ierr)
-
-        call assert_false(is_ok(ierr), &
-                          "test_vicinity_vectors_kd_index_low: count rejects K-D index")
+        call check_vicinity_rejects([0.0_real64], points, 1_int32, 3_int32, 1.0_real64, &
+                                    [1_int32], [1_int32, 0_int32, 3_int32], &
+                                    ERR_INVALID_INPUT, 7_int32, "test_vicinity_vectors_kd_index_low")
 
     end subroutine test_vicinity_vectors_kd_index_low
 
     !> Test rejection of a K-D index above n_points.
     subroutine test_vicinity_vectors_kd_index_high()
 
-        integer(int32), parameter :: n_dimensions = 1_int32, n_points = 3_int32
-        real(real64) :: points(n_dimensions, n_points), query_point(n_dimensions)
-        integer(int32) :: dimension_order(n_dimensions), kd_indices(n_points)
-        integer(int32) :: neighbor_count, ierr
-        logical(c_bool) :: vicinity_mask(n_points)
+        real(real64) :: points(1, 3)
 
         points(1, :) = [0.0_real64, 1.0_real64, 2.0_real64]
-        query_point = [0.0_real64]
-        dimension_order = [1_int32]
-        kd_indices = [1_int32, 4_int32, 3_int32]
-
-        call vicinity_vectors(query_point, points, n_dimensions, n_points, 1.0_real64, &
-                              dimension_order, kd_indices, vicinity_mask, ierr)
-
-        call assert_false(is_ok(ierr), &
-                          "test_vicinity_vectors_kd_index_high: mask rejects K-D index")
-
-        call vicinity_vectors_count(query_point, points, n_dimensions, n_points, 1.0_real64, &
-                                    dimension_order, kd_indices, neighbor_count, ierr)
-
-        call assert_false(is_ok(ierr), &
-                          "test_vicinity_vectors_kd_index_high: count rejects K-D index")
+        call check_vicinity_rejects([0.0_real64], points, 1_int32, 3_int32, 1.0_real64, &
+                                    [1_int32], [1_int32, 4_int32, 3_int32], &
+                                    ERR_INVALID_INPUT, 7_int32, "test_vicinity_vectors_kd_index_high")
 
     end subroutine test_vicinity_vectors_kd_index_high
 
     !> Test rejection of an empty reference-point collection.
     subroutine test_vicinity_vectors_zero_points()
 
-        integer(int32), parameter :: n_dimensions = 1_int32, n_points = 0_int32
-        real(real64) :: points(n_dimensions, n_points), query_point(n_dimensions)
-        integer(int32) :: dimension_order(n_dimensions), kd_indices(n_points)
-        integer(int32) :: neighbor_count, ierr
-        logical(c_bool) :: vicinity_mask(n_points)
+        real(real64) :: points(1, 0)
+        integer(int32) :: kd_indices(0)
 
-        query_point = [0.0_real64]
-        dimension_order = [1_int32]
-
-        call vicinity_vectors(query_point, points, n_dimensions, n_points, 1.0_real64, &
-                              dimension_order, kd_indices, vicinity_mask, ierr)
-
-        call assert_false(is_ok(ierr), &
-                          "test_vicinity_vectors_zero_points: mask rejects zero points")
-
-        call vicinity_vectors_count(query_point, points, n_dimensions, n_points, 1.0_real64, &
-                                    dimension_order, kd_indices, neighbor_count, ierr)
-
-        call assert_false(is_ok(ierr), &
-                          "test_vicinity_vectors_zero_points: count rejects zero points")
+        call check_vicinity_rejects([0.0_real64], points, 1_int32, 0_int32, 1.0_real64, &
+                                    [1_int32], kd_indices, &
+                                    ERR_EMPTY_INPUT, 4_int32, "test_vicinity_vectors_zero_points")
 
     end subroutine test_vicinity_vectors_zero_points
 
     !> Test rejection of a zero-dimensional coordinate space.
     subroutine test_vicinity_vectors_zero_dimensions()
 
-        integer(int32), parameter :: n_dimensions = 0_int32, n_points = 1_int32
-        real(real64) :: points(n_dimensions, n_points), query_point(n_dimensions)
-        integer(int32) :: dimension_order(n_dimensions), kd_indices(n_points)
-        integer(int32) :: neighbor_count, ierr
-        logical(c_bool) :: vicinity_mask(n_points)
+        real(real64) :: points(0, 1), query_point(0)
+        integer(int32) :: dimension_order(0)
 
-        kd_indices = [1_int32]
-
-        call vicinity_vectors(query_point, points, n_dimensions, n_points, 1.0_real64, &
-                              dimension_order, kd_indices, vicinity_mask, ierr)
-
-        call assert_false(is_ok(ierr), &
-                          "test_vicinity_vectors_zero_dimensions: mask rejects zero dimensions")
-
-        call vicinity_vectors_count(query_point, points, n_dimensions, n_points, 1.0_real64, &
-                                    dimension_order, kd_indices, neighbor_count, ierr)
-
-        call assert_false(is_ok(ierr), &
-                          "test_vicinity_vectors_zero_dimensions: count rejects zero dimensions")
+        call check_vicinity_rejects(query_point, points, 0_int32, 1_int32, 1.0_real64, &
+                                    dimension_order, [1_int32], &
+                                    ERR_EMPTY_INPUT, 3_int32, "test_vicinity_vectors_zero_dimensions")
 
     end subroutine test_vicinity_vectors_zero_dimensions
 

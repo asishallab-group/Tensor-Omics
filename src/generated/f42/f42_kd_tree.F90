@@ -861,6 +861,15 @@ contains
     end subroutine kd_range_query_count_expert
 
     !> summary: Validates its inputs, prepares what [[f42_kd_tree_impl(module):vicinity_vectors_impl]] needs, then calls it. The entry point to reach for first; see [[f42_kd_tree(module):vicinity_vectors_expert]] to prepare it yourself.
+    !| Walks the tree with the same splitting-plane pruning as
+    !| [[f42_kd_tree_impl(module):kd_range_query_mask_impl(subroutine)]]. Its traversal stack has
+    !| a fixed size (see `src/macros.h`), so the expert workspace does not grow with `n_points`.
+    !|
+    !| A point is inside when its Euclidean distance, as computed by
+    !| [[tox_euclidean_distance_impl(module):euclidean_distance_impl(subroutine)]], is at most `r`.
+    !| Comparing the distance itself, not its square against `r**2`, keeps a point whose distance
+    !| *is* `r` inside: a radius taken from a neighbor's distance therefore always includes that
+    !| neighbor, which rounding `r**2` can otherwise break.
     pure subroutine vicinity_vectors(&
             query_point,&
             points,&
@@ -881,7 +890,7 @@ contains
         real(real64), dimension(n_dimensions, n_points), intent(in) :: points
             !! Ambient point matrix
         real(real64), intent(in) :: r
-            !! Search radius
+            !! Search radius; a point at exactly this distance is inside
             !! The minimum valid value is `0.0_real64`.
         integer(int32), dimension(n_dimensions), intent(in) :: dimension_order
             !! Sequence of k-d tree split dimensions
@@ -925,6 +934,15 @@ contains
     end subroutine vicinity_vectors
 
     !> summary: Validates its inputs, then calls [[f42_kd_tree_impl(module):vicinity_vectors_impl]] with what you supply. The expert entry point: it allocates nothing and prepares nothing; [[f42_kd_tree(module):vicinity_vectors]] does both.
+    !| Walks the tree with the same splitting-plane pruning as
+    !| [[f42_kd_tree_impl(module):kd_range_query_mask_impl(subroutine)]]. Its traversal stack has
+    !| a fixed size (see `src/macros.h`), so the expert workspace does not grow with `n_points`.
+    !|
+    !| A point is inside when its Euclidean distance, as computed by
+    !| [[tox_euclidean_distance_impl(module):euclidean_distance_impl(subroutine)]], is at most `r`.
+    !| Comparing the distance itself, not its square against `r**2`, keeps a point whose distance
+    !| *is* `r` inside: a radius taken from a neighbor's distance therefore always includes that
+    !| neighbor, which rounding `r**2` can otherwise break.
     pure subroutine vicinity_vectors_expert(&
             query_point,&
             points,&
@@ -946,7 +964,7 @@ contains
         real(real64), dimension(n_dimensions, n_points), intent(in) :: points
             !! Ambient point matrix
         real(real64), intent(in) :: r
-            !! Search radius
+            !! Search radius; a point at exactly this distance is inside
             !! The minimum valid value is `0.0_real64`.
         integer(int32), dimension(n_dimensions), intent(in) :: dimension_order
             !! Sequence of k-d tree split dimensions
@@ -989,6 +1007,9 @@ contains
     end subroutine vicinity_vectors_expert
 
     !> summary: Validates its inputs, prepares what [[f42_kd_tree_impl(module):vicinity_vectors_count_impl]] needs, then calls it. The entry point to reach for first; see [[f42_kd_tree(module):vicinity_vectors_count_expert]] to prepare it yourself.
+    !| Same traversal, fixed-size stack and inclusive distance test as
+    !| [[f42_kd_tree_impl(module):vicinity_vectors_impl(subroutine)]], but writes only the count,
+    !| so it never touches an `n_points`-sized mask.
     pure subroutine vicinity_vectors_count(&
             query_point,&
             points,&
@@ -1009,7 +1030,7 @@ contains
         real(real64), dimension(n_dimensions, n_points), intent(in) :: points
             !! Ambient point matrix
         real(real64), intent(in) :: r
-            !! Search radius
+            !! Search radius; a point at exactly this distance is counted
             !! The minimum valid value is `0.0_real64`.
         integer(int32), dimension(n_dimensions), intent(in) :: dimension_order
             !! Sequence of k-d tree split dimensions
@@ -1053,6 +1074,9 @@ contains
     end subroutine vicinity_vectors_count
 
     !> summary: Validates its inputs, then calls [[f42_kd_tree_impl(module):vicinity_vectors_count_impl]] with what you supply. The expert entry point: it allocates nothing and prepares nothing; [[f42_kd_tree(module):vicinity_vectors_count]] does both.
+    !| Same traversal, fixed-size stack and inclusive distance test as
+    !| [[f42_kd_tree_impl(module):vicinity_vectors_impl(subroutine)]], but writes only the count,
+    !| so it never touches an `n_points`-sized mask.
     pure subroutine vicinity_vectors_count_expert(&
             query_point,&
             points,&
@@ -1074,7 +1098,7 @@ contains
         real(real64), dimension(n_dimensions, n_points), intent(in) :: points
             !! Ambient point matrix
         real(real64), intent(in) :: r
-            !! Search radius
+            !! Search radius; a point at exactly this distance is counted
             !! The minimum valid value is `0.0_real64`.
         integer(int32), dimension(n_dimensions), intent(in) :: dimension_order
             !! Sequence of k-d tree split dimensions

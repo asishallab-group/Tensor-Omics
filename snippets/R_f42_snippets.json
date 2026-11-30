@@ -165,7 +165,7 @@
   },
   "vicinity_vectors (call)": {
     "prefix": "f42:vicinity_vectors",
-    "description": "vicinity_vectors",
+    "description": "Walks the tree with the same splitting-plane pruning as",
     "body": [
       "${1:result} <- vicinity_vectors(",
       "  query_point = ${2:query_point},",
@@ -178,7 +178,7 @@
   },
   "vicinity_vectors_count (call)": {
     "prefix": "f42:vicinity_vectors_count",
-    "description": "vicinity_vectors_count",
+    "description": "Same traversal, fixed-size stack and inclusive distance test as",
     "body": [
       "${1:result} <- vicinity_vectors_count(",
       "  query_point = ${2:query_point},",

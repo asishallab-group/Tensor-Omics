@@ -447,7 +447,7 @@
   },
   "vicinity_vectors (call)": {
     "prefix": "f42:vicinity_vectors",
-    "description": "vicinity_vectors",
+    "description": "Walks the tree with the same splitting-plane pruning as",
     "body": [
       "call vicinity_vectors( &",
       "    query_point=${1:query_point}, &",
@@ -463,7 +463,7 @@
   },
   "vicinity_vectors (call, checked)": {
     "prefix": "f42:vicinity_vectors.checked",
-    "description": "vicinity_vectors (with error check)",
+    "description": "Walks the tree with the same splitting-plane pruning as (with error check)",
     "body": [
       "call vicinity_vectors( &",
       "    query_point=${1:query_point}, &",
@@ -480,7 +480,7 @@
   },
   "vicinity_vectors_count (call)": {
     "prefix": "f42:vicinity_vectors_count",
-    "description": "vicinity_vectors_count",
+    "description": "Same traversal, fixed-size stack and inclusive distance test as",
     "body": [
       "call vicinity_vectors_count( &",
       "    query_point=${1:query_point}, &",
@@ -496,7 +496,7 @@
   },
   "vicinity_vectors_count (call, checked)": {
     "prefix": "f42:vicinity_vectors_count.checked",
-    "description": "vicinity_vectors_count (with error check)",
+    "description": "Same traversal, fixed-size stack and inclusive distance test as (with error check)",
     "body": [
       "call vicinity_vectors_count( &",
       "    query_point=${1:query_point}, &",

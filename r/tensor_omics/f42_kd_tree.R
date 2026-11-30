@@ -251,14 +251,24 @@ kd_range_query_count <- function(points, kd_indices, dimension_order, query_poin
     .result$neighbor_count
 }
 
-#' Find reference points within a radius around a query point.
+#' Mark the points within a radius of a query point, searching a pre-built k-d tree.
+#'
+#' Walks the tree with the same splitting-plane pruning as
+#' \code{\link{kd_range_query_mask}}. Its traversal stack has
+#' a fixed size (see `src/macros.h`), so the expert workspace does not grow with `n_points`.
+#'
+#' A point is inside when its Euclidean distance, as computed by
+#' \code{\link{euclidean_distance}}, is at most `r`.
+#' Comparing the distance itself, not its square against `r**2`, keeps a point whose distance
+#' *is* `r` inside: a radius taken from a neighbor's distance therefore always includes that
+#' neighbor, which rounding `r**2` can otherwise break.
 #'
 #' Generated from the Fortran procedure \code{f42_kd_tree::vicinity_vectors}, whose argument names
 #' are the ones an error message reports.
 #'
 #' @param query_point a numeric vector. Coordinate vector used as the center of the search
 #' @param points a numeric matrix. Ambient point matrix
-#' @param r a numeric scalar. Search radius
+#' @param r a numeric scalar. Search radius; a point at exactly this distance is inside
 #'   The minimum valid value is `0.0`.
 #' @param dimension_order a integer vector. Sequence of k-d tree split dimensions
 #'   The minimum valid value is `1`.
@@ -289,14 +299,18 @@ vicinity_vectors <- function(query_point, points, r, dimension_order, kd_indices
     .result$vicinity_mask
 }
 
-#' Count reference points within a radius around a query point.
+#' Count the points within a radius of a query point, searching a pre-built k-d tree.
+#'
+#' Same traversal, fixed-size stack and inclusive distance test as
+#' \code{\link{vicinity_vectors}}, but writes only the count,
+#' so it never touches an `n_points`-sized mask.
 #'
 #' Generated from the Fortran procedure \code{f42_kd_tree::vicinity_vectors_count}, whose argument names
 #' are the ones an error message reports.
 #'
 #' @param query_point a numeric vector. Coordinate vector used as the center of the search
 #' @param points a numeric matrix. Ambient point matrix
-#' @param r a numeric scalar. Search radius
+#' @param r a numeric scalar. Search radius; a point at exactly this distance is counted
 #'   The minimum valid value is `0.0`.
 #' @param dimension_order a integer vector. Sequence of k-d tree split dimensions
 #'   The minimum valid value is `1`.

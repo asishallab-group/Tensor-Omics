@@ -710,7 +710,17 @@ def vicinity_vectors(
         dimension_order,
         kd_indices,
 ):
-    r"""Find reference points within a radius around a query point.
+    r"""Mark the points within a radius of a query point, searching a pre-built k-d tree.
+
+    Walks the tree with the same splitting-plane pruning as
+    :func:`tensor_omics.kd_range_query_mask`. Its traversal stack has
+    a fixed size (see `src/macros.h`), so the expert workspace does not grow with `n_points`.
+
+    A point is inside when its Euclidean distance, as computed by
+    :func:`tensor_omics.euclidean_distance`, is at most `r`.
+    Comparing the distance itself, not its square against `r**2`, keeps a point whose distance
+    *is* `r` inside: a radius taken from a neighbor's distance therefore always includes that
+    neighbor, which rounding `r**2` can otherwise break.
 
     Parameters
     ----------
@@ -719,7 +729,7 @@ def vicinity_vectors(
     points : np.ndarray[np.float64] of shape (n_dimensions, n_points,), column-major (order='F')
         Ambient point matrix
     r : float
-        Search radius
+        Search radius; a point at exactly this distance is inside
         The minimum valid value is `0.0`.
     dimension_order : np.ndarray[np.int32] of shape (n_dimensions,)
         Sequence of k-d tree split dimensions
@@ -798,7 +808,11 @@ def vicinity_vectors_count(
         dimension_order,
         kd_indices,
 ):
-    r"""Count reference points within a radius around a query point.
+    r"""Count the points within a radius of a query point, searching a pre-built k-d tree.
+
+    Same traversal, fixed-size stack and inclusive distance test as
+    :func:`tensor_omics.vicinity_vectors`, but writes only the count,
+    so it never touches an `n_points`-sized mask.
 
     Parameters
     ----------
@@ -807,7 +821,7 @@ def vicinity_vectors_count(
     points : np.ndarray[np.float64] of shape (n_dimensions, n_points,), column-major (order='F')
         Ambient point matrix
     r : float
-        Search radius
+        Search radius; a point at exactly this distance is counted
         The minimum valid value is `0.0`.
     dimension_order : np.ndarray[np.int32] of shape (n_dimensions,)
         Sequence of k-d tree split dimensions

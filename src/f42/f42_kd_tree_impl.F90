@@ -760,8 +760,17 @@ contains
         end do
     end subroutine kd_range_query_count_impl
 
-    !> summary: Find reference points within a radius around a query point.
+    !> summary: Mark the points within a radius of a query point, searching a pre-built k-d tree.
     !| AUTHOR_SALIH_ALBAYRAK
+    !| Walks the tree with the same splitting-plane pruning as
+    !| [[f42_kd_tree_impl(module):kd_range_query_mask_impl(subroutine)]]. Its traversal stack has
+    !| a fixed size (see `src/macros.h`), so the expert workspace does not grow with `n_points`.
+    !|
+    !| A point is inside when its Euclidean distance, as computed by
+    !| [[tox_euclidean_distance_impl(module):euclidean_distance_impl(subroutine)]], is at most `r`.
+    !| Comparing the distance itself, not its square against `r**2`, keeps a point whose distance
+    !| *is* `r` inside: a radius taken from a neighbor's distance therefore always includes that
+    !| neighbor, which rounding `r**2` can otherwise break.
     pure subroutine vicinity_vectors_impl(query_point, points, n_dimensions, n_points, r, &
                                           dimension_order, kd_indices, tmp_stack, vicinity_mask)
 
@@ -774,7 +783,7 @@ contains
         real(real64), intent(in) :: points(n_dimensions, n_points)
             !! Ambient point matrix
         real(real64), intent(in) :: r
-            !! Search radius
+            !! Search radius; a point at exactly this distance is inside
             !! DM_MIN(0.0_real64)
         integer(int32), intent(in) :: dimension_order(n_dimensions)
             !! Sequence of k-d tree split dimensions
@@ -789,71 +798,6 @@ contains
             !! Preallocated k-d tree traversal stack
         logical(c_bool), intent(out) :: vicinity_mask(n_points)
             !! Mask indicating points within the search radius
-
-        call vicinity_vectors_helper(query_point, points, n_dimensions, n_points, r, &
-                                     dimension_order, kd_indices, tmp_stack, vicinity_mask)
-
-    end subroutine vicinity_vectors_impl
-
-    !> summary: Count reference points within a radius around a query point.
-    !| AUTHOR_SALIH_ALBAYRAK
-    pure subroutine vicinity_vectors_count_impl(query_point, points, n_dimensions, n_points, r, &
-                                                dimension_order, kd_indices, tmp_stack, n_neighbors)
-
-        integer(int32), intent(in) :: n_dimensions
-            !! Number of dimensions
-        integer(int32), intent(in) :: n_points
-            !! Total number of points organized in the k-d tree
-        real(real64), intent(in) :: query_point(n_dimensions)
-            !! Coordinate vector used as the center of the search
-        real(real64), intent(in) :: points(n_dimensions, n_points)
-            !! Ambient point matrix
-        real(real64), intent(in) :: r
-            !! Search radius
-            !! DM_MIN(0.0_real64)
-        integer(int32), intent(in) :: dimension_order(n_dimensions)
-            !! Sequence of k-d tree split dimensions
-            !! DM_MIN(1_int32)
-            !! DM_MAX(n_dimensions)
-        integer(int32), intent(in) :: kd_indices(n_points)
-            !! K-d tree index sequence
-            !! DM_MIN(1_int32)
-            !! DM_MAX(n_points)
-        integer(int32), intent(inout) :: tmp_stack( &
-                                         M_KD_STACK_ENTRY_SIZE, M_KD_TRAVERSAL_STACK_DEPTH)
-            !! Preallocated k-d tree traversal stack
-        integer(int32), intent(out) :: n_neighbors
-            !! Number of points within the search radius
-
-        call vicinity_vectors_count_helper(query_point, points, n_dimensions, n_points, r, &
-                                           dimension_order, kd_indices, tmp_stack, n_neighbors)
-
-    end subroutine vicinity_vectors_count_impl
-
-    !> AUTHOR_SALIH_ALBAYRAK
-    !| Find reference points within a radius around a query point.
-    pure subroutine vicinity_vectors_helper(query_point, points, n_dimensions, n_points, r, &
-                                            dimension_order, kd_indices, tmp_stack, vicinity_mask)
-
-        integer(int32), intent(in) :: n_dimensions
-        !! Number of dimensions
-        integer(int32), intent(in) :: n_points
-        !! Total number of points organized in the k-d tree
-        real(real64), intent(in) :: query_point(n_dimensions)
-        !! Coordinate vector used as the center of the search
-        real(real64), intent(in) :: points(n_dimensions, n_points)
-        !! Ambient point matrix
-        real(real64), intent(in) :: r
-        !! Search radius
-        integer(int32), intent(in) :: dimension_order(n_dimensions)
-        !! Sequence of k-d tree split dimensions
-        integer(int32), intent(in) :: kd_indices(n_points)
-        !! K-d tree index sequence
-        integer(int32), intent(inout) :: tmp_stack(M_KD_STACK_ENTRY_SIZE, &
-                                                   M_KD_TRAVERSAL_STACK_DEPTH)
-        !! Preallocated k-d tree traversal stack
-        logical(c_bool), intent(out) :: vicinity_mask(n_points)
-        !! Mask indicating points within the search radius
 
         integer(int32) :: stack_top, left_idx, right_idx, mid_idx, current_dim, current_depth, point_idx
         real(real64) :: distance, axis_delta
@@ -903,32 +847,40 @@ contains
             end if
         end do
 
-    end subroutine vicinity_vectors_helper
+    end subroutine vicinity_vectors_impl
 
-    !> AUTHOR_SALIH_ALBAYRAK
-    !| Count reference points within a radius around a query point.
-    pure subroutine vicinity_vectors_count_helper(query_point, points, n_dimensions, n_points, r, &
-                                                  dimension_order, kd_indices, tmp_stack, n_neighbors)
+    !> summary: Count the points within a radius of a query point, searching a pre-built k-d tree.
+    !| AUTHOR_SALIH_ALBAYRAK
+    !| Same traversal, fixed-size stack and inclusive distance test as
+    !| [[f42_kd_tree_impl(module):vicinity_vectors_impl(subroutine)]], but writes only the count,
+    !| so it never touches an `n_points`-sized mask.
+    pure subroutine vicinity_vectors_count_impl(query_point, points, n_dimensions, n_points, r, &
+                                                dimension_order, kd_indices, tmp_stack, n_neighbors)
 
         integer(int32), intent(in) :: n_dimensions
-        !! Number of dimensions
+            !! Number of dimensions
         integer(int32), intent(in) :: n_points
-        !! Total number of points organized in the k-d tree
+            !! Total number of points organized in the k-d tree
         real(real64), intent(in) :: query_point(n_dimensions)
-        !! Coordinate vector used as the center of the search
+            !! Coordinate vector used as the center of the search
         real(real64), intent(in) :: points(n_dimensions, n_points)
-        !! Ambient point matrix
+            !! Ambient point matrix
         real(real64), intent(in) :: r
-        !! Search radius
+            !! Search radius; a point at exactly this distance is counted
+            !! DM_MIN(0.0_real64)
         integer(int32), intent(in) :: dimension_order(n_dimensions)
-        !! Sequence of k-d tree split dimensions
+            !! Sequence of k-d tree split dimensions
+            !! DM_MIN(1_int32)
+            !! DM_MAX(n_dimensions)
         integer(int32), intent(in) :: kd_indices(n_points)
-        !! K-d tree index sequence
-        integer(int32), intent(inout) :: tmp_stack(M_KD_STACK_ENTRY_SIZE, &
-                                                   M_KD_TRAVERSAL_STACK_DEPTH)
-        !! Preallocated k-d tree traversal stack
+            !! K-d tree index sequence
+            !! DM_MIN(1_int32)
+            !! DM_MAX(n_points)
+        integer(int32), intent(inout) :: tmp_stack( &
+                                         M_KD_STACK_ENTRY_SIZE, M_KD_TRAVERSAL_STACK_DEPTH)
+            !! Preallocated k-d tree traversal stack
         integer(int32), intent(out) :: n_neighbors
-        !! Number of points within the search radius
+            !! Number of points within the search radius
 
         integer(int32) :: stack_top, left_idx, right_idx, mid_idx, current_dim, current_depth, point_idx
         real(real64) :: distance, axis_delta
@@ -978,6 +930,6 @@ contains
             end if
         end do
 
-    end subroutine vicinity_vectors_count_helper
+    end subroutine vicinity_vectors_count_impl
 
 end module f42_kd_tree_impl
