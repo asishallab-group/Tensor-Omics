@@ -569,7 +569,9 @@ def compute_scaled_distance_tail_probability(
     sorted_rdi : np.ndarray[np.float64] of shape (n_genes,)
         empirical distribution D with non negative values
     c_const : float
-        Constant used in the computation, typically 1
+        The pseudo-count c, added to the count and to |D|; typically 1. Zero gives the plain
+        fraction of D at or above d.
+        The minimum valid value is `0.0`.
 
     Returns
     -------
@@ -658,7 +660,9 @@ def compute_scaled_distance_tail_probability_expert(
         The minimum valid value is `1`.
         The maximum valid value is `n_genes`.
     c_const : float
-        Constant used in the computation, typically 1
+        The pseudo-count c, added to the count and to |D|; typically 1. Zero gives the plain
+        fraction of D at or above d.
+        The minimum valid value is `0.0`.
 
     Returns
     -------

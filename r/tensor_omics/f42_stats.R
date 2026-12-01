@@ -209,7 +209,9 @@ calc_quantile_expert <- function(array, array_perm, level, n_considered = 0L) {
 #'
 #' @param rdi a numeric vector. empirical distribution D
 #' @param sorted_rdi a numeric vector. empirical distribution D with non negative values
-#' @param c_const a numeric scalar. Constant used in the computation, typically 1
+#' @param c_const a numeric scalar. The pseudo-count c, added to the count and to |D|; typically 1. Zero gives the plain
+#'   fraction of D at or above d.
+#'   The minimum valid value is `0.0`.
 #' @return a numeric vector. Output array to store the computed upper-tail probability for each gene.
 #' @export
 compute_scaled_distance_tail_probability <- function(rdi, sorted_rdi, c_const) {
@@ -254,7 +256,9 @@ compute_scaled_distance_tail_probability <- function(rdi, sorted_rdi, c_const) {
 #'   and heapsorts it for you; the expert one takes whatever order you supply.
 #'   The minimum valid value is `1`.
 #'   The maximum valid value is `n_genes`.
-#' @param c_const a numeric scalar. Constant used in the computation, typically 1
+#' @param c_const a numeric scalar. The pseudo-count c, added to the count and to |D|; typically 1. Zero gives the plain
+#'   fraction of D at or above d.
+#'   The minimum valid value is `0.0`.
 #' @return a numeric vector. Output array to store the computed upper-tail probability for each gene.
 #' @export
 compute_scaled_distance_tail_probability_expert <- function(rdi, sorted_rdi, sorted_rdi_perm, c_const) {

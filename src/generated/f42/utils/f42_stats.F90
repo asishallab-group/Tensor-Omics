@@ -336,7 +336,9 @@ contains
         real(real64), dimension(n_genes), intent(out) :: tail_probability
             !! Output array to store the computed upper-tail probability for each gene.
         real(real64), intent(in) :: c_const
-            !! Constant used in the computation, typically 1
+            !! The pseudo-count c, added to the count and to |D|; typically 1. Zero gives the plain
+            !! fraction of D at or above d.
+            !! The minimum valid value is `0.0_real64`.
         integer(int32), intent(out) :: ierr
             !! Error code; zero on success, non-zero on failure.
         integer(int32), dimension(:), allocatable :: sorted_rdi_perm
@@ -344,7 +346,7 @@ contains
         call set_ok(ierr)
 #ifndef NO_INPUT_VALIDATION
         call validate_dimension_size(n_genes, ierr, arg_pos=1_int32)
-        call validate_in_range_real(c_const, ierr, arg_pos=5_int32)
+        call validate_in_range_real(c_const, ierr, arg_pos=5_int32, min=0.0_real64)
         call validate_all_in_range_real(rdi, n_genes, ierr, arg_pos=2_int32)
         call validate_all_in_range_real(sorted_rdi, n_genes, ierr, arg_pos=3_int32)
         if (is_err(ierr)) return
@@ -400,14 +402,16 @@ contains
         real(real64), dimension(n_genes), intent(out) :: tail_probability
             !! Output array to store the computed upper-tail probability for each gene.
         real(real64), intent(in) :: c_const
-            !! Constant used in the computation, typically 1
+            !! The pseudo-count c, added to the count and to |D|; typically 1. Zero gives the plain
+            !! fraction of D at or above d.
+            !! The minimum valid value is `0.0_real64`.
         integer(int32), intent(out) :: ierr
             !! Error code; zero on success, non-zero on failure.
 
         call set_ok(ierr)
 #ifndef NO_INPUT_VALIDATION
         call validate_dimension_size(n_genes, ierr, arg_pos=1_int32)
-        call validate_in_range_real(c_const, ierr, arg_pos=6_int32)
+        call validate_in_range_real(c_const, ierr, arg_pos=6_int32, min=0.0_real64)
         call validate_all_in_range_real(rdi, n_genes, ierr, arg_pos=2_int32)
         call validate_all_in_range_real(sorted_rdi, n_genes, ierr, arg_pos=3_int32)
         call validate_all_in_range_int(sorted_rdi_perm, n_genes, ierr, arg_pos=4_int32, min=1_int32, max=n_genes)

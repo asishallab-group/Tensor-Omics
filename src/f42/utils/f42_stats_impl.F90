@@ -268,7 +268,9 @@ contains
         real(real64), intent(out) :: tail_probability(n_genes)
             !! Output array to store the computed upper-tail probability for each gene.
         real(real64), intent(in) :: c_const
-            !! Constant used in the computation, typically 1
+            !! The pseudo-count c, added to the count and to |D|; typically 1. Zero gives the plain
+            !! fraction of D at or above d.
+            !! DM_MIN(0.0_real64)
         integer(int32), intent(in) :: sorted_rdi_perm(n_genes)
             !! Permutation of `sorted_rdi` in ascending order. The allocating entry point builds
             !! and heapsorts it for you; the expert one takes whatever order you supply.
@@ -279,10 +281,6 @@ contains
         real(real64) :: denom, d
 
         denom = real(n_genes, real64) + c_const
-        if (denom <= 0.0_real64) then
-            tail_probability = 1.0_real64
-            return
-        end if
 
         do i = 1, n_genes
             d = rdi(i)

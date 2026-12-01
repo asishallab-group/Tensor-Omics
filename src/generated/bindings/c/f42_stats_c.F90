@@ -337,7 +337,9 @@ contains
         real(c_double), dimension(n_genes), intent(out), target :: tail_probability
             !! Output array to store the computed upper-tail probability for each gene.
         real(c_double), intent(in), target :: c_const
-            !! Constant used in the computation, typically 1
+            !! The pseudo-count c, added to the count and to |D|; typically 1. Zero gives the plain
+            !! fraction of D at or above d.
+            !! The minimum valid value is `0.0_real64`.
         integer(c_int), intent(out), target :: ierr
             !! Error code; zero on success, non-zero on failure.
 
@@ -397,7 +399,9 @@ contains
         real(c_double), dimension(n_genes), intent(out), target :: tail_probability
             !! Output array to store the computed upper-tail probability for each gene.
         real(c_double), intent(in), target :: c_const
-            !! Constant used in the computation, typically 1
+            !! The pseudo-count c, added to the count and to |D|; typically 1. Zero gives the plain
+            !! fraction of D at or above d.
+            !! The minimum valid value is `0.0_real64`.
         integer(c_int), intent(out), target :: ierr
             !! Error code; zero on success, non-zero on failure.
 
