@@ -7,7 +7,7 @@
 !| once three quarters full, so a caller never sizes one twice.
 module f42_xxh3_hashmap
     use f42_safeguard
-    use, intrinsic :: iso_c_binding, only: c_loc
+    use, intrinsic :: iso_c_binding, only: c_loc, c_size_t
     use iso_fortran_env, only: int32, int64
     use f42_math_impl, only: next_power_of_two
     use f42_config, only: DEBUG, debug_hashing
@@ -22,12 +22,12 @@ module f42_xxh3_hashmap
     !| [[f42_xxh3_hashmap(module):xxh3_hash_fortran(function)]] to hash string keys.
     interface
         function xxh3_hash_c(key, length) bind(C, name="XXH3_64bits")
-            use, intrinsic :: iso_c_binding, only: c_ptr, c_int, c_int64_t
+            use, intrinsic :: iso_c_binding, only: c_ptr, c_size_t, c_int64_t
             M_IMPLICIT_NONE
             type(c_ptr), value :: key
                 !! C pointer to the start of the key's character data.
-            integer(c_int), value :: length
-                !! Number of bytes to hash starting at `key`.
+            integer(c_size_t), value :: length
+                !! Number of bytes to hash starting at `key` (`size_t` in xxhash.h).
             integer(c_int64_t) :: xxh3_hash_c
                 !! The resulting 64-bit hash value.
         end function xxh3_hash_c
@@ -242,7 +242,7 @@ contains
         if (key_len == 0) then
             hash_val = 0_int64
         else
-            hash_val = xxh3_hash_c(c_loc(key), key_len)
+            hash_val = xxh3_hash_c(c_loc(key), int(key_len, c_size_t))
         end if
         ! table_size is always a power of two (see next_power_of_two in hashmap_create/hashset_create),
         ! so `hash mod table_size` can be computed as a bitmask AND against (table_size - 1) instead of
