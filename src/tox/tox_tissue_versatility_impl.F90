@@ -110,7 +110,7 @@ contains
         ! specificity) and an angle of 90 degrees.
         !TODO optimize: this per-gene loop is data-parallel (each i_vec is independent) but is forced sequential here only
         ! because out_idx is an accumulating compaction counter. Since n_selected_vectors is already known, this
-        ! could be parallelized with `do concurrent` by precomputing an exclusive prefix sum of
+        ! could be parallelized by precomputing an exclusive prefix sum of
         ! vectors_selection_mask to get each vector's output slot directly, consistent with how other modules in
         ! this codebase parallelize per-gene work.
         out_idx = 0

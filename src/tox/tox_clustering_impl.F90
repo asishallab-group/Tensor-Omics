@@ -80,7 +80,7 @@ contains
         ! A sample's values are not contiguous in `trajectories` -- factor varies fastest, then
         ! sample, then time -- so the flattening is a copy, not a reshape. Factor-major within each
         ! timepoint keeps the two axes of a trajectory adjacent in the order they are read in.
-        do concurrent (i_sample = 1:n_samples) shared(trajectories, tmp_flattened_trajectories, n_timepoints, n_factors)
+        do i_sample = 1, n_samples
             do i_time = 1, n_timepoints
                 do i_factor = 1, n_factors
                     tmp_flattened_trajectories((i_time - 1)*n_factors + i_factor, i_sample) = &
@@ -313,7 +313,6 @@ contains
         ! calculate distance to each centroid and assign to closest
         do i_cluster = 1, n_clusters
             squared_dist_to_centroid = 0.0_real64
-            ! GFORTRAN BUG: do concurrent (i_dim = 1:n_dims) shared(data_points, i_point, i_cluster) reduce(+:squared_dist_to_centroid)
             do i_dim = 1, n_dims
                 squared_dist_to_centroid = squared_dist_to_centroid &
                                            + ((data_points(i_dim, i_point)*down - centroids(i_dim, i_cluster)*down)*up)**2
@@ -475,11 +474,11 @@ contains
 
         integer(int32) :: i_row, i_col
 
-        do concurrent (i_col = 1:n_points) shared(distances)
+        do i_col = 1, n_points
             ! recover self distance
             distances(i_col, i_col) = 0.0_real64
             ! recover triangle
-            do concurrent (i_row = i_col + 1:n_points) shared(distances, i_col)
+            do i_row = i_col + 1, n_points
                 distances(i_row, i_col) = distances(i_col, i_row)
             end do
         end do

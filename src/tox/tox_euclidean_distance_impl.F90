@@ -65,7 +65,7 @@ contains
 
         integer(int32) :: i_gene, family_idx
 
-        do concurrent (i_gene = 1:n_genes) local(family_idx) shared(gene_to_fam, n_families, distances, genes, centroids, n_tissues)
+        do i_gene = 1, n_genes
             family_idx = gene_to_fam(i_gene)
             if (family_idx < 1 .or. family_idx > n_families) then
                 distances(i_gene) = CM_DISTANCE_SENTINEL  ! Error indicator
