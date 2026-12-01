@@ -55,10 +55,13 @@ module f42_xxh3_hashmap
     integer, parameter :: DEFAULT_KEY_LENGTH = 256
         !! Reserved for a future fixed-length key buffer; currently unused (keys are stored as
         !! allocatable strings, not fixed-length buffers).
-    real, parameter :: MAX_LOAD_FACTOR = 0.75
-        !! Fraction of buckets that may hold at least one entry (`count/size`) before a `put`
-        !! triggers a doubling resize. 0.75 is the conventional trade-off for chained hashing:
-        !! low enough to keep chain lengths near O(1), high enough to not waste much bucket space.
+    integer(int32), parameter :: MIN_BUCKETS = 128
+        !! The fewest buckets a table has.
+    integer(int32), parameter :: DEFAULT_BUCKETS = 1024
+        !! The buckets of a table created without a size, enough for 768 keys.
+    integer(int32), parameter :: MAX_BUCKETS = 2**30
+        !! The most buckets a table has: the largest power of two of `integer(int32)`. A table
+        !! this large grows no more, and its chains get longer instead.
 
     !> AUTHOR_FRANZ_ERIC_SILL
     !| Base type for hashmap and hashset (currently)
@@ -92,9 +95,8 @@ contains
         type(hashmap_type), intent(out) :: map
             !! Hashmap object to create
         integer(int32), intent(in), optional :: initial_size
-            !! Desired initial element capacity; the actual bucket count is derived from this
-            !! (scaled by MAX_LOAD_FACTOR and rounded up to a power of two, floored at 128),
-            !! default: 1024 buckets
+            !! How many keys the table should take without growing: it gets the smallest power of
+            !! two of at least 4/3 of that many buckets, and at least 128; default: 1024 buckets
 
         call hashmap_base_create(map, initial_size)
 
@@ -110,9 +112,8 @@ contains
         type(hashset_type), intent(out) :: set
             !! Hashset object to create
         integer(int32), intent(in), optional :: initial_size
-            !! Desired initial element capacity; the actual bucket count is derived from this
-            !! (scaled by MAX_LOAD_FACTOR and rounded up to a power of two, floored at 128),
-            !! default: 1024 buckets
+            !! How many keys the table should take without growing: it gets the smallest power of
+            !! two of at least 4/3 of that many buckets, and at least 128; default: 1024 buckets
 
         call hashmap_base_create(set, initial_size)
 
@@ -128,25 +129,43 @@ contains
         class(hashmap_base), intent(out) :: map
             !! Hashmap object to create
         integer(int32), intent(in), optional :: initial_size
-            !! Desired initial element capacity; the actual bucket count is derived from this
-            !! (scaled by MAX_LOAD_FACTOR and rounded up to a power of two, floored at 128),
-            !! default: 1024 buckets
+            !! How many keys the table should take without growing: it gets the smallest power of
+            !! two of at least 4/3 of that many buckets, and at least 128; default: 1024 buckets
 
-        integer(int32) :: table_size, i
-
-        ! Calculate table size (power of two)
         if (present(initial_size)) then
-            table_size = next_power_of_two(int(initial_size/MAX_LOAD_FACTOR, int32))
+            map%size = bucket_count_for(initial_size)
         else
-            table_size = 1024  ! Default size
+            map%size = DEFAULT_BUCKETS
         end if
-
-        ! Ensure minimum size
-        table_size = max(table_size, 128)
-
-        map%size = table_size
         map%count = 0
     end subroutine hashmap_base_create
+
+    !> The bucket count for `n_keys` expected keys: the smallest power of two of at least 4n/3
+    !| buckets, so that n keys fill at most three quarters of them, and at least MIN_BUCKETS.
+    !| Computed in integers: a power of two is at least 4n/3 exactly when it is at least the
+    !| ceiling of 4n/3.
+    function bucket_count_for(n_keys) result(n_buckets)
+        integer(int32), intent(in) :: n_keys
+            !! The keys the table should take without growing
+        integer(int32) :: n_buckets
+            !! A power of two from MIN_BUCKETS to MAX_BUCKETS
+
+        integer(int64) :: buckets_needed
+
+        buckets_needed = (4_int64*n_keys + 2_int64)/3_int64 ! ceiling(4n/3) for n >= 0
+        n_buckets = max(MIN_BUCKETS, next_power_of_two(int(min(buckets_needed, int(MAX_BUCKETS, int64)), int32)))
+    end function bucket_count_for
+
+    !> Whether a table of `n_buckets` holding `n_keys` is more than three quarters full, so that the
+    !| next key added grows it.
+    pure logical function is_over_load(n_keys, n_buckets)
+        integer(int32), intent(in) :: n_keys
+            !! The keys the table holds
+        integer(int32), intent(in) :: n_buckets
+            !! Its bucket count
+
+        is_over_load = 4_int64*n_keys > 3_int64*n_buckets
+    end function is_over_load
 
     !> AUTHOR_AARON_SCHROEDER
     !| Destroy the hashmap
@@ -249,11 +268,6 @@ contains
 
         if (debug_hashing) print *, "PUT: ", trim(normalized_key), " -> ", value
 
-        ! Check if we need to resize
-        if (real(map%count)/real(map%size) > MAX_LOAD_FACTOR) then
-            call resize_hashmap(map)
-        end if
-
         ! Compute hash index
         hash_idx = xxh3_hash_fortran(normalized_key, map%size)
 
@@ -271,7 +285,11 @@ contains
             current => current%next
         end do
 
-        ! Key doesn't exist - create new node
+        ! Key doesn't exist: grow a table more than three quarters full first, then add the node
+        if (is_over_load(map%count, map%size)) then
+            call resize_hashmap(map)
+            hash_idx = xxh3_hash_fortran(normalized_key, map%size)
+        end if
         allocate (new_node)
         new_node%key = normalized_key
         new_node%value = value
@@ -298,11 +316,6 @@ contains
 
         if (debug_hashing) print *, "PUT: ", trim(key)
 
-        ! Check if we need to resize
-        if (real(set%count)/real(set%size) > MAX_LOAD_FACTOR) then
-            call resize_hashset(set)
-        end if
-
         ! Compute hash index
         hash_idx = xxh3_hash_fortran(key, set%size)
 
@@ -319,7 +332,11 @@ contains
             current => current%next
         end do
 
-        ! Key doesn't exist - create new node
+        ! Key doesn't exist: grow a table more than three quarters full first, then add the node
+        if (is_over_load(set%count, set%size)) then
+            call resize_hashset(set)
+            hash_idx = xxh3_hash_fortran(key, set%size)
+        end if
         allocate (new_node)
         new_node%key = trim(key)
         new_node%next => set%buckets(hash_idx)%next
@@ -394,78 +411,65 @@ contains
     end function hashmap_get
 
     !> AUTHOR_AARON_SCHROEDER
-    !| Resize the hashmap when load factor is too high
+    !| Doubles the buckets of a map, up to MAX_BUCKETS, by moving every node to its bucket in the
+    !| new table: no key is copied, and no node allocated or freed.
     subroutine resize_hashmap(map)
         type(hashmap_type), intent(inout) :: map
             !! map to resize
 
-        type(hashmap_type) :: new_map
-        integer(int32) :: i, new_size
-        type(hashmap_node_type), pointer :: current, next
+        type(hashmap_node_type), pointer :: new_buckets(:), node, next_node
+        integer(int32) :: i_bucket, new_size, new_idx
 
-        if (DEBUG) print *, "Resizing hashmap from ", map%size, " to ", map%size*2
+        if (map%size >= MAX_BUCKETS) return
+        new_size = 2*map%size
+        if (DEBUG) print *, "Resizing hashmap from ", map%size, " to ", new_size
 
-        ! Create a new larger map
-        new_size = map%size*2
-        call hashmap_create(new_map, new_size)
-
-        ! Reinsert all elements
-        do i = 1, map%size
-            current => map%buckets(i)%next
-            do while (associated(current))
-                call hashmap_put(new_map, current%key, current%value)
-                next => current%next
-                deallocate (current)
-                current => next
+        allocate (new_buckets(new_size))
+        do i_bucket = 1, map%size
+            node => map%buckets(i_bucket)%next
+            do while (associated(node))
+                next_node => node%next
+                new_idx = xxh3_hash_fortran(node%key, new_size)
+                node%next => new_buckets(new_idx)%next
+                new_buckets(new_idx)%next => node
+                node => next_node
             end do
         end do
 
-        ! Replace the old map with the new one
         deallocate (map%buckets)
-        map%size = new_map%size
-        map%count = new_map%count
-        map%buckets => new_map%buckets
-
-        ! Nullify the new_map's buckets to prevent deallocation
-        nullify (new_map%buckets)
+        map%buckets => new_buckets
+        map%size = new_size
     end subroutine resize_hashmap
 
     !> AUTHOR_AARON_SCHROEDER
-    !| Resize the hashmap when load factor is too high
+    !| Doubles the buckets of a set, up to MAX_BUCKETS, by moving every node to its bucket in the
+    !| new table: no key is copied, and no node allocated or freed.
     subroutine resize_hashset(set)
         type(hashset_type), intent(inout) :: set
             !! set to resize
 
-        type(hashset_type) :: new_set
-        integer(int32) :: i, new_size, ierr
-        type(hashset_node_type), pointer :: current, next
-        call set_ok(ierr)
+        type(hashset_node_type), pointer :: new_buckets(:), node, next_node
+        integer(int32) :: i_bucket, new_size, new_idx
 
-        if (DEBUG) print *, "Resizing hashmap from ", set%size, " to ", set%size*2
+        if (set%size >= MAX_BUCKETS) return
+        new_size = 2*set%size
+        if (DEBUG) print *, "Resizing hashset from ", set%size, " to ", new_size
 
-        ! Create a new larger set
-        new_size = set%size*2
-        call hashset_create(new_set, new_size)
-
-        ! Reinsert all elements
-        do i = 1, set%size
-            current => set%buckets(i)%next
-            do while (associated(current))
-                call hashset_put(new_set, current%key, ierr)
-                next => current%next
-                deallocate (current)
-                current => next
+        allocate (new_buckets(new_size))
+        do i_bucket = 1, set%size
+            node => set%buckets(i_bucket)%next
+            do while (associated(node))
+                next_node => node%next
+                new_idx = xxh3_hash_fortran(node%key, new_size)
+                node%next => new_buckets(new_idx)%next
+                new_buckets(new_idx)%next => node
+                node => next_node
             end do
         end do
 
-        ! Replace the old set with the new one
         deallocate (set%buckets)
-        set%size = new_set%size
-        set%count = new_set%count
-        set%buckets => new_set%buckets
-
-        ! Nullify the new_map's buckets to prevent deallocation
-        nullify (new_set%buckets)
+        set%buckets => new_buckets
+        set%size = new_size
     end subroutine resize_hashset
 
 end module f42_xxh3_hashmap
