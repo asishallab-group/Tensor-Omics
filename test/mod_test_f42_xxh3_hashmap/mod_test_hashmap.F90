@@ -7,10 +7,10 @@ module mod_test_hashmap
     use asserts
     use, intrinsic :: iso_fortran_env, only: int32
     use f42_xxh3_hashmap, only: hashmap_type, hashmap_create, hashmap_destroy, hashmap_put, hashmap_get, &
-                                HASHMAP_MAX_INITIAL_SIZE
+                                HASHMAP_MAX_INITIAL_SIZE, HASHMAP_KEY_NOT_FOUND
     use tox_errors, only: ERR_OK, ERR_INVALID_INPUT, ERR_POINTER_NULL, is_err
     use test_suite, only: test_case
-    use mod_test_f42_xxh3_hashmap_fixtures, only: NOT_FOUND, COLLIDING_1, COLLIDING_2, COLLIDING_3, COLLIDING_4, &
+    use mod_test_f42_xxh3_hashmap_fixtures, only: COLLIDING_1, COLLIDING_2, COLLIDING_3, COLLIDING_4, &
                                                   BUCKET_ONE_1, BUCKET_ONE_2, numbered_key, count_used_buckets
     implicit none
     private
@@ -130,7 +130,7 @@ contains
         call create_ok(map, "create")
         call assert_equal_int(map%size, 1024_int32, "default: size")
         call assert_equal_int(map%count, 0_int32, "default: count")
-        call assert_equal_int(hashmap_get(map, 'a'), NOT_FOUND, "default: get on the empty map")
+        call assert_equal_int(hashmap_get(map, 'a'), HASHMAP_KEY_NOT_FOUND, "default: get on the empty map")
         call hashmap_destroy(map)
     end subroutine test_hashmap_create_default_size
 
@@ -170,7 +170,7 @@ contains
         call assert_err(ierr, ERR_INVALID_INPUT, "refused over a map holding a key", 2_int32)
         call assert_equal_int(map%size, 0_int32, "refused over a map holding a key: size")
         call assert_equal_int(map%count, 0_int32, "refused over a map holding a key: count")
-        call assert_equal_int(hashmap_get(map, 'a'), NOT_FOUND, "refused over a map holding a key: the old key")
+        call assert_equal_int(hashmap_get(map, 'a'), HASHMAP_KEY_NOT_FOUND, "refused over a map holding a key: the old key")
         call hashmap_put(map, 'a', 2_int32, ierr)
         call assert_err(ierr, ERR_POINTER_NULL, "refused over a map holding a key: a put", 1_int32)
     end subroutine test_hashmap_create_initial_size_bounds
@@ -231,24 +231,25 @@ contains
         type(hashmap_type) :: map
 
         call create_ok(map, "create")
-        call assert_equal_int(hashmap_get(map, 'g1'), NOT_FOUND, "empty map")
+        call assert_equal_int(hashmap_get(map, 'g1'), HASHMAP_KEY_NOT_FOUND, "empty map")
         call put_ok(map, 'g1', 1_int32)
-        call assert_equal_int(hashmap_get(map, 'g10'), NOT_FOUND, "g10 beside g1")
-        call assert_equal_int(hashmap_get(map, 'g'), NOT_FOUND, "g beside g1")
+        call assert_equal_int(hashmap_get(map, 'g10'), HASHMAP_KEY_NOT_FOUND, "g10 beside g1")
+        call assert_equal_int(hashmap_get(map, 'g'), HASHMAP_KEY_NOT_FOUND, "g beside g1")
         call assert_equal_int(hashmap_get(map, 'g1'), 1_int32, "g1 itself")
         call hashmap_destroy(map)
     end subroutine test_hashmap_get_missing_key
 
-    !> A stored value equal to the not-found value cannot be told from a missing key, as documented;
-    !| any other negative value is found.
+    !> The not-found value is -1, as decided, and a stored -1 cannot be told from a missing key, as
+    !| documented; any other negative value is found.
     subroutine test_hashmap_stored_not_found_value()
         type(hashmap_type) :: map
 
+        call assert_equal_int(HASHMAP_KEY_NOT_FOUND, -1_int32, "the not-found value")
         call create_ok(map, "create")
-        call put_ok(map, 'stored', NOT_FOUND)
+        call put_ok(map, 'stored', HASHMAP_KEY_NOT_FOUND)
         call put_ok(map, 'minus two', -2_int32)
-        call assert_equal_int(hashmap_get(map, 'stored'), NOT_FOUND, "the stored not-found value")
-        call assert_equal_int(hashmap_get(map, 'missing'), NOT_FOUND, "a missing key")
+        call assert_equal_int(hashmap_get(map, 'stored'), HASHMAP_KEY_NOT_FOUND, "the stored not-found value")
+        call assert_equal_int(hashmap_get(map, 'missing'), HASHMAP_KEY_NOT_FOUND, "a missing key")
         call assert_equal_int(hashmap_get(map, 'minus two'), -2_int32, "another negative value")
         call assert_equal_int(map%count, 2_int32, "count")
         call hashmap_destroy(map)
@@ -264,9 +265,9 @@ contains
         call put_ok(map, 'a  ', 2_int32)
         call assert_equal_int(map%count, 1_int32, "a put with trailing blanks updates: count")
         call assert_equal_int(hashmap_get(map, 'a'), 2_int32, "a put with trailing blanks updates: value")
-        call assert_equal_int(hashmap_get(map, ' a'), NOT_FOUND, "a leading blank")
-        call assert_equal_int(hashmap_get(map, 'A'), NOT_FOUND, "upper case")
-        call assert_equal_int(hashmap_get(map, 'a'//char(9)), NOT_FOUND, "a trailing tab")
+        call assert_equal_int(hashmap_get(map, ' a'), HASHMAP_KEY_NOT_FOUND, "a leading blank")
+        call assert_equal_int(hashmap_get(map, 'A'), HASHMAP_KEY_NOT_FOUND, "upper case")
+        call assert_equal_int(hashmap_get(map, 'a'//char(9)), HASHMAP_KEY_NOT_FOUND, "a trailing tab")
         call hashmap_destroy(map)
     end subroutine test_hashmap_trailing_blanks
 
@@ -288,7 +289,7 @@ contains
         call assert_true(associated(map%buckets(1)%next), "precondition: the chain is bucket 1 (white box)")
         call assert_equal_int(hashmap_get(map, ''), 11_int32, "'' on the chain")
         call assert_equal_int(hashmap_get(map, BUCKET_ONE_1), 12_int32, BUCKET_ONE_1//" on the chain")
-        call assert_equal_int(hashmap_get(map, BUCKET_ONE_2), NOT_FOUND, BUCKET_ONE_2//" missing from the chain")
+        call assert_equal_int(hashmap_get(map, BUCKET_ONE_2), HASHMAP_KEY_NOT_FOUND, BUCKET_ONE_2//" missing from the chain")
         call hashmap_destroy(map)
     end subroutine test_hashmap_empty_key
 
@@ -336,7 +337,7 @@ contains
         call assert_equal_int(hashmap_get(map, COLLIDING_1), 10_int32, "the updated tail")
         call assert_equal_int(hashmap_get(map, COLLIDING_2), 20_int32, "the updated middle")
         call assert_equal_int(hashmap_get(map, COLLIDING_3), 3_int32, "the head, not updated")
-        call assert_equal_int(hashmap_get(map, COLLIDING_4), NOT_FOUND, "a missing key of the same bucket")
+        call assert_equal_int(hashmap_get(map, COLLIDING_4), HASHMAP_KEY_NOT_FOUND, "a missing key of the same bucket")
         call hashmap_destroy(map)
     end subroutine test_hashmap_collisions
 
@@ -376,7 +377,7 @@ contains
         call assert_equal_int(map%size, 8192_int32, "size")
         call assert_equal_int(map%count, 4000_int32, "count")
         call assert_equal_int(count_wrong_numbered(map, 'g', 1_int32, 4000_int32), 0_int32, "wrong gets")
-        call assert_equal_int(hashmap_get(map, 'g4001'), NOT_FOUND, "a missing key")
+        call assert_equal_int(hashmap_get(map, 'g4001'), HASHMAP_KEY_NOT_FOUND, "a missing key")
         call put_ok(map, 'g1', -5_int32)
         call assert_equal_int(map%count, 4000_int32, "an update: count")
         call assert_equal_int(hashmap_get(map, 'g1'), -5_int32, "an update: value")
@@ -423,14 +424,14 @@ contains
         call create_ok(map, "create")
         call assert_equal_int(map%size, 1024_int32, "created after destroy: size")
         call assert_equal_int(map%count, 0_int32, "created after destroy: count")
-        call assert_equal_int(hashmap_get(map, 'a'), NOT_FOUND, "created after destroy: the old key")
+        call assert_equal_int(hashmap_get(map, 'a'), HASHMAP_KEY_NOT_FOUND, "created after destroy: the old key")
         call put_ok(map, 'a', 5_int32)
         call assert_equal_int(hashmap_get(map, 'a'), 5_int32, "created after destroy: a put")
 
         call create_ok(map, "create", 1_int32)
         call assert_equal_int(map%size, 128_int32, "created while holding a key: size")
         call assert_equal_int(map%count, 0_int32, "created while holding a key: count")
-        call assert_equal_int(hashmap_get(map, 'a'), NOT_FOUND, "created while holding a key: the old key")
+        call assert_equal_int(hashmap_get(map, 'a'), HASHMAP_KEY_NOT_FOUND, "created while holding a key: the old key")
         call hashmap_destroy(map)
     end subroutine test_hashmap_lifecycle
 
@@ -440,17 +441,17 @@ contains
         type(hashmap_type) :: never_created, destroyed
         integer(int32) :: ierr
 
-        call assert_equal_int(hashmap_get(never_created, 'a'), NOT_FOUND, "never created: get")
+        call assert_equal_int(hashmap_get(never_created, 'a'), HASHMAP_KEY_NOT_FOUND, "never created: get")
         call hashmap_put(never_created, 'a', 1_int32, ierr)
         call assert_err(ierr, ERR_POINTER_NULL, "never created: put", 1_int32)
         call assert_equal_int(never_created%size, 0_int32, "never created: size after the put")
         call assert_equal_int(never_created%count, 0_int32, "never created: count after the put")
-        call assert_equal_int(hashmap_get(never_created, 'a'), NOT_FOUND, "never created: get after the put")
+        call assert_equal_int(hashmap_get(never_created, 'a'), HASHMAP_KEY_NOT_FOUND, "never created: get after the put")
 
         call create_ok(destroyed, "create")
         call put_ok(destroyed, 'a', 1_int32)
         call hashmap_destroy(destroyed)
-        call assert_equal_int(hashmap_get(destroyed, 'a'), NOT_FOUND, "destroyed: get")
+        call assert_equal_int(hashmap_get(destroyed, 'a'), HASHMAP_KEY_NOT_FOUND, "destroyed: get")
         call hashmap_put(destroyed, 'a', 1_int32, ierr)
         call assert_err(ierr, ERR_POINTER_NULL, "destroyed: put", 1_int32)
         call assert_equal_int(destroyed%count, 0_int32, "destroyed: count after the put")

@@ -377,7 +377,7 @@ contains
                     exit rows
                 end if
                 idx = hashmap_get(gene_map, line(firsts(gene_col):lasts(gene_col)))
-                if (idx == -1) then
+                if (idx == HASHMAP_KEY_NOT_FOUND) then
                     if (DEBUG) write (*, *) 'Warning: Gene ', line(firsts(gene_col):lasts(gene_col)), &
                         ' not found in master gene list'
                     cycle rows
@@ -575,7 +575,7 @@ contains
                     do i_listed = 1, n_listed
                         if (listed_lasts(i_listed) < listed_firsts(i_listed)) cycle
                         gene_idx = hashmap_get(gene_map, column(listed_firsts(i_listed):listed_lasts(i_listed)))
-                        if (gene_idx > 0) then
+                        if (gene_idx /= HASHMAP_KEY_NOT_FOUND) then
                             gene_to_fam(gene_idx) = fam_idx
                         else
                             if (DEBUG) write (*, *) 'Gene not found in hashmap: ', &

@@ -17,7 +17,7 @@ module f42_xxh3_hashmap
 
     public :: hashmap_type, hashmap_create, hashmap_destroy, hashmap_get, hashmap_put
     public :: hashset_type, hashset_create, hashset_destroy, hashset_put, is_in_hashset
-    public :: HASHMAP_MAX_INITIAL_SIZE
+    public :: HASHMAP_MAX_INITIAL_SIZE, HASHMAP_KEY_NOT_FOUND
 
     !> External XXH3 64-bit hash function (from the bundled xxhash C library), used by
     !| [[f42_xxh3_hashmap(module):xxh3_hash_fortran(function)]] to hash string keys.
@@ -63,6 +63,10 @@ module f42_xxh3_hashmap
     integer(int32), parameter :: MAX_BUCKETS = 2**30
         !! The most buckets a table has: the largest power of two of `integer(int32)`. A table
         !! this large grows no more, and its chains get longer instead.
+    integer(int32), parameter :: HASHMAP_KEY_NOT_FOUND = -1_int32
+        !! What [[f42_xxh3_hashmap(module):hashmap_get(function)]] returns for a key the map does
+        !! not hold. A stored value of -1 comes back the same, so a map whose values may be -1
+        !! cannot tell it from a missing key: store indices, or other values that cannot be -1.
     integer(int32), parameter :: HASHMAP_MAX_INITIAL_SIZE = 3*(MAX_BUCKETS/4)
         !! The largest `initial_size` that hashmap_create and hashset_create take: 805306368 keys,
         !! whose 4/3 is exactly the largest table, 2**30 buckets (32 GiB for a map, 24 GiB for a
@@ -453,19 +457,20 @@ contains
     end function
 
     !> AUTHOR_AARON_SCHROEDER
-    !| Lookup a key
+    !| Lookup a key: its value, or HASHMAP_KEY_NOT_FOUND for a key the map does not hold, and for
+    !| any key in a map without a table (never created, or destroyed). A stored -1 looks the same.
     function hashmap_get(map, key) result(value)
         type(hashmap_type), intent(in) :: map
             !! hashmap
         character(len=*), intent(in) :: key
             !! key to look for
         integer(int32) :: value
-            !! return value
+            !! the value stored with `key`, or HASHMAP_KEY_NOT_FOUND
 
         integer(int32) :: hash_idx
         type(hashmap_node_type), pointer :: current
 
-        value = -1  ! Default: not found
+        value = HASHMAP_KEY_NOT_FOUND
         ! a map never created, or destroyed, holds no key
         if (.not. associated(map%buckets)) return
 

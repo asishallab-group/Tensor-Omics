@@ -11,11 +11,8 @@ module mod_test_f42_xxh3_hashmap_fixtures
     use f42_xxh3_hashmap, only: hashmap_type, hashset_type
     implicit none
     private
-    public :: NOT_FOUND, COLLIDING_1, COLLIDING_2, COLLIDING_3, COLLIDING_4, BUCKET_ONE_1, BUCKET_ONE_2
+    public :: COLLIDING_1, COLLIDING_2, COLLIDING_3, COLLIDING_4, BUCKET_ONE_1, BUCKET_ONE_2
     public :: numbered_key, count_used_buckets
-
-    !> What `hashmap_get` returns for a key the map does not hold.
-    integer(int32), parameter :: NOT_FOUND = -1_int32
 
     !> Four keys whose hashes agree in the low 12 bits (1538), so they share one bucket in every
     !| table of 128 to 4096 buckets: bucket 3 of 128.
