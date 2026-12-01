@@ -1,0 +1,311 @@
+!> The `hashmap_type` cases: create, put, get and destroy, black box except where a case says
+!| "white box". The bucket count for `n` expected keys is derived by hand from the documented rule:
+!| the smallest power of two of at least 4n/3 buckets, and at least 128, so that a map created for
+!| n keys holds them at a load of at most three quarters. A map grows when a put adds a key to a
+!| map already more than three quarters full.
+module mod_test_hashmap
+    use asserts
+    use, intrinsic :: iso_fortran_env, only: int32
+    use f42_xxh3_hashmap, only: hashmap_type, hashmap_create, hashmap_destroy, hashmap_put, hashmap_get
+    use test_suite, only: test_case
+    use mod_test_f42_xxh3_hashmap_fixtures, only: NOT_FOUND, COLLIDING_1, COLLIDING_2, COLLIDING_3, COLLIDING_4, &
+                                                  BUCKET_ONE_1, BUCKET_ONE_2, numbered_key, count_used_buckets
+    implicit none
+    private
+    public :: get_all_tests_hashmap
+
+contains
+
+    !> Every case of the hashmap.
+    function get_all_tests_hashmap() result(all_tests)
+        type(test_case), allocatable :: all_tests(:)
+
+        allocate (all_tests(14))
+        all_tests(1) = test_case("test_hashmap_create_default_size", test_hashmap_create_default_size)
+        all_tests(2) = test_case("test_hashmap_create_initial_size_floor", test_hashmap_create_initial_size_floor)
+        all_tests(3) = test_case("test_hashmap_create_initial_size_powers", test_hashmap_create_initial_size_powers)
+        all_tests(4) = test_case("test_hashmap_presized_never_grows", test_hashmap_presized_never_grows)
+        all_tests(5) = test_case("test_hashmap_put_get_values", test_hashmap_put_get_values)
+        all_tests(6) = test_case("test_hashmap_put_updates_existing", test_hashmap_put_updates_existing)
+        all_tests(7) = test_case("test_hashmap_get_missing_key", test_hashmap_get_missing_key)
+        all_tests(8) = test_case("test_hashmap_stored_not_found_value", test_hashmap_stored_not_found_value)
+        all_tests(9) = test_case("test_hashmap_trailing_blanks", test_hashmap_trailing_blanks)
+        all_tests(10) = test_case("test_hashmap_empty_key", test_hashmap_empty_key)
+        all_tests(11) = test_case("test_hashmap_long_keys", test_hashmap_long_keys)
+        all_tests(12) = test_case("test_hashmap_collisions", test_hashmap_collisions)
+        all_tests(13) = test_case("test_hashmap_lifecycle", test_hashmap_lifecycle)
+        all_tests(14) = test_case("test_hashmap_spreads_keys", test_hashmap_spreads_keys)
+    end function get_all_tests_hashmap
+
+    !> Puts the keys `prefix<i>` for i = first..last, each with the value i.
+    subroutine put_numbered(map, prefix, first, last)
+        type(hashmap_type), intent(inout) :: map
+        character(*), intent(in) :: prefix
+        integer(int32), intent(in) :: first, last
+        integer(int32) :: i_key
+
+        do i_key = first, last
+            call hashmap_put(map, numbered_key(prefix, i_key), i_key)
+        end do
+    end subroutine put_numbered
+
+    !> How many of the keys `prefix<i>`, i = first..last, do not give back the value i.
+    function count_wrong_numbered(map, prefix, first, last) result(n_wrong)
+        type(hashmap_type), intent(in) :: map
+        character(*), intent(in) :: prefix
+        integer(int32), intent(in) :: first, last
+        integer(int32) :: n_wrong
+        integer(int32) :: i_key
+
+        n_wrong = 0
+        do i_key = first, last
+            if (hashmap_get(map, numbered_key(prefix, i_key)) /= i_key) n_wrong = n_wrong + 1
+        end do
+    end function count_wrong_numbered
+
+    !> Creates a map for `n_keys` keys and checks its bucket count.
+    subroutine check_created_size(n_keys, expected_size, msg)
+        integer(int32), intent(in) :: n_keys, expected_size
+        character(*), intent(in) :: msg
+        type(hashmap_type) :: map
+
+        call hashmap_create(map, n_keys)
+        call assert_equal_int(map%size, expected_size, msg//": size")
+        call assert_equal_int(map%count, 0_int32, msg//": count")
+        call hashmap_destroy(map)
+    end subroutine check_created_size
+
+    !> Without a size, a map has the documented 1024 buckets and no key.
+    subroutine test_hashmap_create_default_size()
+        type(hashmap_type) :: map
+
+        call hashmap_create(map)
+        call assert_equal_int(map%size, 1024_int32, "default: size")
+        call assert_equal_int(map%count, 0_int32, "default: count")
+        call assert_equal_int(hashmap_get(map, 'a'), NOT_FOUND, "default: get on the empty map")
+        call hashmap_destroy(map)
+    end subroutine test_hashmap_create_default_size
+
+    !> The floor: 96 keys need 4*96/3 = 128 buckets exactly, the floor itself; 97 need 129.3, so
+    !| 256; 1 key would need 2, which the floor lifts to 128.
+    subroutine test_hashmap_create_initial_size_floor()
+        call check_created_size(96_int32, 128_int32, "96 keys")
+        call check_created_size(97_int32, 256_int32, "97 keys")
+        call check_created_size(1_int32, 128_int32, "1 key")
+    end subroutine test_hashmap_create_initial_size_floor
+
+    !> Both sides of a power of two above the floor: 768 keys need 4*768/3 = 1024 buckets exactly,
+    !| 769 need 1025.3, so 2048.
+    subroutine test_hashmap_create_initial_size_powers()
+        call check_created_size(768_int32, 1024_int32, "768 keys")
+        call check_created_size(769_int32, 2048_int32, "769 keys")
+    end subroutine test_hashmap_create_initial_size_powers
+
+    !> A map created for n keys takes n distinct keys without growing (the callers in tox_data rely
+    !| on it), at the four sizes above: the last put sees n - 1 keys, at most three quarters of the
+    !| buckets.
+    subroutine test_hashmap_presized_never_grows()
+        integer(int32) :: n_keys_list(4), i_size, n_keys, created_size
+        type(hashmap_type) :: map
+        character(len=16) :: label
+
+        n_keys_list = [96_int32, 97_int32, 768_int32, 769_int32]
+        do i_size = 1, size(n_keys_list)
+            n_keys = n_keys_list(i_size)
+            write (label, '(i0, a)') n_keys, ' keys'
+            call hashmap_create(map, n_keys)
+            created_size = map%size
+            call put_numbered(map, 'g', 1_int32, n_keys)
+            call assert_equal_int(map%size, created_size, trim(label)//": size after the puts")
+            call assert_equal_int(map%count, n_keys, trim(label)//": count")
+            call assert_equal_int(count_wrong_numbered(map, 'g', 1_int32, n_keys), 0_int32, trim(label)//": wrong gets")
+            call hashmap_destroy(map)
+        end do
+    end subroutine test_hashmap_presized_never_grows
+
+    !> Values come back exactly, the extremes of int32 included.
+    subroutine test_hashmap_put_get_values()
+        type(hashmap_type) :: map
+
+        call hashmap_create(map)
+        call hashmap_put(map, 'zero', 0_int32)
+        call hashmap_put(map, 'one', 1_int32)
+        call hashmap_put(map, 'huge', huge(1_int32))
+        call hashmap_put(map, 'minus huge', -huge(1_int32))
+        call assert_equal_int(hashmap_get(map, 'zero'), 0_int32, "zero")
+        call assert_equal_int(hashmap_get(map, 'one'), 1_int32, "one")
+        call assert_equal_int(hashmap_get(map, 'huge'), huge(1_int32), "huge")
+        call assert_equal_int(hashmap_get(map, 'minus huge'), -huge(1_int32), "minus huge")
+        call assert_equal_int(map%count, 4_int32, "count")
+        call hashmap_destroy(map)
+    end subroutine test_hashmap_put_get_values
+
+    !> A second put of a key replaces its value and adds no key.
+    subroutine test_hashmap_put_updates_existing()
+        type(hashmap_type) :: map
+
+        call hashmap_create(map)
+        call hashmap_put(map, 'a', 1_int32)
+        call hashmap_put(map, 'a', 2_int32)
+        call assert_equal_int(hashmap_get(map, 'a'), 2_int32, "the second value")
+        call assert_equal_int(map%count, 1_int32, "count")
+        call hashmap_destroy(map)
+    end subroutine test_hashmap_put_updates_existing
+
+    !> A missing key is not found, in an empty map and beside keys it is a prefix of or extends.
+    subroutine test_hashmap_get_missing_key()
+        type(hashmap_type) :: map
+
+        call hashmap_create(map)
+        call assert_equal_int(hashmap_get(map, 'g1'), NOT_FOUND, "empty map")
+        call hashmap_put(map, 'g1', 1_int32)
+        call assert_equal_int(hashmap_get(map, 'g10'), NOT_FOUND, "g10 beside g1")
+        call assert_equal_int(hashmap_get(map, 'g'), NOT_FOUND, "g beside g1")
+        call assert_equal_int(hashmap_get(map, 'g1'), 1_int32, "g1 itself")
+        call hashmap_destroy(map)
+    end subroutine test_hashmap_get_missing_key
+
+    !> A stored value equal to the not-found value cannot be told from a missing key, as documented;
+    !| any other negative value is found.
+    subroutine test_hashmap_stored_not_found_value()
+        type(hashmap_type) :: map
+
+        call hashmap_create(map)
+        call hashmap_put(map, 'stored', NOT_FOUND)
+        call hashmap_put(map, 'minus two', -2_int32)
+        call assert_equal_int(hashmap_get(map, 'stored'), NOT_FOUND, "the stored not-found value")
+        call assert_equal_int(hashmap_get(map, 'missing'), NOT_FOUND, "a missing key")
+        call assert_equal_int(hashmap_get(map, 'minus two'), -2_int32, "another negative value")
+        call assert_equal_int(map%count, 2_int32, "count")
+        call hashmap_destroy(map)
+    end subroutine test_hashmap_stored_not_found_value
+
+    !> Trailing blanks are not part of a key; leading blanks, case and a trailing tab are.
+    subroutine test_hashmap_trailing_blanks()
+        type(hashmap_type) :: map
+
+        call hashmap_create(map)
+        call hashmap_put(map, 'a', 1_int32)
+        call assert_equal_int(hashmap_get(map, 'a   '), 1_int32, "get with trailing blanks")
+        call hashmap_put(map, 'a  ', 2_int32)
+        call assert_equal_int(map%count, 1_int32, "a put with trailing blanks updates: count")
+        call assert_equal_int(hashmap_get(map, 'a'), 2_int32, "a put with trailing blanks updates: value")
+        call assert_equal_int(hashmap_get(map, ' a'), NOT_FOUND, "a leading blank")
+        call assert_equal_int(hashmap_get(map, 'A'), NOT_FOUND, "upper case")
+        call assert_equal_int(hashmap_get(map, 'a'//char(9)), NOT_FOUND, "a trailing tab")
+        call hashmap_destroy(map)
+    end subroutine test_hashmap_trailing_blanks
+
+    !> The empty key is a key, the same as an all-blank one. It shares bucket 1 with BUCKET_ONE_1,
+    !| and both are found on that chain; BUCKET_ONE_2, which would go there too, is not.
+    subroutine test_hashmap_empty_key()
+        type(hashmap_type) :: map
+
+        call hashmap_create(map, 1_int32)
+        call hashmap_put(map, '', 10_int32)
+        call assert_equal_int(hashmap_get(map, ''), 10_int32, "get ''")
+        call assert_equal_int(hashmap_get(map, '   '), 10_int32, "get '   '")
+        call assert_equal_int(map%count, 1_int32, "count after ''")
+        call hashmap_put(map, ' ', 11_int32)
+        call assert_equal_int(map%count, 1_int32, "put ' ' updates: count")
+        call assert_equal_int(hashmap_get(map, ''), 11_int32, "put ' ' updates: value")
+        call hashmap_put(map, BUCKET_ONE_1, 12_int32)
+        call assert_equal_int(count_used_buckets(map), 1_int32, "precondition: one chain (white box)")
+        call assert_true(associated(map%buckets(1)%next), "precondition: the chain is bucket 1 (white box)")
+        call assert_equal_int(hashmap_get(map, ''), 11_int32, "'' on the chain")
+        call assert_equal_int(hashmap_get(map, BUCKET_ONE_1), 12_int32, BUCKET_ONE_1//" on the chain")
+        call assert_equal_int(hashmap_get(map, BUCKET_ONE_2), NOT_FOUND, BUCKET_ONE_2//" missing from the chain")
+        call hashmap_destroy(map)
+    end subroutine test_hashmap_empty_key
+
+    !> Keys of 100000 characters that differ only in their last, or only in their first, character
+    !| are four keys.
+    subroutine test_hashmap_long_keys()
+        type(hashmap_type) :: map
+        character(len=:), allocatable :: last_1, last_2, first_1, first_2
+
+        last_1 = repeat('x', 99999)//'1'
+        last_2 = repeat('x', 99999)//'2'
+        first_1 = '1'//repeat('x', 99999)
+        first_2 = '2'//repeat('x', 99999)
+        call hashmap_create(map)
+        call hashmap_put(map, last_1, 1_int32)
+        call hashmap_put(map, last_2, 2_int32)
+        call hashmap_put(map, first_1, 3_int32)
+        call hashmap_put(map, first_2, 4_int32)
+        call assert_equal_int(map%count, 4_int32, "count")
+        call assert_equal_int(hashmap_get(map, last_1), 1_int32, "x...x1")
+        call assert_equal_int(hashmap_get(map, last_2), 2_int32, "x...x2")
+        call assert_equal_int(hashmap_get(map, first_1), 3_int32, "1x...x")
+        call assert_equal_int(hashmap_get(map, first_2), 4_int32, "2x...x")
+        call hashmap_destroy(map)
+    end subroutine test_hashmap_long_keys
+
+    !> Three keys on one chain: each is found, whether at the head (the last put, since a put
+    !| prepends), in the middle or at the tail; updates there change one value each and add no key;
+    !| and a fourth key of the same bucket is not found after the whole chain is searched.
+    subroutine test_hashmap_collisions()
+        type(hashmap_type) :: map
+
+        call hashmap_create(map, 1_int32)
+        call hashmap_put(map, COLLIDING_1, 1_int32)
+        call hashmap_put(map, COLLIDING_2, 2_int32)
+        call hashmap_put(map, COLLIDING_3, 3_int32)
+        call assert_equal_int(map%size, 128_int32, "precondition: size")
+        call assert_equal_int(count_used_buckets(map), 1_int32, "precondition: one chain (white box)")
+        call assert_equal_int(hashmap_get(map, COLLIDING_3), 3_int32, "the head")
+        call assert_equal_int(hashmap_get(map, COLLIDING_2), 2_int32, "the middle")
+        call assert_equal_int(hashmap_get(map, COLLIDING_1), 1_int32, "the tail")
+        call hashmap_put(map, COLLIDING_1, 10_int32)
+        call hashmap_put(map, COLLIDING_2, 20_int32)
+        call assert_equal_int(map%count, 3_int32, "count after the updates")
+        call assert_equal_int(hashmap_get(map, COLLIDING_1), 10_int32, "the updated tail")
+        call assert_equal_int(hashmap_get(map, COLLIDING_2), 20_int32, "the updated middle")
+        call assert_equal_int(hashmap_get(map, COLLIDING_3), 3_int32, "the head, not updated")
+        call assert_equal_int(hashmap_get(map, COLLIDING_4), NOT_FOUND, "a missing key of the same bucket")
+        call hashmap_destroy(map)
+    end subroutine test_hashmap_collisions
+
+    !> Destroy empties a map, twice is harmless, and so is destroying a map never created. A map
+    !| created again, after a destroy or while it holds keys, starts empty.
+    subroutine test_hashmap_lifecycle()
+        type(hashmap_type) :: map, never_created
+
+        call hashmap_create(map)
+        call hashmap_put(map, 'a', 1_int32)
+        call hashmap_destroy(map)
+        call assert_equal_int(map%size, 0_int32, "destroyed: size")
+        call assert_equal_int(map%count, 0_int32, "destroyed: count")
+        call hashmap_destroy(map)
+        call assert_equal_int(map%size, 0_int32, "destroyed twice: size")
+        call hashmap_destroy(never_created)
+        call assert_equal_int(never_created%size, 0_int32, "destroyed without a create: size")
+
+        call hashmap_create(map)
+        call assert_equal_int(map%size, 1024_int32, "created after destroy: size")
+        call assert_equal_int(map%count, 0_int32, "created after destroy: count")
+        call assert_equal_int(hashmap_get(map, 'a'), NOT_FOUND, "created after destroy: the old key")
+        call hashmap_put(map, 'a', 5_int32)
+        call assert_equal_int(hashmap_get(map, 'a'), 5_int32, "created after destroy: a put")
+
+        call hashmap_create(map, 1_int32)
+        call assert_equal_int(map%size, 128_int32, "created while holding a key: size")
+        call assert_equal_int(map%count, 0_int32, "created while holding a key: count")
+        call assert_equal_int(hashmap_get(map, 'a'), NOT_FOUND, "created while holding a key: the old key")
+        call hashmap_destroy(map)
+    end subroutine test_hashmap_lifecycle
+
+    !> White box: 768 keys in the default 1024 buckets use at least 384 of them, at most two keys
+    !| per used bucket on average. A uniform hash fills about 1024(1 - exp(-0.75)) = 540; a hash of
+    !| the wrong bytes (a wrong length or address handed to XXH3) fills far fewer, down to 1 for a
+    !| hash that ignores the key. No black-box case sees that, since keys are compared in full.
+    subroutine test_hashmap_spreads_keys()
+        type(hashmap_type) :: map
+
+        call hashmap_create(map)
+        call put_numbered(map, 'g', 1_int32, 768_int32)
+        call assert_equal_int(map%size, 1024_int32, "precondition: no growth")
+        call assert_in_range_int(count_used_buckets(map), 384_int32, 768_int32, "used buckets")
+        call hashmap_destroy(map)
+    end subroutine test_hashmap_spreads_keys
+end module mod_test_hashmap

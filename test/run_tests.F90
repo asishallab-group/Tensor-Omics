@@ -15,6 +15,7 @@ program main
     use mod_test_tox_relative_axis_plane_tools, only: get_all_tests_tox_relative_axis_plane_tools
     use mod_test_tox_tissue_versatility, only: get_all_tests_tox_tissue_versatility
     use mod_test_tox_data, only: get_all_tests_tox_data
+    use mod_test_f42_xxh3_hashmap, only: get_all_tests_f42_xxh3_hashmap
     use mod_test_tox_shift_vectors, only: get_all_tests_tox_shift_vectors
     use mod_test_tox_gene_centroids, only: get_all_tests_tox_gene_centroids
     use mod_test_conversions, only: get_all_tests_conversions
@@ -52,6 +53,7 @@ program main
     call add_suite("tox_relative_axis_plane_tools", get_all_tests_tox_relative_axis_plane_tools)
     call add_suite("tox_tissue_versatility", get_all_tests_tox_tissue_versatility)
     call add_suite("tox_data", get_all_tests_tox_data)
+    call add_suite("f42_xxh3_hashmap", get_all_tests_f42_xxh3_hashmap)
     call add_suite("tox_shift_vectors", get_all_tests_tox_shift_vectors)
     call add_suite("arrays", get_all_tests_arrays)
     call add_suite("tox_gene_centroids", get_all_tests_tox_gene_centroids)

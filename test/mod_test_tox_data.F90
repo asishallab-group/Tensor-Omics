@@ -29,7 +29,7 @@ contains
     !> Get array of all available tests.
     function get_all_tests_tox_data() result(all_tests)
         type(test_case), allocatable:: all_tests(:)
-        allocate (all_tests(16))
+        allocate (all_tests(15))
 
         call setup_global_data()
 
@@ -37,20 +37,19 @@ contains
         all_tests(2) = test_case("test_compute_centroids", test_compute_centroids)
         all_tests(3) = test_case("test_compute_shift_vectors", test_compute_shift_vectors)
         all_tests(4) = test_case("test_archive", test_archive)
-        all_tests(5) = test_case("test_hashing", test_hashing)
-        all_tests(6) = test_case("test_validate_duplicate_gene_ids", test_validate_duplicate_gene_ids)
-        all_tests(7) = test_case("test_validate_nan_direct", test_validate_nan_direct)
-        all_tests(8) = test_case("test_validate_inf_direct", test_validate_inf_direct)
-        all_tests(9) = test_case("test_validate_negative_expression", test_validate_negative_expression)
-        all_tests(10) = test_case("test_validate_invalid_gene_to_fam", test_validate_invalid_gene_to_fam)
-        all_tests(11) = test_case("test_validate_empty_strings", test_validate_empty_strings)
-        all_tests(12) = test_case("test_validate_dimension_mismatch", test_validate_dimension_mismatch)
-        all_tests(13) = test_case("test_manual_archive", test_manual_archive)
-        all_tests(14) = test_case("test_validate_shift_vectors_family_bounds", &
+        all_tests(5) = test_case("test_validate_duplicate_gene_ids", test_validate_duplicate_gene_ids)
+        all_tests(6) = test_case("test_validate_nan_direct", test_validate_nan_direct)
+        all_tests(7) = test_case("test_validate_inf_direct", test_validate_inf_direct)
+        all_tests(8) = test_case("test_validate_negative_expression", test_validate_negative_expression)
+        all_tests(9) = test_case("test_validate_invalid_gene_to_fam", test_validate_invalid_gene_to_fam)
+        all_tests(10) = test_case("test_validate_empty_strings", test_validate_empty_strings)
+        all_tests(11) = test_case("test_validate_dimension_mismatch", test_validate_dimension_mismatch)
+        all_tests(12) = test_case("test_manual_archive", test_manual_archive)
+        all_tests(13) = test_case("test_validate_shift_vectors_family_bounds", &
                                   test_validate_shift_vectors_family_bounds)
-        all_tests(15) = test_case("test_validate_shift_vectors_with_unassigned_gene", &
+        all_tests(14) = test_case("test_validate_shift_vectors_with_unassigned_gene", &
                                   test_validate_shift_vectors_with_unassigned_gene)
-        all_tests(16) = test_case("test_validate_shift_vectors_refuses_nonzero_unassigned", &
+        all_tests(15) = test_case("test_validate_shift_vectors_refuses_nonzero_unassigned", &
                                   test_validate_shift_vectors_refuses_nonzero_unassigned)
     end function get_all_tests_tox_data
 
@@ -663,69 +662,6 @@ contains
         ! call delete_file("manual_archive.test.zip", ierr)
         ! call delete_file("manifest.txt", ierr)
     end subroutine test_manual_archive
-
-    subroutine test_hashing()
-        use f42_xxh3_hashmap
-        type(hashmap_type) :: test_hashmap
-        type(hashset_type) :: test_hashset
-        character(len=6), allocatable :: keys(:)
-        integer(int32), allocatable :: values(:)
-        integer(int32) :: value, i, ierr
-        logical(c_bool) :: in_hashset
-
-        allocate (keys(5))
-        allocate (values(5))
-        call set_ok(ierr)
-
-        keys = [ &
-               'First ', &
-               'Second', &
-               'Foo   ', &
-               'Bar   ', &
-               'First ' &
-               ]
-
-        values = [1, 2, 3, 4, 5]
-
-        call hashmap_create(test_hashmap)
-
-        do i = 1, 4
-            call hashmap_put(test_hashmap, keys(i), values(i))
-        end do
-        value = hashmap_get(test_hashmap, 'First')
-        call assert_equal_int(value, 1, 'Wrong return value for key First')
-
-        value = hashmap_get(test_hashmap, 'Second')
-        call assert_equal_int(value, 2, 'Wrong return value for key Second')
-
-        value = hashmap_get(test_hashmap, 'Foo')
-        call assert_equal_int(value, 3, 'Wrong return value for key Foo')
-
-        value = hashmap_get(test_hashmap, 'Bar')
-        call assert_equal_int(value, 4, 'Wrong return value for key Bar')
-
-        call hashmap_put(test_hashmap, 'First', 5)
-        value = hashmap_get(test_hashmap, 'First')
-        call assert_equal_int(value, 5, 'Wrong return for updated key First')
-
-        call hashset_create(test_hashset)
-        do i = 1, 5
-            call hashset_put(test_hashset, keys(i), ierr)
-        end do
-        call assert_equal_int(get_err_code(ierr), ERR_INVALID_INPUT, 'Inserting duplicate key should return error')
-        call set_ok(ierr)
-
-        do i = 1, 5
-            in_hashset = is_in_hashset(test_hashset, keys(i))
-            call assert_true(in_hashset, 'Key should be in hashset')
-        end do
-
-        in_hashset = is_in_hashset(test_hashset, 'Dummy')
-        call assert_false(in_hashset, 'Dummy should not be in hashset')
-
-        call hashset_destroy(test_hashset)
-        call hashmap_destroy(test_hashmap)
-    end subroutine test_hashing
 
     !> Test duplicate gene IDs detection
     subroutine test_validate_duplicate_gene_ids()
