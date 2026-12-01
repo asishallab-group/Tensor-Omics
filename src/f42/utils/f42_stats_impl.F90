@@ -232,9 +232,10 @@ contains
         else if (lower_index >= n) then
             value = array(array_perm(n))  ! Largest value in sorted order
         else
-            ! Linear interpolation between adjacent values using permuted indices. The result is
-            ! kept at or below upper_value, so the quantile never decreases as level grows, from
-            ! one pair of neighbours to the next too.
+            ! Linear interpolation between adjacent values using permuted indices. The min with
+            ! upper_value is a safeguard: rounding is not known to push the result above it (a
+            ! probe found no case), but if it did, the quantile could decrease from one pair of
+            ! neighbours to the next.
             lower_value = array(array_perm(lower_index))
             upper_value = array(array_perm(lower_index + 1))
             ! Neighbours of opposite signs can lie more than huge apart (#223), half of that

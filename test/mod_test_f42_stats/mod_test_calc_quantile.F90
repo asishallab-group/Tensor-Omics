@@ -1,7 +1,8 @@
 !> The `calc_quantile` cases, both tiers, and those of its Fortran-only helper
 !| `calc_quantile_rank`: the quantile at level p is the sorted value at rank p*(n - 1) + 1,
 !| interpolated linearly between the two neighbours of a fractional rank. Every expected value is
-!| exact: the levels are sums of powers of two, and so are the interpolated fractions. Arguments
+!| exact (the levels are sums of powers of two, and so are the interpolated fractions) except one:
+!| level 0.75 between -huge and huge, which rounds and is compared within 4 ulps. Arguments
 !| are numbered as the wrappers' dummies: array 1, n_array 2, then level 3 and n_considered 5 in
 !| the plain tier, array_perm 3, level 4 and n_considered 6 in the expert one.
 !|

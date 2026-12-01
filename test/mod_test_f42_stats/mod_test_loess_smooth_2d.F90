@@ -5,7 +5,8 @@
 !| x_query 7, kernel_sigma 8, kernel_cutoff 9.
 !|
 !| Not pinned: `y_out` after a refusal (undocumented), and a weighted sum that passes huge on
-!| finite input (`y_ref = [huge, huge]` gives +Inf), which is listed for #223.
+!| finite input (`y_ref = [huge, huge]` gives +Inf), which belongs to #223's class of overflow
+!| cases.
 module mod_test_loess_smooth_2d
     use asserts
     use, intrinsic :: iso_fortran_env, only: real64, int32
