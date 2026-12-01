@@ -16,7 +16,7 @@ module tox_data_tools
     use f42_safeguard
     use iso_fortran_env, only: real64, int32, int64, iostat_end, iostat_eor
     use iso_c_binding, only: c_bool
-    use tox_errors, only: set_ok, set_err_once, is_err, is_ok, check_io_stat
+    use tox_errors, only: set_ok, set_err_once, is_err, is_ok, check_io_stat, clear_err_arg_pos
     use tox_errors, only: ERR_INVALID_INPUT, ERR_FILE_OPEN, ERR_READ_DATA, ERR_SIZE_MISMATCH, ERR_STRING_TOO_LONG
     use tox_errors, only: ERR_EMPTY_INPUT
     use f42_config, only: DEBUG
@@ -339,10 +339,17 @@ contains
         allocate (named(n_genes), stat=ios)
         call check_io_stat(ios, ierr)
         if (is_err(ierr)) return
-        call hashmap_create(gene_map, initial_size=n_genes)
+        call hashmap_create(gene_map, initial_size=n_genes, ierr=ierr)
         do i_gene = 1, n_genes
-            call hashmap_put(gene_map, trim(gene_ids(i_gene)), i_gene)
+            if (is_err(ierr)) exit
+            call hashmap_put(gene_map, gene_ids(i_gene), i_gene, ierr)
         end do
+        if (is_err(ierr)) then
+            ! the position would number the hashmap's arguments, not this procedure's
+            call clear_err_arg_pos(ierr)
+            call hashmap_destroy(gene_map)
+            return
+        end if
 
         current_sample = start_row - 1
         unit = -1
@@ -525,10 +532,18 @@ contains
         call open_text_file(filename, 1, unit, ierr)
         if (is_err(ierr)) return
 
-        call hashmap_create(gene_map, initial_size=size(gene_ids))
+        call hashmap_create(gene_map, initial_size=size(gene_ids), ierr=ierr)
         do i_gene = 1, size(gene_ids)
-            call hashmap_put(gene_map, gene_ids(i_gene), i_gene)
+            if (is_err(ierr)) exit
+            call hashmap_put(gene_map, gene_ids(i_gene), i_gene, ierr)
         end do
+        if (is_err(ierr)) then
+            ! the position would number the hashmap's arguments, not this procedure's
+            call clear_err_arg_pos(ierr)
+            call hashmap_destroy(gene_map)
+            close (unit)
+            return
+        end if
 
         call skip_lines(unit, 1, 1, ierr)
         line_number = 1

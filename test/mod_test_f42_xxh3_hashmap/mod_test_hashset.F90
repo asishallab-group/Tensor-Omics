@@ -4,7 +4,8 @@
 module mod_test_hashset
     use asserts
     use, intrinsic :: iso_fortran_env, only: int32
-    use f42_xxh3_hashmap, only: hashset_type, hashset_create, hashset_destroy, hashset_put, is_in_hashset
+    use f42_xxh3_hashmap, only: hashset_type, hashset_create, hashset_destroy, hashset_put, is_in_hashset, &
+                                HASHMAP_MAX_INITIAL_SIZE
     use tox_errors, only: ERR_OK, ERR_INVALID_INPUT, ERR_POINTER_NULL, is_err
     use test_suite, only: test_case
     use mod_test_f42_xxh3_hashmap_fixtures, only: COLLIDING_1, COLLIDING_2, COLLIDING_3, COLLIDING_4, &
@@ -19,20 +20,47 @@ contains
     function get_all_tests_hashset() result(all_tests)
         type(test_case), allocatable :: all_tests(:)
 
-        allocate (all_tests(12))
+        allocate (all_tests(13))
         all_tests(1) = test_case("test_hashset_create_sizes", test_hashset_create_sizes)
-        all_tests(2) = test_case("test_hashset_put_and_is_in", test_hashset_put_and_is_in)
-        all_tests(3) = test_case("test_hashset_duplicate_refused", test_hashset_duplicate_refused)
-        all_tests(4) = test_case("test_hashset_distinct_keys", test_hashset_distinct_keys)
-        all_tests(5) = test_case("test_hashset_empty_key", test_hashset_empty_key)
-        all_tests(6) = test_case("test_hashset_long_keys", test_hashset_long_keys)
-        all_tests(7) = test_case("test_hashset_collisions", test_hashset_collisions)
-        all_tests(8) = test_case("test_hashset_growth_threshold", test_hashset_growth_threshold)
-        all_tests(9) = test_case("test_hashset_growth_keeps_every_key", test_hashset_growth_keeps_every_key)
-        all_tests(10) = test_case("test_hashset_growth_with_collisions", test_hashset_growth_with_collisions)
-        all_tests(11) = test_case("test_hashset_lifecycle", test_hashset_lifecycle)
-        all_tests(12) = test_case("test_hashset_uncreated_and_destroyed", test_hashset_uncreated_and_destroyed)
+        all_tests(2) = test_case("test_hashset_create_initial_size_bounds", test_hashset_create_initial_size_bounds)
+        all_tests(3) = test_case("test_hashset_put_and_is_in", test_hashset_put_and_is_in)
+        all_tests(4) = test_case("test_hashset_duplicate_refused", test_hashset_duplicate_refused)
+        all_tests(5) = test_case("test_hashset_distinct_keys", test_hashset_distinct_keys)
+        all_tests(6) = test_case("test_hashset_empty_key", test_hashset_empty_key)
+        all_tests(7) = test_case("test_hashset_long_keys", test_hashset_long_keys)
+        all_tests(8) = test_case("test_hashset_collisions", test_hashset_collisions)
+        all_tests(9) = test_case("test_hashset_growth_threshold", test_hashset_growth_threshold)
+        all_tests(10) = test_case("test_hashset_growth_keeps_every_key", test_hashset_growth_keeps_every_key)
+        all_tests(11) = test_case("test_hashset_growth_with_collisions", test_hashset_growth_with_collisions)
+        all_tests(12) = test_case("test_hashset_lifecycle", test_hashset_lifecycle)
+        all_tests(13) = test_case("test_hashset_uncreated_and_destroyed", test_hashset_uncreated_and_destroyed)
     end function get_all_tests_hashset
+
+    !> Creates `set` for `initial_size` keys, or the default without it, and checks that the
+    !| create succeeds.
+    subroutine create_ok(set, msg, initial_size)
+        type(hashset_type), intent(inout) :: set
+        character(*), intent(in) :: msg
+        integer(int32), intent(in), optional :: initial_size
+        integer(int32) :: ierr
+
+        call hashset_create(set, initial_size, ierr)
+        call assert_err(ierr, ERR_OK, msg)
+    end subroutine create_ok
+
+    !> Asks for a set for `n_keys` keys and checks that it is refused, naming `initial_size`, and
+    !| that the set has no table.
+    subroutine check_refused_size(n_keys, msg)
+        integer(int32), intent(in) :: n_keys
+        character(*), intent(in) :: msg
+        type(hashset_type) :: set
+        integer(int32) :: ierr
+
+        call hashset_create(set, n_keys, ierr)
+        call assert_err(ierr, ERR_INVALID_INPUT, msg, 2_int32)
+        call assert_equal_int(set%size, 0_int32, msg//": size")
+        call assert_false(associated(set%buckets), msg//": no table (white box)")
+    end subroutine check_refused_size
 
     !> Puts `key`, which the set must not hold yet, and checks that the put succeeds.
     subroutine put_new(set, key, msg)
@@ -91,7 +119,7 @@ contains
         character(*), intent(in) :: msg
         type(hashset_type) :: set
 
-        call hashset_create(set, n_keys)
+        call create_ok(set, msg//": create", n_keys)
         call assert_equal_int(set%size, expected_size, msg//": size")
         call assert_equal_int(set%count, 0_int32, msg//": count")
         call hashset_destroy(set)
@@ -102,7 +130,7 @@ contains
     subroutine test_hashset_create_sizes()
         type(hashset_type) :: set
 
-        call hashset_create(set)
+        call create_ok(set, "create")
         call assert_equal_int(set%size, 1024_int32, "default: size")
         call assert_equal_int(set%count, 0_int32, "default: count")
         call assert_false(is_in_hashset(set, 'a'), "default: is_in on the empty set")
@@ -111,12 +139,34 @@ contains
         call check_created_size(97_int32, 256_int32, "97 keys")
     end subroutine test_hashset_create_sizes
 
+    !> Both sides of both bounds of `initial_size`, as the map's: 0 gives 128 buckets; -1, one key
+    !| more than HASHMAP_MAX_INITIAL_SIZE and huge are refused, naming argument 2; a refused create
+    !| leaves the set without a table, even one that held keys before.
+    subroutine test_hashset_create_initial_size_bounds()
+        type(hashset_type) :: set
+        integer(int32) :: ierr
+
+        call check_created_size(0_int32, 128_int32, "0 keys")
+        call check_refused_size(-1_int32, "-1 keys")
+        call check_refused_size(HASHMAP_MAX_INITIAL_SIZE + 1_int32, "one key more than the largest")
+        call check_refused_size(huge(1_int32), "huge keys")
+
+        call create_ok(set, "create")
+        call put_new(set, 'a', "a")
+        call hashset_create(set, -1_int32, ierr)
+        call assert_err(ierr, ERR_INVALID_INPUT, "refused over a set holding a key", 2_int32)
+        call assert_equal_int(set%size, 0_int32, "refused over a set holding a key: size")
+        call assert_false(is_in_hashset(set, 'a'), "refused over a set holding a key: the old key")
+        call hashset_put(set, 'a', ierr)
+        call assert_err(ierr, ERR_POINTER_NULL, "refused over a set holding a key: a put", 1_int32)
+    end subroutine test_hashset_create_initial_size_bounds
+
     !> Three keys go in, each put succeeding on its own; all are members, and a key they are a
     !| prefix of is not.
     subroutine test_hashset_put_and_is_in()
         type(hashset_type) :: set
 
-        call hashset_create(set)
+        call create_ok(set, "create")
         call put_new(set, 'g1', "g1")
         call put_new(set, 'g2', "g2")
         call put_new(set, 'g3', "g3")
@@ -133,7 +183,7 @@ contains
     subroutine test_hashset_duplicate_refused()
         type(hashset_type) :: set
 
-        call hashset_create(set)
+        call create_ok(set, "create")
         call put_new(set, 'a', "a")
         call put_duplicate(set, 'a', "a again")
         call put_duplicate(set, 'a  ', "a with trailing blanks")
@@ -147,7 +197,7 @@ contains
     subroutine test_hashset_distinct_keys()
         type(hashset_type) :: set
 
-        call hashset_create(set)
+        call create_ok(set, "create")
         call put_new(set, 'a', "a")
         call put_new(set, ' a', "a leading blank")
         call put_new(set, 'A', "upper case")
@@ -161,7 +211,7 @@ contains
     subroutine test_hashset_empty_key()
         type(hashset_type) :: set
 
-        call hashset_create(set, 1_int32)
+        call create_ok(set, "create", 1_int32)
         call put_new(set, '', "''")
         call put_duplicate(set, ' ', "' ' after ''")
         call assert_true(is_in_hashset(set, ''), "'' is in")
@@ -185,7 +235,7 @@ contains
         last_2 = repeat('x', 99999)//'2'
         first_1 = '1'//repeat('x', 99999)
         first_2 = '2'//repeat('x', 99999)
-        call hashset_create(set)
+        call create_ok(set, "create")
         call put_new(set, last_1, "x...x1")
         call put_new(set, last_2, "x...x2")
         call put_new(set, first_1, "1x...x")
@@ -200,7 +250,7 @@ contains
     subroutine test_hashset_collisions()
         type(hashset_type) :: set
 
-        call hashset_create(set, 1_int32)
+        call create_ok(set, "create", 1_int32)
         call put_new(set, COLLIDING_1, COLLIDING_1)
         call put_new(set, COLLIDING_2, COLLIDING_2)
         call put_new(set, COLLIDING_3, COLLIDING_3)
@@ -218,7 +268,7 @@ contains
     subroutine test_hashset_growth_threshold()
         type(hashset_type) :: set
 
-        call hashset_create(set, 1_int32)
+        call create_ok(set, "create", 1_int32)
         call assert_equal_int(put_numbered(set, 'g', 1_int32, 97_int32), 0_int32, "97 keys: failed puts")
         call assert_equal_int(set%size, 128_int32, "97 keys: size")
         call put_duplicate(set, 'g1', "a duplicate")
@@ -239,7 +289,7 @@ contains
     subroutine test_hashset_growth_keeps_every_key()
         type(hashset_type) :: set
 
-        call hashset_create(set)
+        call create_ok(set, "create")
         call assert_equal_int(put_numbered(set, 'g', 1_int32, 4000_int32), 0_int32, "failed puts")
         call assert_equal_int(set%size, 8192_int32, "size")
         call assert_equal_int(set%count, 4000_int32, "count")
@@ -254,7 +304,7 @@ contains
     subroutine test_hashset_growth_with_collisions()
         type(hashset_type) :: set
 
-        call hashset_create(set, 1_int32)
+        call create_ok(set, "create", 1_int32)
         call put_new(set, COLLIDING_1, COLLIDING_1)
         call put_new(set, COLLIDING_2, COLLIDING_2)
         call put_new(set, COLLIDING_3, COLLIDING_3)
@@ -276,7 +326,7 @@ contains
     subroutine test_hashset_lifecycle()
         type(hashset_type) :: set, never_created
 
-        call hashset_create(set)
+        call create_ok(set, "create")
         call put_new(set, 'a', "a")
         call hashset_destroy(set)
         call assert_equal_int(set%size, 0_int32, "destroyed: size")
@@ -286,12 +336,12 @@ contains
         call hashset_destroy(never_created)
         call assert_equal_int(never_created%size, 0_int32, "destroyed without a create: size")
 
-        call hashset_create(set)
+        call create_ok(set, "create")
         call assert_equal_int(set%size, 1024_int32, "created after destroy: size")
         call assert_false(is_in_hashset(set, 'a'), "created after destroy: the old key")
         call put_new(set, 'a', "created after destroy: a")
 
-        call hashset_create(set, 1_int32)
+        call create_ok(set, "create", 1_int32)
         call assert_equal_int(set%size, 128_int32, "created while holding a key: size")
         call assert_equal_int(set%count, 0_int32, "created while holding a key: count")
         call assert_false(is_in_hashset(set, 'a'), "created while holding a key: the old key")
@@ -310,7 +360,7 @@ contains
         call assert_equal_int(never_created%size, 0_int32, "never created: size after the put")
         call assert_equal_int(never_created%count, 0_int32, "never created: count after the put")
 
-        call hashset_create(destroyed)
+        call create_ok(destroyed, "create")
         call put_new(destroyed, 'a', "before the destroy")
         call hashset_destroy(destroyed)
         call assert_false(is_in_hashset(destroyed, 'a'), "destroyed: is_in")

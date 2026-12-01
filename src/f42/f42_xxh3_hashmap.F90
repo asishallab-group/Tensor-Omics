@@ -11,12 +11,13 @@ module f42_xxh3_hashmap
     use iso_fortran_env, only: int32, int64
     use f42_math_impl, only: next_power_of_two
     use f42_config, only: DEBUG, debug_hashing
-    use tox_errors, only: set_ok, set_err, ERR_INVALID_INPUT, ERR_POINTER_NULL
+    use tox_errors, only: set_ok, set_err, is_err, check_io_stat, ERR_INVALID_INPUT, ERR_POINTER_NULL
     M_IMPLICIT_NONE
     private
 
     public :: hashmap_type, hashmap_create, hashmap_destroy, hashmap_get, hashmap_put
     public :: hashset_type, hashset_create, hashset_destroy, hashset_put, is_in_hashset
+    public :: HASHMAP_MAX_INITIAL_SIZE
 
     !> External XXH3 64-bit hash function (from the bundled xxhash C library), used by
     !| [[f42_xxh3_hashmap(module):xxh3_hash_fortran(function)]] to hash string keys.
@@ -62,6 +63,10 @@ module f42_xxh3_hashmap
     integer(int32), parameter :: MAX_BUCKETS = 2**30
         !! The most buckets a table has: the largest power of two of `integer(int32)`. A table
         !! this large grows no more, and its chains get longer instead.
+    integer(int32), parameter :: HASHMAP_MAX_INITIAL_SIZE = 3*(MAX_BUCKETS/4)
+        !! The largest `initial_size` that hashmap_create and hashset_create take: 805306368 keys,
+        !! whose 4/3 is exactly the largest table, 2**30 buckets (32 GiB for a map, 24 GiB for a
+        !! set, before any key).
 
     !> AUTHOR_FRANZ_ERIC_SILL
     !| Base type for hashmap and hashset (currently)
@@ -91,55 +96,87 @@ contains
 
     !> AUTHOR_AARON_SCHROEDER
     !| Create the hashmap. A map created before is destroyed first, so creating one again empties it.
-    subroutine hashmap_create(map, initial_size)
+    !| An `initial_size` below 0 or above HASHMAP_MAX_INITIAL_SIZE is refused with
+    !| ERR_INVALID_INPUT naming argument 2, and a table that cannot be allocated with
+    !| ERR_ALLOC_FAIL; either way the map is left without a table, as after a destroy.
+    subroutine hashmap_create(map, initial_size, ierr)
         type(hashmap_type), intent(inout) :: map
             !! Hashmap object to create
         integer(int32), intent(in), optional :: initial_size
             !! How many keys the table should take without growing: it gets the smallest power of
             !! two of at least 4/3 of that many buckets, and at least 128; default: 1024 buckets
+        integer(int32), intent(out) :: ierr
+            !! Error code
 
+        integer(int32) :: alloc_stat
+
+        call set_ok(ierr)
         call hashmap_destroy(map)
-        call hashmap_base_create(map, initial_size)
+        call hashmap_base_create(map, initial_size, ierr)
+        if (is_err(ierr)) return
 
-        ! Allocate buckets
-        allocate (map%buckets(map%size))
+        allocate (map%buckets(map%size), stat=alloc_stat)
+        call check_io_stat(alloc_stat, ierr)
+        if (is_err(ierr)) then
+            map%size = 0
+            return
+        end if
 
         if (DEBUG) print *, "Hashmap created with size:", map%size
     end subroutine hashmap_create
 
     !> AUTHOR_AARON_SCHROEDER
     !| Create the hashset. A set created before is destroyed first, so creating one again empties it.
-    subroutine hashset_create(set, initial_size)
+    !| An `initial_size` below 0 or above HASHMAP_MAX_INITIAL_SIZE is refused with
+    !| ERR_INVALID_INPUT naming argument 2, and a table that cannot be allocated with
+    !| ERR_ALLOC_FAIL; either way the set is left without a table, as after a destroy.
+    subroutine hashset_create(set, initial_size, ierr)
         type(hashset_type), intent(inout) :: set
             !! Hashset object to create
         integer(int32), intent(in), optional :: initial_size
             !! How many keys the table should take without growing: it gets the smallest power of
             !! two of at least 4/3 of that many buckets, and at least 128; default: 1024 buckets
+        integer(int32), intent(out) :: ierr
+            !! Error code
 
+        integer(int32) :: alloc_stat
+
+        call set_ok(ierr)
         call hashset_destroy(set)
-        call hashmap_base_create(set, initial_size)
+        call hashmap_base_create(set, initial_size, ierr)
+        if (is_err(ierr)) return
 
-        ! Allocate buckets
-        allocate (set%buckets(set%size))
+        allocate (set%buckets(set%size), stat=alloc_stat)
+        call check_io_stat(alloc_stat, ierr)
+        if (is_err(ierr)) then
+            set%size = 0
+            return
+        end if
 
         if (DEBUG) print *, "Hashset created with size:", set%size
     end subroutine hashset_create
 
     !> AUTHOR_FRANZ_ERIC_SILL
-    !| Helper for creating hashmap-likes
-    subroutine hashmap_base_create(map, initial_size)
+    !| Helper for creating hashmap-likes: the bucket count, or ERR_INVALID_INPUT for an
+    !| `initial_size` below 0 or above HASHMAP_MAX_INITIAL_SIZE, with a size of 0 then.
+    subroutine hashmap_base_create(map, initial_size, ierr)
         class(hashmap_base), intent(inout) :: map
             !! Hashmap object to create
         integer(int32), intent(in), optional :: initial_size
             !! How many keys the table should take without growing: it gets the smallest power of
             !! two of at least 4/3 of that many buckets, and at least 128; default: 1024 buckets
+        integer(int32), intent(inout) :: ierr
+            !! Error code; argument 2 names `initial_size`, as in both create procedures
 
-        if (present(initial_size)) then
-            map%size = bucket_count_for(initial_size)
-        else
-            map%size = DEFAULT_BUCKETS
-        end if
         map%count = 0
+        if (.not. present(initial_size)) then
+            map%size = DEFAULT_BUCKETS
+        else if (initial_size < 0 .or. initial_size > HASHMAP_MAX_INITIAL_SIZE) then
+            map%size = 0
+            call set_err(ierr, ERR_INVALID_INPUT, 2_int32)
+        else
+            map%size = bucket_count_for(initial_size)
+        end if
     end subroutine hashmap_base_create
 
     !> The bucket count for `n_keys` expected keys: the smallest power of two of at least 4n/3
@@ -251,17 +288,29 @@ contains
     end function xxh3_hash_fortran
 
     !> AUTHOR_AARON_SCHROEDER
-    !| Insert a key-value pair
-    subroutine hashmap_put(map, key, value)
+    !| Insert a key-value pair. A map without a table (never created, or destroyed) is refused
+    !| with ERR_POINTER_NULL naming argument 1; a node, or the larger table a growth needs, that
+    !| cannot be allocated gives ERR_ALLOC_FAIL, and either leaves the map as it was.
+    subroutine hashmap_put(map, key, value, ierr)
         type(hashmap_type), intent(inout) :: map
             !! hashmap to insert into
         character(len=*), intent(in) :: key
             !! Key to store
         integer(int32), intent(in) :: value
             !! value to store
+        integer(int32), intent(out) :: ierr
+            !! Error code
 
-        integer(int32) :: hash_idx
+        integer(int32) :: hash_idx, alloc_stat
         type(hashmap_node_type), pointer :: new_node, current
+
+        call set_ok(ierr)
+
+        ! a map never created, or destroyed, has no table to put into
+        if (.not. associated(map%buckets)) then
+            call set_err(ierr, ERR_POINTER_NULL, 1_int32)
+            return
+        end if
 
         if (debug_hashing) print *, "PUT: ", trim(key), " -> ", value
 
@@ -282,15 +331,27 @@ contains
             current => current%next
         end do
 
-        ! Key doesn't exist: grow a table more than three quarters full first, then add the node
-        if (is_over_load(map%count, map%size)) then
-            call resize_hashmap(map)
-            hash_idx = xxh3_hash_fortran(key, map%size)
+        ! Key doesn't exist: its node first, then a table more than three quarters full grows, so
+        ! that any allocation that fails leaves the map as it was
+        allocate (new_node, stat=alloc_stat)
+        call check_io_stat(alloc_stat, ierr)
+        if (is_err(ierr)) return
+        allocate (character(len=len_trim(key)) :: new_node%key, stat=alloc_stat)
+        call check_io_stat(alloc_stat, ierr)
+        if (is_err(ierr)) then
+            deallocate (new_node)
+            return
         end if
-        allocate (new_node)
-        allocate (character(len=len_trim(key)) :: new_node%key)
         new_node%key(:) = key ! the stored key has no trailing blanks
         new_node%value = value
+        if (is_over_load(map%count, map%size)) then
+            call resize_hashmap(map, ierr)
+            if (is_err(ierr)) then
+                deallocate (new_node)
+                return
+            end if
+            hash_idx = xxh3_hash_fortran(key, map%size)
+        end if
         new_node%next => map%buckets(hash_idx)%next
         map%buckets(hash_idx)%next => new_node
         map%count = map%count + 1
@@ -299,7 +360,9 @@ contains
     end subroutine hashmap_put
 
     !> AUTHOR_AARON_SCHROEDER
-    !| Insert a key-value pair
+    !| Insert a key. A set without a table (never created, or destroyed) is refused with
+    !| ERR_POINTER_NULL naming argument 1; a node, or the larger table a growth needs, that cannot
+    !| be allocated gives ERR_ALLOC_FAIL, and either leaves the set as it was.
     subroutine hashset_put(set, key, ierr)
         type(hashset_type), intent(inout) :: set
             !! hashmap to insert into
@@ -308,7 +371,7 @@ contains
         integer(int32), intent(out) :: ierr
             !! Error code
 
-        integer(int32) :: hash_idx
+        integer(int32) :: hash_idx, alloc_stat
         type(hashset_node_type), pointer :: new_node, current
         call set_ok(ierr)
 
@@ -336,14 +399,26 @@ contains
             current => current%next
         end do
 
-        ! Key doesn't exist: grow a table more than three quarters full first, then add the node
+        ! Key doesn't exist: its node first, then a table more than three quarters full grows, so
+        ! that any allocation that fails leaves the set as it was
+        allocate (new_node, stat=alloc_stat)
+        call check_io_stat(alloc_stat, ierr)
+        if (is_err(ierr)) return
+        allocate (character(len=len_trim(key)) :: new_node%key, stat=alloc_stat)
+        call check_io_stat(alloc_stat, ierr)
+        if (is_err(ierr)) then
+            deallocate (new_node)
+            return
+        end if
+        new_node%key(:) = key ! the stored key has no trailing blanks
         if (is_over_load(set%count, set%size)) then
-            call resize_hashset(set)
+            call resize_hashset(set, ierr)
+            if (is_err(ierr)) then
+                deallocate (new_node)
+                return
+            end if
             hash_idx = xxh3_hash_fortran(key, set%size)
         end if
-        allocate (new_node)
-        allocate (character(len=len_trim(key)) :: new_node%key)
-        new_node%key(:) = key ! the stored key has no trailing blanks
         new_node%next => set%buckets(hash_idx)%next
         set%buckets(hash_idx)%next => new_node
         set%count = set%count + 1
@@ -417,19 +492,24 @@ contains
 
     !> AUTHOR_AARON_SCHROEDER
     !| Doubles the buckets of a map, up to MAX_BUCKETS, by moving every node to its bucket in the
-    !| new table: no key is copied, and no node allocated or freed.
-    subroutine resize_hashmap(map)
+    !| new table: no key is copied, and no node allocated or freed. If the new bucket array cannot
+    !| be allocated, the map is left as it was, with ERR_ALLOC_FAIL.
+    subroutine resize_hashmap(map, ierr)
         type(hashmap_type), intent(inout) :: map
             !! map to resize
+        integer(int32), intent(inout) :: ierr
+            !! Error code
 
         type(hashmap_node_type), pointer :: new_buckets(:), node, next_node
-        integer(int32) :: i_bucket, new_size, new_idx
+        integer(int32) :: i_bucket, new_size, new_idx, alloc_stat
 
         if (map%size >= MAX_BUCKETS) return
         new_size = 2*map%size
         if (DEBUG) print *, "Resizing hashmap from ", map%size, " to ", new_size
 
-        allocate (new_buckets(new_size))
+        allocate (new_buckets(new_size), stat=alloc_stat)
+        call check_io_stat(alloc_stat, ierr)
+        if (is_err(ierr)) return
         do i_bucket = 1, map%size
             node => map%buckets(i_bucket)%next
             do while (associated(node))
@@ -448,19 +528,24 @@ contains
 
     !> AUTHOR_AARON_SCHROEDER
     !| Doubles the buckets of a set, up to MAX_BUCKETS, by moving every node to its bucket in the
-    !| new table: no key is copied, and no node allocated or freed.
-    subroutine resize_hashset(set)
+    !| new table: no key is copied, and no node allocated or freed. If the new bucket array cannot
+    !| be allocated, the set is left as it was, with ERR_ALLOC_FAIL.
+    subroutine resize_hashset(set, ierr)
         type(hashset_type), intent(inout) :: set
             !! set to resize
+        integer(int32), intent(inout) :: ierr
+            !! Error code
 
         type(hashset_node_type), pointer :: new_buckets(:), node, next_node
-        integer(int32) :: i_bucket, new_size, new_idx
+        integer(int32) :: i_bucket, new_size, new_idx, alloc_stat
 
         if (set%size >= MAX_BUCKETS) return
         new_size = 2*set%size
         if (DEBUG) print *, "Resizing hashset from ", set%size, " to ", new_size
 
-        allocate (new_buckets(new_size))
+        allocate (new_buckets(new_size), stat=alloc_stat)
+        call check_io_stat(alloc_stat, ierr)
+        if (is_err(ierr)) return
         do i_bucket = 1, set%size
             node => set%buckets(i_bucket)%next
             do while (associated(node))
