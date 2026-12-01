@@ -5,7 +5,7 @@ module mod_test_hashset
     use asserts
     use, intrinsic :: iso_fortran_env, only: int32
     use f42_xxh3_hashmap, only: hashset_type, hashset_create, hashset_destroy, hashset_put, is_in_hashset
-    use tox_errors, only: ERR_OK, ERR_INVALID_INPUT, is_err
+    use tox_errors, only: ERR_OK, ERR_INVALID_INPUT, ERR_POINTER_NULL, is_err
     use test_suite, only: test_case
     use mod_test_f42_xxh3_hashmap_fixtures, only: COLLIDING_1, COLLIDING_2, COLLIDING_3, COLLIDING_4, &
                                                   BUCKET_ONE_1, BUCKET_ONE_2, numbered_key, count_used_buckets
@@ -19,7 +19,7 @@ contains
     function get_all_tests_hashset() result(all_tests)
         type(test_case), allocatable :: all_tests(:)
 
-        allocate (all_tests(11))
+        allocate (all_tests(12))
         all_tests(1) = test_case("test_hashset_create_sizes", test_hashset_create_sizes)
         all_tests(2) = test_case("test_hashset_put_and_is_in", test_hashset_put_and_is_in)
         all_tests(3) = test_case("test_hashset_duplicate_refused", test_hashset_duplicate_refused)
@@ -31,6 +31,7 @@ contains
         all_tests(9) = test_case("test_hashset_growth_keeps_every_key", test_hashset_growth_keeps_every_key)
         all_tests(10) = test_case("test_hashset_growth_with_collisions", test_hashset_growth_with_collisions)
         all_tests(11) = test_case("test_hashset_lifecycle", test_hashset_lifecycle)
+        all_tests(12) = test_case("test_hashset_uncreated_and_destroyed", test_hashset_uncreated_and_destroyed)
     end function get_all_tests_hashset
 
     !> Puts `key`, which the set must not hold yet, and checks that the put succeeds.
@@ -296,4 +297,25 @@ contains
         call assert_false(is_in_hashset(set, 'a'), "created while holding a key: the old key")
         call hashset_destroy(set)
     end subroutine test_hashset_lifecycle
+
+    !> A set never created, and one destroyed, has no table: is_in finds nothing, and a put is
+    !| refused with ERR_POINTER_NULL, naming the set, and leaves it as it was.
+    subroutine test_hashset_uncreated_and_destroyed()
+        type(hashset_type) :: never_created, destroyed
+        integer(int32) :: ierr
+
+        call assert_false(is_in_hashset(never_created, 'a'), "never created: is_in")
+        call hashset_put(never_created, 'a', ierr)
+        call assert_err(ierr, ERR_POINTER_NULL, "never created: put", 1_int32)
+        call assert_equal_int(never_created%size, 0_int32, "never created: size after the put")
+        call assert_equal_int(never_created%count, 0_int32, "never created: count after the put")
+
+        call hashset_create(destroyed)
+        call put_new(destroyed, 'a', "before the destroy")
+        call hashset_destroy(destroyed)
+        call assert_false(is_in_hashset(destroyed, 'a'), "destroyed: is_in")
+        call hashset_put(destroyed, 'a', ierr)
+        call assert_err(ierr, ERR_POINTER_NULL, "destroyed: put", 1_int32)
+        call assert_equal_int(destroyed%count, 0_int32, "destroyed: count after the put")
+    end subroutine test_hashset_uncreated_and_destroyed
 end module mod_test_hashset

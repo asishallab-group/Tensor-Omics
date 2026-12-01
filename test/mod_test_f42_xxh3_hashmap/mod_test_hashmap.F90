@@ -20,7 +20,7 @@ contains
     function get_all_tests_hashmap() result(all_tests)
         type(test_case), allocatable :: all_tests(:)
 
-        allocate (all_tests(17))
+        allocate (all_tests(18))
         all_tests(1) = test_case("test_hashmap_create_default_size", test_hashmap_create_default_size)
         all_tests(2) = test_case("test_hashmap_create_initial_size_floor", test_hashmap_create_initial_size_floor)
         all_tests(3) = test_case("test_hashmap_create_initial_size_powers", test_hashmap_create_initial_size_powers)
@@ -37,7 +37,8 @@ contains
         all_tests(14) = test_case("test_hashmap_growth_keeps_every_key", test_hashmap_growth_keeps_every_key)
         all_tests(15) = test_case("test_hashmap_growth_with_collisions", test_hashmap_growth_with_collisions)
         all_tests(16) = test_case("test_hashmap_lifecycle", test_hashmap_lifecycle)
-        all_tests(17) = test_case("test_hashmap_spreads_keys", test_hashmap_spreads_keys)
+        all_tests(17) = test_case("test_hashmap_uncreated_and_destroyed", test_hashmap_uncreated_and_destroyed)
+        all_tests(18) = test_case("test_hashmap_spreads_keys", test_hashmap_spreads_keys)
     end function get_all_tests_hashmap
 
     !> Puts the keys `prefix<i>` for i = first..last, each with the value i.
@@ -362,6 +363,17 @@ contains
         call assert_equal_int(hashmap_get(map, 'a'), NOT_FOUND, "created while holding a key: the old key")
         call hashmap_destroy(map)
     end subroutine test_hashmap_lifecycle
+
+    !> A map never created, and one destroyed, has no table and holds no key: get finds nothing.
+    subroutine test_hashmap_uncreated_and_destroyed()
+        type(hashmap_type) :: never_created, destroyed
+
+        call assert_equal_int(hashmap_get(never_created, 'a'), NOT_FOUND, "never created: get")
+        call hashmap_create(destroyed)
+        call hashmap_put(destroyed, 'a', 1_int32)
+        call hashmap_destroy(destroyed)
+        call assert_equal_int(hashmap_get(destroyed, 'a'), NOT_FOUND, "destroyed: get")
+    end subroutine test_hashmap_uncreated_and_destroyed
 
     !> White box: 768 keys in the default 1024 buckets use at least 384 of them, at most two keys
     !| per used bucket on average. A uniform hash fills about 1024(1 - exp(-0.75)) = 540; a hash of
