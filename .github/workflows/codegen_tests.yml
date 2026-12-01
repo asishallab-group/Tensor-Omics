@@ -1,0 +1,143 @@
+name: 'Code Generator Tests'
+
+# Runs the code generator's own test suite, helper/codegen/tests.
+#
+# Who it runs for: a change to the generator runs it for everyone; a change to src/ only when it
+# is FES's (login below) -- "generator changes for every user, src as well if it's me". src/
+# matters at all because about twenty of the test files parse the real tree, so a doc comment
+# edited there can break them.
+#
+# `paths` cannot see the actor and a job's `if` cannot see the paths, so the decision is split:
+# `paths` below starts the workflow only for a change that can matter to the suite (cheap, and
+# most pushes never start it), and the `decide` job then reads the changed files and the actor and
+# says whether the suite runs. Its two lists of paths have to cover exactly the ones below.
+
+permissions:
+  contents: read
+
+on:
+  pull_request:
+    paths: &suite_paths
+      - .github/workflows/codegen_tests.yml
+      - .github/actions/install-Python/*
+      - .github/actions/install-R/*
+      - helper/codegen/**
+      - helper/*.py
+      - src/**
+      - fpm.toml
+  push:
+    branches:
+      - main
+    paths: *suite_paths
+  workflow_dispatch:
+
+# A new push to a pull request makes its older run pointless. Every other run gets a group of its
+# own: in a shared group a third run would cancel the pending second one even without
+# cancel-in-progress, and each merge to main is to be tested.
+concurrency:
+  group: codegen-tests-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  decide:
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.decide.outputs.run }}
+    steps:
+      # Only the commits are needed, not the files: no blobs, and .github as the whole work tree.
+      # A pull request checks out its merge commit with the base branch as first parent, so depth 2
+      # is enough to diff what the pull request changes; a push fetches its `before` by itself.
+      - uses: actions/checkout@v6
+        if: ${{ github.event_name != 'workflow_dispatch' }}
+        with:
+          fetch-depth: ${{ github.event_name == 'pull_request' && 2 || 1 }}
+          filter: blob:none
+          sparse-checkout: .github
+
+      # "if it's me": FES opened the pull request, pushed the commit that triggered this run, or
+      # re-ran all jobs (re-running only failed jobs does not start a skipped one). A push to main has no pull request author: there it is whoever merged or pushed.
+      - id: decide
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          FES_LOGIN: qwerdenkerXD
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          ACTOR: ${{ github.actor }}
+          TRIGGERING_ACTOR: ${{ github.triggering_actor }}
+        run: |
+          decide() { echo "run=$1" >> "$GITHUB_OUTPUT"; echo "run=$1: $2"; exit 0; }
+
+          case "$EVENT" in
+            workflow_dispatch) decide true "started by hand" ;;
+            pull_request) from=HEAD^1 ;;
+            push)
+              from=$BEFORE
+              # a first push or a commit GitHub no longer has: nothing to diff against, so test
+              if [[ $from =~ ^0+$ ]] || ! git fetch --quiet --no-tags --depth=1 origin "$from"; then
+                decide true "no earlier commit to diff against"
+              fi
+              ;;
+            *) decide false "event $EVENT is not handled" ;;
+          esac
+
+          # --no-renames: a file moved out of a watched directory counts as a change there.
+          # Into a file first, so a failing diff fails the step instead of reading as "no change".
+          changed_list=$(mktemp)
+          git diff -z --no-renames --name-only "$from" HEAD > "$changed_list"
+          generator_changed=false
+          generator_input_changed=false
+          while IFS= read -r -d '' changed_file; do
+            printf 'changed: %q\n' "$changed_file"
+            case "$changed_file" in
+              .github/workflows/codegen_tests.yml | .github/actions/install-Python/* | \
+              .github/actions/install-R/* | helper/codegen/* | helper/*.py)
+                generator_changed=true ;;
+              src/* | fpm.toml)
+                generator_input_changed=true ;;
+            esac
+          done < "$changed_list"
+
+          is_fes=false
+          for login in "$PR_AUTHOR" "$ACTOR" "$TRIGGERING_ACTOR"; do
+            if [[ ${login,,} == "${FES_LOGIN,,}" ]]; then is_fes=true; fi
+          done
+
+          if $generator_changed; then
+            decide true "the generator changed"
+          elif $generator_input_changed && $is_fes; then
+            decide true "src/ changed, by $FES_LOGIN"
+          elif $generator_input_changed; then
+            decide false "src/ changed, but not by $FES_LOGIN"
+          else
+            decide false "nothing the suite depends on changed"
+          fi
+
+  test:
+    needs: decide
+    if: ${{ needs.decide.outputs.run == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container:
+      image: archlinux:latest
+    steps:
+      - uses: actions/checkout@v6
+
+      # gfortran, gcc and R are for the end-to-end tests, which compile the generated bindings and
+      # call them from Python, R and Fortran; without them those tests skip and the suite passes
+      - name: Install gfortran
+        run: |
+          pacman -Syu --needed --noconfirm gcc-fortran
+          pacman -Scc --noconfirm
+          gfortran --version
+
+      - name: Install R
+        uses: ./.github/actions/install-R
+
+      - name: Install Python
+        uses: ./.github/actions/install-Python
+        with:
+          packages: -r helper/codegen/requirements-dev.txt
+
+      # -rs lists every skipped test with its reason, so a toolchain gone missing shows up
+      - name: Run the code generator tests
+        run: python -m pytest helper/codegen/tests -q -rs
