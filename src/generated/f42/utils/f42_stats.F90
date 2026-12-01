@@ -28,6 +28,12 @@ contains
     !> summary: Validates its inputs, then calls [[f42_stats_impl(module):loess_smooth_2d_impl]].
     !| Smooths `y_ref` at `x_query` using reference points `x_ref`, `y_ref`, and kernel parameters.
     !| The user must pre-filter data and provide only valid indices in indices_used.
+    !|
+    !| A query equal to a used `x_ref` gets that point's `y_ref`. Any other query gets the mean of
+    !| the used points within the cutoff, each weighted by exp(-(distance/kernel_sigma)**2); where
+    !| no point has a weight (none within the cutoff, `kernel_sigma` zero, or every weight too small
+    !| to represent) it gets the `y_ref` of its nearest used point, the first in `indices_used` order
+    !| among equally near ones.
     pure subroutine loess_smooth_2d(&
             n_total,&
             n_target,&
@@ -58,10 +64,13 @@ contains
         real(real64), dimension(n_target), intent(in) :: x_query
             !! Target x-coordinates to smooth.
         real(real64), intent(in) :: kernel_sigma
-            !! Bandwidth parameter for the kernel.
+            !! Bandwidth parameter for the kernel. Zero switches the kernel off: every query gets
+            !! its nearest neighbour.
             !! The minimum valid value is `0.0_real64`.
         real(real64), intent(in) :: kernel_cutoff
-            !! Cutoff for the kernel, not used if zero
+            !! Cutoff for the kernel, in units of `kernel_sigma`: a point is weighted only when its
+            !! distance to the query is at most `kernel_cutoff*kernel_sigma`. Zero weights no
+            !! point, so every query gets its nearest neighbour.
             !! The minimum valid value is `0.0_real64`.
         real(real64), dimension(n_target), intent(out) :: y_out
             !! Output smoothed values (length n_target).
@@ -97,8 +106,8 @@ contains
     end subroutine loess_smooth_2d
 
     !> summary: Validates its inputs, prepares what [[f42_stats_impl(module):compute_edf_impl]] needs, then calls it. The entry point to reach for first; see [[f42_stats(module):compute_edf_expert]] to prepare it yourself.
-    !| Returns the sorted unique values and their cumulative frequencies in [0,1].
-    !| The number of unique values can be determined by finding the last non-zero cdf_value.
+    !| Returns the sorted unique values and the fraction of `values` at or below each.
+    !| The fractions lie in (0, 1]. Values are compared exactly, so -0.0 and 0.0 are one value.
     pure subroutine compute_edf(&
             values,&
             n_values,&
@@ -145,8 +154,8 @@ contains
     end subroutine compute_edf
 
     !> summary: Validates its inputs, then calls [[f42_stats_impl(module):compute_edf_impl]] with what you supply. The expert entry point: it allocates nothing and prepares nothing; [[f42_stats(module):compute_edf]] does both.
-    !| Returns the sorted unique values and their cumulative frequencies in [0,1].
-    !| The number of unique values can be determined by finding the last non-zero cdf_value.
+    !| Returns the sorted unique values and the fraction of `values` at or below each.
+    !| The fractions lie in (0, 1]. Values are compared exactly, so -0.0 and 0.0 are one value.
     pure subroutine compute_edf_expert(&
             values,&
             n_values,&
@@ -317,7 +326,7 @@ contains
     !| Because distances are non-negative, a one-sided upper-tail probability is used.
     !|
     !| Assumptions / preconditions:
-    !| - sorted_rdi(1:n_genes) contains the empirical distribution D.
+    !| - sorted_rdi(1:n_genes) contains the empirical distribution D, in any order.
     !| - If invalid RDIs exist (negative), they should already be mapped to 0 in the distribution
     pure subroutine compute_scaled_distance_tail_probability(&
             n_genes,&
@@ -330,9 +339,10 @@ contains
         integer(int32), intent(in) :: n_genes
             !! Number of genes being processed.
         real(real64), dimension(n_genes), intent(in) :: rdi
-            !! empirical distribution D
+            !! The distances d to score, one per gene. A negative one is taken as invalid and gets 1.
         real(real64), dimension(n_genes), intent(in) :: sorted_rdi
-            !! empirical distribution D with non negative values
+            !! The empirical distribution D, with non-negative values, in any order: the plain entry
+            !! point sorts a permutation of it, the expert one takes `sorted_rdi_perm`.
         real(real64), dimension(n_genes), intent(out) :: tail_probability
             !! Output array to store the computed upper-tail probability for each gene.
         real(real64), intent(in) :: c_const
@@ -377,7 +387,7 @@ contains
     !| Because distances are non-negative, a one-sided upper-tail probability is used.
     !|
     !| Assumptions / preconditions:
-    !| - sorted_rdi(1:n_genes) contains the empirical distribution D.
+    !| - sorted_rdi(1:n_genes) contains the empirical distribution D, in any order.
     !| - If invalid RDIs exist (negative), they should already be mapped to 0 in the distribution
     pure subroutine compute_scaled_distance_tail_probability_expert(&
             n_genes,&
@@ -391,9 +401,10 @@ contains
         integer(int32), intent(in) :: n_genes
             !! Number of genes being processed.
         real(real64), dimension(n_genes), intent(in) :: rdi
-            !! empirical distribution D
+            !! The distances d to score, one per gene. A negative one is taken as invalid and gets 1.
         real(real64), dimension(n_genes), intent(in) :: sorted_rdi
-            !! empirical distribution D with non negative values
+            !! The empirical distribution D, with non-negative values, in any order: the plain entry
+            !! point sorts a permutation of it, the expert one takes `sorted_rdi_perm`.
         integer(int32), dimension(n_genes), intent(in) :: sorted_rdi_perm
             !! Permutation of `sorted_rdi` in ascending order. The allocating entry point builds
             !! and heapsorts it for you; the expert one takes whatever order you supply.

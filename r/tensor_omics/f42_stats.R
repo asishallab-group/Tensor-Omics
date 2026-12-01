@@ -5,6 +5,12 @@
 #' Smooths `y_ref` at `x_query` using reference points `x_ref`, `y_ref`, and kernel parameters.
 #' The user must pre-filter data and provide only valid indices in indices_used.
 #'
+#' A query equal to a used `x_ref` gets that point's `y_ref`. Any other query gets the mean of
+#' the used points within the cutoff, each weighted by exp(-(distance/kernel_sigma)**2); where
+#' no point has a weight (none within the cutoff, `kernel_sigma` zero, or every weight too small
+#' to represent) it gets the `y_ref` of its nearest used point, the first in `indices_used` order
+#' among equally near ones.
+#'
 #' Generated from the Fortran procedure \code{f42_stats::loess_smooth_2d}, whose argument names
 #' are the ones an error message reports.
 #'
@@ -14,9 +20,12 @@
 #'   The minimum valid value is `1`.
 #'   The maximum valid value is `n_total`.
 #' @param x_query a numeric vector. Target x-coordinates to smooth.
-#' @param kernel_sigma a numeric scalar. Bandwidth parameter for the kernel.
+#' @param kernel_sigma a numeric scalar. Bandwidth parameter for the kernel. Zero switches the kernel off: every query gets
+#'   its nearest neighbour.
 #'   The minimum valid value is `0.0`.
-#' @param kernel_cutoff a numeric scalar. Cutoff for the kernel, not used if zero
+#' @param kernel_cutoff a numeric scalar. Cutoff for the kernel, in units of `kernel_sigma`: a point is weighted only when its
+#'   distance to the query is at most `kernel_cutoff*kernel_sigma`. Zero weights no
+#'   point, so every query gets its nearest neighbour.
 #'   The minimum valid value is `0.0`.
 #' @return a numeric vector. Output smoothed values (length n_target).
 #' @export
@@ -40,8 +49,8 @@ loess_smooth_2d <- function(x_ref, y_ref, indices_used, x_query, kernel_sigma, k
 
 #' Compute the Empirical Distribution Function (EDF) from a sorted permutation
 #'
-#' Returns the sorted unique values and their cumulative frequencies in [0,1].
-#' The number of unique values can be determined by finding the last non-zero cdf_value.
+#' Returns the sorted unique values and the fraction of `values` at or below each.
+#' The fractions lie in (0, 1]. Values are compared exactly, so -0.0 and 0.0 are one value.
 #'
 #' Generated from the Fortran procedure \code{f42_stats::compute_edf}, whose argument names
 #' are the ones an error message reports.
@@ -71,8 +80,8 @@ compute_edf <- function(values) {
 
 #' Compute the Empirical Distribution Function (EDF) from a sorted permutation
 #'
-#' Returns the sorted unique values and their cumulative frequencies in [0,1].
-#' The number of unique values can be determined by finding the last non-zero cdf_value.
+#' Returns the sorted unique values and the fraction of `values` at or below each.
+#' The fractions lie in (0, 1]. Values are compared exactly, so -0.0 and 0.0 are one value.
 #'
 #' Generated from the Fortran procedure \code{f42_stats::compute_edf_expert}, whose argument names
 #' are the ones an error message reports.
@@ -198,7 +207,7 @@ calc_quantile_expert <- function(array, array_perm, level, n_considered = 0L) {
 #' Because distances are non-negative, a one-sided upper-tail probability is used.
 #'
 #' Assumptions / preconditions:
-#' - sorted_rdi(1:n_genes) contains the empirical distribution D.
+#' - sorted_rdi(1:n_genes) contains the empirical distribution D, in any order.
 #' - If invalid RDIs exist (negative), they should already be mapped to 0 in the distribution
 #'
 #' Generated from the Fortran procedure \code{f42_stats::compute_scaled_distance_tail_probability}, whose argument names
@@ -207,8 +216,9 @@ calc_quantile_expert <- function(array, array_perm, level, n_considered = 0L) {
 #' This entry point seeds \code{sorted_rdi_perm} and sorts it by \code{sorted_rdi}.
 #' Call \code{compute_scaled_distance_tail_probability_expert} to do that yourself.
 #'
-#' @param rdi a numeric vector. empirical distribution D
-#' @param sorted_rdi a numeric vector. empirical distribution D with non negative values
+#' @param rdi a numeric vector. The distances d to score, one per gene. A negative one is taken as invalid and gets 1.
+#' @param sorted_rdi a numeric vector. The empirical distribution D, with non-negative values, in any order: the plain entry
+#'   point sorts a permutation of it, the expert one takes `sorted_rdi_perm`.
 #' @param c_const a numeric scalar. The pseudo-count c, added to the count and to |D|; typically 1. Zero gives the plain
 #'   fraction of D at or above d.
 #'   The minimum valid value is `0.0`.
@@ -241,7 +251,7 @@ compute_scaled_distance_tail_probability <- function(rdi, sorted_rdi, c_const) {
 #' Because distances are non-negative, a one-sided upper-tail probability is used.
 #'
 #' Assumptions / preconditions:
-#' - sorted_rdi(1:n_genes) contains the empirical distribution D.
+#' - sorted_rdi(1:n_genes) contains the empirical distribution D, in any order.
 #' - If invalid RDIs exist (negative), they should already be mapped to 0 in the distribution
 #'
 #' Generated from the Fortran procedure \code{f42_stats::compute_scaled_distance_tail_probability_expert}, whose argument names
@@ -250,8 +260,9 @@ compute_scaled_distance_tail_probability <- function(rdi, sorted_rdi, c_const) {
 #' The expert entry point: you supply \code{sorted_rdi_perm} yourself.
 #' \code{compute_scaled_distance_tail_probability} seeds \code{sorted_rdi_perm} and sorts it by \code{sorted_rdi}.
 #'
-#' @param rdi a numeric vector. empirical distribution D
-#' @param sorted_rdi a numeric vector. empirical distribution D with non negative values
+#' @param rdi a numeric vector. The distances d to score, one per gene. A negative one is taken as invalid and gets 1.
+#' @param sorted_rdi a numeric vector. The empirical distribution D, with non-negative values, in any order: the plain entry
+#'   point sorts a permutation of it, the expert one takes `sorted_rdi_perm`.
 #' @param sorted_rdi_perm a integer vector. Permutation of `sorted_rdi` in ascending order. The allocating entry point builds
 #'   and heapsorts it for you; the expert one takes whatever order you supply.
 #'   The minimum valid value is `1`.
