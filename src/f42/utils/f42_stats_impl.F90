@@ -16,6 +16,12 @@ contains
     !| AUTHOR_VIVIAN_BASS
     !| Smooths `y_ref` at `x_query` using reference points `x_ref`, `y_ref`, and kernel parameters.
     !| The user must pre-filter data and provide only valid indices in indices_used.
+    !|
+    !| A query equal to a used `x_ref` gets that point's `y_ref`. Any other query gets the mean of
+    !| the used points within the cutoff, each weighted by exp(-(distance/kernel_sigma)**2); where
+    !| no point has a weight (none within the cutoff, `kernel_sigma` zero, or every weight too small
+    !| to represent) it gets the `y_ref` of its nearest used point, the first in `indices_used` order
+    !| among equally near ones.
     pure subroutine loess_smooth_2d_impl(n_total, n_target, x_ref, y_ref, indices_used, n_used, x_query, &
                                          kernel_sigma, kernel_cutoff, y_out)
         integer(int32), intent(in) :: n_total
@@ -35,10 +41,13 @@ contains
         real(real64), intent(in) :: x_query(n_target)
             !! Target x-coordinates to smooth.
         real(real64), intent(in) :: kernel_sigma
-            !! Bandwidth parameter for the kernel.
+            !! Bandwidth parameter for the kernel. Zero switches the kernel off: every query gets
+            !! its nearest neighbour.
             !! DM_MIN(0.0_real64)
         real(real64), intent(in) :: kernel_cutoff
-            !! Cutoff for the kernel, not used if zero
+            !! Cutoff for the kernel, in units of `kernel_sigma`: a point is weighted only when its
+            !! distance to the query is at most `kernel_cutoff*kernel_sigma`. Zero weights no
+            !! point, so every query gets its nearest neighbour.
             !! DM_MIN(0.0_real64)
         real(real64), intent(out) :: y_out(n_target)
             !! Output smoothed values (length n_target).
@@ -106,8 +115,8 @@ contains
 
     !> summary: Compute the Empirical Distribution Function (EDF) from a sorted permutation
     !| AUTHOR_JITU_DABA
-    !| Returns the sorted unique values and their cumulative frequencies in [0,1].
-    !| The number of unique values can be determined by finding the last non-zero cdf_value.
+    !| Returns the sorted unique values and the fraction of `values` at or below each.
+    !| The fractions lie in (0, 1]. Values are compared exactly, so -0.0 and 0.0 are one value.
     pure subroutine compute_edf_impl(values, n_values, values_perm, unique_values, cdf_values, n_unique)
         integer(int32), intent(in) :: n_values
             !! Number of values in the input array.
@@ -129,6 +138,7 @@ contains
 
         integer(int32) :: i_value
         real(real64) :: current_val, cumulative_count
+        logical(c_bool) :: is_new_value
 
         unique_values = 0.0_real64
         cdf_values = 0.0_real64
@@ -136,15 +146,18 @@ contains
         ! Identify unique values and compute cumulative frequencies
         n_unique = 0
         cumulative_count = 0.0_real64
-        current_val = -huge(1.0_real64)  ! Initialize to lowest possible value
 
         do i_value = 1, n_values
-            ! Check if this is a new unique value (exact comparison)
-            if (values(values_perm(i_value)) /= current_val) then
-                ! New unique value found
-                current_val = values(values_perm(i_value))
+            current_val = values(values_perm(i_value))
+            ! The first value is new; a later one is new when it differs (exactly) from the last
+            ! unique value. No start marker, since every double, -huge included, can be a value.
+            if (n_unique == 0) then
+                is_new_value = .true.
+            else
+                is_new_value = (current_val /= unique_values(n_unique))
+            end if
+            if (is_new_value) then
                 n_unique = n_unique + 1
-
                 unique_values(n_unique) = current_val
             end if
 
@@ -196,7 +209,7 @@ contains
             !! DM_MAX(n_array)
 
         integer(int32) :: n, lower_index
-        real(real64) :: index, fraction, lower_value, upper_value
+        real(real64) :: index, fraction, lower_value, upper_value, half_span, half_value
 
         n = n_array
         if (present(n_considered)) then
@@ -219,10 +232,23 @@ contains
         else if (lower_index >= n) then
             value = array(array_perm(n))  ! Largest value in sorted order
         else
-            ! Linear interpolation between adjacent values using permuted indices
+            ! Linear interpolation between adjacent values using permuted indices. The min with
+            ! upper_value is a safeguard: rounding is not known to push the result above it (a
+            ! probe found no case), but if it did, the quantile could decrease from one pair of
+            ! neighbours to the next.
             lower_value = array(array_perm(lower_index))
             upper_value = array(array_perm(lower_index + 1))
-            value = lower_value + fraction*(upper_value - lower_value)
+            ! Neighbours of opposite signs can lie more than huge apart (#223), half of that
+            ! distance cannot. Halving is exact outside the subnormal range, so upper - lower is
+            ! finite exactly when half_span <= huge/2, and then it is used as it is.
+            half_span = 0.5_real64*upper_value - 0.5_real64*lower_value
+            if (half_span <= 0.5_real64*huge(1.0_real64)) then
+                ! equal neighbours give their value exactly here
+                value = min(lower_value + fraction*(upper_value - lower_value), upper_value)
+            else
+                half_value = 0.5_real64*lower_value + fraction*half_span
+                value = 2.0_real64*min(half_value, 0.5_real64*upper_value)
+            end if
         end if
     end subroutine calc_quantile_impl
 
@@ -239,20 +265,23 @@ contains
     !| Because distances are non-negative, a one-sided upper-tail probability is used.
     !|
     !| Assumptions / preconditions:
-    !| - sorted_rdi(1:n_genes) contains the empirical distribution D.
+    !| - sorted_rdi(1:n_genes) contains the empirical distribution D, in any order.
     !| - If invalid RDIs exist (negative), they should already be mapped to 0 in the distribution
     pure subroutine compute_scaled_distance_tail_probability_impl(n_genes, rdi, sorted_rdi, sorted_rdi_perm, &
                                                                   tail_probability, c_const)
         integer(int32), intent(in) :: n_genes
             !! Number of genes being processed.
         real(real64), intent(in) :: rdi(n_genes)
-            !! empirical distribution D
+            !! The distances d to score, one per gene. A negative one is taken as invalid and gets 1.
         real(real64), intent(in) :: sorted_rdi(n_genes)
-            !! empirical distribution D with non negative values
+            !! The empirical distribution D, with non-negative values, in any order: the plain entry
+            !! point sorts a permutation of it, the expert one takes `sorted_rdi_perm`.
         real(real64), intent(out) :: tail_probability(n_genes)
             !! Output array to store the computed upper-tail probability for each gene.
         real(real64), intent(in) :: c_const
-            !! Constant used in the computation, typically 1
+            !! The pseudo-count c, added to the count and to |D|; typically 1. Zero gives the plain
+            !! fraction of D at or above d.
+            !! DM_MIN(0.0_real64)
         integer(int32), intent(in) :: sorted_rdi_perm(n_genes)
             !! Permutation of `sorted_rdi` in ascending order. The allocating entry point builds
             !! and heapsorts it for you; the expert one takes whatever order you supply.
@@ -263,10 +292,6 @@ contains
         real(real64) :: denom, d
 
         denom = real(n_genes, real64) + c_const
-        if (denom <= 0.0_real64) then
-            tail_probability = 1.0_real64
-            return
-        end if
 
         do i = 1, n_genes
             d = rdi(i)

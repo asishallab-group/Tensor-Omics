@@ -2,8 +2,7 @@
 program main
     use, intrinsic :: iso_fortran_env, only: int32
     use test_suite
-    use mod_test_compute_edf, only: get_all_tests_compute_edf
-    use mod_test_quantile, only: get_all_tests_quantile
+    use mod_test_f42_stats, only: get_all_tests_f42_stats
     use mod_test_bst, only: get_all_tests_bst
     use mod_test_kd_tree, only: get_all_tests_kd_tree
     use mod_test_sorting, only: get_all_tests_sorting
@@ -25,7 +24,6 @@ program main
     use mod_test_tox_clustering, only: get_all_tests_tox_clustering
     use mod_test_data_integration, only: get_all_tests_data_integration
     use mod_test_binary_search, only: get_all_tests_binary_search
-    use mod_test_tail_probability, only: get_all_tests_tail_probability
     use mod_test_f42_bit_masks, only: get_all_tests_f42_bit_masks
     use mod_test_f42_reductions, only: get_all_tests_f42_reductions
     use mod_test_tox_data_tools, only: get_all_tests_tox_data_tools
@@ -40,8 +38,7 @@ program main
 
     call initialize_suites()
     call add_suite("bst", get_all_tests_bst)
-    call add_suite("compute_edf", get_all_tests_compute_edf)
-    call add_suite("quantile", get_all_tests_quantile)
+    call add_suite("f42_stats", get_all_tests_f42_stats)
     call add_suite("kd_tree", get_all_tests_kd_tree)
     call add_suite("sorting", get_all_tests_sorting)
     call add_suite("asserts", get_all_tests_asserts)
@@ -62,7 +59,6 @@ program main
     call add_suite("tox_clustering", get_all_tests_tox_clustering)
     call add_suite("data_integration", get_all_tests_data_integration)
     call add_suite("binary_search", get_all_tests_binary_search)
-    call add_suite("tail_probability", get_all_tests_tail_probability)
     call add_suite("f42_bit_masks", get_all_tests_f42_bit_masks)
     call add_suite("f42_reductions", get_all_tests_f42_reductions)
     call add_suite("tox_data_tools", get_all_tests_tox_data_tools)
