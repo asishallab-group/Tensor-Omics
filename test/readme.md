@@ -138,9 +138,6 @@ A module with several published procedures gets a directory, `test/mod_test_<mod
   across the library, because Python's namespace is flat, and the directory already names the
   module. With the module in front, `tox_relative_axis_plane_tools`' children would exceed
   Fortran's 63-character limit for names;
-- for a published type, the rules that span its procedures (a call sequence, state kept between
-  calls) in a child named after the type, `mod_test_<type>.F90` (e.g. `mod_test_json_writer.F90`
-  in `test/mod_test_f42_serde_json_serialize/`);
 - data the children share in a module of their own (e.g. `mod_test_tox_normalization_fixtures.F90`).
 
 `run_tests` registers only the suite module; it never sees the children. Test-case names must be

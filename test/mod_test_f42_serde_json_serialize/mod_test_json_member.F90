@@ -1,6 +1,6 @@
 !> The `json_member` cases: strings as keys and as values (escapes, trailing blanks, valid and
-!| invalid UTF-8), values of an unsupported type, zeros and subnormals, and empty arrays of every
-!| type.
+!| invalid UTF-8), values of an unsupported type, zeros and subnormals, empty arrays of every
+!| type, and a key at the root.
 module mod_test_json_member
     use asserts
     use, intrinsic :: iso_fortran_env, only: int8, int16, int32, int64, real32, real64
@@ -9,7 +9,8 @@ module mod_test_json_member
     use scratch_directory
     use tox_errors, only: ERR_OK, ERR_INVALID_UTF8, ERR_INVALID_INPUT
     use f42_serde_json_serialize
-    use mod_test_f42_serde_json_serialize_fixtures, only: LF, BS, bytes, n_invalid_utf8_cases, invalid_utf8_case
+    use mod_test_f42_serde_json_serialize_fixtures, only: LF, BS, bytes, n_invalid_utf8_cases, invalid_utf8_case, &
+                                                          open_fresh, assert_sequence_failure
     use file_contents, only: remove_file, assert_file_equals, assert_no_file
     implicit none
     private
@@ -21,7 +22,7 @@ contains
     function get_all_tests_json_member() result(all_tests)
         type(test_case), allocatable :: all_tests(:)
 
-        allocate (all_tests(7))
+        allocate (all_tests(8))
         all_tests(1) = test_case("test_string_escapes", test_string_escapes)
         all_tests(2) = test_case("test_string_trailing_blanks", test_string_trailing_blanks)
         all_tests(3) = test_case("test_utf8_valid_passthrough", test_utf8_valid_passthrough)
@@ -29,6 +30,7 @@ contains
         all_tests(5) = test_case("test_unsupported_types", test_unsupported_types)
         all_tests(6) = test_case("test_zeros_and_subnormals", test_zeros_and_subnormals)
         all_tests(7) = test_case("test_empty_arrays", test_empty_arrays)
+        all_tests(8) = test_case("test_key_at_root", test_key_at_root)
     end function get_all_tests_json_member
 
     !> Every byte below 0x20, the quote and the backslash are escaped; / and DEL are not.
@@ -294,5 +296,22 @@ contains
                                 //'"character":[],"real32":[],"default_integer":[]}}'//LF, "empty arrays")
         call remove_scratch_directory(scratch)
     end subroutine test_empty_arrays
+
+    subroutine test_key_at_root()
+        type(scratch_directory_type) :: scratch
+        character(len=:), allocatable :: filename
+        type(json_writer) :: w
+
+        call create_scratch_directory(scratch, "key_at_root")
+        filename = scratch_file(scratch, "seq_keyroot.json")
+        call open_fresh(w, filename)
+        call json_member(w, "k", "v")
+        call assert_sequence_failure(w, filename, 2, "member as the root")
+
+        call open_fresh(w, filename)
+        call json_begin_array(w, "k")
+        call assert_sequence_failure(w, filename, 2, "keyed array as the root")
+        call remove_scratch_directory(scratch)
+    end subroutine test_key_at_root
 
 end module mod_test_json_member

@@ -1,5 +1,7 @@
 !> The `json_element` cases: scalar roots, integers and reals (extremes, exact text, round trips,
-!| arrays across formatting blocks), NaN and infinity, both logical kinds, and array sections.
+!| arrays across formatting blocks), NaN and infinity, both logical kinds, array sections, a
+!| second root, a writer that is not open, a string longer than the buffer, and output larger
+!| than the buffer.
 module mod_test_json_element
     use asserts
     use, intrinsic :: iso_fortran_env, only: int8, int32, int64, real64
@@ -7,9 +9,10 @@ module mod_test_json_element
     use, intrinsic :: ieee_arithmetic, only: ieee_value, ieee_quiet_nan, ieee_positive_inf, ieee_negative_inf
     use test_suite, only: test_case
     use scratch_directory
-    use tox_errors, only: ERR_OK, ERR_NAN_INF
+    use tox_errors, only: ERR_OK, ERR_JSON_SEQUENCE, ERR_NAN_INF
     use f42_serde_json_serialize
-    use mod_test_f42_serde_json_serialize_fixtures, only: LF, read_real_array_file, count_bit_mismatches
+    use mod_test_f42_serde_json_serialize_fixtures, only: LF, open_fresh, assert_sequence_failure, &
+                                                          read_real_array_file, count_bit_mismatches
     use file_contents, only: remove_file, assert_file_equals, assert_no_file
     implicit none
     private
@@ -21,7 +24,7 @@ contains
     function get_all_tests_json_element() result(all_tests)
         type(test_case), allocatable :: all_tests(:)
 
-        allocate (all_tests(10))
+        allocate (all_tests(14))
         all_tests(1) = test_case("test_scalar_roots", test_scalar_roots)
         all_tests(2) = test_case("test_integer_extremes", test_integer_extremes)
         all_tests(3) = test_case("test_integer_arrays_across_blocks", test_integer_arrays_across_blocks)
@@ -32,6 +35,10 @@ contains
         all_tests(8) = test_case("test_infinity_refused_in_array", test_infinity_refused_in_array)
         all_tests(9) = test_case("test_boolean_kinds", test_boolean_kinds)
         all_tests(10) = test_case("test_array_sections", test_array_sections)
+        all_tests(11) = test_case("test_second_root", test_second_root)
+        all_tests(12) = test_case("test_writer_not_open", test_writer_not_open)
+        all_tests(13) = test_case("test_string_longer_than_buffer", test_string_longer_than_buffer)
+        all_tests(14) = test_case("test_output_larger_than_buffer", test_output_larger_than_buffer)
     end function get_all_tests_json_element
 
     !> Any value may be the root.
@@ -484,5 +491,86 @@ contains
         end do
         text = text//"]"
     end function letter_list
+
+    subroutine test_second_root()
+        type(scratch_directory_type) :: scratch
+        character(len=:), allocatable :: filename
+        type(json_writer) :: w
+
+        call create_scratch_directory(scratch, "second_root")
+        filename = scratch_file(scratch, "seq_tworoots.json")
+        call open_fresh(w, filename)
+        call json_element(w, 1_int32)
+        call json_element(w, 2_int32)
+        call assert_sequence_failure(w, filename, 3, "second scalar root")
+
+        call open_fresh(w, filename)
+        call json_begin_array(w)
+        call json_end_array(w)
+        call json_begin_object(w)
+        call assert_sequence_failure(w, filename, 4, "second container root")
+        call remove_scratch_directory(scratch)
+    end subroutine test_second_root
+
+    subroutine test_writer_not_open()
+        type(json_writer) :: unopened_for_value, unopened_for_close
+        integer(int32) :: ierr
+
+        call json_element(unopened_for_value, 1_int32)
+        call assert_err(unopened_for_value%ierr, ERR_JSON_SEQUENCE, "value on a writer never opened")
+
+        call json_close(unopened_for_close, ierr)
+        call assert_err(ierr, ERR_JSON_SEQUENCE, "close on a writer never opened")
+    end subroutine test_writer_not_open
+
+    !> A string larger than the whole buffer bypasses it.
+    subroutine test_string_longer_than_buffer()
+        type(scratch_directory_type) :: scratch
+        character(len=:), allocatable :: filename
+        integer(int32), parameter :: text_length = 300000
+        type(json_writer) :: w
+        integer(int32) :: ierr
+        character(len=:), allocatable :: text
+
+        call create_scratch_directory(scratch, "string_longer_than_buffer")
+        filename = scratch_file(scratch, "long_string.json")
+        allocate (character(len=text_length) :: text)
+        text(:) = repeat("abcdefghij", text_length/10)
+        call json_open(w, filename, ierr)
+        call json_begin_array(w)
+        call json_element(w, "head")
+        call json_element(w, text)
+        call json_element(w, "tail")
+        call json_end_array(w)
+        call json_close(w, ierr)
+        call assert_err(ierr, ERR_OK, "long string")
+        call assert_file_equals(filename, '["head","'//text//'","tail"]'//LF, "long string")
+        call remove_scratch_directory(scratch)
+    end subroutine test_string_longer_than_buffer
+
+    !> A document of several buffers' worth is written in full.
+    subroutine test_output_larger_than_buffer()
+        type(scratch_directory_type) :: scratch
+        character(len=:), allocatable :: filename
+        integer(int32), parameter :: n_values = 40000
+        type(json_writer) :: w
+        integer(int32) :: ierr, i_value
+        real(real64), allocatable :: values(:), parsed(:)
+
+        call create_scratch_directory(scratch, "output_larger_than_buffer")
+        filename = scratch_file(scratch, "large.json")
+        allocate (values(n_values), parsed(n_values))
+        do i_value = 1, n_values
+            values(i_value) = real(i_value, real64)/7.0_real64
+        end do
+        call json_open(w, filename, ierr)
+        call json_element(w, values)
+        call json_close(w, ierr)
+        call assert_err(ierr, ERR_OK, "large document")
+        call read_real_array_file(filename, parsed, ierr)
+        call assert_equal_int(ierr, 0, "large document parses")
+        call assert_equal_int(count_bit_mismatches(parsed, values), 0, "large document reads back bit for bit")
+        call remove_scratch_directory(scratch)
+    end subroutine test_output_larger_than_buffer
 
 end module mod_test_json_element
