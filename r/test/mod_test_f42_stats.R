@@ -207,6 +207,13 @@ test_compute_scaled_distance_tail_probability_rejects_nan_and_inf <- function() 
                "an infinite c_const (expert)", ERR_NAN_INF, argument = "c_const")
 }
 
+test_compute_scaled_distance_tail_probability_rejects_a_negative_c_const <- function() {
+  assert_error(compute_scaled_distance_tail_probability(DISTRIBUTION, DISTRIBUTION, -1), "c_const -1",
+               ERR_INVALID_INPUT, argument = "c_const")
+  assert_error(compute_scaled_distance_tail_probability_expert(DISTRIBUTION, DISTRIBUTION, DISTRIBUTION_PERM, -1),
+               "c_const -1 (expert)", ERR_INVALID_INPUT, argument = "c_const")
+}
+
 test_compute_scaled_distance_tail_probability_rejects_empty_input <- function() {
   # n_genes is read off rdi
   assert_error(compute_scaled_distance_tail_probability(numeric(0), numeric(0), 1), "no distances",

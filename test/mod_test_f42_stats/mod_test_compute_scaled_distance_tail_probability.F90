@@ -28,7 +28,7 @@ contains
     function get_all_tests_compute_scaled_distance_tail_probability() result(all_tests)
         type(test_case), allocatable :: all_tests(:)
 
-        allocate (all_tests(9))
+        allocate (all_tests(10))
         all_tests(1) = test_case("test_tail_probability_values", test_tail_probability_values)
         all_tests(2) = test_case("test_tail_probability_ties", test_tail_probability_ties)
         all_tests(3) = test_case("test_tail_probability_distances_off_the_distribution", &
@@ -39,6 +39,7 @@ contains
         all_tests(7) = test_case("test_tail_probability_dimensions", test_tail_probability_dimensions)
         all_tests(8) = test_case("test_tail_probability_rejects_nan_and_inf", test_tail_probability_rejects_nan_and_inf)
         all_tests(9) = test_case("test_tail_probability_expert_perm_bounds", test_tail_probability_expert_perm_bounds)
+        all_tests(10) = test_case("test_tail_probability_c_const_bound", test_tail_probability_c_const_bound)
     end function get_all_tests_compute_scaled_distance_tail_probability
 
     !> Calls the plain tier, which sorts the distribution for itself, and checks ierr OK and each
@@ -239,4 +240,17 @@ contains
                                                              tail_probability, 1.0_real64, ierr)
         call assert_err(ierr, ERR_INVALID_INPUT, "test_tail_probability_expert_perm_bounds: n_genes + 1", ARG_PERM)
     end subroutine test_tail_probability_expert_perm_bounds
+
+    !> c_const is a pseudo-count and lies in [0, ...): -tiny is refused by both tiers
+    !| (ERR_INVALID_INPUT), naming it; 0, the last valid value, is accepted by both
+    !| (test_tail_probability_zero_c). (A negative c used to be taken: with n = 4 and c = -3.5 the
+    !| "probabilities" came out as 1, -1, -3, -5.)
+    subroutine test_tail_probability_c_const_bound()
+        real(real64) :: distribution(4), rdi(4)
+
+        distribution = [5.0_real64, 1.0_real64, 7.0_real64, 3.0_real64]
+        rdi = [8.0_real64, 0.0_real64, 7.0_real64, 3.0_real64]
+        call check_refused(4_int32, rdi, distribution, below(0.0_real64), ERR_INVALID_INPUT, ARG_C_CONST_PLAIN, &
+                           ARG_C_CONST_EXPERT, "test_tail_probability_c_const_bound: -tiny")
+    end subroutine test_tail_probability_c_const_bound
 end module mod_test_compute_scaled_distance_tail_probability

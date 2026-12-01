@@ -229,6 +229,14 @@ def test_compute_scaled_distance_tail_probability_rejects_nan_and_inf():
                  "an infinite c_const (expert)", ERR_NAN_INF, argument="c_const")
 
 
+def test_compute_scaled_distance_tail_probability_rejects_a_negative_c_const():
+    assert_error(lambda: compute_scaled_distance_tail_probability(DISTRIBUTION, DISTRIBUTION, -1.0),
+                 "c_const -1", ERR_INVALID_INPUT, argument="c_const")
+    assert_error(lambda: compute_scaled_distance_tail_probability_expert(DISTRIBUTION, DISTRIBUTION,
+                                                                         DISTRIBUTION_PERM, -1.0),
+                 "c_const -1 (expert)", ERR_INVALID_INPUT, argument="c_const")
+
+
 def test_compute_scaled_distance_tail_probability_rejects_empty_input():
     # n_genes is read off rdi
     assert_error(lambda: compute_scaled_distance_tail_probability(np.empty(0), np.empty(0), 1.0),
