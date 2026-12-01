@@ -11,9 +11,11 @@
 !| so are `''` and `' '`. Leading blanks, case and every other character count.
 !|
 !| Create a container before use and destroy it after; one never created, or destroyed, holds no
-!| key and takes none. An assignment copies only the pointer to the table, so the copy shares it,
-!| and destroying either leaves the other dangling. Separate containers may be used in separate
-!| threads; a create, put or destroy must not run alongside any other use of the same one.
+!| key and takes none. Do not assign containers: an assignment copies only the pointer to the
+!| table, so the copy shares it, and any create, put or destroy through one copy may leave the
+!| other dangling (a create destroys first, a growing put frees the old table) or with a stale
+!| count. Separate containers may be used in separate threads; a create, put or destroy must not
+!| run alongside any other use of the same one.
 module f42_xxh3_hashmap
     use f42_safeguard
     use, intrinsic :: iso_c_binding, only: c_loc, c_size_t
@@ -74,8 +76,8 @@ module f42_xxh3_hashmap
         !! cannot tell it from a missing key: store indices, or other values that cannot be -1.
     integer(int32), parameter :: HASHMAP_MAX_INITIAL_SIZE = 3*(MAX_BUCKETS/4)
         !! The largest `initial_size` that hashmap_create and hashset_create take: 805306368 keys,
-        !! whose 4/3 is exactly the largest table, 2**30 buckets (32 GiB for a map, 24 GiB for a
-        !! set, before any key).
+        !! whose 4/3 is exactly the largest table, 2**30 buckets (tens of GiB before any key; the
+        !! bytes per bucket depend on the compiler).
 
     !> AUTHOR_FRANZ_ERIC_SILL
     !| Base type for hashmap and hashset (currently)

@@ -152,7 +152,7 @@ contains
     !> Both sides of both bounds of `initial_size`. 0 is the last valid size at the bottom, and -1
     !| is refused, naming argument 2. At the top, 805306368 = 3*2**28 keys need 4/3 of that,
     !| exactly 2**30 buckets, the largest power of two of int32; that bound is checked against its
-    !| named constant, not created, since it takes 32 GiB. One more key, and huge, are refused. A
+    !| named constant, not created, since it takes tens of GiB. One more key, and huge, are refused. A
     !| refused create leaves the map without a table, even one that held keys before.
     subroutine test_hashmap_create_initial_size_bounds()
         type(hashmap_type) :: map
