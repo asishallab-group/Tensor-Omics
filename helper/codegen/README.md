@@ -844,7 +844,9 @@ Run the suite:
 python -m pytest helper/codegen/tests -q
 ```
 
-The end-to-end tests skip cleanly without `gfortran` / `R`.
+The end-to-end tests skip cleanly without `gfortran` / `R`. CI runs the whole suite with both
+installed ([`codegen_tests.yml`](../../.github/workflows/codegen_tests.yml)): on every change to
+the generator, and on a change to `src/` or `fpm.toml` by the maintainer.
 
 ---
 
@@ -873,5 +875,3 @@ binding a plain name of its own fails `tests/test_names.py`.
 
 - **ifx**: the F2018 features used (`OPTIONAL` in `bind(C)`, `implicit none (type,
   external)`) are verified with gfortran only. ifx is expected to agree; worth a check.
-- **Compile check in CI**: the end-to-end tests need a compiler. They are marked to skip
-  without one; wiring them into CI is a configuration step.
