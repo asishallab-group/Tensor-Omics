@@ -200,7 +200,7 @@ contains
             !! DM_MAX(n_array)
 
         integer(int32) :: n, lower_index
-        real(real64) :: index, fraction, lower_value, upper_value
+        real(real64) :: index, fraction, lower_value, upper_value, half_span, half_value
 
         n = n_array
         if (present(n_considered)) then
@@ -223,10 +223,22 @@ contains
         else if (lower_index >= n) then
             value = array(array_perm(n))  ! Largest value in sorted order
         else
-            ! Linear interpolation between adjacent values using permuted indices
+            ! Linear interpolation between adjacent values using permuted indices. The result is
+            ! kept at or below upper_value, so the quantile never decreases as level grows, from
+            ! one pair of neighbours to the next too.
             lower_value = array(array_perm(lower_index))
             upper_value = array(array_perm(lower_index + 1))
-            value = lower_value + fraction*(upper_value - lower_value)
+            ! Neighbours of opposite signs can lie more than huge apart (#223), half of that
+            ! distance cannot. Halving is exact outside the subnormal range, so upper - lower is
+            ! finite exactly when half_span <= huge/2, and then it is used as it is.
+            half_span = 0.5_real64*upper_value - 0.5_real64*lower_value
+            if (half_span <= 0.5_real64*huge(1.0_real64)) then
+                ! equal neighbours give their value exactly here
+                value = min(lower_value + fraction*(upper_value - lower_value), upper_value)
+            else
+                half_value = 0.5_real64*lower_value + fraction*half_span
+                value = 2.0_real64*min(half_value, 0.5_real64*upper_value)
+            end if
         end if
     end subroutine calc_quantile_impl
 
