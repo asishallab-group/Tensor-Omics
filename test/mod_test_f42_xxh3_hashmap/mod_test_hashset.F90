@@ -5,10 +5,10 @@ module mod_test_hashset
     use asserts
     use, intrinsic :: iso_fortran_env, only: int32
     use f42_xxh3_hashmap, only: hashset_type, hashset_create, hashset_destroy, hashset_put, is_in_hashset
-    use tox_errors, only: ERR_OK, ERR_INVALID_INPUT
+    use tox_errors, only: ERR_OK, ERR_INVALID_INPUT, is_err
     use test_suite, only: test_case
     use mod_test_f42_xxh3_hashmap_fixtures, only: COLLIDING_1, COLLIDING_2, COLLIDING_3, COLLIDING_4, &
-                                                  BUCKET_ONE_1, BUCKET_ONE_2, count_used_buckets
+                                                  BUCKET_ONE_1, BUCKET_ONE_2, numbered_key, count_used_buckets
     implicit none
     private
     public :: get_all_tests_hashset
@@ -19,7 +19,7 @@ contains
     function get_all_tests_hashset() result(all_tests)
         type(test_case), allocatable :: all_tests(:)
 
-        allocate (all_tests(8))
+        allocate (all_tests(11))
         all_tests(1) = test_case("test_hashset_create_sizes", test_hashset_create_sizes)
         all_tests(2) = test_case("test_hashset_put_and_is_in", test_hashset_put_and_is_in)
         all_tests(3) = test_case("test_hashset_duplicate_refused", test_hashset_duplicate_refused)
@@ -27,7 +27,10 @@ contains
         all_tests(5) = test_case("test_hashset_empty_key", test_hashset_empty_key)
         all_tests(6) = test_case("test_hashset_long_keys", test_hashset_long_keys)
         all_tests(7) = test_case("test_hashset_collisions", test_hashset_collisions)
-        all_tests(8) = test_case("test_hashset_lifecycle", test_hashset_lifecycle)
+        all_tests(8) = test_case("test_hashset_growth_threshold", test_hashset_growth_threshold)
+        all_tests(9) = test_case("test_hashset_growth_keeps_every_key", test_hashset_growth_keeps_every_key)
+        all_tests(10) = test_case("test_hashset_growth_with_collisions", test_hashset_growth_with_collisions)
+        all_tests(11) = test_case("test_hashset_lifecycle", test_hashset_lifecycle)
     end function get_all_tests_hashset
 
     !> Puts `key`, which the set must not hold yet, and checks that the put succeeds.
@@ -51,6 +54,35 @@ contains
         call assert_err(ierr, ERR_INVALID_INPUT, msg//": refused", 0_int32)
         call assert_equal_int(set%count, count_before, msg//": count unchanged")
     end subroutine put_duplicate
+
+    !> Puts the keys `prefix<i>` for i = first..last and returns how many puts did not succeed.
+    function put_numbered(set, prefix, first, last) result(n_failed)
+        type(hashset_type), intent(inout) :: set
+        character(*), intent(in) :: prefix
+        integer(int32), intent(in) :: first, last
+        integer(int32) :: n_failed
+        integer(int32) :: i_key, ierr
+
+        n_failed = 0
+        do i_key = first, last
+            call hashset_put(set, numbered_key(prefix, i_key), ierr)
+            if (is_err(ierr)) n_failed = n_failed + 1
+        end do
+    end function put_numbered
+
+    !> How many of the keys `prefix<i>`, i = first..last, are not members.
+    function count_missing_numbered(set, prefix, first, last) result(n_missing)
+        type(hashset_type), intent(in) :: set
+        character(*), intent(in) :: prefix
+        integer(int32), intent(in) :: first, last
+        integer(int32) :: n_missing
+        integer(int32) :: i_key
+
+        n_missing = 0
+        do i_key = first, last
+            if (.not. is_in_hashset(set, numbered_key(prefix, i_key))) n_missing = n_missing + 1
+        end do
+    end function count_missing_numbered
 
     !> Creates a set for `n_keys` keys and checks its bucket count.
     subroutine check_created_size(n_keys, expected_size, msg)
@@ -179,6 +211,64 @@ contains
         call assert_false(is_in_hashset(set, COLLIDING_4), "a missing key of the same bucket")
         call hashset_destroy(set)
     end subroutine test_hashset_collisions
+
+    !> The growth threshold, on both sides, as the map's: 97 new keys leave 128 buckets, a refused
+    !| duplicate never grows the set, the 98th new key doubles it to 256 and the 194th to 512.
+    subroutine test_hashset_growth_threshold()
+        type(hashset_type) :: set
+
+        call hashset_create(set, 1_int32)
+        call assert_equal_int(put_numbered(set, 'g', 1_int32, 97_int32), 0_int32, "97 keys: failed puts")
+        call assert_equal_int(set%size, 128_int32, "97 keys: size")
+        call put_duplicate(set, 'g1', "a duplicate")
+        call assert_equal_int(set%size, 128_int32, "a duplicate: size")
+        call assert_equal_int(put_numbered(set, 'g', 98_int32, 98_int32), 0_int32, "98 keys: failed puts")
+        call assert_equal_int(set%size, 256_int32, "98 keys: size")
+        call assert_equal_int(put_numbered(set, 'g', 99_int32, 193_int32), 0_int32, "193 keys: failed puts")
+        call assert_equal_int(set%size, 256_int32, "193 keys: size")
+        call assert_equal_int(put_numbered(set, 'g', 194_int32, 194_int32), 0_int32, "194 keys: failed puts")
+        call assert_equal_int(set%size, 512_int32, "194 keys: size")
+        call assert_equal_int(set%count, 194_int32, "194 keys: count")
+        call assert_equal_int(count_missing_numbered(set, 'g', 1_int32, 194_int32), 0_int32, "missing keys")
+        call hashset_destroy(set)
+    end subroutine test_hashset_growth_threshold
+
+    !> 4000 keys in a default set, which doubles three times to 8192 buckets (see the map's case):
+    !| every put succeeds, every key is a member, and a duplicate after the growth is refused.
+    subroutine test_hashset_growth_keeps_every_key()
+        type(hashset_type) :: set
+
+        call hashset_create(set)
+        call assert_equal_int(put_numbered(set, 'g', 1_int32, 4000_int32), 0_int32, "failed puts")
+        call assert_equal_int(set%size, 8192_int32, "size")
+        call assert_equal_int(set%count, 4000_int32, "count")
+        call assert_equal_int(count_missing_numbered(set, 'g', 1_int32, 4000_int32), 0_int32, "missing keys")
+        call assert_false(is_in_hashset(set, 'g4001'), "a key never put")
+        call put_duplicate(set, 'g1', "a duplicate after the growth")
+        call hashset_destroy(set)
+    end subroutine test_hashset_growth_keeps_every_key
+
+    !> A chain of four moves whole: the four colliding keys, then 116 more keys, so the 98th
+    !| doubles the set. All 120 stay members.
+    subroutine test_hashset_growth_with_collisions()
+        type(hashset_type) :: set
+
+        call hashset_create(set, 1_int32)
+        call put_new(set, COLLIDING_1, COLLIDING_1)
+        call put_new(set, COLLIDING_2, COLLIDING_2)
+        call put_new(set, COLLIDING_3, COLLIDING_3)
+        call put_new(set, COLLIDING_4, COLLIDING_4)
+        call assert_equal_int(count_used_buckets(set), 1_int32, "precondition: one chain (white box)")
+        call assert_equal_int(put_numbered(set, 'g', 1_int32, 116_int32), 0_int32, "failed puts")
+        call assert_equal_int(set%size, 256_int32, "size")
+        call assert_equal_int(set%count, 120_int32, "count")
+        call assert_true(is_in_hashset(set, COLLIDING_1), COLLIDING_1)
+        call assert_true(is_in_hashset(set, COLLIDING_2), COLLIDING_2)
+        call assert_true(is_in_hashset(set, COLLIDING_3), COLLIDING_3)
+        call assert_true(is_in_hashset(set, COLLIDING_4), COLLIDING_4)
+        call assert_equal_int(count_missing_numbered(set, 'g', 1_int32, 116_int32), 0_int32, "missing keys")
+        call hashset_destroy(set)
+    end subroutine test_hashset_growth_with_collisions
 
     !> Destroy empties a set, twice is harmless, and so is destroying a set never created. A set
     !| created again, after a destroy or while it holds keys, starts empty.

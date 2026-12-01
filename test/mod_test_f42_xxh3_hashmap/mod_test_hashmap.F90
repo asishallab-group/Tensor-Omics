@@ -20,7 +20,7 @@ contains
     function get_all_tests_hashmap() result(all_tests)
         type(test_case), allocatable :: all_tests(:)
 
-        allocate (all_tests(14))
+        allocate (all_tests(17))
         all_tests(1) = test_case("test_hashmap_create_default_size", test_hashmap_create_default_size)
         all_tests(2) = test_case("test_hashmap_create_initial_size_floor", test_hashmap_create_initial_size_floor)
         all_tests(3) = test_case("test_hashmap_create_initial_size_powers", test_hashmap_create_initial_size_powers)
@@ -33,8 +33,11 @@ contains
         all_tests(10) = test_case("test_hashmap_empty_key", test_hashmap_empty_key)
         all_tests(11) = test_case("test_hashmap_long_keys", test_hashmap_long_keys)
         all_tests(12) = test_case("test_hashmap_collisions", test_hashmap_collisions)
-        all_tests(13) = test_case("test_hashmap_lifecycle", test_hashmap_lifecycle)
-        all_tests(14) = test_case("test_hashmap_spreads_keys", test_hashmap_spreads_keys)
+        all_tests(13) = test_case("test_hashmap_growth_threshold", test_hashmap_growth_threshold)
+        all_tests(14) = test_case("test_hashmap_growth_keeps_every_key", test_hashmap_growth_keeps_every_key)
+        all_tests(15) = test_case("test_hashmap_growth_with_collisions", test_hashmap_growth_with_collisions)
+        all_tests(16) = test_case("test_hashmap_lifecycle", test_hashmap_lifecycle)
+        all_tests(17) = test_case("test_hashmap_spreads_keys", test_hashmap_spreads_keys)
     end function get_all_tests_hashmap
 
     !> Puts the keys `prefix<i>` for i = first..last, each with the value i.
@@ -265,6 +268,71 @@ contains
         call assert_equal_int(hashmap_get(map, COLLIDING_4), NOT_FOUND, "a missing key of the same bucket")
         call hashmap_destroy(map)
     end subroutine test_hashmap_collisions
+
+    !> The growth threshold, on both sides. A map of 128 buckets takes 97 new keys, the 97th put
+    !| seeing 96 keys, three quarters of 128 and not more. An update adds no key and never grows the
+    !| map, though it holds more than three quarters by then. The 98th new key sees 97 and doubles
+    !| the map to 256 buckets; the 193rd sees 192 = 3/4 of 256, and the 194th doubles it to 512.
+    subroutine test_hashmap_growth_threshold()
+        type(hashmap_type) :: map
+
+        call hashmap_create(map, 1_int32)
+        call put_numbered(map, 'g', 1_int32, 97_int32)
+        call assert_equal_int(map%size, 128_int32, "97 keys: size")
+        call hashmap_put(map, 'g1', 1_int32)
+        call assert_equal_int(map%size, 128_int32, "an update: size")
+        call assert_equal_int(map%count, 97_int32, "an update: count")
+        call put_numbered(map, 'g', 98_int32, 98_int32)
+        call assert_equal_int(map%size, 256_int32, "98 keys: size")
+        call put_numbered(map, 'g', 99_int32, 193_int32)
+        call assert_equal_int(map%size, 256_int32, "193 keys: size")
+        call put_numbered(map, 'g', 194_int32, 194_int32)
+        call assert_equal_int(map%size, 512_int32, "194 keys: size")
+        call assert_equal_int(map%count, 194_int32, "194 keys: count")
+        call assert_equal_int(count_wrong_numbered(map, 'g', 1_int32, 194_int32), 0_int32, "wrong gets")
+        call hashmap_destroy(map)
+    end subroutine test_hashmap_growth_threshold
+
+    !> 4000 keys in a default map, which doubles three times: from 1024 buckets at the 770th key
+    !| (769 > 768 = 3/4 of 1024), from 2048 at the 1538th and from 4096 at the 3074th, to 8192.
+    !| Every key keeps its value, a missing key is still not found, and an update after the growth
+    !| adds no key.
+    subroutine test_hashmap_growth_keeps_every_key()
+        type(hashmap_type) :: map
+
+        call hashmap_create(map)
+        call put_numbered(map, 'g', 1_int32, 4000_int32)
+        call assert_equal_int(map%size, 8192_int32, "size")
+        call assert_equal_int(map%count, 4000_int32, "count")
+        call assert_equal_int(count_wrong_numbered(map, 'g', 1_int32, 4000_int32), 0_int32, "wrong gets")
+        call assert_equal_int(hashmap_get(map, 'g4001'), NOT_FOUND, "a missing key")
+        call hashmap_put(map, 'g1', -5_int32)
+        call assert_equal_int(map%count, 4000_int32, "an update: count")
+        call assert_equal_int(hashmap_get(map, 'g1'), -5_int32, "an update: value")
+        call hashmap_destroy(map)
+    end subroutine test_hashmap_growth_keeps_every_key
+
+    !> A chain of four moves whole: the four colliding keys, which share a bucket at 128 and at 256
+    !| buckets, then 116 more keys, so the 98th key doubles the map. All 120 keep their values.
+    subroutine test_hashmap_growth_with_collisions()
+        type(hashmap_type) :: map
+
+        call hashmap_create(map, 1_int32)
+        call hashmap_put(map, COLLIDING_1, 1_int32)
+        call hashmap_put(map, COLLIDING_2, 2_int32)
+        call hashmap_put(map, COLLIDING_3, 3_int32)
+        call hashmap_put(map, COLLIDING_4, 4_int32)
+        call assert_equal_int(count_used_buckets(map), 1_int32, "precondition: one chain (white box)")
+        call put_numbered(map, 'g', 1_int32, 116_int32)
+        call assert_equal_int(map%size, 256_int32, "size")
+        call assert_equal_int(map%count, 120_int32, "count")
+        call assert_equal_int(hashmap_get(map, COLLIDING_1), 1_int32, COLLIDING_1)
+        call assert_equal_int(hashmap_get(map, COLLIDING_2), 2_int32, COLLIDING_2)
+        call assert_equal_int(hashmap_get(map, COLLIDING_3), 3_int32, COLLIDING_3)
+        call assert_equal_int(hashmap_get(map, COLLIDING_4), 4_int32, COLLIDING_4)
+        call assert_equal_int(count_wrong_numbered(map, 'g', 1_int32, 116_int32), 0_int32, "wrong gets")
+        call hashmap_destroy(map)
+    end subroutine test_hashmap_growth_with_collisions
 
     !> Destroy empties a map, twice is harmless, and so is destroying a map never created. A map
     !| created again, after a destroy or while it holds keys, starts empty.
