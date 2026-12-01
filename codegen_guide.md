@@ -1655,8 +1655,10 @@ character(len=*), intent(in) :: gene_ids(:)     ! caller passed ['BRCA1', 'TP53'
 What that means for you:
 
 - **Use `trim` / `len_trim`, never bare `len`.** `len` gives the buffer width; `len_trim` gives
-  the string. Anything that hashes, concatenates, or writes a name needs `trim` —
-  `hashmap_put(map, trim(gene_ids(i)), i)`, not `hashmap_put(map, gene_ids(i), i)`.
+  the string. Anything that concatenates, writes or hashes a name needs `trim` —
+  `trim(dir)//'/'//trim(gene_ids(i))//'.tsv'`, not `dir//'/'//gene_ids(i)//'.tsv'`, which keeps
+  the blanks inside the path. (f42's hashmap and hashset drop trailing blanks from their keys
+  themselves, so `hashmap_put(map, gene_ids(i), i, ierr)` needs no `trim`.)
 - **Comparison is already safe.** Fortran blank-pads the shorter operand, so
   `gene_ids(i) == 'TP53'` is true regardless of the width, and `select case` works too.
 - **A filename is safe.** Fortran's `FILE=` specifier removes trailing blanks.
