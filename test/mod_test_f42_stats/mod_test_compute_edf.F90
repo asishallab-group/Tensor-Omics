@@ -24,7 +24,7 @@ contains
     function get_all_tests_compute_edf() result(all_tests)
         type(test_case), allocatable :: all_tests(:)
 
-        allocate (all_tests(12))
+        allocate (all_tests(13))
         all_tests(1) = test_case("test_compute_edf_unsorted", test_compute_edf_unsorted)
         all_tests(2) = test_case("test_compute_edf_all_equal", test_compute_edf_all_equal)
         all_tests(3) = test_case("test_compute_edf_single_value", test_compute_edf_single_value)
@@ -37,6 +37,7 @@ contains
         all_tests(10) = test_case("test_compute_edf_rejects_nan_and_inf", test_compute_edf_rejects_nan_and_inf)
         all_tests(11) = test_case("test_compute_edf_expert_perm_bounds", test_compute_edf_expert_perm_bounds)
         all_tests(12) = test_case("test_compute_edf_lowest_value", test_compute_edf_lowest_value)
+        all_tests(13) = test_case("test_compute_edf_many_values", test_compute_edf_many_values)
     end function get_all_tests_compute_edf
 
     !> Checks ierr OK, `n_unique` and the first `n_unique` entries of both outputs, exactly.
@@ -258,4 +259,21 @@ contains
         one_cdf = [1.0_real64]
         call check_edf(one_value, one_unique, one_cdf, "test_compute_edf_lowest_value: [-huge]")
     end subroutine test_compute_edf_lowest_value
+
+    !> 100 values, each of 1..50 twice, given from 50 down to 1 so the sort has work to do: 50
+    !| unique values, the k-th with 2k of the 100 at or below it, so every fraction k/50 is checked
+    !| (2k/100, which rounds as k/50 does: the same number).
+    subroutine test_compute_edf_many_values()
+        real(real64) :: values(100), expected_unique(50), expected_cdf(50)
+        integer(int32) :: i_value, k
+
+        do i_value = 1, 100
+            values(i_value) = real(51 - (i_value + 1)/2, real64)
+        end do
+        do k = 1, 50
+            expected_unique(k) = real(k, real64)
+            expected_cdf(k) = real(k, real64)/50.0_real64
+        end do
+        call check_edf(values, expected_unique, expected_cdf, "test_compute_edf_many_values")
+    end subroutine test_compute_edf_many_values
 end module mod_test_compute_edf

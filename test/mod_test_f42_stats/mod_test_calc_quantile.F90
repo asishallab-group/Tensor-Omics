@@ -153,14 +153,25 @@ contains
     end subroutine test_calc_quantile_n_considered
 
     !> The expert tier takes the permutation as given: [40, 10, 30, 20] with [2, 4, 3, 1] gives
-    !| test_calc_quantile_values' 25 at level 0.5 and 17.5 at 0.25, and with n_considered 2 the 15
-    !| of test_calc_quantile_n_considered.
+    !| test_calc_quantile_values' 10 and 40 at the bounds of level, 0 and 1, which this tier
+    !| accepts too, 25 at level 0.5 and 17.5 at 0.25, and with n_considered 2 the 15 of
+    !| test_calc_quantile_n_considered.
     subroutine test_calc_quantile_expert()
         real(real64) :: array(4), value
         integer(int32) :: array_perm(4), ierr
 
         array = [40.0_real64, 10.0_real64, 30.0_real64, 20.0_real64]
         array_perm = [2, 4, 3, 1]
+
+        value = UNWRITTEN_REAL
+        call calc_quantile_expert(array, 4_int32, array_perm, 0.0_real64, value, ierr=ierr)
+        call assert_err(ierr, ERR_OK, "test_calc_quantile_expert: level 0, ierr")
+        call assert_equal_real(value, 10.0_real64, 0.0_real64, "test_calc_quantile_expert: level 0")
+
+        value = UNWRITTEN_REAL
+        call calc_quantile_expert(array, 4_int32, array_perm, 1.0_real64, value, ierr=ierr)
+        call assert_err(ierr, ERR_OK, "test_calc_quantile_expert: level 1, ierr")
+        call assert_equal_real(value, 40.0_real64, 0.0_real64, "test_calc_quantile_expert: level 1")
 
         value = UNWRITTEN_REAL
         call calc_quantile_expert(array, 4_int32, array_perm, 0.5_real64, value, ierr=ierr)
@@ -211,7 +222,8 @@ contains
 
     !> level lies in [0, 1]: -tiny and the next double above 1 are refused (ERR_INVALID_INPUT) by
     !| both tiers, naming it, and so is 50, the median on the old percent scale (#149); NaN and
-    !| +-Inf are refused as ERR_NAN_INF. 0 and 1 are accepted (test_calc_quantile_values).
+    !| +-Inf are refused as ERR_NAN_INF. 0 and 1 are accepted (test_calc_quantile_values,
+    !| test_calc_quantile_expert).
     subroutine test_calc_quantile_level_bounds()
         real(real64) :: array(3)
         integer(int32) :: i_value
