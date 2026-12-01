@@ -129,6 +129,7 @@ contains
 
         integer(int32) :: i_value
         real(real64) :: current_val, cumulative_count
+        logical(c_bool) :: is_new_value
 
         unique_values = 0.0_real64
         cdf_values = 0.0_real64
@@ -136,15 +137,18 @@ contains
         ! Identify unique values and compute cumulative frequencies
         n_unique = 0
         cumulative_count = 0.0_real64
-        current_val = -huge(1.0_real64)  ! Initialize to lowest possible value
 
         do i_value = 1, n_values
-            ! Check if this is a new unique value (exact comparison)
-            if (values(values_perm(i_value)) /= current_val) then
-                ! New unique value found
-                current_val = values(values_perm(i_value))
+            current_val = values(values_perm(i_value))
+            ! The first value is new; a later one is new when it differs (exactly) from the last
+            ! unique value. No start marker, since every double, -huge included, can be a value.
+            if (n_unique == 0) then
+                is_new_value = .true.
+            else
+                is_new_value = (current_val /= unique_values(n_unique))
+            end if
+            if (is_new_value) then
                 n_unique = n_unique + 1
-
                 unique_values(n_unique) = current_val
             end if
 
