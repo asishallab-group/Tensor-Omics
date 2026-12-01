@@ -11,7 +11,7 @@ module f42_xxh3_hashmap
     use iso_fortran_env, only: int32, int64
     use f42_math_impl, only: next_power_of_two
     use f42_config, only: DEBUG, debug_hashing
-    use tox_errors, only: set_ok, set_err, ERR_INVALID_INPUT
+    use tox_errors, only: set_ok, set_err, ERR_INVALID_INPUT, ERR_POINTER_NULL
     M_IMPLICIT_NONE
     private
 
@@ -314,6 +314,12 @@ contains
         type(hashset_node_type), pointer :: new_node, current
         call set_ok(ierr)
 
+        ! a set never created, or destroyed, has no table to put into
+        if (.not. associated(set%buckets)) then
+            call set_err(ierr, ERR_POINTER_NULL, 1_int32)
+            return
+        end if
+
         if (debug_hashing) print *, "PUT: ", trim(key)
 
         ! Compute hash index
@@ -356,9 +362,11 @@ contains
         type(hashset_node_type), pointer :: current
         integer(int32) :: hash_idx
 
-        hash_idx = xxh3_hash_fortran(key, hashset%size)
-
         res = .false.
+        ! a set never created, or destroyed, holds no key
+        if (.not. associated(hashset%buckets)) return
+
+        hash_idx = xxh3_hash_fortran(key, hashset%size)
         current => hashset%buckets(hash_idx)%next
         do while (associated(current))
             if (current%key == key) then
@@ -385,6 +393,8 @@ contains
         character(len=:), allocatable :: normalized_key
 
         value = -1  ! Default: not found
+        ! a map never created, or destroyed, holds no key
+        if (.not. associated(map%buckets)) return
 
         ! Normalize key
         normalized_key = trim(key)
