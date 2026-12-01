@@ -90,14 +90,15 @@ module f42_xxh3_hashmap
 contains
 
     !> AUTHOR_AARON_SCHROEDER
-    !| Create the hashmap
+    !| Create the hashmap. A map created before is destroyed first, so creating one again empties it.
     subroutine hashmap_create(map, initial_size)
-        type(hashmap_type), intent(out) :: map
+        type(hashmap_type), intent(inout) :: map
             !! Hashmap object to create
         integer(int32), intent(in), optional :: initial_size
             !! How many keys the table should take without growing: it gets the smallest power of
             !! two of at least 4/3 of that many buckets, and at least 128; default: 1024 buckets
 
+        call hashmap_destroy(map)
         call hashmap_base_create(map, initial_size)
 
         ! Allocate buckets
@@ -107,14 +108,15 @@ contains
     end subroutine hashmap_create
 
     !> AUTHOR_AARON_SCHROEDER
-    !| Create the hashset
+    !| Create the hashset. A set created before is destroyed first, so creating one again empties it.
     subroutine hashset_create(set, initial_size)
-        type(hashset_type), intent(out) :: set
+        type(hashset_type), intent(inout) :: set
             !! Hashset object to create
         integer(int32), intent(in), optional :: initial_size
             !! How many keys the table should take without growing: it gets the smallest power of
             !! two of at least 4/3 of that many buckets, and at least 128; default: 1024 buckets
 
+        call hashset_destroy(set)
         call hashmap_base_create(set, initial_size)
 
         ! Allocate buckets
@@ -126,7 +128,7 @@ contains
     !> AUTHOR_FRANZ_ERIC_SILL
     !| Helper for creating hashmap-likes
     subroutine hashmap_base_create(map, initial_size)
-        class(hashmap_base), intent(out) :: map
+        class(hashmap_base), intent(inout) :: map
             !! Hashmap object to create
         integer(int32), intent(in), optional :: initial_size
             !! How many keys the table should take without growing: it gets the smallest power of
