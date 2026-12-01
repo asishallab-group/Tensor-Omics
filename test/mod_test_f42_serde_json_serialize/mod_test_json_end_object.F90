@@ -1,5 +1,4 @@
-!> The `json_end_object` cases: an end with no container open. The case also ends one array too
-!| many, which `json_end_array` refuses by the same rule.
+!> The `json_end_object` cases: an end with no container open.
 module mod_test_json_end_object
     use test_suite, only: test_case
     use scratch_directory

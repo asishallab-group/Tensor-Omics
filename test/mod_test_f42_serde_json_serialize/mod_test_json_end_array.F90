@@ -1,5 +1,4 @@
-!> The `json_end_array` cases: an end that does not match the innermost open container. The case
-!| also ends an array as an object, which `json_end_object` refuses by the same rule.
+!> The `json_end_array` cases: an end that does not match the innermost open container.
 module mod_test_json_end_array
     use test_suite, only: test_case
     use scratch_directory

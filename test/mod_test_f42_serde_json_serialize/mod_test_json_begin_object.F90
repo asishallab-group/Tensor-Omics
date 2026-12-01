@@ -1,5 +1,5 @@
 !> The `json_begin_object` cases: an empty object as the root, and nesting deeper than the
-!| initial stack (the first `json_begin_object` past it grows the stack).
+!| initial stack.
 module mod_test_json_begin_object
     use asserts
     use, intrinsic :: iso_fortran_env, only: int32
