@@ -1,38 +1,273 @@
 \section{Shape-Truthful Clustering (Shatter)}
+\label{sec:shatter}
 
-\subsection{Overview of Multi-Dimensional, Multi-Variate Data}
-When working with vectors in space, our goal is to cluster them according to different characteristics:
-\begin{itemize}
-    \item Density
-    \item Cosine (conserved direction)
-    \item Energy (norm of vectors in volume)
-    \item More complex Clustering Characteristics (CC)
-\end{itemize}
+Shatter grows clusters, called \emph{ensembles}, outward from dense seed points and keeps
+growing an ensemble only while its density stays homogeneous, so an ensemble follows the
+shape of a dense region instead of being forced into a fixed geometry. This section
+describes the algorithm exactly as implemented in \texttt{src/tox/tox\_stc\_impl.F90} and
+exposed as the \texttt{tox\_stc} module in Fortran, C, Python and R. Density is the only
+clustering characteristic the implementation uses.
 
-\subsection{Algorithm Sketch}
-To illustrate the algorithm, we use \textbf{Local Density} as an example Clustering Characteristic (CC).
+The run has four stages: label every point by its local density
+(Section~\ref{sec:shatter-density}), pick seeds in descending density order
+(Section~\ref{sec:shatter-seeds}), grow one raw ensemble per seed
+(Section~\ref{sec:shatter-growth}), and merge overlapping raw ensembles
+(Section~\ref{sec:shatter-merge}). Two variants share all four stages and differ only in
+the radius used for growth: a \emph{global radius} \(r\) for every seed, or a
+\emph{per-seed radius} \(r_s\) derived from each seed's own neighborhood.
+
+\subsection{Data, neighborhoods and density labels}
+\label{sec:shatter-density}
+
+Let \(X=(x_1,\ldots,x_N)\) with \(x_i\in\mathbb{R}^D\), stored as a \(D\times N\) array.
+The generated entry points reject non-finite coordinates. The module does not standardize
+the data; any scaling is the caller's choice. Neighborhood queries use a k-d tree built
+beforehand with \texttt{build\_kd\_index} and a caller-chosen dimension order.
+
+\subsubsection{Closed neighborhoods}
+For a radius \(r\ge0\),
+\[
+  B_r(x)=\{\,j : \|x_j-x\|_2\le r\,\}.
+\]
+The ball is closed: a point whose computed Euclidean distance equals \(r\) is inside. The
+search compares the distance itself with \(r\), not its square with \(r^2\), so that a
+radius taken from a neighbor's distance always contains that neighbor (rounding \(r^2\) can
+otherwise exclude it). Every query uses \texttt{vicinity\_vectors} from the f42 k-d tree
+module.
+
+\subsubsection{Quantile convention}
+For values sorted as \(a_{(1)}\le\cdots\le a_{(m)}\) and a
+level \(p\in[0,1]\), \(\operatorname{Quantile}_p\) uses the rank \(h=1+(m-1)p\) and
+interpolates linearly between \(a_{(\lfloor h\rfloor)}\) and \(a_{(\lfloor h\rfloor+1)}\),
+clipping at both ends. All radii, medians and median absolute deviations below use it.
+
+\subsubsection{Density radius}
+One radius sets the scale of the density labels. With the data
+centroid \(\bar{x}=\frac{1}{N}\sum_i x_i\),
+\[
+  r_{\mathrm{dens}}=\operatorname{Quantile}_q\bigl(\{\|x_i-\bar{x}\|_2\}_{i=1}^N\bigr),
+\]
+where \(q\) is \texttt{mean\_to\_other\_vecs\_dist\_quant} (default \(0.15\)), computed by
+\texttt{calculate\_density\_radius}.
+
+\subsubsection{Density labels}
+The label of point \(i\) is a count, not a normalized density:
+\[
+  \rho_i=\bigl|B_{r_{\mathrm{dens}}}(x_i)\bigr|.
+\]
+The count includes the point itself, so \(\rho_i\ge1\); every later stage requires labels of
+at least one. The labels come from \texttt{calculate\_labels\_as\_density}, which splits the
+points into \texttt{n\_tiles} independent tiles; the tiling changes only how the work is
+scheduled, not the labels.
+
+\subsection{Seed selection}
+\label{sec:shatter-seeds}
+
+Both variants visit all points in descending order of \(\rho\) and select seeds greedily;
+there is no density threshold and no randomness. Equal labels keep the order of the
+deterministic heapsort used, which depends only on the input order. Let \(V\) be the set of
+covered points, initially empty. At each point \(s\) of the ranking:
+\begin{enumerate}
+  \item If \(s\in V\), skip it.
+  \item Otherwise select \(s\) as a seed, add it to \(V\), and sort the distances from
+    \(x_s\) to all points. The seed itself is excluded from its neighbors by index, so a
+    duplicate of \(x_s\) still counts as a neighbor at distance zero.
+  \item Cover the seed's neighborhood (below), adding it to \(V\).
+\end{enumerate}
+Points already covered by an earlier seed are still counted as neighbors of a later one.
+The number of seeds \(S\) is an output; \(N\ge2\) is required.
+
+\subsubsection{Per-seed radius}
+In \texttt{identify\_ensemble\_seeds}, with the distances \(d_{s,(1)}\le\cdots\le d_{s,(k)}\)
+to the \(k\) nearest other points,
+\[
+  r_s=\operatorname{Quantile}_c\bigl(\{d_{s,(1)},\ldots,d_{s,(k)}\}\bigr),\qquad
+  k=\texttt{k\_seeding}\in[1,N-1],\quad c=\texttt{coverage\_quant}\in[0,1],
+\]
+with \(c\) defaulting to \(0.5\). The seed covers \(V\gets V\cup B_{r_s}(x_s)\). The radii
+are returned in an array of length \(N\), holding \(r_s\) at each seed's own index and zero
+elsewhere; a caller gathers them in the order of its \texttt{seed\_indices}.
+
+\subsubsection{Global radius}
+In \texttt{identify\_ensemble\_seeds\_global\_radius}, the seed covers exactly its \(k\)
+nearest other points, ties broken by the sort order, instead of a ball. No radius is
+computed; growth then uses the caller's global \(r\).
+
+In both variants, coverage only suppresses later seeds. It does not assign points to
+ensembles.
+
+\subsection{Ensemble growth}
+\label{sec:shatter-growth}
+
+\texttt{obtain\_ensembles\_global\_radius} and \texttt{obtain\_ensembles\_seed\_radius}
+grow one raw ensemble per seed. They differ only in the growth radius \(\varrho\) of seed
+\(s\): the scalar \(r\) for every seed, or that seed's \(r_s\). The radius stays fixed while
+the ensemble grows. Each entry point requires its own radius argument and does not accept
+the other's.
+
+\subsubsection{Ambient density scale}
+Before any seed grows, the median and the median
+absolute deviation (MAD) of all labels are computed once:
+\[
+  m_\rho=\operatorname{median}_i\rho_i,\qquad
+  \mathrm{MAD}_\rho=\operatorname{median}_i\,|\rho_i-m_\rho|.
+\]
+If there are seeds and \(\mathrm{MAD}_\rho=0\) (more than half of the labels are equal),
+growth is refused with an invalid-input error naming \texttt{density\_labels}, since no
+density tolerance would remain. With no seeds, nothing is grown and \(\mathrm{MAD}_\rho\)
+is reported as zero.
+
+\subsubsection{Growth rounds}
+The accepted ensemble starts as \(E=\{s\}\), and the spatial
+surface \(U\) starts empty. Each round:
+\begin{enumerate}
+  \item Query \(B_\varrho(x_i)\) for every member \(i\) accepted in the previous round (in
+    the first round, the seed) and add it to \(U\). Each member is queried once, and
+    \(U=\bigcup_{i\in E}B_\varrho(x_i)\) is kept across rounds, so a neighbor rejected on
+    density in one round is reconsidered in the next.
+  \item Form the trial set from the current median \(m_E=\operatorname{median}_{i\in
+    E}\rho_i\):
+    \[
+      E'=E\cup\bigl\{\,j\in U : |\rho_j-m_E|\le\alpha_{\mathrm{MAD}}\,\mathrm{MAD}_\rho\,\bigr\},
+    \]
+    with \(\alpha_{\mathrm{MAD}}=\texttt{alpha\_mad}\) (default \(0.5\)). Accepted members
+    are never removed.
+  \item If \(E'=E\), growth stops (no candidates).
+  \item Otherwise record the observables of \(E'\) and apply the acceptance test. If it
+    passes, \(E\gets E'\) and the new members form the next round's query frontier. If it
+    fails, \(E'\) is discarded and growth stops.
+\end{enumerate}
+The raw ensemble is the last accepted \(E\). Seeds grow independently of one another with
+their own workspaces, so the result does not depend on \texttt{n\_tiles}.
+\texttt{grow\_ensemble} exposes one such step without the acceptance test.
+
+\subsubsection{Observables}
+For a nonempty set \(A\), with arithmetic and harmonic mean density
+and their ratio, the density heterogeneity,
+\[
+  a(A)=\frac{1}{|A|}\sum_{i\in A}\rho_i,\qquad
+  b(A)=\frac{|A|}{\sum_{i\in A}1/\rho_i},\qquad
+  H(A)=\frac{a(A)}{b(A)}\ge1,
+\]
+five values are stored per step: \(a\), \(b\), \(H\), the set size \(|A|\), and the number of
+new members \(|E'|-|E|\). The singleton \(\{s\}\) is step one, with \(H=1\). The history keeps
+the last \(\max(2,\min(T,N))\) steps, where \(T=\texttt{t\_observables}\ge2\); it is a
+record, not a limit on the number of rounds.
+
+\subsubsection{Acceptance}
+A trial is accepted exactly when the heterogeneity of the trial,
+compared with the previous recorded step (the last accepted ensemble), changes by less than
+\(\alpha_{\mathrm{accept}}=\texttt{alpha\_accept}\) (default \(0.5\)) on a \(\log_2\) scale:
+\[
+  \Bigl|\log_2\frac{H(E')}{H(E)}\Bigr|<\alpha_{\mathrm{accept}}.
+\]
+The test is two-sided and strict: a change of exactly \(\alpha_{\mathrm{accept}}\) is
+rejected, and \(\alpha_{\mathrm{accept}}=0\) rejects every trial. It measures how much more
+mixed the densities become, not whether the mean density rises. The step-one singleton is
+always accepted, but that does not make the first trial acceptable.
+
+\subsubsection{Stop reasons}
+Each seed reports why it stopped:
+\begin{center}
+\begin{tabular}{@{}cll@{}}
+  \hline
+  Code & Name & Condition\\
+  \hline
+  1 & \texttt{STC\_STOP\_FIXED\_POINT} & at least one trial accepted, then no candidates\\
+  2 & \texttt{STC\_STOP\_REJECT\_AFTER\_ACCEPT} & a trial rejected after an earlier acceptance\\
+  3 & \texttt{STC\_STOP\_NEVER\_ACCEPTED} & the first trial rejected\\
+  4 & \texttt{STC\_STOP\_NO\_CANDIDATES} & no candidates in the first round\\
+  \hline
+\end{tabular}
+\end{center}
+Codes 3 and 4 leave the seed's ensemble as the singleton \(\{s\}\).
+
+\subsection{Merging overlapping ensembles}
+\label{sec:shatter-merge}
+
+Raw ensembles can overlap, and with per-seed radii growth is not symmetric: seed \(i\) can
+reach a point that seed \(j\) does not. \texttt{merge\_ensembles} reconciles them. For two
+nonempty raw ensembles, the overlap coefficient is
+\[
+  O(E_i,E_j)=\frac{|E_i\cap E_j|}{\min(|E_i|,|E_j|)}.
+\]
+Two ensembles are linked when they intersect and \(O(E_i,E_j)\ge\theta\), with
+\(\theta=\texttt{min\_overlap\_coefficient}\in[0,1]\) (default \(0.9\)); disjoint ensembles
+are never linked, even at \(\theta=0\). The connected components of this graph on the
+\emph{raw} ensembles are found with union--find, and each component becomes the union of its
+members; overlaps are not recomputed on merged sets, so linking is transitive through
+intermediate ensembles. Components with at most one point are dropped as unassigned. The
+survivors are compacted to the first columns of the output, in order of each component's
+lowest raw column, and the remaining columns are cleared; Fortran and C also return their
+count. Ensembles in different components may still share points whose overlap stayed below
+\(\theta\), so the result is a set of membership masks, not necessarily a partition, and
+points in no surviving ensemble are unassigned.
+
+\subsection{Calling sequence}
 
 \begin{enumerate}
-    \item \textbf{Construct Local Labeling Volume (LV):} Around each vector, construct a local sphere of fixed size (parameter $r$). Note that this volume can also be a cone around the direction the vector points to. We call this property the Local Labeling Volume (LV).
-    \item \textbf{Assign Labels:} The LV collects neighboring vectors which are used to produce a real label for the vector. For example, density (the number of vectors in the LV) or angular variance (a measure of the agreement in direction of the vectors in the LV cone). All data vectors receive real labels.
-    \item \textbf{Sort and Select:} Sort the data vectors descending by their labels. Start with the top quantile (parameter \texttt{label\_quantile}) of labels as seed nodes.
-    \item \textbf{Graph Construction:} Using a K-D-Tree, create a graph where nodes are the data vectors and edges connect to \textit{direct} neighbors. We may need to use a neighbor radius. Direct neighbors can be defined by:
-    \begin{itemize}
-        \item Overlap of LVs
-        \item Lying within each other's LV
-        \item Being within a fixed radius
-    \end{itemize}
+  \item Build the k-d tree with \texttt{build\_kd\_index} and a dimension order.
+  \item Compute \(r_{\mathrm{dens}}\) with \texttt{calculate\_density\_radius}.
+  \item Compute \(\rho\) with \texttt{calculate\_labels\_as\_density} and \(r_{\mathrm{dens}}\).
+  \item Select seeds, for per-seed radii with\\
+    \texttt{identify\_ensemble\_seeds} and \(k\), \(c\);\\
+    for a global radius with\\
+    \texttt{identify\_ensemble\_seeds\_global\_radius} and \(k\).
+  \item Build \texttt{seed\_indices} from the seed mask in any order; for per-seed radii,
+    gather the radii in the same order.
+  \item Grow the raw ensembles, for per-seed radii with\\
+    \texttt{obtain\_ensembles\_seed\_radius} and the gathered radii;\\
+    for a global radius with\\
+    \texttt{obtain\_ensembles\_global\_radius} and \(r\).\\
+    Column \(i\) of the result belongs to seed \texttt{seed\_indices(i)}.
+  \item Merge with \texttt{merge\_ensembles} and \(\theta\).
 \end{enumerate}
 
-\subsection{Iterative Cluster Growth}
-To track the state of the graph, we maintain a list of visited edges and a list of nodes assigned to clusters.
+\subsection{Parameters}
 
-\begin{enumerate}
-    \item Select start nodes (e.g., the top quantile of labels).
-    \item In parallel, grow clusters iteratively (one step/edge per iteration).
-    \item Per iteration, add all unvisited edges reaching out from nodes already in the current cluster.
-    \item Add nodes that do not reduce the mean CC dramatically, utilizing an error term (parameter $\tau$).
-    \item \textbf{Merging:} If you reach nodes that are already in a different cluster, mark those two clusters as Potential Merge Candidates (PMC).
-    \item \textbf{Stop Conditions:} Halt if all edges are visited, or all clusters have grown until the CC stop condition is met.
-    \item \textbf{Experimental Exploration:} If nodes are not assigned to clusters yet, repeat the above process, starting with the upper quantile of labels from the nodes not yet assigned a cluster.
-\end{enumerate}
+\begin{center}
+\begin{tabular}{@{}p{0.37\linewidth}p{0.1\linewidth}p{0.45\linewidth}@{}}
+  \hline
+  Parameter and domain & Default & Role\\
+  \hline
+  \texttt{mean\_to\_other\_vecs\_dist\_quant}\newline \(q\in[0,1]\) & \(0.15\)
+    & Quantile of distances to the centroid that sets \(r_{\mathrm{dens}}\).\\
+  \texttt{k\_seeding}\newline \(1\le k\le N-1\) & required
+    & Neighbors per seed: those whose distances give \(r_s\), or those covered directly in
+      the global variant.\\
+  \texttt{coverage\_quant}\newline \(c\in[0,1]\) & \(0.5\)
+    & Quantile of the \(k\) neighbor distances giving \(r_s\), used for both coverage and
+      growth.\\
+  \texttt{r}\newline \(r\ge0\) & required
+    & Growth radius of every seed in the global variant.\\
+  \texttt{alpha\_mad}\newline \(\alpha_{\mathrm{MAD}}\ge0\) & \(0.5\)
+    & Half-width of the density gate, in units of \(\mathrm{MAD}_\rho\).\\
+  \texttt{alpha\_accept}\newline \(\alpha_{\mathrm{accept}}\ge0\) & \(0.5\)
+    & Strict bound on the \(\log_2\) change of \(H\) for accepting a trial.\\
+  \texttt{min\_overlap\_coefficient}\newline \(\theta\in[0,1]\) & \(0.9\)
+    & Smallest overlap coefficient that links two raw ensembles.\\
+  \texttt{t\_observables}\newline \(T\ge2\) & required
+    & Observable history window; pass \(N\) to keep the full history.\\
+  \texttt{n\_tiles}\newline at least 1 & required
+    & Number of concurrent tiles, capped at \(N\) for labels and at \(S\) for growth;
+      affects scheduling only.\\
+  \hline
+\end{tabular}
+\end{center}
+
+\subsubsection{What the parameters control}
+\(q\) sets the scale of the density field;
+\(k\) and \(c\) set how many seeds survive coverage and, with per-seed radii, how far each
+ensemble reaches; \(\alpha_{\mathrm{MAD}}\) decides which neighbors are density-compatible;
+\(\alpha_{\mathrm{accept}}\) decides when a growing ensemble has become too heterogeneous;
+\(\theta\) decides which raw ensembles are the same cluster. With per-seed radii, the global
+\(r\) is no longer a parameter: growth reach follows from \(k\) and \(c\).
+
+\subsection{Cost}
+
+For \(N\) points and \(S\) seeds, the raw ensembles take \(O(NS)\) memory as logical masks.
+Seed selection sorts all \(N\) distances once per selected seed, \(O(SN\log N)\) time.
+Growth queries each accepted member of an ensemble once, each query pruned by the k-d tree,
+whose benefit shrinks as \(D\) grows. Merging compares every pair of raw ensembles,
+\(O(NS^2)\) time in the worst case. If \(S\) grows in proportion to \(N\), these become
+\(O(N^2)\) memory and \(O(N^3)\) merging time.
