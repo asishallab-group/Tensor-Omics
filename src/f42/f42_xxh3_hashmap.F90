@@ -222,10 +222,11 @@ contains
     end subroutine hashset_destroy
 
     !> AUTHOR_AARON_SCHROEDER
-    !| Compute XXH3 hash of a string
+    !| The bucket of `key` in a table of `table_size` buckets, from the XXH3 hash of the key without
+    !| its trailing blanks, which is read where it lies: no copy is made.
     function xxh3_hash_fortran(key, table_size) result(hash_idx)
-        character(len=*), intent(in) :: key
-            !! key to hash
+        character(len=*), intent(in), target :: key
+            !! key to hash; its trailing blanks are not hashed
         integer(int32), intent(in) :: table_size
             !! table size
         integer(int32) :: hash_idx
@@ -233,17 +234,15 @@ contains
 
         integer(int64) :: hash_val
         integer :: key_len
-        character(len=:), allocatable, target :: trimmed_key
-        trimmed_key = trim(key)
 
-        key_len = len(trimmed_key)
+        key_len = len_trim(key)
 
-        ! An empty/all-blank key yields a zero-length `trimmed_key`; taking c_loc of a zero-size
+        ! An empty/all-blank key has no character to point at; taking c_loc of a zero-length
         ! target is not well-defined, so special-case it with a fixed hash instead of calling into C.
         if (key_len == 0) then
             hash_val = 0_int64
         else
-            hash_val = xxh3_hash_c(c_loc(trimmed_key), key_len)
+            hash_val = xxh3_hash_c(c_loc(key), key_len)
         end if
         ! table_size is always a power of two (see next_power_of_two in hashmap_create/hashset_create),
         ! so `hash mod table_size` can be computed as a bitmask AND against (table_size - 1) instead of
@@ -263,25 +262,21 @@ contains
 
         integer(int32) :: hash_idx
         type(hashmap_node_type), pointer :: new_node, current
-        character(len=:), allocatable :: normalized_key
 
-        ! Normalize key
-        normalized_key = trim(key)
-
-        if (debug_hashing) print *, "PUT: ", trim(normalized_key), " -> ", value
+        if (debug_hashing) print *, "PUT: ", trim(key), " -> ", value
 
         ! Compute hash index
-        hash_idx = xxh3_hash_fortran(normalized_key, map%size)
+        hash_idx = xxh3_hash_fortran(key, map%size)
 
         if (debug_hashing) print *, "  Hash index:", hash_idx
 
         ! Check if key already exists
         current => map%buckets(hash_idx)%next
         do while (associated(current))
-            if (current%key == normalized_key) then
+            if (current%key == key) then
                 ! Key exists - update value
                 current%value = value
-                if (DEBUG) print *, "Warning: Duplicate key updated value: ", normalized_key
+                if (DEBUG) print *, "Warning: Duplicate key updated value: ", trim(key)
                 return
             end if
             current => current%next
@@ -290,10 +285,11 @@ contains
         ! Key doesn't exist: grow a table more than three quarters full first, then add the node
         if (is_over_load(map%count, map%size)) then
             call resize_hashmap(map)
-            hash_idx = xxh3_hash_fortran(normalized_key, map%size)
+            hash_idx = xxh3_hash_fortran(key, map%size)
         end if
         allocate (new_node)
-        new_node%key = normalized_key
+        allocate (character(len=len_trim(key)) :: new_node%key)
+        new_node%key(:) = key ! the stored key has no trailing blanks
         new_node%value = value
         new_node%next => map%buckets(hash_idx)%next
         map%buckets(hash_idx)%next => new_node
@@ -346,7 +342,8 @@ contains
             hash_idx = xxh3_hash_fortran(key, set%size)
         end if
         allocate (new_node)
-        new_node%key = trim(key)
+        allocate (character(len=len_trim(key)) :: new_node%key)
+        new_node%key(:) = key ! the stored key has no trailing blanks
         new_node%next => set%buckets(hash_idx)%next
         set%buckets(hash_idx)%next => new_node
         set%count = set%count + 1
@@ -392,19 +389,15 @@ contains
 
         integer(int32) :: hash_idx
         type(hashmap_node_type), pointer :: current
-        character(len=:), allocatable :: normalized_key
 
         value = -1  ! Default: not found
         ! a map never created, or destroyed, holds no key
         if (.not. associated(map%buckets)) return
 
-        ! Normalize key
-        normalized_key = trim(key)
-
-        if (debug_hashing) print *, "GET: ", trim(normalized_key)
+        if (debug_hashing) print *, "GET: ", trim(key)
 
         ! Compute hash index
-        hash_idx = xxh3_hash_fortran(normalized_key, map%size)
+        hash_idx = xxh3_hash_fortran(key, map%size)
 
         if (debug_hashing) print *, "  Hash index:", hash_idx
 
