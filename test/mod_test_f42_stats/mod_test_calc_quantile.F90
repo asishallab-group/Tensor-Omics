@@ -10,6 +10,7 @@
 module mod_test_calc_quantile
     use asserts
     use, intrinsic :: iso_fortran_env, only: real64, int32
+    use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
     use f42_stats, only: calc_quantile, calc_quantile_expert
     use f42_stats_impl, only: calc_quantile_rank
     use f42_math_impl, only: below, above
@@ -29,7 +30,7 @@ contains
     function get_all_tests_calc_quantile() result(all_tests)
         type(test_case), allocatable :: all_tests(:)
 
-        allocate (all_tests(11))
+        allocate (all_tests(12))
         all_tests(1) = test_case("test_calc_quantile_values", test_calc_quantile_values)
         all_tests(2) = test_case("test_calc_quantile_single_element", test_calc_quantile_single_element)
         all_tests(3) = test_case("test_calc_quantile_equal_neighbours", test_calc_quantile_equal_neighbours)
@@ -41,6 +42,7 @@ contains
         all_tests(9) = test_case("test_calc_quantile_n_considered_bounds", test_calc_quantile_n_considered_bounds)
         all_tests(10) = test_case("test_calc_quantile_rejects_nan_and_inf", test_calc_quantile_rejects_nan_and_inf)
         all_tests(11) = test_case("test_calc_quantile_expert_perm_bounds", test_calc_quantile_expert_perm_bounds)
+        all_tests(12) = test_case("test_calc_quantile_span_past_huge", test_calc_quantile_span_past_huge)
     end function get_all_tests_calc_quantile
 
     !> Calls the plain tier, which sorts for itself, over all of `array` (n_considered left out),
@@ -276,4 +278,42 @@ contains
         call calc_quantile_expert(array, 3_int32, array_perm, 0.5_real64, value, ierr=ierr)
         call assert_err(ierr, ERR_INVALID_INPUT, "test_calc_quantile_expert_perm_bounds: n_array + 1", ARG_ARRAY_PERM)
     end subroutine test_calc_quantile_expert_perm_bounds
+
+    !> Neighbours more than huge apart interpolate without overflow (#223). In [huge, -huge] level 0
+    !| is -huge, level 1 is huge, and level 0.5 is the midpoint 0; level 0.25 is -huge/2, a power of
+    !| two away from -huge, so exact too. Level 0.75 is huge/2, up to the rounding of the fraction
+    !| times the span, hence a few ulps. [-huge, 0] at level 0.5 is -huge/2, exactly. And over
+    !| [huge, -huge, huge, -huge] (sorted -huge, -huge, huge, huge, so equal neighbours on both
+    !| sides of the wide pair) the quantiles at the levels k/16 are finite and never decrease.
+    !| (A regression case: the interpolation formed huge - (-huge) = +Inf, so level 0 gave NaN,
+    !| 0*Inf, and level 0.5 gave +Inf, with ierr OK.)
+    subroutine test_calc_quantile_span_past_huge()
+        real(real64) :: two(2), four(4), value, previous_value
+        integer(int32) :: ierr, k
+
+        two = [huge(1.0_real64), -huge(1.0_real64)]
+        call check_quantile(two, 0.0_real64, -huge(1.0_real64), "test_calc_quantile_span_past_huge: level 0")
+        call check_quantile(two, 1.0_real64, huge(1.0_real64), "test_calc_quantile_span_past_huge: level 1")
+        call check_quantile(two, 0.5_real64, 0.0_real64, "test_calc_quantile_span_past_huge: level 0.5")
+        call check_quantile(two, 0.25_real64, -0.5_real64*huge(1.0_real64), "test_calc_quantile_span_past_huge: level 0.25")
+        value = UNWRITTEN_REAL
+        call calc_quantile(two, 2_int32, 0.75_real64, value, ierr=ierr)
+        call assert_err(ierr, ERR_OK, "test_calc_quantile_span_past_huge: level 0.75, ierr")
+        call assert_equal_real(value, 0.5_real64*huge(1.0_real64), 4.0_real64*spacing(0.5_real64*huge(1.0_real64)), &
+                               "test_calc_quantile_span_past_huge: level 0.75")
+
+        two = [-huge(1.0_real64), 0.0_real64]
+        call check_quantile(two, 0.5_real64, -0.5_real64*huge(1.0_real64), "test_calc_quantile_span_past_huge: [-huge, 0]")
+
+        four = [huge(1.0_real64), -huge(1.0_real64), huge(1.0_real64), -huge(1.0_real64)]
+        previous_value = -huge(1.0_real64)
+        do k = 0, 16
+            call calc_quantile(four, 4_int32, real(k, real64)/16.0_real64, value, ierr=ierr)
+            call assert_err(ierr, ERR_OK, "test_calc_quantile_span_past_huge: level "//k//"/16, ierr")
+            call assert_true(ieee_is_finite(value), "test_calc_quantile_span_past_huge: level "//k//"/16 is finite")
+            call assert_true(value >= previous_value, "test_calc_quantile_span_past_huge: level "//k// &
+                             "/16 is not below the level before")
+            previous_value = value
+        end do
+    end subroutine test_calc_quantile_span_past_huge
 end module mod_test_calc_quantile
