@@ -2,9 +2,18 @@
 
 !> AUTHOR_AARON_SCHROEDER
 !| String-keyed hashmap (`character -> integer(int32)`) and hashset (`character` membership),
-!| implemented as power-of-two-sized bucket arrays with separate chaining and the external XXH3
-!| algorithm for hashing. Both containers rehash into a larger bucket array of their own accord
-!| once three quarters full, so a caller never sizes one twice.
+!| implemented as power-of-two-sized bucket arrays with separate chaining, hashed with XXH3 from
+!| the system's xxhash library (libxxhash, linked through fpm.toml). Both containers double
+!| their bucket array of their own accord when a key is added to one more than three quarters
+!| full, so a caller never sizes one twice; a size given to create only saves the growths.
+!|
+!| A key is hashed and compared without its trailing blanks: `'a'` and `'a  '` are one key, and
+!| so are `''` and `' '`. Leading blanks, case and every other character count.
+!|
+!| Create a container before use and destroy it after; one never created, or destroyed, holds no
+!| key and takes none. An assignment copies only the pointer to the table, so the copy shares it,
+!| and destroying either leaves the other dangling. Separate containers may be used in separate
+!| threads; a create, put or destroy must not run alongside any other use of the same one.
 module f42_xxh3_hashmap
     use f42_safeguard
     use, intrinsic :: iso_c_binding, only: c_loc, c_size_t
@@ -19,8 +28,7 @@ module f42_xxh3_hashmap
     public :: hashset_type, hashset_create, hashset_destroy, hashset_put, is_in_hashset
     public :: HASHMAP_MAX_INITIAL_SIZE, HASHMAP_KEY_NOT_FOUND
 
-    !> External XXH3 64-bit hash function (from the bundled xxhash C library), used by
-    !| [[f42_xxh3_hashmap(module):xxh3_hash_fortran(function)]] to hash string keys.
+    !> XXH3_64bits from the system's xxhash library (libxxhash), which hashes the string keys.
     interface
         function xxh3_hash_c(key, length) bind(C, name="XXH3_64bits")
             use, intrinsic :: iso_c_binding, only: c_ptr, c_size_t, c_int64_t
@@ -37,7 +45,7 @@ module f42_xxh3_hashmap
     !> Singly-linked list node used for separate chaining in [[f42_xxh3_hashmap(module):hashmap_type(type)]].
     type :: hashmap_node_type
         character(len=:), allocatable :: key
-            !! The stored (trimmed) string key.
+            !! The stored key, without trailing blanks.
         integer(int32) :: value
             !! The value associated with `key`.
         type(hashmap_node_type), pointer :: next => null()
@@ -47,15 +55,12 @@ module f42_xxh3_hashmap
     !> Singly-linked list node used for separate chaining in [[f42_xxh3_hashmap(module):hashset_type(type)]].
     type :: hashset_node_type
         character(len=:), allocatable :: key
-            !! The stored (trimmed) string key.
+            !! The stored key, without trailing blanks.
         type(hashset_node_type), pointer :: next => null()
             !! Next node in this bucket's chain, or null if this is the last node.
     end type hashset_node_type
 
     ! Parameters
-    integer, parameter :: DEFAULT_KEY_LENGTH = 256
-        !! Reserved for a future fixed-length key buffer; currently unused (keys are stored as
-        !! allocatable strings, not fixed-length buffers).
     integer(int32), parameter :: MIN_BUCKETS = 128
         !! The fewest buckets a table has.
     integer(int32), parameter :: DEFAULT_BUCKETS = 1024
@@ -76,13 +81,14 @@ module f42_xxh3_hashmap
     !| Base type for hashmap and hashset (currently)
     type :: hashmap_base
         integer(int32) :: size = 0
-            !! Number of buckets (always a power of two, see [[f42_math_impl(module):next_power_of_two(function)]]).
+            !! Number of buckets: a power of two from 128 to 2**30, or 0 without a table.
         integer(int32) :: count = 0
-            !! Number of key-value pairs currently stored.
+            !! Number of keys currently stored.
     end type hashmap_base
 
     !> Hashmap of `character` keys to `integer(int32)` values, using separate chaining over a
-    !| power-of-two-sized bucket array.
+    !| power-of-two-sized bucket array. Use it through hashmap_create, hashmap_put, hashmap_get
+    !| and hashmap_destroy; the components are public for reading only.
     type, extends(hashmap_base) :: hashmap_type
         type(hashmap_node_type), pointer :: buckets(:) => null()
             !! Bucket array; `buckets(i)%next` heads the chain for bucket `i` (the bucket
@@ -90,6 +96,8 @@ module f42_xxh3_hashmap
     end type hashmap_type
 
     !> Hashset of `character` keys, using separate chaining over a power-of-two-sized bucket array.
+    !| Use it through hashset_create, hashset_put, is_in_hashset and hashset_destroy; the
+    !| components are public for reading only.
     type, extends(hashmap_base) :: hashset_type
         type(hashset_node_type), pointer :: buckets(:) => null()
             !! Bucket array; `buckets(i)%next` heads the chain for bucket `i` (the bucket
@@ -211,7 +219,8 @@ contains
     end function is_over_load
 
     !> AUTHOR_AARON_SCHROEDER
-    !| Destroy the hashmap
+    !| Destroy the hashmap: free its table and every key, leaving size and count 0. A map never
+    !| created, or destroyed already, is left as it is.
     subroutine hashmap_destroy(map)
         type(hashmap_type), intent(inout) :: map
             !! The hashmap to delete
@@ -237,7 +246,8 @@ contains
     end subroutine hashmap_destroy
 
     !> AUTHOR_AARON_SCHROEDER
-    !| Destroy the set
+    !| Destroy the set: free its table and every key, leaving size and count 0. A set never
+    !| created, or destroyed already, is left as it is.
     subroutine hashset_destroy(set)
         type(hashset_type), intent(inout) :: set
             !! The set to delete
@@ -285,14 +295,15 @@ contains
         else
             hash_val = xxh3_hash_c(c_loc(key), int(key_len, c_size_t))
         end if
-        ! table_size is always a power of two (see next_power_of_two in hashmap_create/hashset_create),
+        ! table_size is always a power of two (see bucket_count_for and the resize procedures),
         ! so `hash mod table_size` can be computed as a bitmask AND against (table_size - 1) instead of
         ! the more expensive integer modulo/division.
         hash_idx = int(iand(hash_val, int(table_size - 1, int64)) + 1, int32)
     end function xxh3_hash_fortran
 
     !> AUTHOR_AARON_SCHROEDER
-    !| Insert a key-value pair. A map without a table (never created, or destroyed) is refused
+    !| Insert a key-value pair, or give a key the map holds its new value; only a new key can grow
+    !| the table. A map without a table (never created, or destroyed) is refused
     !| with ERR_POINTER_NULL naming argument 1; a node, or the larger table a growth needs, that
     !| cannot be allocated gives ERR_ALLOC_FAIL, and either leaves the map as it was.
     subroutine hashmap_put(map, key, value, ierr)
@@ -364,12 +375,13 @@ contains
     end subroutine hashmap_put
 
     !> AUTHOR_AARON_SCHROEDER
-    !| Insert a key. A set without a table (never created, or destroyed) is refused with
-    !| ERR_POINTER_NULL naming argument 1; a node, or the larger table a growth needs, that cannot
-    !| be allocated gives ERR_ALLOC_FAIL, and either leaves the set as it was.
+    !| Insert a key. A key the set holds already is refused with ERR_INVALID_INPUT, not argument
+    !| related, and never grows the table. A set without a table (never created, or destroyed) is
+    !| refused with ERR_POINTER_NULL naming argument 1; a node, or the larger table a growth needs,
+    !| that cannot be allocated gives ERR_ALLOC_FAIL. Any refusal leaves the set as it was.
     subroutine hashset_put(set, key, ierr)
         type(hashset_type), intent(inout) :: set
-            !! hashmap to insert into
+            !! hashset to insert into
         character(len=*), intent(in) :: key
             !! Key to store
         integer(int32), intent(out) :: ierr
@@ -431,7 +443,8 @@ contains
     end subroutine hashset_put
 
     !> AUTHOR_AARON_SCHROEDER
-    !| Checks whether `key` is a member of `hashset`.
+    !| Checks whether `key` is a member of `hashset`; a set without a table (never created, or
+    !| destroyed) has no member.
     logical function is_in_hashset(hashset, key) result(res)
         type(hashset_type), intent(in) :: hashset
             !! Hashset to query
