@@ -5,9 +5,7 @@
 !| exist.
 !|
 !| A case belongs to the procedure it checks, and a case of an error to the procedure that
-!| reports it, except a value in the wrong place inside a container (a key in an array, none in
-!| an object), which lives with the `json_begin_object` or `json_begin_array` that opened the
-!| container. The cases that span the whole writer (a document of every construct, sticky
+!| reports it. The cases that span the whole writer (a document of every construct, sticky
 !| errors, random call sequences) live in the `json_open` child, where every sequence starts.
 !| `json_null` has no child, because no case is its own: the cases that call it check rules
 !| every value shares (any value may be the root, a value in the wrong place) or span the whole

@@ -1,6 +1,6 @@
 !> The `json_member` cases: strings as keys and as values (escapes, trailing blanks, valid and
 !| invalid UTF-8), values of an unsupported type, zeros and subnormals, empty arrays of every
-!| type, and a key at the root.
+!| type, a key at the root, and a key inside an array.
 module mod_test_json_member
     use asserts
     use, intrinsic :: iso_fortran_env, only: int8, int16, int32, int64, real32, real64
@@ -22,7 +22,7 @@ contains
     function get_all_tests_json_member() result(all_tests)
         type(test_case), allocatable :: all_tests(:)
 
-        allocate (all_tests(8))
+        allocate (all_tests(9))
         all_tests(1) = test_case("test_string_escapes", test_string_escapes)
         all_tests(2) = test_case("test_string_trailing_blanks", test_string_trailing_blanks)
         all_tests(3) = test_case("test_utf8_valid_passthrough", test_utf8_valid_passthrough)
@@ -31,6 +31,7 @@ contains
         all_tests(6) = test_case("test_zeros_and_subnormals", test_zeros_and_subnormals)
         all_tests(7) = test_case("test_empty_arrays", test_empty_arrays)
         all_tests(8) = test_case("test_key_at_root", test_key_at_root)
+        all_tests(9) = test_case("test_key_in_array", test_key_in_array)
     end function get_all_tests_json_member
 
     !> Every byte below 0x20, the quote and the backslash are escaped; / and DEL are not.
@@ -313,5 +314,30 @@ contains
         call assert_sequence_failure(w, filename, 2, "keyed array as the root")
         call remove_scratch_directory(scratch)
     end subroutine test_key_at_root
+
+    subroutine test_key_in_array()
+        type(scratch_directory_type) :: scratch
+        character(len=:), allocatable :: filename
+        type(json_writer) :: w
+
+        call create_scratch_directory(scratch, "key_in_array")
+        filename = scratch_file(scratch, "seq_keyarray.json")
+        call open_fresh(w, filename)
+        call json_begin_array(w)
+        call json_member(w, "k", 1_int32)
+        call assert_sequence_failure(w, filename, 3, "member in an array")
+
+        call open_fresh(w, filename)
+        call json_begin_array(w)
+        call json_element(w, 1_int32)
+        call json_null(w, "k")
+        call assert_sequence_failure(w, filename, 4, "keyed null in an array")
+
+        call open_fresh(w, filename)
+        call json_begin_array(w)
+        call json_begin_object(w, "k")
+        call assert_sequence_failure(w, filename, 3, "keyed object in an array")
+        call remove_scratch_directory(scratch)
+    end subroutine test_key_in_array
 
 end module mod_test_json_member

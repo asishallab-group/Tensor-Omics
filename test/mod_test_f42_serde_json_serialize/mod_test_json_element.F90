@@ -1,7 +1,7 @@
 !> The `json_element` cases: scalar roots, integers and reals (extremes, exact text, round trips,
 !| arrays across formatting blocks), NaN and infinity, both logical kinds, array sections, a
-!| second root, a writer that is not open, a string longer than the buffer, and output larger
-!| than the buffer.
+!| second root, a writer that is not open, a string longer than the buffer, output larger than
+!| the buffer, and a value without a key inside an object.
 module mod_test_json_element
     use asserts
     use, intrinsic :: iso_fortran_env, only: int8, int32, int64, real64
@@ -24,7 +24,7 @@ contains
     function get_all_tests_json_element() result(all_tests)
         type(test_case), allocatable :: all_tests(:)
 
-        allocate (all_tests(14))
+        allocate (all_tests(15))
         all_tests(1) = test_case("test_scalar_roots", test_scalar_roots)
         all_tests(2) = test_case("test_integer_extremes", test_integer_extremes)
         all_tests(3) = test_case("test_integer_arrays_across_blocks", test_integer_arrays_across_blocks)
@@ -39,6 +39,7 @@ contains
         all_tests(12) = test_case("test_writer_not_open", test_writer_not_open)
         all_tests(13) = test_case("test_string_longer_than_buffer", test_string_longer_than_buffer)
         all_tests(14) = test_case("test_output_larger_than_buffer", test_output_larger_than_buffer)
+        all_tests(15) = test_case("test_value_without_key_in_object", test_value_without_key_in_object)
     end function get_all_tests_json_element
 
     !> Any value may be the root.
@@ -572,5 +573,29 @@ contains
         call assert_equal_int(count_bit_mismatches(parsed, values), 0, "large document reads back bit for bit")
         call remove_scratch_directory(scratch)
     end subroutine test_output_larger_than_buffer
+
+    subroutine test_value_without_key_in_object()
+        type(scratch_directory_type) :: scratch
+        character(len=:), allocatable :: filename
+        type(json_writer) :: w
+
+        call create_scratch_directory(scratch, "value_without_key_in_object")
+        filename = scratch_file(scratch, "seq_nokey.json")
+        call open_fresh(w, filename)
+        call json_begin_object(w)
+        call json_element(w, 1_int32)
+        call assert_sequence_failure(w, filename, 3, "value without key in an object")
+
+        call open_fresh(w, filename)
+        call json_begin_object(w)
+        call json_begin_array(w)
+        call assert_sequence_failure(w, filename, 3, "array without key in an object")
+
+        call open_fresh(w, filename)
+        call json_begin_object(w)
+        call json_null(w)
+        call assert_sequence_failure(w, filename, 3, "null without key in an object")
+        call remove_scratch_directory(scratch)
+    end subroutine test_value_without_key_in_object
 
 end module mod_test_json_element

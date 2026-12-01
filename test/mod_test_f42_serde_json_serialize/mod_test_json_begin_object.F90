@@ -1,6 +1,5 @@
-!> The `json_begin_object` cases: an empty object as the root, a value without a key inside an
-!| object, and nesting deeper than the initial stack (the first `json_begin_object` past it grows
-!| the stack).
+!> The `json_begin_object` cases: an empty object as the root, and nesting deeper than the
+!| initial stack (the first `json_begin_object` past it grows the stack).
 module mod_test_json_begin_object
     use asserts
     use, intrinsic :: iso_fortran_env, only: int32
@@ -8,7 +7,7 @@ module mod_test_json_begin_object
     use scratch_directory
     use tox_errors, only: ERR_OK
     use f42_serde_json_serialize
-    use mod_test_f42_serde_json_serialize_fixtures, only: LF, open_fresh, assert_sequence_failure
+    use mod_test_f42_serde_json_serialize_fixtures, only: LF
     use file_contents, only: assert_file_equals
     implicit none
     private
@@ -20,10 +19,9 @@ contains
     function get_all_tests_json_begin_object() result(all_tests)
         type(test_case), allocatable :: all_tests(:)
 
-        allocate (all_tests(3))
+        allocate (all_tests(2))
         all_tests(1) = test_case("test_empty_object_root", test_empty_object_root)
-        all_tests(2) = test_case("test_value_without_key_in_object", test_value_without_key_in_object)
-        all_tests(3) = test_case("test_deep_nesting", test_deep_nesting)
+        all_tests(2) = test_case("test_deep_nesting", test_deep_nesting)
     end function get_all_tests_json_begin_object
 
     subroutine test_empty_object_root()
@@ -43,30 +41,6 @@ contains
         call assert_file_equals(filename, "{}"//LF, "empty object")
         call remove_scratch_directory(scratch)
     end subroutine test_empty_object_root
-
-    subroutine test_value_without_key_in_object()
-        type(scratch_directory_type) :: scratch
-        character(len=:), allocatable :: filename
-        type(json_writer) :: w
-
-        call create_scratch_directory(scratch, "value_without_key_in_object")
-        filename = scratch_file(scratch, "seq_nokey.json")
-        call open_fresh(w, filename)
-        call json_begin_object(w)
-        call json_element(w, 1_int32)
-        call assert_sequence_failure(w, filename, 3, "value without key in an object")
-
-        call open_fresh(w, filename)
-        call json_begin_object(w)
-        call json_begin_array(w)
-        call assert_sequence_failure(w, filename, 3, "array without key in an object")
-
-        call open_fresh(w, filename)
-        call json_begin_object(w)
-        call json_null(w)
-        call assert_sequence_failure(w, filename, 3, "null without key in an object")
-        call remove_scratch_directory(scratch)
-    end subroutine test_value_without_key_in_object
 
     !> Nesting deeper than the initial stack grows it.
     subroutine test_deep_nesting()
