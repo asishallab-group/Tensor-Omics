@@ -24,7 +24,7 @@ contains
     function get_all_tests_compute_edf() result(all_tests)
         type(test_case), allocatable :: all_tests(:)
 
-        allocate (all_tests(11))
+        allocate (all_tests(12))
         all_tests(1) = test_case("test_compute_edf_unsorted", test_compute_edf_unsorted)
         all_tests(2) = test_case("test_compute_edf_all_equal", test_compute_edf_all_equal)
         all_tests(3) = test_case("test_compute_edf_single_value", test_compute_edf_single_value)
@@ -36,6 +36,7 @@ contains
         all_tests(9) = test_case("test_compute_edf_dimensions", test_compute_edf_dimensions)
         all_tests(10) = test_case("test_compute_edf_rejects_nan_and_inf", test_compute_edf_rejects_nan_and_inf)
         all_tests(11) = test_case("test_compute_edf_expert_perm_bounds", test_compute_edf_expert_perm_bounds)
+        all_tests(12) = test_case("test_compute_edf_lowest_value", test_compute_edf_lowest_value)
     end function get_all_tests_compute_edf
 
     !> Checks ierr OK, `n_unique` and the first `n_unique` entries of both outputs, exactly.
@@ -238,4 +239,23 @@ contains
         call compute_edf_expert(values, 3_int32, values_perm, unique_values, cdf_values, n_unique, ierr)
         call assert_err(ierr, ERR_INVALID_INPUT, "test_compute_edf_expert_perm_bounds: n_values + 1", ARG_VALUES_PERM)
     end subroutine test_compute_edf_expert_perm_bounds
+
+    !> -huge, the lowest double, is a value like any other: [2, -huge, 1, -huge] gives -huge, 1 and
+    !| 2 at 0.5, 0.75 and 1, and [-huge] alone is one value at fraction 1. (A regression case: a
+    !| first value of -huge was taken for the start marker and not counted, so -huge was lost and
+    !| the first fraction written to cdf_values(0).)
+    subroutine test_compute_edf_lowest_value()
+        real(real64) :: four_values(4), three_unique(3), three_cdf(3)
+        real(real64) :: one_value(1), one_unique(1), one_cdf(1)
+
+        four_values = [2.0_real64, -huge(1.0_real64), 1.0_real64, -huge(1.0_real64)]
+        three_unique = [-huge(1.0_real64), 1.0_real64, 2.0_real64]
+        three_cdf = [0.5_real64, 0.75_real64, 1.0_real64]
+        call check_edf(four_values, three_unique, three_cdf, "test_compute_edf_lowest_value: [2, -huge, 1, -huge]")
+
+        one_value = [-huge(1.0_real64)]
+        one_unique = [-huge(1.0_real64)]
+        one_cdf = [1.0_real64]
+        call check_edf(one_value, one_unique, one_cdf, "test_compute_edf_lowest_value: [-huge]")
+    end subroutine test_compute_edf_lowest_value
 end module mod_test_compute_edf
