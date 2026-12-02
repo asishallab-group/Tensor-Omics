@@ -27,8 +27,8 @@ module tox_data_integration_js_comp_test_fixed_k_search
     use tox_data_integration_js_comp_test_search_impl, only: MODE_PLATEAU_CI_OVERLAP, MODE_PLATEAU_EFFECT_SIZE
     use tox_data_integration_stats_impl, only: calc_js_comp_test_n_top_k_jsds
     use tox_errors, only: set_ok, is_err, ERR_ALLOC_FAIL, ERR_INVALID_INPUT
-    use tox_errors, only: clear_err_arg_pos, set_err, set_err_once, validate_all_in_range_real
-    use tox_errors, only: validate_in_range_int, validate_in_range_real
+    use tox_errors, only: clear_err_arg_pos, get_err_arg_pos, set_err, set_err_arg_pos
+    use tox_errors, only: set_err_once, validate_all_in_range_real, validate_in_range_int, validate_in_range_real
     M_IMPLICIT_NONE
     private
 
@@ -480,6 +480,7 @@ contains
         real(real64), dimension(:), allocatable :: tmp_best_shared_residual_range_high
         real(real64), dimension(:), allocatable :: tmp_best_uncertainty_shared_residual_range_low
         real(real64), dimension(:), allocatable :: tmp_best_uncertainty_shared_residual_range_high
+        real(real64) :: two_sided_bootstrapping_significance_level_value
 
         call set_ok(ierr)
 #ifndef NO_INPUT_VALIDATION
@@ -510,13 +511,25 @@ contains
         if (is_err(ierr)) return
 #endif
 
+        M_DEFAULT_VAL(two_sided_bootstrapping_significance_level, two_sided_bootstrapping_significance_level_value, 2.5_real64)
+
         call calc_js_comp_test_n_top_k_jsds(&
             n_bootstraps = n_bootstraps,&
-            two_sided_bootstrapping_significance_level = two_sided_bootstrapping_significance_level,&
+            two_sided_bootstrapping_significance_level = two_sided_bootstrapping_significance_level_value,&
             n_top_k = n_bootstrapping_top_k_jsds,&
             ierr = ierr&
         )
-        if (is_err(ierr)) return
+        if (is_err(ierr)) then
+            select case (get_err_arg_pos(ierr))
+            case (1_int32)
+                call set_err_arg_pos(ierr, 6_int32)
+            case (2_int32)
+                call set_err_arg_pos(ierr, 52_int32)
+            case default
+                call clear_err_arg_pos(ierr)
+            end select
+            return
+        end if
         M_ALLOCATE(tmp_gene_means_perms(max_n_genes_all_studies, n_studies))
         M_ALLOCATE(tmp_gene_means_perm_all(max_n_genes_all_studies*n_studies))
         M_ALLOCATE(tmp_x_star(max_n_points_candidate))
@@ -664,7 +677,105 @@ contains
             bin_count_mode = bin_count_mode,&
             ierr = ierr&
         )
-        call clear_err_arg_pos(ierr)
+        if (is_err(ierr)) then
+            select case (get_err_arg_pos(ierr))
+            case (1_int32:9_int32)
+                ! the same position here
+            case (11_int32)
+                call set_err_arg_pos(ierr, 10_int32)
+            case (12_int32)
+                call set_err_arg_pos(ierr, 11_int32)
+            case (13_int32)
+                call set_err_arg_pos(ierr, 12_int32)
+            case (14_int32)
+                call set_err_arg_pos(ierr, 13_int32)
+            case (15_int32)
+                call set_err_arg_pos(ierr, 14_int32)
+            case (16_int32)
+                call set_err_arg_pos(ierr, 15_int32)
+            case (17_int32)
+                call set_err_arg_pos(ierr, 16_int32)
+            case (18_int32)
+                call set_err_arg_pos(ierr, 17_int32)
+            case (19_int32)
+                call set_err_arg_pos(ierr, 18_int32)
+            case (20_int32)
+                call set_err_arg_pos(ierr, 19_int32)
+            case (21_int32)
+                call set_err_arg_pos(ierr, 20_int32)
+            case (22_int32)
+                call set_err_arg_pos(ierr, 21_int32)
+            case (23_int32)
+                call set_err_arg_pos(ierr, 22_int32)
+            case (24_int32)
+                call set_err_arg_pos(ierr, 23_int32)
+            case (25_int32)
+                call set_err_arg_pos(ierr, 24_int32)
+            case (26_int32)
+                call set_err_arg_pos(ierr, 25_int32)
+            case (27_int32)
+                call set_err_arg_pos(ierr, 26_int32)
+            case (28_int32)
+                call set_err_arg_pos(ierr, 27_int32)
+            case (29_int32)
+                call set_err_arg_pos(ierr, 28_int32)
+            case (30_int32)
+                call set_err_arg_pos(ierr, 29_int32)
+            case (31_int32)
+                call set_err_arg_pos(ierr, 30_int32)
+            case (32_int32)
+                call set_err_arg_pos(ierr, 31_int32)
+            case (33_int32)
+                call set_err_arg_pos(ierr, 32_int32)
+            case (34_int32)
+                call set_err_arg_pos(ierr, 33_int32)
+            case (35_int32)
+                call set_err_arg_pos(ierr, 34_int32)
+            case (36_int32)
+                call set_err_arg_pos(ierr, 35_int32)
+            case (37_int32)
+                call set_err_arg_pos(ierr, 36_int32)
+            case (38_int32)
+                call set_err_arg_pos(ierr, 37_int32)
+            case (39_int32)
+                call set_err_arg_pos(ierr, 38_int32)
+            case (84_int32)
+                call set_err_arg_pos(ierr, 39_int32)
+            case (85_int32)
+                call set_err_arg_pos(ierr, 40_int32)
+            case (86_int32)
+                call set_err_arg_pos(ierr, 41_int32)
+            case (87_int32)
+                call set_err_arg_pos(ierr, 42_int32)
+            case (88_int32)
+                call set_err_arg_pos(ierr, 43_int32)
+            case (89_int32)
+                call set_err_arg_pos(ierr, 44_int32)
+            case (90_int32)
+                call set_err_arg_pos(ierr, 45_int32)
+            case (91_int32)
+                call set_err_arg_pos(ierr, 46_int32)
+            case (92_int32)
+                call set_err_arg_pos(ierr, 47_int32)
+            case (93_int32)
+                call set_err_arg_pos(ierr, 48_int32)
+            case (94_int32)
+                call set_err_arg_pos(ierr, 49_int32)
+            case (95_int32)
+                call set_err_arg_pos(ierr, 50_int32)
+            case (96_int32)
+                call set_err_arg_pos(ierr, 51_int32)
+            case (97_int32)
+                call set_err_arg_pos(ierr, 52_int32)
+            case (98_int32)
+                call set_err_arg_pos(ierr, 53_int32)
+            case (99_int32)
+                call set_err_arg_pos(ierr, 54_int32)
+            case default
+                call clear_err_arg_pos(ierr)
+            end select
+            return
+        end if
     end subroutine run_js_comp_test_parameter_search
 
     !> summary: Validates its inputs, then calls [[tox_data_integration_js_comp_test_fixed_k_search_impl(module):run_js_comp_test_parameter_search_impl]] with what you supply. The expert entry point: it allocates nothing and prepares nothing; [[tox_data_integration_js_comp_test_fixed_k_search(module):run_js_comp_test_parameter_search]] does both.
@@ -1264,7 +1375,15 @@ contains
             bin_count_mode = bin_count_mode,&
             ierr = ierr&
         )
-        call clear_err_arg_pos(ierr)
+        if (is_err(ierr)) then
+            select case (get_err_arg_pos(ierr))
+            case (1_int32:99_int32)
+                ! the same position here
+            case default
+                call clear_err_arg_pos(ierr)
+            end select
+            return
+        end if
     end subroutine run_js_comp_test_parameter_search_expert
 
 end module tox_data_integration_js_comp_test_fixed_k_search

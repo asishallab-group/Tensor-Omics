@@ -89,7 +89,7 @@
 
             <li class="list-inline-item" id="statements"><i class="fa fa-list-ol"></i>
               <a data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-html="true"
-                 title=" 1.7% of total for modules and submodules.">331 statements</a>
+                 title=" 1.8% of total for modules and submodules.">400 statements</a>
             </li>
 
             <li class="list-inline-item" id="source-file">
@@ -185,9 +185,9 @@ other sample.</p>
         <ul class="list-group list-group-flush">
             <li class="list-group-item">
               <ul class="list-inline">
-                  <li class="list-inline-item"><a href='tox_errors.html'>tox_errors</a></li>
-                  <li class="list-inline-item"><a href='tox_trajectory_contribution_analysis_impl.html'>tox_trajectory_contribution_analysis_impl</a></li>
                   <li class="list-inline-item"><a href='http://fortranwiki.org/fortran/show/iso_fortran_env'>iso_fortran_env</a></li>
+                  <li class="list-inline-item"><a href='tox_trajectory_contribution_analysis_impl.html'>tox_trajectory_contribution_analysis_impl</a></li>
+                  <li class="list-inline-item"><a href='tox_errors.html'>tox_errors</a></li>
               </ul>
             </li>
         </ul>
@@ -256,7 +256,7 @@ other sample.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_samples~32"></span>
+              <span class="anchor" id="variable-n_samples~31"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -266,7 +266,9 @@ other sample.</p>
             <td>::</td>
             <td><strong>n_samples</strong></td>
             <td>
-<p>number of samples</p>
+<p>number of samples; a permutation draws a sample other than <code>sample_idx</code>, so there
+must be at least two
+The minimum valid value is <code>2_int32</code>.</p>
             </td>
         </tr>
         <tr>
@@ -407,12 +409,16 @@ The maximum valid value is <code>n_samples</code>.</p>
             <td>::</td>
             <td><strong>random_seed</strong></td>
             <td>
-<p>Seed to use for random number generation.</p>
+<p>Seed to use for random number generation. Given, it reseeds the process-wide
+generator of the Fortran runtime (the intrinsic <code>random_number</code>'s, shared by every
+procedure that draws), so the draws are reproducible and that generator goes on
+from this seed afterwards; NumPy's and R's own generators are not touched. Absent,
+the draws continue that generator where it stands.</p>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~369"></span>
+              <span class="anchor" id="variable-ierr~393"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -482,7 +488,7 @@ The maximum valid value is <code>n_samples</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_samples~33"></span>
+              <span class="anchor" id="variable-n_samples~32"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -492,7 +498,9 @@ The maximum valid value is <code>n_samples</code>.</p>
             <td>::</td>
             <td><strong>n_samples</strong></td>
             <td>
-<p>number of samples</p>
+<p>number of samples; a permutation draws a sample other than <code>sample_idx</code>, so there
+must be at least two
+The minimum valid value is <code>2_int32</code>.</p>
             </td>
         </tr>
         <tr>
@@ -663,12 +671,16 @@ The maximum valid value is <code>n_samples</code>.</p>
             <td>::</td>
             <td><strong>random_seed</strong></td>
             <td>
-<p>Seed to use for random number generation.</p>
+<p>Seed to use for random number generation. Given, it reseeds the process-wide
+generator of the Fortran runtime (the intrinsic <code>random_number</code>'s, shared by every
+procedure that draws), so the draws are reproducible and that generator goes on
+from this seed afterwards; NumPy's and R's own generators are not touched. Absent,
+the draws continue that generator where it stands.</p>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~370"></span>
+              <span class="anchor" id="variable-ierr~394"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -828,7 +840,7 @@ The maximum valid value is <code>n_samples</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~371"></span>
+              <span class="anchor" id="variable-ierr~395"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -898,7 +910,7 @@ The maximum valid value is <code>n_samples</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_dims~25"></span>
+              <span class="anchor" id="variable-n_dims~34"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -958,7 +970,7 @@ The maximum valid value is <code>n_samples</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~372"></span>
+              <span class="anchor" id="variable-ierr~396"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -1028,7 +1040,7 @@ The maximum valid value is <code>n_samples</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_samples~34"></span>
+              <span class="anchor" id="variable-n_samples~33"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1167,7 +1179,7 @@ The maximum valid value is <code>n_factors</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~373"></span>
+              <span class="anchor" id="variable-ierr~397"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -1237,7 +1249,7 @@ The maximum valid value is <code>n_factors</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_samples~35"></span>
+              <span class="anchor" id="variable-n_samples~34"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1406,7 +1418,7 @@ The maximum valid value is <code>n_factors</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~374"></span>
+              <span class="anchor" id="variable-ierr~398"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -1536,7 +1548,7 @@ The maximum valid value is <code>n_factors</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~375"></span>
+              <span class="anchor" id="variable-ierr~399"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -1621,7 +1633,7 @@ The maximum valid value is <code>n_factors</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~376"></span>
+              <span class="anchor" id="variable-ierr~400"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -1701,12 +1713,13 @@ The maximum valid value is <code>n_factors</code>.</p>
             <td>::</td>
             <td><strong>n_timepoints</strong></td>
             <td>
-<p>number of timepoints</p>
+<p>number of timepoints
+The minimum valid value is <code>1_int32</code>.</p>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~377"></span>
+              <span class="anchor" id="variable-ierr~401"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -1791,7 +1804,7 @@ The maximum valid value is <code>n_factors</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_samples~36"></span>
+              <span class="anchor" id="variable-n_samples~35"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1821,7 +1834,7 @@ The maximum valid value is <code>n_factors</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~378"></span>
+              <span class="anchor" id="variable-ierr~402"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -1906,7 +1919,7 @@ The maximum valid value is <code>n_factors</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_samples~37"></span>
+              <span class="anchor" id="variable-n_samples~36"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1931,12 +1944,13 @@ The maximum valid value is <code>n_factors</code>.</p>
             <td>::</td>
             <td><strong>n_timepoints</strong></td>
             <td>
-<p>number of timepoints</p>
+<p>number of timepoints
+The minimum valid value is <code>1_int32</code>.</p>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~379"></span>
+              <span class="anchor" id="variable-ierr~403"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -2006,7 +2020,7 @@ The maximum valid value is <code>n_factors</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_samples~38"></span>
+              <span class="anchor" id="variable-n_samples~37"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -2111,7 +2125,7 @@ The maximum valid value is <code>n_factors</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~380"></span>
+              <span class="anchor" id="variable-ierr~404"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -2181,7 +2195,7 @@ The maximum valid value is <code>n_factors</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_samples~39"></span>
+              <span class="anchor" id="variable-n_samples~38"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -2331,7 +2345,7 @@ The maximum valid value is <code>n_factors</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~381"></span>
+              <span class="anchor" id="variable-ierr~405"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -2374,7 +2388,7 @@ The maximum valid value is <code>n_factors</code>.</p>
             <p class="text-end">
               Documentation generated by
               <a href="https://github.com/Fortran-FOSS-Programmers/ford">FORD</a>
- on 2026-10-30 09:20 +0000             </p>
+ on 2026-12-01 10:08 +0000             </p>
           </div>
         </div>
         <br>

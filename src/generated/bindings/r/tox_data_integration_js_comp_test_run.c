@@ -3,7 +3,7 @@
 #include <R.h>
 #include <Rinternals.h>
 #include "tox_marshal.h"
-// tox_marshal.h 0e5d25b7db337126 -- its hash, so that fpm, which only hashes this file, recompiles it when the header changes
+// tox_marshal.h 25dda4e16d30637c -- its hash, so that fpm, which only hashes this file, recompiles it when the header changes
 
 // the Fortran C-ABI symbols this module calls
 void run_js_comp_test_c(const int*, const int*, const int*, const int*, const int*, const double*, const double*, const double*, int*, int*, int*, double*, double*, int*, unsigned char*, int*, int*, double*, int*, int*, int*, double*, int*, int*, double*, int*, int*, double*, double*, double*, double*, double*, const int*, const int*, const int*, const int*, const int*, const double*, const double*, const double*, const char*, int*);
@@ -33,39 +33,62 @@ SEXP run_js_comp_test_call(SEXP n_neighbors, SEXP gene_means, SEXP residuals, SE
     char* _c_bin_count_mode = tox_char_in(bin_count_mode, 29, "bin_count_mode");
 
     // outputs and work space
-    SEXP neighborhood_indices = PROTECT(Rf_allocVector(INTSXP, _v_n_neighbors * n_points * n_studies)); _nprot++;
+    R_xlen_t _n_neighborhood_indices = tox_count("neighborhood_indices", (double) _v_n_neighbors * (double) n_points * (double) n_studies);
+    SEXP neighborhood_indices = PROTECT(Rf_allocVector(INTSXP, _n_neighborhood_indices)); _nprot++;
     { SEXP _dim_neighborhood_indices = PROTECT(Rf_allocVector(INTSXP, 3)); INTEGER(_dim_neighborhood_indices)[0] = _v_n_neighbors; INTEGER(_dim_neighborhood_indices)[1] = n_points; INTEGER(_dim_neighborhood_indices)[2] = n_studies; Rf_setAttrib(neighborhood_indices, R_DimSymbol, _dim_neighborhood_indices); UNPROTECT(1); }
-    SEXP neighborhood_range = PROTECT(Rf_allocVector(INTSXP, 2 * n_points * n_studies)); _nprot++;
+    R_xlen_t _n_neighborhood_range = tox_count("neighborhood_range", 2.0 * (double) n_points * (double) n_studies);
+    SEXP neighborhood_range = PROTECT(Rf_allocVector(INTSXP, _n_neighborhood_range)); _nprot++;
     { SEXP _dim_neighborhood_range = PROTECT(Rf_allocVector(INTSXP, 3)); INTEGER(_dim_neighborhood_range)[0] = 2; INTEGER(_dim_neighborhood_range)[1] = n_points; INTEGER(_dim_neighborhood_range)[2] = n_studies; Rf_setAttrib(neighborhood_range, R_DimSymbol, _dim_neighborhood_range); UNPROTECT(1); }
-    SEXP n_bins_per_point = PROTECT(Rf_allocVector(INTSXP, n_points)); _nprot++;
-    SEXP shared_residual_range_low = PROTECT(Rf_allocVector(REALSXP, n_points)); _nprot++;
-    SEXP shared_residual_range_high = PROTECT(Rf_allocVector(REALSXP, n_points)); _nprot++;
+    R_xlen_t _n_n_bins_per_point = tox_count("n_bins_per_point", (double) n_points);
+    SEXP n_bins_per_point = PROTECT(Rf_allocVector(INTSXP, _n_n_bins_per_point)); _nprot++;
+    R_xlen_t _n_shared_residual_range_low = tox_count("shared_residual_range_low", (double) n_points);
+    SEXP shared_residual_range_low = PROTECT(Rf_allocVector(REALSXP, _n_shared_residual_range_low)); _nprot++;
+    R_xlen_t _n_shared_residual_range_high = tox_count("shared_residual_range_high", (double) n_points);
+    SEXP shared_residual_range_high = PROTECT(Rf_allocVector(REALSXP, _n_shared_residual_range_high)); _nprot++;
     int max_n_bins_per_point = 0;
-    unsigned char* _c_occupancy_failed = tox_bool_alloc(n_points);
-    SEXP n_pooled_residuals = PROTECT(Rf_allocVector(INTSXP, n_points)); _nprot++;
-    SEXP min_bin_occupancy = PROTECT(Rf_allocVector(INTSXP, n_points)); _nprot++;
-    SEXP mean_bin_occupancy = PROTECT(Rf_allocVector(REALSXP, n_points)); _nprot++;
-    SEXP max_bin_occupancy = PROTECT(Rf_allocVector(INTSXP, n_points)); _nprot++;
-    SEXP sturges_bins = PROTECT(Rf_allocVector(INTSXP, n_points)); _nprot++;
-    SEXP fd_bins = PROTECT(Rf_allocVector(INTSXP, n_points)); _nprot++;
-    SEXP pmfs = PROTECT(Rf_allocVector(REALSXP, n_points * 256 * n_studies)); _nprot++;
+    R_xlen_t _n_occupancy_failed = tox_count("occupancy_failed", (double) n_points);
+    unsigned char* _c_occupancy_failed = tox_bool_alloc(_n_occupancy_failed);
+    R_xlen_t _n_n_pooled_residuals = tox_count("n_pooled_residuals", (double) n_points);
+    SEXP n_pooled_residuals = PROTECT(Rf_allocVector(INTSXP, _n_n_pooled_residuals)); _nprot++;
+    R_xlen_t _n_min_bin_occupancy = tox_count("min_bin_occupancy", (double) n_points);
+    SEXP min_bin_occupancy = PROTECT(Rf_allocVector(INTSXP, _n_min_bin_occupancy)); _nprot++;
+    R_xlen_t _n_mean_bin_occupancy = tox_count("mean_bin_occupancy", (double) n_points);
+    SEXP mean_bin_occupancy = PROTECT(Rf_allocVector(REALSXP, _n_mean_bin_occupancy)); _nprot++;
+    R_xlen_t _n_max_bin_occupancy = tox_count("max_bin_occupancy", (double) n_points);
+    SEXP max_bin_occupancy = PROTECT(Rf_allocVector(INTSXP, _n_max_bin_occupancy)); _nprot++;
+    R_xlen_t _n_sturges_bins = tox_count("sturges_bins", (double) n_points);
+    SEXP sturges_bins = PROTECT(Rf_allocVector(INTSXP, _n_sturges_bins)); _nprot++;
+    R_xlen_t _n_fd_bins = tox_count("fd_bins", (double) n_points);
+    SEXP fd_bins = PROTECT(Rf_allocVector(INTSXP, _n_fd_bins)); _nprot++;
+    R_xlen_t _n_pmfs = tox_count("pmfs", (double) n_points * 256.0 * (double) n_studies);
+    SEXP pmfs = PROTECT(Rf_allocVector(REALSXP, _n_pmfs)); _nprot++;
     { SEXP _dim_pmfs = PROTECT(Rf_allocVector(INTSXP, 3)); INTEGER(_dim_pmfs)[0] = n_points; INTEGER(_dim_pmfs)[1] = 256; INTEGER(_dim_pmfs)[2] = n_studies; Rf_setAttrib(pmfs, R_DimSymbol, _dim_pmfs); UNPROTECT(1); }
-    SEXP counts = PROTECT(Rf_allocVector(INTSXP, n_points * 256 * n_studies)); _nprot++;
+    R_xlen_t _n_counts = tox_count("counts", (double) n_points * 256.0 * (double) n_studies);
+    SEXP counts = PROTECT(Rf_allocVector(INTSXP, _n_counts)); _nprot++;
     { SEXP _dim_counts = PROTECT(Rf_allocVector(INTSXP, 3)); INTEGER(_dim_counts)[0] = n_points; INTEGER(_dim_counts)[1] = 256; INTEGER(_dim_counts)[2] = n_studies; Rf_setAttrib(counts, R_DimSymbol, _dim_counts); UNPROTECT(1); }
-    SEXP included_n_reps = PROTECT(Rf_allocVector(INTSXP, n_points * n_studies)); _nprot++;
+    R_xlen_t _n_included_n_reps = tox_count("included_n_reps", (double) n_points * (double) n_studies);
+    SEXP included_n_reps = PROTECT(Rf_allocVector(INTSXP, _n_included_n_reps)); _nprot++;
     { SEXP _dim_included_n_reps = PROTECT(Rf_allocVector(INTSXP, 2)); INTEGER(_dim_included_n_reps)[0] = n_points; INTEGER(_dim_included_n_reps)[1] = n_studies; Rf_setAttrib(included_n_reps, R_DimSymbol, _dim_included_n_reps); UNPROTECT(1); }
-    SEXP mean_pmf = PROTECT(Rf_allocVector(REALSXP, n_points * 256)); _nprot++;
+    R_xlen_t _n_mean_pmf = tox_count("mean_pmf", (double) n_points * 256.0);
+    SEXP mean_pmf = PROTECT(Rf_allocVector(REALSXP, _n_mean_pmf)); _nprot++;
     { SEXP _dim_mean_pmf = PROTECT(Rf_allocVector(INTSXP, 2)); INTEGER(_dim_mean_pmf)[0] = n_points; INTEGER(_dim_mean_pmf)[1] = 256; Rf_setAttrib(mean_pmf, R_DimSymbol, _dim_mean_pmf); UNPROTECT(1); }
-    SEXP mean_pmf_counts = PROTECT(Rf_allocVector(INTSXP, n_points * 256)); _nprot++;
+    R_xlen_t _n_mean_pmf_counts = tox_count("mean_pmf_counts", (double) n_points * 256.0);
+    SEXP mean_pmf_counts = PROTECT(Rf_allocVector(INTSXP, _n_mean_pmf_counts)); _nprot++;
     { SEXP _dim_mean_pmf_counts = PROTECT(Rf_allocVector(INTSXP, 2)); INTEGER(_dim_mean_pmf_counts)[0] = n_points; INTEGER(_dim_mean_pmf_counts)[1] = 256; Rf_setAttrib(mean_pmf_counts, R_DimSymbol, _dim_mean_pmf_counts); UNPROTECT(1); }
-    SEXP mean_pmf_included_n_reps = PROTECT(Rf_allocVector(INTSXP, n_points)); _nprot++;
-    SEXP js_divergences = PROTECT(Rf_allocVector(REALSXP, n_points * n_studies)); _nprot++;
+    R_xlen_t _n_mean_pmf_included_n_reps = tox_count("mean_pmf_included_n_reps", (double) n_points);
+    SEXP mean_pmf_included_n_reps = PROTECT(Rf_allocVector(INTSXP, _n_mean_pmf_included_n_reps)); _nprot++;
+    R_xlen_t _n_js_divergences = tox_count("js_divergences", (double) n_points * (double) n_studies);
+    SEXP js_divergences = PROTECT(Rf_allocVector(REALSXP, _n_js_divergences)); _nprot++;
     { SEXP _dim_js_divergences = PROTECT(Rf_allocVector(INTSXP, 2)); INTEGER(_dim_js_divergences)[0] = n_points; INTEGER(_dim_js_divergences)[1] = n_studies; Rf_setAttrib(js_divergences, R_DimSymbol, _dim_js_divergences); UNPROTECT(1); }
-    SEXP weights = PROTECT(Rf_allocVector(REALSXP, n_points * n_studies)); _nprot++;
+    R_xlen_t _n_weights = tox_count("weights", (double) n_points * (double) n_studies);
+    SEXP weights = PROTECT(Rf_allocVector(REALSXP, _n_weights)); _nprot++;
     { SEXP _dim_weights = PROTECT(Rf_allocVector(INTSXP, 2)); INTEGER(_dim_weights)[0] = n_points; INTEGER(_dim_weights)[1] = n_studies; Rf_setAttrib(weights, R_DimSymbol, _dim_weights); UNPROTECT(1); }
-    SEXP global_js_divergence = PROTECT(Rf_allocVector(REALSXP, n_studies)); _nprot++;
-    SEXP p_values = PROTECT(Rf_allocVector(REALSXP, n_studies)); _nprot++;
-    SEXP p_values_observed_consensus = PROTECT(Rf_allocVector(REALSXP, n_studies)); _nprot++;
+    R_xlen_t _n_global_js_divergence = tox_count("global_js_divergence", (double) n_studies);
+    SEXP global_js_divergence = PROTECT(Rf_allocVector(REALSXP, _n_global_js_divergence)); _nprot++;
+    R_xlen_t _n_p_values = tox_count("p_values", (double) n_studies);
+    SEXP p_values = PROTECT(Rf_allocVector(REALSXP, _n_p_values)); _nprot++;
+    R_xlen_t _n_p_values_observed_consensus = tox_count("p_values_observed_consensus", (double) n_studies);
+    SEXP p_values_observed_consensus = PROTECT(Rf_allocVector(REALSXP, _n_p_values_observed_consensus)); _nprot++;
     int ierr = 0;
 
     run_js_comp_test_c(
@@ -113,8 +136,11 @@ SEXP run_js_comp_test_call(SEXP n_neighbors, SEXP gene_means, SEXP residuals, SE
         &ierr
     );
 
-    // convert the outputs back
-    SEXP occupancy_failed = PROTECT(tox_bool_out(_c_occupancy_failed, n_points)); _nprot++;
+    // convert the outputs back, unless the library reports an error
+    SEXP occupancy_failed = R_NilValue;
+    if (!tox_failed(ierr)) {
+        occupancy_failed = PROTECT(tox_bool_out(_c_occupancy_failed, _n_occupancy_failed)); _nprot++;
+    }
 
     SEXP _out = PROTECT(Rf_allocVector(VECSXP, 25)); _nprot++;
     SET_VECTOR_ELT(_out, 0, neighborhood_indices);
@@ -197,56 +223,96 @@ SEXP run_js_comp_test_expert_call(SEXP n_neighbors, SEXP gene_means, SEXP gene_m
     char* _c_bin_count_mode = tox_char_in(bin_count_mode, 29, "bin_count_mode");
 
     // outputs and work space
-    SEXP neighborhood_indices = PROTECT(Rf_allocVector(INTSXP, _v_n_neighbors * n_points * n_studies)); _nprot++;
+    R_xlen_t _n_neighborhood_indices = tox_count("neighborhood_indices", (double) _v_n_neighbors * (double) n_points * (double) n_studies);
+    SEXP neighborhood_indices = PROTECT(Rf_allocVector(INTSXP, _n_neighborhood_indices)); _nprot++;
     { SEXP _dim_neighborhood_indices = PROTECT(Rf_allocVector(INTSXP, 3)); INTEGER(_dim_neighborhood_indices)[0] = _v_n_neighbors; INTEGER(_dim_neighborhood_indices)[1] = n_points; INTEGER(_dim_neighborhood_indices)[2] = n_studies; Rf_setAttrib(neighborhood_indices, R_DimSymbol, _dim_neighborhood_indices); UNPROTECT(1); }
-    SEXP neighborhood_range = PROTECT(Rf_allocVector(INTSXP, 2 * n_points * n_studies)); _nprot++;
+    R_xlen_t _n_neighborhood_range = tox_count("neighborhood_range", 2.0 * (double) n_points * (double) n_studies);
+    SEXP neighborhood_range = PROTECT(Rf_allocVector(INTSXP, _n_neighborhood_range)); _nprot++;
     { SEXP _dim_neighborhood_range = PROTECT(Rf_allocVector(INTSXP, 3)); INTEGER(_dim_neighborhood_range)[0] = 2; INTEGER(_dim_neighborhood_range)[1] = n_points; INTEGER(_dim_neighborhood_range)[2] = n_studies; Rf_setAttrib(neighborhood_range, R_DimSymbol, _dim_neighborhood_range); UNPROTECT(1); }
-    SEXP n_bins_per_point = PROTECT(Rf_allocVector(INTSXP, n_points)); _nprot++;
-    SEXP shared_residual_range_low = PROTECT(Rf_allocVector(REALSXP, n_points)); _nprot++;
-    SEXP shared_residual_range_high = PROTECT(Rf_allocVector(REALSXP, n_points)); _nprot++;
+    R_xlen_t _n_n_bins_per_point = tox_count("n_bins_per_point", (double) n_points);
+    SEXP n_bins_per_point = PROTECT(Rf_allocVector(INTSXP, _n_n_bins_per_point)); _nprot++;
+    R_xlen_t _n_shared_residual_range_low = tox_count("shared_residual_range_low", (double) n_points);
+    SEXP shared_residual_range_low = PROTECT(Rf_allocVector(REALSXP, _n_shared_residual_range_low)); _nprot++;
+    R_xlen_t _n_shared_residual_range_high = tox_count("shared_residual_range_high", (double) n_points);
+    SEXP shared_residual_range_high = PROTECT(Rf_allocVector(REALSXP, _n_shared_residual_range_high)); _nprot++;
     int max_n_bins_per_point = 0;
-    unsigned char* _c_occupancy_failed = tox_bool_alloc(n_points);
-    SEXP n_pooled_residuals = PROTECT(Rf_allocVector(INTSXP, n_points)); _nprot++;
-    SEXP min_bin_occupancy = PROTECT(Rf_allocVector(INTSXP, n_points)); _nprot++;
-    SEXP mean_bin_occupancy = PROTECT(Rf_allocVector(REALSXP, n_points)); _nprot++;
-    SEXP max_bin_occupancy = PROTECT(Rf_allocVector(INTSXP, n_points)); _nprot++;
-    SEXP sturges_bins = PROTECT(Rf_allocVector(INTSXP, n_points)); _nprot++;
-    SEXP fd_bins = PROTECT(Rf_allocVector(INTSXP, n_points)); _nprot++;
-    SEXP pmfs = PROTECT(Rf_allocVector(REALSXP, n_points * 256 * n_studies)); _nprot++;
+    R_xlen_t _n_occupancy_failed = tox_count("occupancy_failed", (double) n_points);
+    unsigned char* _c_occupancy_failed = tox_bool_alloc(_n_occupancy_failed);
+    R_xlen_t _n_n_pooled_residuals = tox_count("n_pooled_residuals", (double) n_points);
+    SEXP n_pooled_residuals = PROTECT(Rf_allocVector(INTSXP, _n_n_pooled_residuals)); _nprot++;
+    R_xlen_t _n_min_bin_occupancy = tox_count("min_bin_occupancy", (double) n_points);
+    SEXP min_bin_occupancy = PROTECT(Rf_allocVector(INTSXP, _n_min_bin_occupancy)); _nprot++;
+    R_xlen_t _n_mean_bin_occupancy = tox_count("mean_bin_occupancy", (double) n_points);
+    SEXP mean_bin_occupancy = PROTECT(Rf_allocVector(REALSXP, _n_mean_bin_occupancy)); _nprot++;
+    R_xlen_t _n_max_bin_occupancy = tox_count("max_bin_occupancy", (double) n_points);
+    SEXP max_bin_occupancy = PROTECT(Rf_allocVector(INTSXP, _n_max_bin_occupancy)); _nprot++;
+    R_xlen_t _n_sturges_bins = tox_count("sturges_bins", (double) n_points);
+    SEXP sturges_bins = PROTECT(Rf_allocVector(INTSXP, _n_sturges_bins)); _nprot++;
+    R_xlen_t _n_fd_bins = tox_count("fd_bins", (double) n_points);
+    SEXP fd_bins = PROTECT(Rf_allocVector(INTSXP, _n_fd_bins)); _nprot++;
+    R_xlen_t _n_pmfs = tox_count("pmfs", (double) n_points * 256.0 * (double) n_studies);
+    SEXP pmfs = PROTECT(Rf_allocVector(REALSXP, _n_pmfs)); _nprot++;
     { SEXP _dim_pmfs = PROTECT(Rf_allocVector(INTSXP, 3)); INTEGER(_dim_pmfs)[0] = n_points; INTEGER(_dim_pmfs)[1] = 256; INTEGER(_dim_pmfs)[2] = n_studies; Rf_setAttrib(pmfs, R_DimSymbol, _dim_pmfs); UNPROTECT(1); }
-    SEXP counts = PROTECT(Rf_allocVector(INTSXP, n_points * 256 * n_studies)); _nprot++;
+    R_xlen_t _n_counts = tox_count("counts", (double) n_points * 256.0 * (double) n_studies);
+    SEXP counts = PROTECT(Rf_allocVector(INTSXP, _n_counts)); _nprot++;
     { SEXP _dim_counts = PROTECT(Rf_allocVector(INTSXP, 3)); INTEGER(_dim_counts)[0] = n_points; INTEGER(_dim_counts)[1] = 256; INTEGER(_dim_counts)[2] = n_studies; Rf_setAttrib(counts, R_DimSymbol, _dim_counts); UNPROTECT(1); }
-    SEXP included_n_reps = PROTECT(Rf_allocVector(INTSXP, n_points * n_studies)); _nprot++;
+    R_xlen_t _n_included_n_reps = tox_count("included_n_reps", (double) n_points * (double) n_studies);
+    SEXP included_n_reps = PROTECT(Rf_allocVector(INTSXP, _n_included_n_reps)); _nprot++;
     { SEXP _dim_included_n_reps = PROTECT(Rf_allocVector(INTSXP, 2)); INTEGER(_dim_included_n_reps)[0] = n_points; INTEGER(_dim_included_n_reps)[1] = n_studies; Rf_setAttrib(included_n_reps, R_DimSymbol, _dim_included_n_reps); UNPROTECT(1); }
-    SEXP mean_pmf = PROTECT(Rf_allocVector(REALSXP, n_points * 256)); _nprot++;
+    R_xlen_t _n_mean_pmf = tox_count("mean_pmf", (double) n_points * 256.0);
+    SEXP mean_pmf = PROTECT(Rf_allocVector(REALSXP, _n_mean_pmf)); _nprot++;
     { SEXP _dim_mean_pmf = PROTECT(Rf_allocVector(INTSXP, 2)); INTEGER(_dim_mean_pmf)[0] = n_points; INTEGER(_dim_mean_pmf)[1] = 256; Rf_setAttrib(mean_pmf, R_DimSymbol, _dim_mean_pmf); UNPROTECT(1); }
-    SEXP mean_pmf_counts = PROTECT(Rf_allocVector(INTSXP, n_points * 256)); _nprot++;
+    R_xlen_t _n_mean_pmf_counts = tox_count("mean_pmf_counts", (double) n_points * 256.0);
+    SEXP mean_pmf_counts = PROTECT(Rf_allocVector(INTSXP, _n_mean_pmf_counts)); _nprot++;
     { SEXP _dim_mean_pmf_counts = PROTECT(Rf_allocVector(INTSXP, 2)); INTEGER(_dim_mean_pmf_counts)[0] = n_points; INTEGER(_dim_mean_pmf_counts)[1] = 256; Rf_setAttrib(mean_pmf_counts, R_DimSymbol, _dim_mean_pmf_counts); UNPROTECT(1); }
-    SEXP mean_pmf_included_n_reps = PROTECT(Rf_allocVector(INTSXP, n_points)); _nprot++;
-    SEXP js_divergences = PROTECT(Rf_allocVector(REALSXP, n_points * n_studies)); _nprot++;
+    R_xlen_t _n_mean_pmf_included_n_reps = tox_count("mean_pmf_included_n_reps", (double) n_points);
+    SEXP mean_pmf_included_n_reps = PROTECT(Rf_allocVector(INTSXP, _n_mean_pmf_included_n_reps)); _nprot++;
+    R_xlen_t _n_js_divergences = tox_count("js_divergences", (double) n_points * (double) n_studies);
+    SEXP js_divergences = PROTECT(Rf_allocVector(REALSXP, _n_js_divergences)); _nprot++;
     { SEXP _dim_js_divergences = PROTECT(Rf_allocVector(INTSXP, 2)); INTEGER(_dim_js_divergences)[0] = n_points; INTEGER(_dim_js_divergences)[1] = n_studies; Rf_setAttrib(js_divergences, R_DimSymbol, _dim_js_divergences); UNPROTECT(1); }
-    SEXP weights = PROTECT(Rf_allocVector(REALSXP, n_points * n_studies)); _nprot++;
+    R_xlen_t _n_weights = tox_count("weights", (double) n_points * (double) n_studies);
+    SEXP weights = PROTECT(Rf_allocVector(REALSXP, _n_weights)); _nprot++;
     { SEXP _dim_weights = PROTECT(Rf_allocVector(INTSXP, 2)); INTEGER(_dim_weights)[0] = n_points; INTEGER(_dim_weights)[1] = n_studies; Rf_setAttrib(weights, R_DimSymbol, _dim_weights); UNPROTECT(1); }
-    SEXP global_js_divergence = PROTECT(Rf_allocVector(REALSXP, n_studies)); _nprot++;
-    SEXP p_values = PROTECT(Rf_allocVector(REALSXP, n_studies)); _nprot++;
-    SEXP p_values_observed_consensus = PROTECT(Rf_allocVector(REALSXP, n_studies)); _nprot++;
-    double* tmp_neighborhood_residuals_gathered = (double*) R_alloc(max_n_reps_all_studies * _v_n_neighbors * n_points, sizeof(double));
-    double* tmp_permutation_mean_pmf = (double*) R_alloc(n_points * 256, sizeof(double));
-    int* tmp_permutation_point_pool = (int*) R_alloc(256, sizeof(int));
-    int* tmp_permutation_point_draw = (int*) R_alloc(256, sizeof(int));
-    double* tmp_pooled_residuals = (double*) R_alloc((max_n_reps_all_studies * _v_n_neighbors * n_studies), sizeof(double));
-    int* tmp_pooled_residuals_perm = (int*) R_alloc((max_n_reps_all_studies * _v_n_neighbors * n_studies), sizeof(int));
-    int* tmp_bin_counts_search = (int*) R_alloc(256, sizeof(int));
-    int* tmp_residual_to_study_perm = (int*) R_alloc((max_n_reps_all_studies * _v_n_neighbors * n_studies), sizeof(int));
-    int* tmp_study_block_ends = (int*) R_alloc(n_studies, sizeof(int));
-    int* tmp_study_block_sizes = (int*) R_alloc(n_studies, sizeof(int));
-    int* tmp_point_n_neighbors = (int*) R_alloc(n_studies, sizeof(int));
-    int* tmp_permutation_mean_pmf_counts = (int*) R_alloc(n_points * 256, sizeof(int));
-    int* tmp_permutation_counts = (int*) R_alloc(n_points * 256, sizeof(int));
-    double* tmp_permutation_pmfs = (double*) R_alloc(n_points * 256 * n_studies, sizeof(double));
-    double* tmp_permutation_js_divergences = (double*) R_alloc(n_points * n_studies, sizeof(double));
-    double* tmp_permutation_weights = (double*) R_alloc(n_points * n_studies, sizeof(double));
-    double* tmp_permutation_global_js_divergence = (double*) R_alloc(n_studies, sizeof(double));
+    R_xlen_t _n_global_js_divergence = tox_count("global_js_divergence", (double) n_studies);
+    SEXP global_js_divergence = PROTECT(Rf_allocVector(REALSXP, _n_global_js_divergence)); _nprot++;
+    R_xlen_t _n_p_values = tox_count("p_values", (double) n_studies);
+    SEXP p_values = PROTECT(Rf_allocVector(REALSXP, _n_p_values)); _nprot++;
+    R_xlen_t _n_p_values_observed_consensus = tox_count("p_values_observed_consensus", (double) n_studies);
+    SEXP p_values_observed_consensus = PROTECT(Rf_allocVector(REALSXP, _n_p_values_observed_consensus)); _nprot++;
+    R_xlen_t _n_tmp_neighborhood_residuals_gathered = tox_count("tmp_neighborhood_residuals_gathered", (double) max_n_reps_all_studies * (double) _v_n_neighbors * (double) n_points);
+    double* tmp_neighborhood_residuals_gathered = (double*) R_alloc((size_t) _n_tmp_neighborhood_residuals_gathered, sizeof(double));
+    R_xlen_t _n_tmp_permutation_mean_pmf = tox_count("tmp_permutation_mean_pmf", (double) n_points * 256.0);
+    double* tmp_permutation_mean_pmf = (double*) R_alloc((size_t) _n_tmp_permutation_mean_pmf, sizeof(double));
+    R_xlen_t _n_tmp_permutation_point_pool = tox_count("tmp_permutation_point_pool", 256.0);
+    int* tmp_permutation_point_pool = (int*) R_alloc((size_t) _n_tmp_permutation_point_pool, sizeof(int));
+    R_xlen_t _n_tmp_permutation_point_draw = tox_count("tmp_permutation_point_draw", 256.0);
+    int* tmp_permutation_point_draw = (int*) R_alloc((size_t) _n_tmp_permutation_point_draw, sizeof(int));
+    R_xlen_t _n_tmp_pooled_residuals = tox_count("tmp_pooled_residuals", tox_dmax(0.0, (double) max_n_reps_all_studies * (double) _v_n_neighbors * (double) n_studies));
+    double* tmp_pooled_residuals = (double*) R_alloc((size_t) _n_tmp_pooled_residuals, sizeof(double));
+    R_xlen_t _n_tmp_pooled_residuals_perm = tox_count("tmp_pooled_residuals_perm", tox_dmax(0.0, (double) max_n_reps_all_studies * (double) _v_n_neighbors * (double) n_studies));
+    int* tmp_pooled_residuals_perm = (int*) R_alloc((size_t) _n_tmp_pooled_residuals_perm, sizeof(int));
+    R_xlen_t _n_tmp_bin_counts_search = tox_count("tmp_bin_counts_search", 256.0);
+    int* tmp_bin_counts_search = (int*) R_alloc((size_t) _n_tmp_bin_counts_search, sizeof(int));
+    R_xlen_t _n_tmp_residual_to_study_perm = tox_count("tmp_residual_to_study_perm", tox_dmax(0.0, (double) max_n_reps_all_studies * (double) _v_n_neighbors * (double) n_studies));
+    int* tmp_residual_to_study_perm = (int*) R_alloc((size_t) _n_tmp_residual_to_study_perm, sizeof(int));
+    R_xlen_t _n_tmp_study_block_ends = tox_count("tmp_study_block_ends", (double) n_studies);
+    int* tmp_study_block_ends = (int*) R_alloc((size_t) _n_tmp_study_block_ends, sizeof(int));
+    R_xlen_t _n_tmp_study_block_sizes = tox_count("tmp_study_block_sizes", (double) n_studies);
+    int* tmp_study_block_sizes = (int*) R_alloc((size_t) _n_tmp_study_block_sizes, sizeof(int));
+    R_xlen_t _n_tmp_point_n_neighbors = tox_count("tmp_point_n_neighbors", (double) n_studies);
+    int* tmp_point_n_neighbors = (int*) R_alloc((size_t) _n_tmp_point_n_neighbors, sizeof(int));
+    R_xlen_t _n_tmp_permutation_mean_pmf_counts = tox_count("tmp_permutation_mean_pmf_counts", (double) n_points * 256.0);
+    int* tmp_permutation_mean_pmf_counts = (int*) R_alloc((size_t) _n_tmp_permutation_mean_pmf_counts, sizeof(int));
+    R_xlen_t _n_tmp_permutation_counts = tox_count("tmp_permutation_counts", (double) n_points * 256.0);
+    int* tmp_permutation_counts = (int*) R_alloc((size_t) _n_tmp_permutation_counts, sizeof(int));
+    R_xlen_t _n_tmp_permutation_pmfs = tox_count("tmp_permutation_pmfs", (double) n_points * 256.0 * (double) n_studies);
+    double* tmp_permutation_pmfs = (double*) R_alloc((size_t) _n_tmp_permutation_pmfs, sizeof(double));
+    R_xlen_t _n_tmp_permutation_js_divergences = tox_count("tmp_permutation_js_divergences", (double) n_points * (double) n_studies);
+    double* tmp_permutation_js_divergences = (double*) R_alloc((size_t) _n_tmp_permutation_js_divergences, sizeof(double));
+    R_xlen_t _n_tmp_permutation_weights = tox_count("tmp_permutation_weights", (double) n_points * (double) n_studies);
+    double* tmp_permutation_weights = (double*) R_alloc((size_t) _n_tmp_permutation_weights, sizeof(double));
+    R_xlen_t _n_tmp_permutation_global_js_divergence = tox_count("tmp_permutation_global_js_divergence", (double) n_studies);
+    double* tmp_permutation_global_js_divergence = (double*) R_alloc((size_t) _n_tmp_permutation_global_js_divergence, sizeof(double));
     int ierr = 0;
 
     run_js_comp_test_expert_c(
@@ -312,8 +378,11 @@ SEXP run_js_comp_test_expert_call(SEXP n_neighbors, SEXP gene_means, SEXP gene_m
         &ierr
     );
 
-    // convert the outputs back
-    SEXP occupancy_failed = PROTECT(tox_bool_out(_c_occupancy_failed, n_points)); _nprot++;
+    // convert the outputs back, unless the library reports an error
+    SEXP occupancy_failed = R_NilValue;
+    if (!tox_failed(ierr)) {
+        occupancy_failed = PROTECT(tox_bool_out(_c_occupancy_failed, _n_occupancy_failed)); _nprot++;
+    }
 
     SEXP _out = PROTECT(Rf_allocVector(VECSXP, 25)); _nprot++;
     SET_VECTOR_ELT(_out, 0, neighborhood_indices);
@@ -395,37 +464,59 @@ SEXP run_js_comp_test_adaptive_call(SEXP gene_means, SEXP residuals, SEXP pooled
     char* _c_bin_count_mode = tox_char_in(bin_count_mode, 29, "bin_count_mode");
 
     // outputs and work space
-    SEXP n_neighbors_per_point = PROTECT(Rf_allocVector(INTSXP, n_studies * n_points)); _nprot++;
+    R_xlen_t _n_n_neighbors_per_point = tox_count("n_neighbors_per_point", (double) n_studies * (double) n_points);
+    SEXP n_neighbors_per_point = PROTECT(Rf_allocVector(INTSXP, _n_n_neighbors_per_point)); _nprot++;
     { SEXP _dim_n_neighbors_per_point = PROTECT(Rf_allocVector(INTSXP, 2)); INTEGER(_dim_n_neighbors_per_point)[0] = n_studies; INTEGER(_dim_n_neighbors_per_point)[1] = n_points; Rf_setAttrib(n_neighbors_per_point, R_DimSymbol, _dim_n_neighbors_per_point); UNPROTECT(1); }
-    SEXP n_bins_per_point = PROTECT(Rf_allocVector(INTSXP, n_points)); _nprot++;
-    SEXP shared_residual_range_low = PROTECT(Rf_allocVector(REALSXP, n_points)); _nprot++;
-    SEXP shared_residual_range_high = PROTECT(Rf_allocVector(REALSXP, n_points)); _nprot++;
+    R_xlen_t _n_n_bins_per_point = tox_count("n_bins_per_point", (double) n_points);
+    SEXP n_bins_per_point = PROTECT(Rf_allocVector(INTSXP, _n_n_bins_per_point)); _nprot++;
+    R_xlen_t _n_shared_residual_range_low = tox_count("shared_residual_range_low", (double) n_points);
+    SEXP shared_residual_range_low = PROTECT(Rf_allocVector(REALSXP, _n_shared_residual_range_low)); _nprot++;
+    R_xlen_t _n_shared_residual_range_high = tox_count("shared_residual_range_high", (double) n_points);
+    SEXP shared_residual_range_high = PROTECT(Rf_allocVector(REALSXP, _n_shared_residual_range_high)); _nprot++;
     int max_n_bins_per_point = 0;
-    unsigned char* _c_occupancy_failed = tox_bool_alloc(n_points);
-    SEXP n_pooled_residuals = PROTECT(Rf_allocVector(INTSXP, n_points)); _nprot++;
-    SEXP min_bin_occupancy = PROTECT(Rf_allocVector(INTSXP, n_points)); _nprot++;
-    SEXP mean_bin_occupancy = PROTECT(Rf_allocVector(REALSXP, n_points)); _nprot++;
-    SEXP max_bin_occupancy = PROTECT(Rf_allocVector(INTSXP, n_points)); _nprot++;
-    SEXP sturges_bins = PROTECT(Rf_allocVector(INTSXP, n_points)); _nprot++;
-    SEXP fd_bins = PROTECT(Rf_allocVector(INTSXP, n_points)); _nprot++;
-    SEXP pmfs = PROTECT(Rf_allocVector(REALSXP, n_points * 256 * n_studies)); _nprot++;
+    R_xlen_t _n_occupancy_failed = tox_count("occupancy_failed", (double) n_points);
+    unsigned char* _c_occupancy_failed = tox_bool_alloc(_n_occupancy_failed);
+    R_xlen_t _n_n_pooled_residuals = tox_count("n_pooled_residuals", (double) n_points);
+    SEXP n_pooled_residuals = PROTECT(Rf_allocVector(INTSXP, _n_n_pooled_residuals)); _nprot++;
+    R_xlen_t _n_min_bin_occupancy = tox_count("min_bin_occupancy", (double) n_points);
+    SEXP min_bin_occupancy = PROTECT(Rf_allocVector(INTSXP, _n_min_bin_occupancy)); _nprot++;
+    R_xlen_t _n_mean_bin_occupancy = tox_count("mean_bin_occupancy", (double) n_points);
+    SEXP mean_bin_occupancy = PROTECT(Rf_allocVector(REALSXP, _n_mean_bin_occupancy)); _nprot++;
+    R_xlen_t _n_max_bin_occupancy = tox_count("max_bin_occupancy", (double) n_points);
+    SEXP max_bin_occupancy = PROTECT(Rf_allocVector(INTSXP, _n_max_bin_occupancy)); _nprot++;
+    R_xlen_t _n_sturges_bins = tox_count("sturges_bins", (double) n_points);
+    SEXP sturges_bins = PROTECT(Rf_allocVector(INTSXP, _n_sturges_bins)); _nprot++;
+    R_xlen_t _n_fd_bins = tox_count("fd_bins", (double) n_points);
+    SEXP fd_bins = PROTECT(Rf_allocVector(INTSXP, _n_fd_bins)); _nprot++;
+    R_xlen_t _n_pmfs = tox_count("pmfs", (double) n_points * 256.0 * (double) n_studies);
+    SEXP pmfs = PROTECT(Rf_allocVector(REALSXP, _n_pmfs)); _nprot++;
     { SEXP _dim_pmfs = PROTECT(Rf_allocVector(INTSXP, 3)); INTEGER(_dim_pmfs)[0] = n_points; INTEGER(_dim_pmfs)[1] = 256; INTEGER(_dim_pmfs)[2] = n_studies; Rf_setAttrib(pmfs, R_DimSymbol, _dim_pmfs); UNPROTECT(1); }
-    SEXP counts = PROTECT(Rf_allocVector(INTSXP, n_points * 256 * n_studies)); _nprot++;
+    R_xlen_t _n_counts = tox_count("counts", (double) n_points * 256.0 * (double) n_studies);
+    SEXP counts = PROTECT(Rf_allocVector(INTSXP, _n_counts)); _nprot++;
     { SEXP _dim_counts = PROTECT(Rf_allocVector(INTSXP, 3)); INTEGER(_dim_counts)[0] = n_points; INTEGER(_dim_counts)[1] = 256; INTEGER(_dim_counts)[2] = n_studies; Rf_setAttrib(counts, R_DimSymbol, _dim_counts); UNPROTECT(1); }
-    SEXP included_n_reps = PROTECT(Rf_allocVector(INTSXP, n_points * n_studies)); _nprot++;
+    R_xlen_t _n_included_n_reps = tox_count("included_n_reps", (double) n_points * (double) n_studies);
+    SEXP included_n_reps = PROTECT(Rf_allocVector(INTSXP, _n_included_n_reps)); _nprot++;
     { SEXP _dim_included_n_reps = PROTECT(Rf_allocVector(INTSXP, 2)); INTEGER(_dim_included_n_reps)[0] = n_points; INTEGER(_dim_included_n_reps)[1] = n_studies; Rf_setAttrib(included_n_reps, R_DimSymbol, _dim_included_n_reps); UNPROTECT(1); }
-    SEXP mean_pmf = PROTECT(Rf_allocVector(REALSXP, n_points * 256)); _nprot++;
+    R_xlen_t _n_mean_pmf = tox_count("mean_pmf", (double) n_points * 256.0);
+    SEXP mean_pmf = PROTECT(Rf_allocVector(REALSXP, _n_mean_pmf)); _nprot++;
     { SEXP _dim_mean_pmf = PROTECT(Rf_allocVector(INTSXP, 2)); INTEGER(_dim_mean_pmf)[0] = n_points; INTEGER(_dim_mean_pmf)[1] = 256; Rf_setAttrib(mean_pmf, R_DimSymbol, _dim_mean_pmf); UNPROTECT(1); }
-    SEXP mean_pmf_counts = PROTECT(Rf_allocVector(INTSXP, n_points * 256)); _nprot++;
+    R_xlen_t _n_mean_pmf_counts = tox_count("mean_pmf_counts", (double) n_points * 256.0);
+    SEXP mean_pmf_counts = PROTECT(Rf_allocVector(INTSXP, _n_mean_pmf_counts)); _nprot++;
     { SEXP _dim_mean_pmf_counts = PROTECT(Rf_allocVector(INTSXP, 2)); INTEGER(_dim_mean_pmf_counts)[0] = n_points; INTEGER(_dim_mean_pmf_counts)[1] = 256; Rf_setAttrib(mean_pmf_counts, R_DimSymbol, _dim_mean_pmf_counts); UNPROTECT(1); }
-    SEXP mean_pmf_included_n_reps = PROTECT(Rf_allocVector(INTSXP, n_points)); _nprot++;
-    SEXP js_divergences = PROTECT(Rf_allocVector(REALSXP, n_points * n_studies)); _nprot++;
+    R_xlen_t _n_mean_pmf_included_n_reps = tox_count("mean_pmf_included_n_reps", (double) n_points);
+    SEXP mean_pmf_included_n_reps = PROTECT(Rf_allocVector(INTSXP, _n_mean_pmf_included_n_reps)); _nprot++;
+    R_xlen_t _n_js_divergences = tox_count("js_divergences", (double) n_points * (double) n_studies);
+    SEXP js_divergences = PROTECT(Rf_allocVector(REALSXP, _n_js_divergences)); _nprot++;
     { SEXP _dim_js_divergences = PROTECT(Rf_allocVector(INTSXP, 2)); INTEGER(_dim_js_divergences)[0] = n_points; INTEGER(_dim_js_divergences)[1] = n_studies; Rf_setAttrib(js_divergences, R_DimSymbol, _dim_js_divergences); UNPROTECT(1); }
-    SEXP weights = PROTECT(Rf_allocVector(REALSXP, n_points * n_studies)); _nprot++;
+    R_xlen_t _n_weights = tox_count("weights", (double) n_points * (double) n_studies);
+    SEXP weights = PROTECT(Rf_allocVector(REALSXP, _n_weights)); _nprot++;
     { SEXP _dim_weights = PROTECT(Rf_allocVector(INTSXP, 2)); INTEGER(_dim_weights)[0] = n_points; INTEGER(_dim_weights)[1] = n_studies; Rf_setAttrib(weights, R_DimSymbol, _dim_weights); UNPROTECT(1); }
-    SEXP global_js_divergence = PROTECT(Rf_allocVector(REALSXP, n_studies)); _nprot++;
-    SEXP p_values = PROTECT(Rf_allocVector(REALSXP, n_studies)); _nprot++;
-    SEXP p_values_observed_consensus = PROTECT(Rf_allocVector(REALSXP, n_studies)); _nprot++;
+    R_xlen_t _n_global_js_divergence = tox_count("global_js_divergence", (double) n_studies);
+    SEXP global_js_divergence = PROTECT(Rf_allocVector(REALSXP, _n_global_js_divergence)); _nprot++;
+    R_xlen_t _n_p_values = tox_count("p_values", (double) n_studies);
+    SEXP p_values = PROTECT(Rf_allocVector(REALSXP, _n_p_values)); _nprot++;
+    R_xlen_t _n_p_values_observed_consensus = tox_count("p_values_observed_consensus", (double) n_studies);
+    SEXP p_values_observed_consensus = PROTECT(Rf_allocVector(REALSXP, _n_p_values_observed_consensus)); _nprot++;
     int ierr = 0;
 
     run_js_comp_test_adaptive_c(
@@ -471,8 +562,11 @@ SEXP run_js_comp_test_adaptive_call(SEXP gene_means, SEXP residuals, SEXP pooled
         &ierr
     );
 
-    // convert the outputs back
-    SEXP occupancy_failed = PROTECT(tox_bool_out(_c_occupancy_failed, n_points)); _nprot++;
+    // convert the outputs back, unless the library reports an error
+    SEXP occupancy_failed = R_NilValue;
+    if (!tox_failed(ierr)) {
+        occupancy_failed = PROTECT(tox_bool_out(_c_occupancy_failed, _n_occupancy_failed)); _nprot++;
+    }
 
     SEXP _out = PROTECT(Rf_allocVector(VECSXP, 24)); _nprot++;
     SET_VECTOR_ELT(_out, 0, n_neighbors_per_point);

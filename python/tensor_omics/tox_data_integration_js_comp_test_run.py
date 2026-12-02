@@ -74,7 +74,7 @@ _lib.run_js_comp_test_c.argtypes = (
 #: The wrapped procedure's arguments, so an error can name one
 _RUN_JS_COMP_TEST_ARGUMENTS = ("n_studies", "max_n_genes_all_studies", "max_n_reps_all_studies", "n_points", "n_neighbors", "gene_means", "residuals", "x_star", "neighborhood_indices", "neighborhood_range", "n_bins_per_point", "shared_residual_range_low", "shared_residual_range_high", "max_n_bins_per_point", "occupancy_failed", "n_pooled_residuals", "min_bin_occupancy", "mean_bin_occupancy", "max_bin_occupancy", "sturges_bins", "fd_bins", "pmfs", "counts", "included_n_reps", "mean_pmf", "mean_pmf_counts", "mean_pmf_included_n_reps", "js_divergences", "weights", "global_js_divergence", "p_values", "p_values_observed_consensus", "n_permutations", "random_seed", "min_residuals_per_bin", "m_min", "m_max", "gamma_occupancy", "lower_residual_range_quantile", "upper_residual_range_quantile", "bin_count_mode", "ierr",)
 #: For a derived argument, the one the caller passed it in
-_RUN_JS_COMP_TEST_ARGUMENT_SOURCES = ("gene_means", "gene_means", "residuals", "x_star", "neighborhood_indices", None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None,)
+_RUN_JS_COMP_TEST_ARGUMENT_SOURCES = ("gene_means", "gene_means", "residuals", "x_star", None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None,)
 
 _lib.run_js_comp_test_expert_c.restype = None
 _lib.run_js_comp_test_expert_c.argtypes = (
@@ -143,7 +143,7 @@ _lib.run_js_comp_test_expert_c.argtypes = (
 #: The wrapped procedure's arguments, so an error can name one
 _RUN_JS_COMP_TEST_EXPERT_ARGUMENTS = ("n_studies", "max_n_genes_all_studies", "max_n_reps_all_studies", "n_points", "n_neighbors", "gene_means", "gene_means_perms", "residuals", "x_star", "neighborhood_indices", "neighborhood_range", "n_bins_per_point", "shared_residual_range_low", "shared_residual_range_high", "max_n_bins_per_point", "occupancy_failed", "n_pooled_residuals", "min_bin_occupancy", "mean_bin_occupancy", "max_bin_occupancy", "sturges_bins", "fd_bins", "pmfs", "counts", "included_n_reps", "mean_pmf", "mean_pmf_counts", "mean_pmf_included_n_reps", "js_divergences", "weights", "global_js_divergence", "p_values", "p_values_observed_consensus", "tmp_neighborhood_residuals_gathered", "tmp_permutation_mean_pmf", "tmp_permutation_point_pool", "tmp_permutation_point_draw", "tmp_pooled_residuals", "tmp_pooled_residuals_perm", "tmp_bin_counts_search", "tmp_residual_to_study_perm", "tmp_study_block_ends", "tmp_study_block_sizes", "tmp_point_n_neighbors", "tmp_permutation_mean_pmf_counts", "tmp_permutation_counts", "tmp_permutation_pmfs", "tmp_permutation_js_divergences", "tmp_permutation_weights", "tmp_permutation_global_js_divergence", "n_permutations", "random_seed", "min_residuals_per_bin", "m_min", "m_max", "gamma_occupancy", "lower_residual_range_quantile", "upper_residual_range_quantile", "bin_count_mode", "ierr",)
 #: For a derived argument, the one the caller passed it in
-_RUN_JS_COMP_TEST_EXPERT_ARGUMENT_SOURCES = ("gene_means", "gene_means", "residuals", "x_star", "neighborhood_indices", None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None,)
+_RUN_JS_COMP_TEST_EXPERT_ARGUMENT_SOURCES = ("gene_means", "gene_means", "residuals", "x_star", None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None,)
 
 _lib.run_js_comp_test_adaptive_c.restype = None
 _lib.run_js_comp_test_adaptive_c.argtypes = (
@@ -412,7 +412,7 @@ def run_js_comp_test(
     Generated from the Fortran procedure `tox_data_integration_js_comp_test_run::run_js_comp_test`, whose argument names are
     the ones an error message reports.
 
-    This entry point computes `gene_means_perms`, `tmp_neighborhood_residuals_gathered`, `tmp_permutation_mean_pmf`, `tmp_permutation_point_pool`, `tmp_permutation_point_draw`, `tmp_pooled_residuals`, `tmp_pooled_residuals_perm`, `tmp_bin_counts_search`, `tmp_residual_to_study_perm`, `tmp_study_block_ends`, `tmp_study_block_sizes`, `tmp_point_n_neighbors`, `tmp_permutation_mean_pmf_counts`, `tmp_permutation_counts`, `tmp_permutation_pmfs`, `tmp_permutation_js_divergences`, `tmp_permutation_weights` and `tmp_permutation_global_js_divergence` for you and runs `prepare_gene_means_perms` first, which may answer the call outright.
+    This entry point computes `gene_means_perms` for you and runs `prepare_gene_means_perms` first, which may answer the call outright.
     Call `run_js_comp_test_expert` to do that yourself.
     """
     # check every input by the input contract, converting only when C needs it
@@ -429,6 +429,9 @@ def run_js_comp_test(
     lower_residual_range_quantile = _contract.real(lower_residual_range_quantile, "lower_residual_range_quantile")
     upper_residual_range_quantile = _contract.real(upper_residual_range_quantile, "upper_residual_range_quantile")
     bin_count_mode = _np.array([_contract.mode(bin_count_mode, "bin_count_mode", ("bin_count_occupancy", "bin_count_stone_equal", "bin_count_stone_size_weighted", "bin_count_stone_pooled",)).ljust(29)], dtype="S29")
+
+    # the outputs are allocated by a size the caller passes, which must not be negative
+    _contract.extent(n_neighbors, "n_neighbors")
 
     # what the inputs already say, rather than asking for it again
     n_studies = gene_means.shape[1]
@@ -794,8 +797,8 @@ def run_js_comp_test_expert(
     Generated from the Fortran procedure `tox_data_integration_js_comp_test_run::run_js_comp_test_expert`, whose argument names are
     the ones an error message reports.
 
-    The expert entry point: you supply `gene_means_perms`, `tmp_neighborhood_residuals_gathered`, `tmp_permutation_mean_pmf`, `tmp_permutation_point_pool`, `tmp_permutation_point_draw`, `tmp_pooled_residuals`, `tmp_pooled_residuals_perm`, `tmp_bin_counts_search`, `tmp_residual_to_study_perm`, `tmp_study_block_ends`, `tmp_study_block_sizes`, `tmp_point_n_neighbors`, `tmp_permutation_mean_pmf_counts`, `tmp_permutation_counts`, `tmp_permutation_pmfs`, `tmp_permutation_js_divergences`, `tmp_permutation_weights` and `tmp_permutation_global_js_divergence` yourself.
-    `run_js_comp_test` computes `gene_means_perms`, `tmp_neighborhood_residuals_gathered`, `tmp_permutation_mean_pmf`, `tmp_permutation_point_pool`, `tmp_permutation_point_draw`, `tmp_pooled_residuals`, `tmp_pooled_residuals_perm`, `tmp_bin_counts_search`, `tmp_residual_to_study_perm`, `tmp_study_block_ends`, `tmp_study_block_sizes`, `tmp_point_n_neighbors`, `tmp_permutation_mean_pmf_counts`, `tmp_permutation_counts`, `tmp_permutation_pmfs`, `tmp_permutation_js_divergences`, `tmp_permutation_weights` and `tmp_permutation_global_js_divergence` for you and runs `prepare_gene_means_perms` first, which may answer the call outright.
+    The expert entry point: you supply `gene_means_perms` yourself.
+    `run_js_comp_test` computes `gene_means_perms` for you and runs `prepare_gene_means_perms` first, which may answer the call outright.
     """
     # check every input by the input contract, converting only when C needs it
     n_neighbors = _contract.integer(n_neighbors, "n_neighbors")
@@ -812,6 +815,9 @@ def run_js_comp_test_expert(
     lower_residual_range_quantile = _contract.real(lower_residual_range_quantile, "lower_residual_range_quantile")
     upper_residual_range_quantile = _contract.real(upper_residual_range_quantile, "upper_residual_range_quantile")
     bin_count_mode = _np.array([_contract.mode(bin_count_mode, "bin_count_mode", ("bin_count_occupancy", "bin_count_stone_equal", "bin_count_stone_size_weighted", "bin_count_stone_pooled",)).ljust(29)], dtype="S29")
+
+    # the outputs are allocated by a size the caller passes, which must not be negative
+    _contract.extent(n_neighbors, "n_neighbors")
 
     # what the inputs already say, rather than asking for it again
     n_studies = gene_means.shape[1]
@@ -858,10 +864,10 @@ def run_js_comp_test_expert(
     tmp_permutation_mean_pmf = _np.empty((n_points, 256,), dtype=_np.float64, order='F')
     tmp_permutation_point_pool = _np.empty((256,), dtype=_np.int32, order='C')
     tmp_permutation_point_draw = _np.empty((256,), dtype=_np.int32, order='C')
-    tmp_pooled_residuals = _np.empty((max_n_reps_all_studies * n_neighbors * n_studies,), dtype=_np.float64, order='C')
-    tmp_pooled_residuals_perm = _np.empty((max_n_reps_all_studies * n_neighbors * n_studies,), dtype=_np.int32, order='C')
+    tmp_pooled_residuals = _np.empty((max(0, max_n_reps_all_studies * n_neighbors * n_studies),), dtype=_np.float64, order='C')
+    tmp_pooled_residuals_perm = _np.empty((max(0, max_n_reps_all_studies * n_neighbors * n_studies),), dtype=_np.int32, order='C')
     tmp_bin_counts_search = _np.empty((256,), dtype=_np.int32, order='C')
-    tmp_residual_to_study_perm = _np.empty((max_n_reps_all_studies * n_neighbors * n_studies,), dtype=_np.int32, order='C')
+    tmp_residual_to_study_perm = _np.empty((max(0, max_n_reps_all_studies * n_neighbors * n_studies),), dtype=_np.int32, order='C')
     tmp_study_block_ends = _np.empty((n_studies,), dtype=_np.int32, order='C')
     tmp_study_block_sizes = _np.empty((n_studies,), dtype=_np.int32, order='C')
     tmp_point_n_neighbors = _np.empty((n_studies,), dtype=_np.int32, order='C')

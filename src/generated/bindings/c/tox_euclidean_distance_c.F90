@@ -20,7 +20,10 @@ module tox_euclidean_distance_c
 contains
 
     !> summary: C-wrapper for [[tox_euclidean_distance(module):euclidean_distance(subroutine)]]
-    !| Calculates the L2 norm: `result = sqrt(sum((vec1_i - vec2_i)**2))`
+    !| Calculates the L2 norm: `result = sqrt(sum((vec1_i - vec2_i)**2))`, for vectors of any
+    !| finite magnitude: the differences are scaled by a power of two before they are squared, so
+    !| no square overflows or underflows, and the result is Inf only where the true distance
+    !| exceeds `huge`.
     subroutine euclidean_distance_c(&
             vec1,&
             vec2,&
@@ -59,6 +62,8 @@ contains
 
     !> summary: C-wrapper for [[tox_euclidean_distance(module):distance_to_centroid(subroutine)]]
     !| For each gene, extracts its expression vector and the centroid of its assigned family, then computes the Euclidean distance between them.
+    !| Any finite expression and centroids are measured, as in `euclidean_distance`: a distance is Inf only where the true
+    !| distance exceeds `huge`.
     subroutine distance_to_centroid_c(&
             n_genes,&
             n_families,&
@@ -80,14 +85,19 @@ contains
         real(c_double), dimension(n_tissues, n_genes), intent(in), target :: genes
             !! Gene expression matrix (n_tissues × n_genes), column-major
         real(c_double), dimension(n_tissues, n_families), intent(in), target :: centroids
-            !! Family centroid matrix (n_tissues × n_families), column-major, `-1.0_real64` for unassigned genes
+            !! Family centroid matrix (n_tissues × n_families), column-major
         integer(c_int), dimension(n_genes), intent(in), target :: gene_to_fam
             !! Index mapping -> each index `i` holds the family index for the corresponding gene in `genes`, using `0_int32` for unassigned genes
             !! The minimum valid value is `1_int32`.
             !! The maximum valid value is `n_families`.
             !! The value `0_int32` is additionally accepted.
         real(c_double), dimension(n_genes), intent(out), target :: distances
-            !! Output distances array
+            !! Euclidean distance from each gene to its own family's centroid. A gene carrying
+            !! `0_int32` in `gene_to_fam` has no centroid to measure against and
+            !! receives `-1.0_real64` instead of a distance -- a value no Euclidean
+            !! distance can take, so that summarising this array without excluding those genes is
+            !! visibly wrong rather than quietly biased. Which genes those are is `gene_to_fam`,
+            !! not a negative entry here.
         integer(c_int), intent(out), target :: ierr
             !! Error code; zero on success, non-zero on failure.
 

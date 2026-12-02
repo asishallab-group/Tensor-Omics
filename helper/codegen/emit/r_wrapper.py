@@ -11,10 +11,14 @@ classed conditions a caller can `tryCatch`, naming the argument in the caller's 
 
 from __future__ import annotations
 
-from .error_arguments import shapes_of, sources_of
+from .error_arguments import equalities_of, shapes_of, sources_of
+from .errors_r import CONSUMER_ERROR, NEGATIVE_EXTENT_MESSAGE
+from .producer_calls import auto_plans, returns_single, supplied_by
+from ..abi import extents
 from ..abi.model import CArgument, Conversion, CWrapper, CWrapperModule, Origin
 from ..ir.types import BaseType, Intent
 from ..render import Writer
+from ..synthesize import is_derived
 from .doc_literals import render as _render
 from .doc_roxygen import render_roxygen
 from .shape_checks import Position, declared_shape, extent_provider, reason, shape_checks
@@ -40,7 +44,7 @@ class RWrapperEmitter:
         never scanned (an NA is a NaN payload Fortran itself catches). See
         `design/language-layers.md`.
         """
-        return _VALIDATORS
+        return _VALIDATORS.replace("__NEGATIVE_EXTENT_MESSAGE__", NEGATIVE_EXTENT_MESSAGE)
 
     def module(self, module: CWrapperModule) -> str:
         # a module constant in an extent is its value here: this language cannot name it
@@ -63,6 +67,7 @@ class RWrapperEmitter:
         writer.line(f"{wrapper.stripped_name} <- function({params}) {{")
         with writer.indent():
             self._validate(writer, wrapper)
+            self._check_extents(writer, wrapper)
             self._compute_auto(writer, wrapper)
             self._check_shapes(writer, wrapper)
             self._call(writer, wrapper)
@@ -74,44 +79,78 @@ class RWrapperEmitter:
         """Fill each DM_OUTPUT_FROM(AUTO) argument by calling the producer's R wrapper.
 
         As in Python: the producer's own wrapper validates and error-checks, so this only
-        calls it, with the consumer's already-validated inputs. One call serves every
-        argument it supplies -- the producer behind `read_tox_data_into` unpacks a zip
-        archive, so calling it once per extent would re-do that work each time.
+        calls it, with the consumer's already-validated inputs, leaving out what its binding
+        derives itself; its error is raised again in this function's words
+        (`errors_r.CONSUMER_ERROR`). One call serves every argument it supplies -- the
+        producer behind `read_tox_data_into` unpacks a zip archive, so calling it once per
+        extent would re-do that work each time.
         """
         from ..abi.c_abi import stripped_name
 
-        wrote = False
+        plans = auto_plans(wrapper)
+        if not plans:
+            return
+        # what the producer's error is told this function's arguments are
+        tables = self._error_tables(writer, wrapper)
         calls: dict[tuple, str] = {}
-        for argument in wrapper:
-            roles = argument.source.roles if argument.source else None
-            plan = roles.computed_from if roles else None
-            if plan is None or not plan.is_automatic:
-                continue
+        for argument, plan in plans:
             producer = stripped_name(plan.producer)
             call_args = ", ".join(
                 f"{supply.name} = {self._producer_value(supply, wrapper)}"
-                for supply in plan.inputs
+                for supply in plan.binding_inputs if not self._may_be_absent(supply, wrapper)
             )
-            if self._producer_returns_single(plan.producer):
-                writer.line(f"{argument.name} <- {producer}({call_args})")
-                wrote = True
+            absent = [supply for supply in plan.binding_inputs
+                      if self._may_be_absent(supply, wrapper)]
+            if absent:
+                # an optional of the caller's without a default is left out where it is NULL,
+                # so absent stays absent and the producer's own default applies (P1)
+                given = ", ".join(
+                    f"if (!is.null({self._producer_value(supply, wrapper)})) "
+                    f"list({supply.name} = {self._producer_value(supply, wrapper)})"
+                    for supply in absent)
+                call = f"do.call({producer}, c(list({call_args}), {given}))"
+            else:
+                call = f"{producer}({call_args})"
+            if returns_single(plan.producer):
+                writer.line(f"{argument.name} <- {self._producer_call(wrapper, plan, call, tables)}")
                 continue
 
-            key = (producer, call_args)
+            key = (producer, call)
             if key not in calls:
                 suffix = "" if not calls else f"_{len(calls)}"
                 calls[key] = f".{producer}_result{suffix}"
-                writer.line(f"{calls[key]} <- {producer}({call_args})")
+                writer.line(f"{calls[key]} <- {self._producer_call(wrapper, plan, call, tables)}")
                 for supply in plan.inout_feedback:
                     # the producer refined a value we handed it (e.g. capped it); adopt it
                     writer.line(f"{supply.argument} <- {calls[key]}${supply.name}")
             writer.line(f"{argument.name} <- {calls[key]}${plan.output.name}")
-            wrote = True
-        if wrote:
-            writer.blank()
+        writer.blank()
+
+    @staticmethod
+    def _producer_call(wrapper: CWrapper, plan, call: str, tables: list[str]) -> str:
+        """The producer call, its error raised again naming this function's argument.
+
+        `supplied_by` maps each producer argument this function supplied to the position of
+        the argument that supplied it; the two tables are this function's own.
+        """
+        positions = ", ".join(f"{name} = {position}L"
+                              for name, position in supplied_by(plan, wrapper))
+        names = ", ".join(t for t in tables if "=" not in t)
+        return (f"tryCatch({call}, tox_error = function(e) "
+                f"{CONSUMER_ERROR}(e, c({positions}), {names}))")
+
+    @staticmethod
+    def _may_be_absent(supply, wrapper: CWrapper) -> bool:
+        """Whether the caller's argument supplying `supply` is an optional without a default,
+        which is `NULL` where it was left out."""
+        supplied = wrapper.argument(supply.argument) if supply.argument is not None else None
+        return supplied is not None and supplied.optional and not supplied.has_default
 
     def _producer_value(self, supply, wrapper: CWrapper) -> str:
-        """What to pass for one producer input: an argument, or a constant outright."""
+        """What to pass for one producer input: an argument, or a constant outright -- a mode
+        as its string, which the producer's binding maps to its code (rule T)."""
+        if supply.mode is not None:
+            return r_literal(supply.mode.string)
         if supply.is_constant:
             return r_literal(supply.constant)
         return self._r_value_of(supply.argument, wrapper)
@@ -119,8 +158,8 @@ class RWrapperEmitter:
     def _r_value_of(self, consumer_arg: str, wrapper: CWrapper) -> str:
         """The R expression for a consumer argument, to feed an AUTO producer call.
 
-        A user input is just its name; a derived extent is not in scope as a variable, so
-        it is spelled out (`length(values)`), which is what the caller would compute anyway.
+        A user input is just its name; a derived extent or shape is not in scope as a variable,
+        so it is spelled out (`length(values)`), which is what the caller would compute anyway.
         """
         argument = wrapper.argument(consumer_arg)
         roles = argument.source.roles if argument and argument.source else None
@@ -130,22 +169,14 @@ class RWrapperEmitter:
             position = extent_provider(argument, wrapper)
             if position is not None:
                 return self._position(position)
+        if roles is not None and roles.is_inferable_shape_arg:
+            # not in scope either: the shim reads a shape off its array (`tox_shape_of`), as
+            # the dim attribute or, for a plain vector, the length, so the call does the same
+            owner = roles.shape_of.name
+            return f"if (is.null(dim({owner}))) length({owner}) else dim({owner})"
         if roles is not None and roles.is_mask_count:
             return _mask_count(roles.mask_count_of.name)
         return consumer_arg
-
-    @staticmethod
-    def _producer_returns_single(producer) -> bool:
-        outputs = [
-            a for a in producer.arguments
-            if a.intent and a.intent.is_output
-            and a.name.lower() != "ierr"
-            and not (a.roles and a.roles.is_temporary)
-        ]
-        if producer.result is not None:
-            outputs.append(producer.result)
-        return len(outputs) == 1
-        return writer.render()
 
     def _inputs(self, wrapper: CWrapper) -> list[CArgument]:
         """What the user supplies -- the R function's parameters.
@@ -158,7 +189,7 @@ class RWrapperEmitter:
             for argument in wrapper
             if argument.intent.is_input
             and not argument.is_temporary
-            and not self._is_derived(argument)
+            and not is_derived(argument, wrapper)
             and (not argument.is_synthesised or self._must_be_supplied(argument, wrapper))
         ]
 
@@ -169,7 +200,7 @@ class RWrapperEmitter:
             for argument in wrapper
             if argument.intent.is_input
             and not argument.is_temporary
-            and not self._is_derived_in_c(argument)
+            and not self._is_derived_in_c(argument, wrapper)
             and (not argument.is_synthesised or self._must_be_supplied(argument, wrapper))
         ]
 
@@ -186,20 +217,11 @@ class RWrapperEmitter:
         return CCallEmitter()._must_be_supplied(argument, wrapper)
 
     @staticmethod
-    def _is_derived(argument: CArgument) -> bool:
-        roles = argument.source.roles if argument.source else None
-        return bool(roles and roles.is_derived)
+    def _is_derived_in_c(argument: CArgument, wrapper: CWrapper) -> bool:
+        """What the shim derives itself, so R does not pass it: the C emitter's own rule."""
+        from .c_call import CCallEmitter
 
-    @staticmethod
-    def _is_derived_in_c(argument: CArgument) -> bool:
-        # C derives extents/shapes/counts, but not computed args (R passes those)
-        roles = argument.source.roles if argument.source else None
-        if roles is None:
-            return False
-        if roles.is_computed:
-            return False
-        return (roles.is_inferable_extent or roles.is_inferable_shape_arg
-                or roles.is_mask_count)
+        return CCallEmitter._is_derived(argument, wrapper)
 
     def _param(self, argument: CArgument) -> str:
         if argument.optional:
@@ -221,6 +243,16 @@ class RWrapperEmitter:
                     writer.line(line)
             else:
                 writer.line(line)
+
+    @staticmethod
+    def _check_extents(writer: Writer, wrapper: CWrapper) -> None:
+        """Refuse a negative size the caller passed, before the shim allocates by it (#215).
+
+        After the scalar contract, which has made it a whole number, and before a producer is
+        called; zero and every documented bound stay the library's to check.
+        """
+        for argument in extents.caller_passed_extents(wrapper):
+            writer.line(f'.tox_check_extent({argument.name}, "{argument.name}")')
 
     def _coercion(self, argument: CArgument) -> str:
         name = f'"{argument.name}"'
@@ -324,6 +356,25 @@ class RWrapperEmitter:
         prefix = f'"{wrapper.stripped_name}_call"'
         args = f"{prefix}, {inputs}" if inputs else prefix
         writer.line(f".result <- .Call({args})")
+        # set before the producers are called where there are any, which report through them
+        tables = (self._error_table_names(wrapper) if auto_plans(wrapper)
+                  else self._error_tables(writer, wrapper))
+        writer.line(f".status <- check_err_code(.result$ierr, {', '.join(tables)})")
+        writer.blank()
+
+    def _error_table_names(self, wrapper: CWrapper) -> list[str]:
+        """What `check_err_code` is passed besides the code, as `_error_tables` names them."""
+        tables = [".arguments"]
+        if any(sources_of(wrapper.procedure)):
+            tables.append(".sources")
+        if any(shapes_of(wrapper, "r")):
+            tables.append("shapes = .shapes")
+        if any(equalities_of(wrapper.procedure, "r")):
+            tables.append("equals = .equals")
+        return tables
+
+    def _error_tables(self, writer: Writer, wrapper: CWrapper) -> list[str]:
+        """Set what an error is decoded against, and say how `check_err_code` is passed it."""
         names = ", ".join(f'"{a.name}"' for a in wrapper.procedure.arguments)
         writer.line(f".arguments <- c({names})")
         # and, positionally, the argument the caller passed that each was derived from
@@ -336,13 +387,12 @@ class RWrapperEmitter:
         if any(shapes):
             rendered = ", ".join(f'"{s}"' if s else "NA_character_" for s in shapes)
             writer.line(f".shapes <- c({rendered})")
-        tables = [".arguments"]
-        if any(sources):
-            tables.append(".sources")
-        if any(shapes):
-            tables.append("shapes = .shapes")
-        writer.line(f".status <- check_err_code(.result$ierr, {', '.join(tables)})")
-        writer.blank()
+        # and what a `DM_EQUALS` argument had to equal, which its error states
+        equalities = equalities_of(wrapper.procedure, "r")
+        if any(equalities):
+            rendered = ", ".join(f'"{e}"' if e else "NA_character_" for e in equalities)
+            writer.line(f".equals <- c({rendered})")
+        return self._error_table_names(wrapper)
 
     def _return(self, writer: Writer, wrapper: CWrapper) -> None:
         outputs = self._outputs(wrapper)
@@ -463,6 +513,14 @@ _VALIDATORS = r'''# Generated. Do not edit.
     .tox_argument_error(
       sprintf("'%s' must be a whole number in the integer range, not %s", name, format(x, digits = 15)),
       "tox_type_error", name)
+}
+
+# A size the caller passed, which the shim allocates by (a whole number by now): refused when
+# negative, before anything is allocated, since R would refuse it in its own words. Zero and
+# every documented bound stay the library's to check.
+.tox_check_extent <- function(x, name) {
+  if (x < 0L)
+    .tox_argument_error(sprintf("__NEGATIVE_EXTENT_MESSAGE__", name, x), "tox_type_error", name)
 }
 
 .tox_as_double_vector <- function(x, name) {

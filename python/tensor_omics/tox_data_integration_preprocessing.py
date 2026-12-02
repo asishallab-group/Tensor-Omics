@@ -70,7 +70,7 @@ _lib.pool_means_c.argtypes = (
 #: The wrapped procedure's arguments, so an error can name one
 _POOL_MEANS_ARGUMENTS = ("pooled_means", "pool_size", "n_points", "n_pool", "x_star", "ierr",)
 #: For a derived argument, the one the caller passed it in
-_POOL_MEANS_ARGUMENT_SOURCES = (None, "pooled_means", "x_star", None, None, None,)
+_POOL_MEANS_ARGUMENT_SOURCES = (None, "pooled_means", None, None, None, None,)
 
 _lib.pool_means_expert_c.restype = None
 _lib.pool_means_expert_c.argtypes = (
@@ -86,7 +86,7 @@ _lib.pool_means_expert_c.argtypes = (
 #: The wrapped procedure's arguments, so an error can name one
 _POOL_MEANS_EXPERT_ARGUMENTS = ("pooled_means", "pooled_means_perm", "pool_size", "n_points", "n_pool", "x_star", "ierr",)
 #: For a derived argument, the one the caller passed it in
-_POOL_MEANS_EXPERT_ARGUMENT_SOURCES = (None, None, "pooled_means", "x_star", None, None, None,)
+_POOL_MEANS_EXPERT_ARGUMENT_SOURCES = (None, None, "pooled_means", None, None, None, None,)
 
 _lib.pool_study_means_c.restype = None
 _lib.pool_study_means_c.argtypes = (
@@ -103,7 +103,7 @@ _lib.pool_study_means_c.argtypes = (
 #: The wrapped procedure's arguments, so an error can name one
 _POOL_STUDY_MEANS_ARGUMENTS = ("n_genes_S1", "mean_S1", "n_genes_S2", "mean_S2", "n_points", "n_pool", "x_star", "ierr",)
 #: For a derived argument, the one the caller passed it in
-_POOL_STUDY_MEANS_ARGUMENT_SOURCES = ("mean_S1", None, "mean_S2", None, "x_star", None, None, None,)
+_POOL_STUDY_MEANS_ARGUMENT_SOURCES = ("mean_S1", None, "mean_S2", None, None, None, None, None,)
 
 _lib.construct_neighborhoods_c.restype = None
 _lib.construct_neighborhoods_c.argtypes = (
@@ -122,7 +122,7 @@ _lib.construct_neighborhoods_c.argtypes = (
 #: The wrapped procedure's arguments, so an error can name one
 _CONSTRUCT_NEIGHBORHOODS_ARGUMENTS = ("n_points", "x_star", "n_genes_S", "mean_S", "n_reps_S", "resid_S", "neighborhood_residuals", "neighborhood_indices", "n_neighbors", "ierr",)
 #: For a derived argument, the one the caller passed it in
-_CONSTRUCT_NEIGHBORHOODS_ARGUMENT_SOURCES = ("x_star", None, "mean_S", None, "resid_S", None, None, None, "neighborhood_residuals", None,)
+_CONSTRUCT_NEIGHBORHOODS_ARGUMENT_SOURCES = ("x_star", None, "mean_S", None, "resid_S", None, None, None, None, None,)
 
 _lib.construct_neighborhoods_ranged_c.restype = None
 _lib.construct_neighborhoods_ranged_c.argtypes = (
@@ -139,7 +139,7 @@ _lib.construct_neighborhoods_ranged_c.argtypes = (
 #: The wrapped procedure's arguments, so an error can name one
 _CONSTRUCT_NEIGHBORHOODS_RANGED_ARGUMENTS = ("n_points", "x_star", "n_genes_S", "mean_S", "n_neighbors", "neighborhood_indices", "neighborhood_range", "ierr",)
 #: For a derived argument, the one the caller passed it in
-_CONSTRUCT_NEIGHBORHOODS_RANGED_ARGUMENT_SOURCES = ("x_star", None, "mean_S", None, "neighborhood_indices", None, None, None,)
+_CONSTRUCT_NEIGHBORHOODS_RANGED_ARGUMENT_SOURCES = ("x_star", None, "mean_S", None, None, None, None, None,)
 
 _lib.construct_neighborhoods_ranged_expert_c.restype = None
 _lib.construct_neighborhoods_ranged_expert_c.argtypes = (
@@ -157,7 +157,7 @@ _lib.construct_neighborhoods_ranged_expert_c.argtypes = (
 #: The wrapped procedure's arguments, so an error can name one
 _CONSTRUCT_NEIGHBORHOODS_RANGED_EXPERT_ARGUMENTS = ("n_points", "x_star", "n_genes_S", "mean_S", "mean_S_perm", "n_neighbors", "neighborhood_indices", "neighborhood_range", "ierr",)
 #: For a derived argument, the one the caller passed it in
-_CONSTRUCT_NEIGHBORHOODS_RANGED_EXPERT_ARGUMENT_SOURCES = ("x_star", None, "mean_S", None, None, "neighborhood_indices", None, None, None,)
+_CONSTRUCT_NEIGHBORHOODS_RANGED_EXPERT_ARGUMENT_SOURCES = ("x_star", None, "mean_S", None, None, None, None, None, None,)
 
 _lib.gather_pooled_neighborhood_residuals_c.restype = None
 _lib.gather_pooled_neighborhood_residuals_c.argtypes = (
@@ -380,6 +380,9 @@ def pool_means(
     pooled_means = _contract.reals(pooled_means, "pooled_means", ndim=1)
     n_points = _contract.integer(n_points, "n_points")
 
+    # the outputs are allocated by a size the caller passes, which must not be negative
+    _contract.extent(n_points, "n_points")
+
     # what the inputs already say, rather than asking for it again
     pool_size = pooled_means.shape[0]
 
@@ -461,6 +464,9 @@ def pool_means_expert(
     pooled_means = _contract.reals(pooled_means, "pooled_means", ndim=1)
     pooled_means_perm = _contract.integers(pooled_means_perm, "pooled_means_perm", ndim=1)
     n_points = _contract.integer(n_points, "n_points")
+
+    # the outputs are allocated by a size the caller passes, which must not be negative
+    _contract.extent(n_points, "n_points")
 
     # what the inputs already say, rather than asking for it again
     pool_size = pooled_means.shape[0]
@@ -544,6 +550,9 @@ def pool_study_means(
     mean_S1 = _contract.reals(mean_S1, "mean_S1", ndim=1)
     mean_S2 = _contract.reals(mean_S2, "mean_S2", ndim=1)
     n_points = _contract.integer(n_points, "n_points")
+
+    # the outputs are allocated by a size the caller passes, which must not be negative
+    _contract.extent(n_points, "n_points")
 
     # what the inputs already say, rather than asking for it again
     n_genes_S1 = mean_S1.shape[0]
@@ -632,6 +641,9 @@ def construct_neighborhoods(
     mean_S = _contract.reals(mean_S, "mean_S", ndim=1)
     resid_S = _contract.reals(resid_S, "resid_S", ndim=2, order="F")
     n_neighbors = _contract.integer(n_neighbors, "n_neighbors")
+
+    # the outputs are allocated by a size the caller passes, which must not be negative
+    _contract.extent(n_neighbors, "n_neighbors")
 
     # what the inputs already say, rather than asking for it again
     n_points = x_star.shape[0]
@@ -741,6 +753,9 @@ def construct_neighborhoods_ranged(
     mean_S = _contract.reals(mean_S, "mean_S", ndim=1)
     n_neighbors = _contract.integer(n_neighbors, "n_neighbors")
 
+    # the outputs are allocated by a size the caller passes, which must not be negative
+    _contract.extent(n_neighbors, "n_neighbors")
+
     # what the inputs already say, rather than asking for it again
     n_points = x_star.shape[0]
     n_genes_S = mean_S.shape[0]
@@ -848,6 +863,9 @@ def construct_neighborhoods_ranged_expert(
     mean_S_perm = _contract.integers(mean_S_perm, "mean_S_perm", ndim=1)
     n_neighbors = _contract.integer(n_neighbors, "n_neighbors")
 
+    # the outputs are allocated by a size the caller passes, which must not be negative
+    _contract.extent(n_neighbors, "n_neighbors")
+
     # what the inputs already say, rather than asking for it again
     n_points = x_star.shape[0]
     n_genes_S = mean_S.shape[0]
@@ -947,7 +965,7 @@ def gather_pooled_neighborhood_residuals(
         raise _ToxArgumentError(f"'neighborhood_indices_point' has {neighborhood_indices_point.shape[1]} along axis 1, but 'residuals' implies n_studies == {n_studies}; 'neighborhood_indices_point' is declared with shape (n_neighbors, n_studies)", argument="neighborhood_indices_point")
 
     # outputs and work arrays, which the caller never sees
-    pooled_residuals = _np.empty((max_n_reps_all_studies * n_neighbors * n_studies,), dtype=_np.float64, order='C')
+    pooled_residuals = _np.empty((max(0, max_n_reps_all_studies * n_neighbors * n_studies),), dtype=_np.float64, order='C')
     ierr = _ctypes.c_int(0)
 
     _lib.gather_pooled_neighborhood_residuals_c(
@@ -1151,12 +1169,12 @@ def construct_adaptive_neighborhoods(
 
     # outputs and work arrays, which the caller never sees
     n_points = _ctypes.c_int(0)
-    x_star = _np.empty((max_n_genes_all_studies * n_studies,), dtype=_np.float64, order='C')
-    pooled_neighborhood_range = _np.empty((2, max_n_genes_all_studies * n_studies,), dtype=_np.int32, order='F')
-    n_neighbors_per_point = _np.empty((n_studies, max_n_genes_all_studies * n_studies,), dtype=_np.int32, order='F')
-    stop_reason = _np.empty((max_n_genes_all_studies * n_studies,), dtype=_np.int32, order='C')
-    neighborhood_dispersion = _np.empty((max_n_genes_all_studies * n_studies,), dtype=_np.float64, order='C')
-    neighborhood_mad = _np.empty((max_n_genes_all_studies * n_studies,), dtype=_np.float64, order='C')
+    x_star = _np.empty((max(0, max_n_genes_all_studies * n_studies),), dtype=_np.float64, order='C')
+    pooled_neighborhood_range = _np.empty((2, max(0, max_n_genes_all_studies * n_studies),), dtype=_np.int32, order='F')
+    n_neighbors_per_point = _np.empty((n_studies, max(0, max_n_genes_all_studies * n_studies),), dtype=_np.int32, order='F')
+    stop_reason = _np.empty((max(0, max_n_genes_all_studies * n_studies),), dtype=_np.int32, order='C')
+    neighborhood_dispersion = _np.empty((max(0, max_n_genes_all_studies * n_studies),), dtype=_np.float64, order='C')
+    neighborhood_mad = _np.empty((max(0, max_n_genes_all_studies * n_studies),), dtype=_np.float64, order='C')
     max_n_neighbors = _ctypes.c_int(0)
     construction_status = _ctypes.c_int(0)
     ierr = _ctypes.c_int(0)

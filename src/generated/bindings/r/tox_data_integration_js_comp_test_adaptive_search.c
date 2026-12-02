@@ -3,7 +3,7 @@
 #include <R.h>
 #include <Rinternals.h>
 #include "tox_marshal.h"
-// tox_marshal.h 0e5d25b7db337126 -- its hash, so that fpm, which only hashes this file, recompiles it when the header changes
+// tox_marshal.h 25dda4e16d30637c -- its hash, so that fpm, which only hashes this file, recompiles it when the header changes
 
 // the Fortran C-ABI symbols this module calls
 void calc_adaptive_js_comp_test_bounds_c(const int*, const int*, int*, int*);
@@ -45,7 +45,8 @@ SEXP generate_adaptive_js_comp_test_candidates_call(SEXP max_n_genes_all_studies
     int _v_n_studies = Rf_asInteger(n_studies);
 
     // outputs and work space
-    SEXP candidates_k_start_k_step_k_max = PROTECT(Rf_allocVector(INTSXP, 3 * 16)); _nprot++;
+    R_xlen_t _n_candidates_k_start_k_step_k_max = tox_count("candidates_k_start_k_step_k_max", 3.0 * 16.0);
+    SEXP candidates_k_start_k_step_k_max = PROTECT(Rf_allocVector(INTSXP, _n_candidates_k_start_k_step_k_max)); _nprot++;
     { SEXP _dim_candidates_k_start_k_step_k_max = PROTECT(Rf_allocVector(INTSXP, 2)); INTEGER(_dim_candidates_k_start_k_step_k_max)[0] = 3; INTEGER(_dim_candidates_k_start_k_step_k_max)[1] = 16; Rf_setAttrib(candidates_k_start_k_step_k_max, R_DimSymbol, _dim_candidates_k_start_k_step_k_max); UNPROTECT(1); }
     int n_candidates = 0;
     int ierr = 0;
@@ -110,56 +111,86 @@ SEXP run_js_comp_test_adaptive_parameter_search_call(SEXP gene_means, SEXP resid
     int k_step = 0;
     int k_max = 0;
     int n_points = 0;
-    SEXP n_bins_per_point = PROTECT(Rf_allocVector(INTSXP, _v_max_n_points_candidate)); _nprot++;
-    SEXP shared_residual_range_low = PROTECT(Rf_allocVector(REALSXP, _v_max_n_points_candidate)); _nprot++;
-    SEXP shared_residual_range_high = PROTECT(Rf_allocVector(REALSXP, _v_max_n_points_candidate)); _nprot++;
-    SEXP best_candidate_confidence_interval = PROTECT(Rf_allocVector(REALSXP, 2 * n_studies)); _nprot++;
+    R_xlen_t _n_n_bins_per_point = tox_count("n_bins_per_point", (double) _v_max_n_points_candidate);
+    SEXP n_bins_per_point = PROTECT(Rf_allocVector(INTSXP, _n_n_bins_per_point)); _nprot++;
+    R_xlen_t _n_shared_residual_range_low = tox_count("shared_residual_range_low", (double) _v_max_n_points_candidate);
+    SEXP shared_residual_range_low = PROTECT(Rf_allocVector(REALSXP, _n_shared_residual_range_low)); _nprot++;
+    R_xlen_t _n_shared_residual_range_high = tox_count("shared_residual_range_high", (double) _v_max_n_points_candidate);
+    SEXP shared_residual_range_high = PROTECT(Rf_allocVector(REALSXP, _n_shared_residual_range_high)); _nprot++;
+    R_xlen_t _n_best_candidate_confidence_interval = tox_count("best_candidate_confidence_interval", 2.0 * (double) n_studies);
+    SEXP best_candidate_confidence_interval = PROTECT(Rf_allocVector(REALSXP, _n_best_candidate_confidence_interval)); _nprot++;
     { SEXP _dim_best_candidate_confidence_interval = PROTECT(Rf_allocVector(INTSXP, 2)); INTEGER(_dim_best_candidate_confidence_interval)[0] = 2; INTEGER(_dim_best_candidate_confidence_interval)[1] = n_studies; Rf_setAttrib(best_candidate_confidence_interval, R_DimSymbol, _dim_best_candidate_confidence_interval); UNPROTECT(1); }
     unsigned char plateau_established = 0;
     int n_admissible_evaluated = 0;
-    SEXP trace_k_start = PROTECT(Rf_allocVector(INTSXP, 16)); _nprot++;
-    SEXP trace_k_step = PROTECT(Rf_allocVector(INTSXP, 16)); _nprot++;
-    SEXP trace_k_max = PROTECT(Rf_allocVector(INTSXP, 16)); _nprot++;
-    SEXP trace_n_points = PROTECT(Rf_allocVector(INTSXP, 16)); _nprot++;
-    SEXP trace_global_js_divergence = PROTECT(Rf_allocVector(REALSXP, n_studies * 16)); _nprot++;
+    R_xlen_t _n_trace_k_start = tox_count("trace_k_start", 16.0);
+    SEXP trace_k_start = PROTECT(Rf_allocVector(INTSXP, _n_trace_k_start)); _nprot++;
+    R_xlen_t _n_trace_k_step = tox_count("trace_k_step", 16.0);
+    SEXP trace_k_step = PROTECT(Rf_allocVector(INTSXP, _n_trace_k_step)); _nprot++;
+    R_xlen_t _n_trace_k_max = tox_count("trace_k_max", 16.0);
+    SEXP trace_k_max = PROTECT(Rf_allocVector(INTSXP, _n_trace_k_max)); _nprot++;
+    R_xlen_t _n_trace_n_points = tox_count("trace_n_points", 16.0);
+    SEXP trace_n_points = PROTECT(Rf_allocVector(INTSXP, _n_trace_n_points)); _nprot++;
+    R_xlen_t _n_trace_global_js_divergence = tox_count("trace_global_js_divergence", (double) n_studies * 16.0);
+    SEXP trace_global_js_divergence = PROTECT(Rf_allocVector(REALSXP, _n_trace_global_js_divergence)); _nprot++;
     { SEXP _dim_trace_global_js_divergence = PROTECT(Rf_allocVector(INTSXP, 2)); INTEGER(_dim_trace_global_js_divergence)[0] = n_studies; INTEGER(_dim_trace_global_js_divergence)[1] = 16; Rf_setAttrib(trace_global_js_divergence, R_DimSymbol, _dim_trace_global_js_divergence); UNPROTECT(1); }
-    SEXP trace_ci_lower = PROTECT(Rf_allocVector(REALSXP, n_studies * 16)); _nprot++;
+    R_xlen_t _n_trace_ci_lower = tox_count("trace_ci_lower", (double) n_studies * 16.0);
+    SEXP trace_ci_lower = PROTECT(Rf_allocVector(REALSXP, _n_trace_ci_lower)); _nprot++;
     { SEXP _dim_trace_ci_lower = PROTECT(Rf_allocVector(INTSXP, 2)); INTEGER(_dim_trace_ci_lower)[0] = n_studies; INTEGER(_dim_trace_ci_lower)[1] = 16; Rf_setAttrib(trace_ci_lower, R_DimSymbol, _dim_trace_ci_lower); UNPROTECT(1); }
-    SEXP trace_ci_upper = PROTECT(Rf_allocVector(REALSXP, n_studies * 16)); _nprot++;
+    R_xlen_t _n_trace_ci_upper = tox_count("trace_ci_upper", (double) n_studies * 16.0);
+    SEXP trace_ci_upper = PROTECT(Rf_allocVector(REALSXP, _n_trace_ci_upper)); _nprot++;
     { SEXP _dim_trace_ci_upper = PROTECT(Rf_allocVector(INTSXP, 2)); INTEGER(_dim_trace_ci_upper)[0] = n_studies; INTEGER(_dim_trace_ci_upper)[1] = 16; Rf_setAttrib(trace_ci_upper, R_DimSymbol, _dim_trace_ci_upper); UNPROTECT(1); }
-    SEXP trace_ci_width = PROTECT(Rf_allocVector(REALSXP, n_studies * 16)); _nprot++;
+    R_xlen_t _n_trace_ci_width = tox_count("trace_ci_width", (double) n_studies * 16.0);
+    SEXP trace_ci_width = PROTECT(Rf_allocVector(REALSXP, _n_trace_ci_width)); _nprot++;
     { SEXP _dim_trace_ci_width = PROTECT(Rf_allocVector(INTSXP, 2)); INTEGER(_dim_trace_ci_width)[0] = n_studies; INTEGER(_dim_trace_ci_width)[1] = 16; Rf_setAttrib(trace_ci_width, R_DimSymbol, _dim_trace_ci_width); UNPROTECT(1); }
-    SEXP trace_ci_width_relative = PROTECT(Rf_allocVector(REALSXP, n_studies * 16)); _nprot++;
+    R_xlen_t _n_trace_ci_width_relative = tox_count("trace_ci_width_relative", (double) n_studies * 16.0);
+    SEXP trace_ci_width_relative = PROTECT(Rf_allocVector(REALSXP, _n_trace_ci_width_relative)); _nprot++;
     { SEXP _dim_trace_ci_width_relative = PROTECT(Rf_allocVector(INTSXP, 2)); INTEGER(_dim_trace_ci_width_relative)[0] = n_studies; INTEGER(_dim_trace_ci_width_relative)[1] = 16; Rf_setAttrib(trace_ci_width_relative, R_DimSymbol, _dim_trace_ci_width_relative); UNPROTECT(1); }
-    SEXP trace_ci_overlap = PROTECT(Rf_allocVector(REALSXP, n_studies * 16)); _nprot++;
+    R_xlen_t _n_trace_ci_overlap = tox_count("trace_ci_overlap", (double) n_studies * 16.0);
+    SEXP trace_ci_overlap = PROTECT(Rf_allocVector(REALSXP, _n_trace_ci_overlap)); _nprot++;
     { SEXP _dim_trace_ci_overlap = PROTECT(Rf_allocVector(INTSXP, 2)); INTEGER(_dim_trace_ci_overlap)[0] = n_studies; INTEGER(_dim_trace_ci_overlap)[1] = 16; Rf_setAttrib(trace_ci_overlap, R_DimSymbol, _dim_trace_ci_overlap); UNPROTECT(1); }
-    SEXP trace_delta = PROTECT(Rf_allocVector(REALSXP, n_studies * 16)); _nprot++;
+    R_xlen_t _n_trace_delta = tox_count("trace_delta", (double) n_studies * 16.0);
+    SEXP trace_delta = PROTECT(Rf_allocVector(REALSXP, _n_trace_delta)); _nprot++;
     { SEXP _dim_trace_delta = PROTECT(Rf_allocVector(INTSXP, 2)); INTEGER(_dim_trace_delta)[0] = n_studies; INTEGER(_dim_trace_delta)[1] = 16; Rf_setAttrib(trace_delta, R_DimSymbol, _dim_trace_delta); UNPROTECT(1); }
-    SEXP trace_delta_median = PROTECT(Rf_allocVector(REALSXP, 16)); _nprot++;
-    SEXP trace_delta_max = PROTECT(Rf_allocVector(REALSXP, 16)); _nprot++;
-    SEXP trace_selected_n_bins = PROTECT(Rf_allocVector(INTSXP, _v_max_n_points_candidate * 16)); _nprot++;
+    R_xlen_t _n_trace_delta_median = tox_count("trace_delta_median", 16.0);
+    SEXP trace_delta_median = PROTECT(Rf_allocVector(REALSXP, _n_trace_delta_median)); _nprot++;
+    R_xlen_t _n_trace_delta_max = tox_count("trace_delta_max", 16.0);
+    SEXP trace_delta_max = PROTECT(Rf_allocVector(REALSXP, _n_trace_delta_max)); _nprot++;
+    R_xlen_t _n_trace_selected_n_bins = tox_count("trace_selected_n_bins", (double) _v_max_n_points_candidate * 16.0);
+    SEXP trace_selected_n_bins = PROTECT(Rf_allocVector(INTSXP, _n_trace_selected_n_bins)); _nprot++;
     { SEXP _dim_trace_selected_n_bins = PROTECT(Rf_allocVector(INTSXP, 2)); INTEGER(_dim_trace_selected_n_bins)[0] = _v_max_n_points_candidate; INTEGER(_dim_trace_selected_n_bins)[1] = 16; Rf_setAttrib(trace_selected_n_bins, R_DimSymbol, _dim_trace_selected_n_bins); UNPROTECT(1); }
-    unsigned char* _c_trace_occupancy_failed = tox_bool_alloc(_v_max_n_points_candidate * 16);
-    SEXP trace_n_pooled_residuals = PROTECT(Rf_allocVector(INTSXP, _v_max_n_points_candidate * 16)); _nprot++;
+    R_xlen_t _n_trace_occupancy_failed = tox_count("trace_occupancy_failed", (double) _v_max_n_points_candidate * 16.0);
+    unsigned char* _c_trace_occupancy_failed = tox_bool_alloc(_n_trace_occupancy_failed);
+    R_xlen_t _n_trace_n_pooled_residuals = tox_count("trace_n_pooled_residuals", (double) _v_max_n_points_candidate * 16.0);
+    SEXP trace_n_pooled_residuals = PROTECT(Rf_allocVector(INTSXP, _n_trace_n_pooled_residuals)); _nprot++;
     { SEXP _dim_trace_n_pooled_residuals = PROTECT(Rf_allocVector(INTSXP, 2)); INTEGER(_dim_trace_n_pooled_residuals)[0] = _v_max_n_points_candidate; INTEGER(_dim_trace_n_pooled_residuals)[1] = 16; Rf_setAttrib(trace_n_pooled_residuals, R_DimSymbol, _dim_trace_n_pooled_residuals); UNPROTECT(1); }
-    SEXP trace_min_bin_occupancy = PROTECT(Rf_allocVector(INTSXP, _v_max_n_points_candidate * 16)); _nprot++;
+    R_xlen_t _n_trace_min_bin_occupancy = tox_count("trace_min_bin_occupancy", (double) _v_max_n_points_candidate * 16.0);
+    SEXP trace_min_bin_occupancy = PROTECT(Rf_allocVector(INTSXP, _n_trace_min_bin_occupancy)); _nprot++;
     { SEXP _dim_trace_min_bin_occupancy = PROTECT(Rf_allocVector(INTSXP, 2)); INTEGER(_dim_trace_min_bin_occupancy)[0] = _v_max_n_points_candidate; INTEGER(_dim_trace_min_bin_occupancy)[1] = 16; Rf_setAttrib(trace_min_bin_occupancy, R_DimSymbol, _dim_trace_min_bin_occupancy); UNPROTECT(1); }
-    SEXP trace_mean_bin_occupancy = PROTECT(Rf_allocVector(REALSXP, _v_max_n_points_candidate * 16)); _nprot++;
+    R_xlen_t _n_trace_mean_bin_occupancy = tox_count("trace_mean_bin_occupancy", (double) _v_max_n_points_candidate * 16.0);
+    SEXP trace_mean_bin_occupancy = PROTECT(Rf_allocVector(REALSXP, _n_trace_mean_bin_occupancy)); _nprot++;
     { SEXP _dim_trace_mean_bin_occupancy = PROTECT(Rf_allocVector(INTSXP, 2)); INTEGER(_dim_trace_mean_bin_occupancy)[0] = _v_max_n_points_candidate; INTEGER(_dim_trace_mean_bin_occupancy)[1] = 16; Rf_setAttrib(trace_mean_bin_occupancy, R_DimSymbol, _dim_trace_mean_bin_occupancy); UNPROTECT(1); }
-    SEXP trace_max_bin_occupancy = PROTECT(Rf_allocVector(INTSXP, _v_max_n_points_candidate * 16)); _nprot++;
+    R_xlen_t _n_trace_max_bin_occupancy = tox_count("trace_max_bin_occupancy", (double) _v_max_n_points_candidate * 16.0);
+    SEXP trace_max_bin_occupancy = PROTECT(Rf_allocVector(INTSXP, _n_trace_max_bin_occupancy)); _nprot++;
     { SEXP _dim_trace_max_bin_occupancy = PROTECT(Rf_allocVector(INTSXP, 2)); INTEGER(_dim_trace_max_bin_occupancy)[0] = _v_max_n_points_candidate; INTEGER(_dim_trace_max_bin_occupancy)[1] = 16; Rf_setAttrib(trace_max_bin_occupancy, R_DimSymbol, _dim_trace_max_bin_occupancy); UNPROTECT(1); }
-    SEXP trace_sturges_bins = PROTECT(Rf_allocVector(INTSXP, _v_max_n_points_candidate * 16)); _nprot++;
+    R_xlen_t _n_trace_sturges_bins = tox_count("trace_sturges_bins", (double) _v_max_n_points_candidate * 16.0);
+    SEXP trace_sturges_bins = PROTECT(Rf_allocVector(INTSXP, _n_trace_sturges_bins)); _nprot++;
     { SEXP _dim_trace_sturges_bins = PROTECT(Rf_allocVector(INTSXP, 2)); INTEGER(_dim_trace_sturges_bins)[0] = _v_max_n_points_candidate; INTEGER(_dim_trace_sturges_bins)[1] = 16; Rf_setAttrib(trace_sturges_bins, R_DimSymbol, _dim_trace_sturges_bins); UNPROTECT(1); }
-    SEXP trace_fd_bins = PROTECT(Rf_allocVector(INTSXP, _v_max_n_points_candidate * 16)); _nprot++;
+    R_xlen_t _n_trace_fd_bins = tox_count("trace_fd_bins", (double) _v_max_n_points_candidate * 16.0);
+    SEXP trace_fd_bins = PROTECT(Rf_allocVector(INTSXP, _n_trace_fd_bins)); _nprot++;
     { SEXP _dim_trace_fd_bins = PROTECT(Rf_allocVector(INTSXP, 2)); INTEGER(_dim_trace_fd_bins)[0] = _v_max_n_points_candidate; INTEGER(_dim_trace_fd_bins)[1] = 16; Rf_setAttrib(trace_fd_bins, R_DimSymbol, _dim_trace_fd_bins); UNPROTECT(1); }
-    SEXP trace_shared_residual_range_low = PROTECT(Rf_allocVector(REALSXP, _v_max_n_points_candidate * 16)); _nprot++;
+    R_xlen_t _n_trace_shared_residual_range_low = tox_count("trace_shared_residual_range_low", (double) _v_max_n_points_candidate * 16.0);
+    SEXP trace_shared_residual_range_low = PROTECT(Rf_allocVector(REALSXP, _n_trace_shared_residual_range_low)); _nprot++;
     { SEXP _dim_trace_shared_residual_range_low = PROTECT(Rf_allocVector(INTSXP, 2)); INTEGER(_dim_trace_shared_residual_range_low)[0] = _v_max_n_points_candidate; INTEGER(_dim_trace_shared_residual_range_low)[1] = 16; Rf_setAttrib(trace_shared_residual_range_low, R_DimSymbol, _dim_trace_shared_residual_range_low); UNPROTECT(1); }
-    SEXP trace_shared_residual_range_high = PROTECT(Rf_allocVector(REALSXP, _v_max_n_points_candidate * 16)); _nprot++;
+    R_xlen_t _n_trace_shared_residual_range_high = tox_count("trace_shared_residual_range_high", (double) _v_max_n_points_candidate * 16.0);
+    SEXP trace_shared_residual_range_high = PROTECT(Rf_allocVector(REALSXP, _n_trace_shared_residual_range_high)); _nprot++;
     { SEXP _dim_trace_shared_residual_range_high = PROTECT(Rf_allocVector(INTSXP, 2)); INTEGER(_dim_trace_shared_residual_range_high)[0] = _v_max_n_points_candidate; INTEGER(_dim_trace_shared_residual_range_high)[1] = 16; Rf_setAttrib(trace_shared_residual_range_high, R_DimSymbol, _dim_trace_shared_residual_range_high); UNPROTECT(1); }
     int n_candidates_tried = 0;
-    SEXP candidate_k_start = PROTECT(Rf_allocVector(INTSXP, 16)); _nprot++;
-    SEXP candidate_n_points = PROTECT(Rf_allocVector(INTSXP, 16)); _nprot++;
-    SEXP candidate_status = PROTECT(Rf_allocVector(INTSXP, 16)); _nprot++;
+    R_xlen_t _n_candidate_k_start = tox_count("candidate_k_start", 16.0);
+    SEXP candidate_k_start = PROTECT(Rf_allocVector(INTSXP, _n_candidate_k_start)); _nprot++;
+    R_xlen_t _n_candidate_n_points = tox_count("candidate_n_points", 16.0);
+    SEXP candidate_n_points = PROTECT(Rf_allocVector(INTSXP, _n_candidate_n_points)); _nprot++;
+    R_xlen_t _n_candidate_status = tox_count("candidate_status", 16.0);
+    SEXP candidate_status = PROTECT(Rf_allocVector(INTSXP, _n_candidate_status)); _nprot++;
     int ierr = 0;
 
     run_js_comp_test_adaptive_parameter_search_c(
@@ -231,9 +262,12 @@ SEXP run_js_comp_test_adaptive_parameter_search_call(SEXP gene_means, SEXP resid
         &ierr
     );
 
-    // convert the outputs back
-    SEXP trace_occupancy_failed = PROTECT(tox_bool_out(_c_trace_occupancy_failed, _v_max_n_points_candidate * 16)); _nprot++;
-    { SEXP _dim_trace_occupancy_failed = PROTECT(Rf_allocVector(INTSXP, 2)); INTEGER(_dim_trace_occupancy_failed)[0] = _v_max_n_points_candidate; INTEGER(_dim_trace_occupancy_failed)[1] = 16; Rf_setAttrib(trace_occupancy_failed, R_DimSymbol, _dim_trace_occupancy_failed); UNPROTECT(1); }
+    // convert the outputs back, unless the library reports an error
+    SEXP trace_occupancy_failed = R_NilValue;
+    if (!tox_failed(ierr)) {
+        trace_occupancy_failed = PROTECT(tox_bool_out(_c_trace_occupancy_failed, _n_trace_occupancy_failed)); _nprot++;
+        { SEXP _dim_trace_occupancy_failed = PROTECT(Rf_allocVector(INTSXP, 2)); INTEGER(_dim_trace_occupancy_failed)[0] = _v_max_n_points_candidate; INTEGER(_dim_trace_occupancy_failed)[1] = 16; Rf_setAttrib(trace_occupancy_failed, R_DimSymbol, _dim_trace_occupancy_failed); UNPROTECT(1); }
+    }
 
     SEXP _out = PROTECT(Rf_allocVector(VECSXP, 38)); _nprot++;
     SET_VECTOR_ELT(_out, 0, Rf_ScalarInteger(k_start));

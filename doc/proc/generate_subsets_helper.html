@@ -90,7 +90,7 @@
 
             <li class="list-inline-item" id="statements"><i class="fa fa-list-ol"></i>
               <a data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-html="true"
-                 title=" 0.6% of total for procedures.">106 statements</a>
+                 title=" 0.5% of total for procedures.">106 statements</a>
             </li>
 
             <li class="list-inline-item" id="source-file">
@@ -151,7 +151,7 @@
     </div>
     
     <div class="col-md-9" id='text'>
-    <h2>public pure subroutine generate_subsets_helper(candidate_mask, filtered_paralogs_mask, n_mask_chunks, pattern, ancestor, genes, n_genes, n_dims, tmp_paralog_vector, work_arr_paralog_subsets, n_paralog_subsets, n_results, n_active_masks, n_new_active_masks, dosage_max_angle, dosage_gain_gamma, subfunc_rdi_threshold, subfunc_paralog_norms, subfunc_sorted_paralog_norms_perm, tmp_subfunc_work_array, ierr)  
+    <h2>public pure subroutine generate_subsets_helper(candidate_mask, filtered_paralogs_bitmask, n_mask_chunks, pattern, ancestor, genes, n_genes, n_dims, tmp_paralog_vector, paralog_subsets_bitmasks, n_paralog_subsets, n_results, n_active_masks, n_new_active_masks, dosage_max_angle, dosage_gain_gamma, subfunc_rdi_threshold, subfunc_paralog_norms, subfunc_paralog_norms_perm, tmp_subfunc_work_array, ierr)  
 </h2>
         <div class="card mb-4">
       <h3 class="card-header card-title bg-light">Uses</h3>
@@ -204,7 +204,7 @@ also, prepare residual, so the extending gene just needs to be included in one o
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-filtered_paralogs_mask~2"></span>
+              <span class="anchor" id="variable-filtered_paralogs_bitmask~7"></span>
               integer(kind=int32),
             </td>
 <td>intent(in),</td>
@@ -212,14 +212,14 @@ also, prepare residual, so the extending gene just needs to be included in one o
               dimension(n_mask_chunks)
             </td>
             <td>::</td>
-            <td><strong>filtered_paralogs_mask</strong></td>
+            <td><strong>filtered_paralogs_bitmask</strong></td>
             <td>
                 <p>bit mask that will have indices of genes kept by pattern set to 1, else 0</p>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_mask_chunks~2"></span>
+              <span class="anchor" id="variable-n_mask_chunks~9"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -267,7 +267,7 @@ also, prepare residual, so the extending gene just needs to be included in one o
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ancestor~2"></span>
+              <span class="anchor" id="variable-ancestor~6"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -282,7 +282,7 @@ also, prepare residual, so the extending gene just needs to be included in one o
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-genes~3"></span>
+              <span class="anchor" id="variable-genes~9"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -297,7 +297,7 @@ also, prepare residual, so the extending gene just needs to be included in one o
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_genes~10"></span>
+              <span class="anchor" id="variable-n_genes~44"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -312,7 +312,7 @@ also, prepare residual, so the extending gene just needs to be included in one o
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_dims~6"></span>
+              <span class="anchor" id="variable-n_dims~13"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -327,7 +327,7 @@ also, prepare residual, so the extending gene just needs to be included in one o
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_paralog_vector~2"></span>
+              <span class="anchor" id="variable-tmp_paralog_vector~6"></span>
               real(kind=real64),
             </td>
 <td>intent(inout),</td>
@@ -342,22 +342,23 @@ also, prepare residual, so the extending gene just needs to be included in one o
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-work_arr_paralog_subsets~2"></span>
+              <span class="anchor" id="variable-paralog_subsets_bitmasks~6"></span>
               integer(kind=int32),
             </td>
-<td>intent(out),</td>
+<td>intent(inout),</td>
               <td></td>            <td>
               dimension(n_mask_chunks, n_paralog_subsets)
             </td>
             <td>::</td>
-            <td><strong>work_arr_paralog_subsets</strong></td>
+            <td><strong>paralog_subsets_bitmasks</strong></td>
             <td>
-                <p>working array to hold bitmask encoded subsets for detection.</p>
+                <p>working array to hold bitmask encoded subsets for detection; the results and active
+subsets already in it are kept</p>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_paralog_subsets~2"></span>
+              <span class="anchor" id="variable-n_paralog_subsets~6"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -367,12 +368,12 @@ also, prepare residual, so the extending gene just needs to be included in one o
             <td>::</td>
             <td><strong>n_paralog_subsets</strong></td>
             <td>
-                <p>number of gene subsets that can be stored in <code>work_arr_paralog_subsets</code>. <strong><em>USE <code>calc_work_arr_paralog_subsets_size</code> TO DETERMINE THIS NUMBER</em></strong></p>
+                <p>number of gene subsets that can be stored in <code>paralog_subsets_bitmasks</code>. <strong><em>USE <code>calc_paralog_subsets_bitmasks_size_impl</code> TO DETERMINE THIS NUMBER</em></strong></p>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_results~2"></span>
+              <span class="anchor" id="variable-n_results~6"></span>
               integer(kind=int32),
             </td>
 <td>intent(inout)</td>
@@ -382,7 +383,7 @@ also, prepare residual, so the extending gene just needs to be included in one o
             <td>::</td>
             <td><strong>n_results</strong></td>
             <td>
-                <p>number of results in <code>work_arr_paralog_subsets</code></p>
+                <p>number of results in <code>paralog_subsets_bitmasks</code></p>
             </td>
         </tr>
         <tr>
@@ -397,7 +398,7 @@ also, prepare residual, so the extending gene just needs to be included in one o
             <td>::</td>
             <td><strong>n_active_masks</strong></td>
             <td>
-                <p>number of active subsets in <code>work_arr_paralog_subsets</code></p>
+                <p>number of active subsets in <code>paralog_subsets_bitmasks</code></p>
             </td>
         </tr>
         <tr>
@@ -412,7 +413,7 @@ also, prepare residual, so the extending gene just needs to be included in one o
             <td>::</td>
             <td><strong>n_new_active_masks</strong></td>
             <td>
-                <p>number of new active subsets in <code>work_arr_paralog_subsets</code></p>
+                <p>number of new active subsets in <code>paralog_subsets_bitmasks</code></p>
             </td>
         </tr>
         <tr>
@@ -472,12 +473,13 @@ also, prepare residual, so the extending gene just needs to be included in one o
             <td>::</td>
             <td><strong>subfunc_paralog_norms</strong></td>
             <td>
-                <p>euclidean norms of the genes, used for subset pruning (<code>norm</code> from <code>f42_vector_impl</code> computes them)</p>
+                <p>euclidean norms of the genes, used for subset pruning (<code>norm</code> from <code>f42_vector_impl</code> computes them).
+The routine trusts them to be the genes' own.</p>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-subfunc_sorted_paralog_norms_perm"></span>
+              <span class="anchor" id="variable-subfunc_paralog_norms_perm"></span>
               integer(kind=int32),
             </td>
 <td>intent(in),</td>
@@ -485,9 +487,14 @@ also, prepare residual, so the extending gene just needs to be included in one o
               dimension(n_genes)
             </td>
             <td>::</td>
-            <td><strong>subfunc_sorted_paralog_norms_perm</strong></td>
+            <td><strong>subfunc_paralog_norms_perm</strong></td>
             <td>
-                <p>ascending permutation of the norms, for subset pruning: the smallest norm among the genes that could extend a subset must not fall below the subset's angle to the ancestor</p>
+                <p>ascending permutation of <code>subfunc_paralog_norms</code>, for subset pruning: a subset is extended only
+while the smallest norm among all genes after its last one -- kept by the filter or
+not -- is at most the length of its residual. Only the entries' range is checked: a
+permutation that is not ascending gives wrong minima, and an order with a repeated
+entry (such as [1, 1, 1]) leaves part of the work array of minima unwritten, so the
+pruning reads uninitialised values.</p>
             </td>
         </tr>
         <tr>
@@ -507,7 +514,7 @@ also, prepare residual, so the extending gene just needs to be included in one o
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~78"></span>
+              <span class="anchor" id="variable-ierr~154"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -554,7 +561,7 @@ also, prepare residual, so the extending gene just needs to be included in one o
             <p class="text-end">
               Documentation generated by
               <a href="https://github.com/Fortran-FOSS-Programmers/ford">FORD</a>
- on 2026-10-30 09:20 +0000             </p>
+ on 2026-12-01 10:08 +0000             </p>
           </div>
         </div>
         <br>

@@ -2,7 +2,10 @@
 
 #' Compute the Euclidean distance between two vectors.
 #'
-#' Calculates the L2 norm: `result = sqrt(sum((vec1_i - vec2_i)**2))`
+#' Calculates the L2 norm: `result = sqrt(sum((vec1_i - vec2_i)**2))`, for vectors of any
+#' finite magnitude: the differences are scaled by a power of two before they are squared, so
+#' no square overflows or underflows, and the result is Inf only where the true distance
+#' exceeds `huge`.
 #'
 #' Generated from the Fortran procedure \code{tox_euclidean_distance::euclidean_distance}, whose argument names
 #' are the ones an error message reports.
@@ -28,17 +31,24 @@ euclidean_distance <- function(vec1, vec2) {
 #' Compute distance from each gene to its corresponding family centroid.
 #'
 #' For each gene, extracts its expression vector and the centroid of its assigned family, then computes the Euclidean distance between them.
+#' Any finite expression and centroids are measured, as in `euclidean_distance`: a distance is Inf only where the true
+#' distance exceeds `huge`.
 #'
 #' Generated from the Fortran procedure \code{tox_euclidean_distance::distance_to_centroid}, whose argument names
 #' are the ones an error message reports.
 #'
 #' @param genes a numeric matrix. Gene expression matrix (n_tissues × n_genes), column-major
-#' @param centroids a numeric matrix. Family centroid matrix (n_tissues × n_families), column-major, `-1.0` for unassigned genes
+#' @param centroids a numeric matrix. Family centroid matrix (n_tissues × n_families), column-major
 #' @param gene_to_fam a integer vector. Index mapping -> each index `i` holds the family index for the corresponding gene in `genes`, using `0` for unassigned genes
 #'   The minimum valid value is `1`.
 #'   The maximum valid value is `n_families`.
 #'   The value `0` is additionally accepted.
-#' @return a numeric vector. Output distances array
+#' @return a numeric vector. Euclidean distance from each gene to its own family's centroid. A gene carrying
+#'   `0` in `gene_to_fam` has no centroid to measure against and
+#'   receives `-1.0` instead of a distance -- a value no Euclidean
+#'   distance can take, so that summarising this array without excluding those genes is
+#'   visibly wrong rather than quietly biased. Which genes those are is `gene_to_fam`,
+#'   not a negative entry here.
 #' @export
 distance_to_centroid <- function(genes, centroids, gene_to_fam) {
     genes <- .tox_as_double_matrix(genes, "genes")

@@ -3,7 +3,7 @@
 #include <R.h>
 #include <Rinternals.h>
 #include "tox_marshal.h"
-// tox_marshal.h 0e5d25b7db337126 -- its hash, so that fpm, which only hashes this file, recompiles it when the header changes
+// tox_marshal.h 25dda4e16d30637c -- its hash, so that fpm, which only hashes this file, recompiles it when the header changes
 
 // the Fortran C-ABI symbols this module calls
 void gjct_permutation_test_c(const int*, const int*, const int*, const int*, const int*, const double*, const int*, const int*, const double*, double*, double*, const int*, int*);
@@ -26,8 +26,10 @@ SEXP gjct_permutation_test_call(SEXP n_permutations, SEXP mean_pmf_counts, SEXP 
     const int* _c_included_n_reps = tox_int_in(included_n_reps, "included_n_reps");
 
     // outputs and work space
-    SEXP p_values = PROTECT(Rf_allocVector(REALSXP, n_studies)); _nprot++;
-    SEXP p_values_observed_consensus = PROTECT(Rf_allocVector(REALSXP, n_studies)); _nprot++;
+    R_xlen_t _n_p_values = tox_count("p_values", (double) n_studies);
+    SEXP p_values = PROTECT(Rf_allocVector(REALSXP, _n_p_values)); _nprot++;
+    R_xlen_t _n_p_values_observed_consensus = tox_count("p_values_observed_consensus", (double) n_studies);
+    SEXP p_values_observed_consensus = PROTECT(Rf_allocVector(REALSXP, _n_p_values_observed_consensus)); _nprot++;
     int ierr = 0;
 
     gjct_permutation_test_c(

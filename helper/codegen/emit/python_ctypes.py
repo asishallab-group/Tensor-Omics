@@ -33,25 +33,37 @@ from ..names import (
     PYTHON_LOAD_LIBRARY,
     PYTHON_NULLABLE,
     PYTHON_NUMPY as _NP,
+    PYTHON_CONSUMER_ERROR,
     PYTHON_PACKAGE_IMPORTS,
     PYTHON_PACKAGE_MODULES,
+    PYTHON_PRODUCER_IMPORTS,
+    PYTHON_TOX_ERROR,
     PYTHON_STDLIB_IMPORTS,
     PYTHON_THIRD_PARTY_IMPORTS,
 )
 from ..render import Writer
-from .error_arguments import shapes_of, sources_of
+from .error_arguments import equalities_of, shapes_of, sources_of
 from .errors_python import public_names
+from .producer_calls import auto_plans, returns_single, supplied_by
+from ..synthesize import (
+    binding_computes,
+    carries_computed,
+    is_derived,
+    read_off_a_carrier,
+    readable_owners,
+)
 from .doc_literals import render as _render
 from .doc_numpydoc import _description, render_docstring
 from .shape_checks import Position, declared_shape, extent_provider, reason, shape_checks
 
-def _python_extent(extent: str) -> str:
-    """A Fortran extent expression as Python, through the one grammar the bindings evaluate.
+def _allocated_extent(extent: str) -> str:
+    """An extent the binding allocates or pads by, as Python, through the one grammar the
+    bindings evaluate, and never negative (`extents.clamped`).
 
-    `generate` has refused every extent a binding computes that lies outside it
+    `generate` has refused every extent a binding computes that lies outside the grammar
     (`abi.extents.check_binding_extents`), so this cannot fail on one that is emitted.
     """
-    return extents.to_python(extent)
+    return extents.to_python(extents.clamped(extent))
 
 def check_package_names(binding, catalogue: ErrorCatalogue,
                         diagnostics: DiagnosticBag) -> None:
@@ -220,7 +232,7 @@ def _character_dtype(argument: CArgument) -> str:
     extent = character_length(argument)
     if extent.isdigit():
         return f'"S{extent}"'
-    return 'f"S{' + _python_extent(extent) + '}"'
+    return 'f"S{' + _allocated_extent(extent) + '}"'
 
 
 def character_length(argument: CArgument) -> str:
@@ -239,7 +251,7 @@ def _pad_width(argument: CArgument) -> str | None:
     length = argument.source.type.length if argument.source else None
     if length is not None and length.is_assumed and argument.intent.is_input:
         return None
-    return _python_extent(character_length(argument))
+    return _allocated_extent(character_length(argument))
 
 
 def character_rank(argument: CArgument) -> int:
@@ -418,7 +430,10 @@ class PythonEmitter:
             for module_name, bound in group:
                 writer.line(f"import {module_name} as {bound}")
             writer.blank()
+        calls_producers = any(auto_plans(wrapper) for wrapper in module)
         for module_name, names in PYTHON_PACKAGE_IMPORTS:
+            if calls_producers and module_name == PYTHON_PRODUCER_IMPORTS[0]:
+                names = names + PYTHON_PRODUCER_IMPORTS[1]
             imported = ", ".join(f"{name} as {bound}" for name, bound in names)
             writer.line(f"from {module_name} import {imported}")
         writer.blank()
@@ -467,6 +482,15 @@ class PythonEmitter:
                 f"_{wrapper.stripped_name.upper()}_ARGUMENT_SHAPES = "
                 f"({rendered}{',' if rendered else ''})"
             )
+        # and what a `DM_EQUALS` argument had to equal, which its error states
+        equalities = equalities_of(wrapper.procedure, "python")
+        if any(equalities):
+            rendered = ", ".join(f'"{e}"' if e else "None" for e in equalities)
+            writer.line("#: For an argument with a DM_EQUALS, what it must equal")
+            writer.line(
+                f"_{wrapper.stripped_name.upper()}_ARGUMENT_EQUALS = "
+                f"({rendered}{',' if rendered else ''})"
+            )
         return writer.render()
 
     def _argtype(self, argument: CArgument) -> str:
@@ -507,6 +531,7 @@ class PythonEmitter:
             writer.block(render_docstring(wrapper, self))
             self._stash_raw(writer, wrapper)
             self._prepare_inputs(writer, wrapper)
+            self._check_extents(writer, wrapper)
             # extents a producer reads must be settled before it is called; extents read
             # off what a producer *makes* can only be settled after. So the derivation
             # brackets the producers: the plain ones first, the produced-from ones after.
@@ -541,7 +566,7 @@ class PythonEmitter:
             for argument in wrapper
             if argument.intent.is_input
             and not argument.is_temporary
-            and not self._is_derived(argument)
+            and not is_derived(argument, wrapper)
             and (not argument.is_synthesised or self._must_be_supplied(argument, wrapper))
         ]
 
@@ -555,11 +580,6 @@ class PythonEmitter:
         if argument.is_error:
             return False
         return not self._extent_expression(argument, wrapper)
-
-    @staticmethod
-    def _is_derived(argument: CArgument) -> bool:
-        roles = argument.source.roles if argument.source else None
-        return bool(roles and roles.is_derived)
 
     @staticmethod
     def _default_of(argument: CArgument) -> str | None:
@@ -579,6 +599,21 @@ class PythonEmitter:
             writer.line("# check every input by the input contract, converting only when C needs it")
             writer.extend(lines)
             writer.blank()
+
+    @staticmethod
+    def _check_extents(writer: Writer, wrapper: CWrapper) -> None:
+        """Refuse a negative size the caller passed, before anything is allocated by it (#215).
+
+        After the input contract, which has made it an int, and before a producer is called or
+        an output allocated. Zero and every documented bound stay the library's to check.
+        """
+        checked = extents.caller_passed_extents(wrapper)
+        if not checked:
+            return
+        writer.line("# the outputs are allocated by a size the caller passes, which must not be negative")
+        for argument in checked:
+            writer.line(f'{PYTHON_CONTRACT}.extent({argument.name}, "{argument.name}")')
+        writer.blank()
 
     def _prepare(self, argument: CArgument) -> str:
         """Prepare one input, reading its shape off first if that travels separately.
@@ -768,9 +803,22 @@ class PythonEmitter:
             writer.extend(body)
         return writer.render()
 
+    def _producer_keyword(self, supply, wrapper: CWrapper, stashes: dict[str, str]) -> str:
+        """One producer input of the call, as `name=value` -- or, for an optional of the caller's
+        without a default, left out where it is `None`, so absent stays absent and the
+        producer's own default applies (P1); its binding refuses `None` for a defaulted one."""
+        value = self._producer_value(supply, stashes)
+        supplied = wrapper.argument(supply.argument) if supply.argument is not None else None
+        if supplied is not None and supplied.optional and not supplied.has_default:
+            return f'**({{}} if {value} is None else {{"{supply.name}": {value}}})'
+        return f"{supply.name}={value}"
+
     @staticmethod
     def _producer_value(supply, stashes: dict[str, str]) -> str:
-        """What to pass for one producer input: an argument, or a constant outright."""
+        """What to pass for one producer input: an argument, or a constant outright -- a mode
+        as its string, which the producer's binding maps to its code (rule T)."""
+        if supply.mode is not None:
+            return python_literal(supply.mode.string)
         if supply.is_constant:
             return python_literal(supply.constant)
         return stashes.get(supply.argument, supply.argument)
@@ -789,11 +837,8 @@ class PythonEmitter:
         original is kept aside first.
         """
         stashes: dict[str, str] = {}
-        for argument in wrapper:
-            plan = argument.source.roles.computed_from if argument.source and argument.source.roles else None
-            if plan is None or not plan.is_automatic:
-                continue
-            for supply in plan.inputs:
+        for _, plan in auto_plans(wrapper):
+            for supply in plan.binding_inputs:
                 if supply.is_constant:
                     continue
                 name = supply.argument
@@ -818,6 +863,9 @@ class PythonEmitter:
         checking, so this just calls it. Its inputs -- the extents it reads -- are already
         derived (those that do not themselves come from a producer are), so it just passes
         them, taking the stashed pre-conversion value of any input preparation replaced.
+        What the producer's binding derives itself it is not passed.
+
+        Its error is raised again in this function's words (`_producer_call`).
 
         One call serves every argument it supplies. Producers are not cheap -- the one
         behind `read_tox_data_into` unpacks a zip archive -- so calling it once per
@@ -827,10 +875,7 @@ class PythonEmitter:
         calls: dict[tuple, str] = {}
         stashes = self._raw_stashes(wrapper)
         consumer_module = wrapper.procedure.module
-        for argument in wrapper:
-            plan = argument.source.roles.computed_from if argument.source and argument.source.roles else None
-            if plan is None or not plan.is_automatic:
-                continue
+        for argument, plan in auto_plans(wrapper):
             producer = stripped_name(plan.producer)
             if plan.producer.module is not consumer_module:
                 # Imported here rather than at the top of the file: two modules may size
@@ -839,18 +884,20 @@ class PythonEmitter:
             # the keyword is the *producer's* parameter name, the value the consumer's
             # argument; they coincide under name-matching but not when a table renames one
             call_args = ", ".join(
-                f"{supply.name}={self._producer_value(supply, stashes)}"
-                for supply in plan.inputs)
-            single = self._producer_returns_single(plan.producer)
+                self._producer_keyword(supply, wrapper, stashes)
+                for supply in plan.binding_inputs)
+            single = returns_single(plan.producer)
             if single:
-                lines.line(f"{argument.name} = {producer}({call_args})")
+                self._producer_call(lines, wrapper, plan,
+                                    f"{argument.name} = {producer}({call_args})")
                 continue
 
             key = (producer, call_args)
             if key not in calls:
                 calls[key] = f"_{producer}_result" if len(calls) == 0 else \
                     f"_{producer}_result_{len(calls)}"
-                lines.line(f"{calls[key]} = {producer}({call_args})")
+                self._producer_call(lines, wrapper, plan,
+                                    f"{calls[key]} = {producer}({call_args})")
                 for supply in plan.inout_feedback:
                     # the producer refined a value we handed it (e.g. capped it); adopt it
                     lines.line(f'{supply.argument} = {calls[key]}["{supply.name}"]')
@@ -860,18 +907,27 @@ class PythonEmitter:
             writer.extend(lines)
             writer.blank()
 
-    @staticmethod
-    def _producer_returns_single(producer) -> bool:
-        """Whether the producer's wrapper returns one value (not a dict of outputs)."""
-        outputs = [
-            a for a in producer.arguments
-            if a.intent and a.intent.is_output
-            and a.name.lower() != "ierr"
-            and not (a.roles and a.roles.is_temporary)
-        ]
-        if producer.result is not None:
-            outputs.append(producer.result)
-        return len(outputs) == 1
+    def _producer_call(self, lines: Writer, wrapper: CWrapper, plan, call: str) -> None:
+        """The producer call, its error raised again naming this function's argument.
+
+        The producer reports a bad input by its own parameter's name, which the caller of
+        this function never wrote: `supplied_by` maps it to the argument here that supplied
+        it, and nothing else to anything.
+        """
+        positions = ", ".join(f'"{name}": {position}'
+                              for name, position in supplied_by(plan, wrapper))
+        tables = [f"_{wrapper.stripped_name.upper()}_ARGUMENTS"]
+        if any(sources_of(wrapper.procedure)):
+            tables.append(f"_{wrapper.stripped_name.upper()}_ARGUMENT_SOURCES")
+        lines.line("try:")
+        with lines.indent():
+            lines.line(call)
+        lines.line(f"except {PYTHON_TOX_ERROR} as {PYTHON_CAUGHT_ERROR}:")
+        with lines.indent():
+            lines.line(
+                f"raise {PYTHON_CONSUMER_ERROR}({PYTHON_CAUGHT_ERROR}, {{{positions}}}, "
+                f"{', '.join(tables)}) from None"
+            )
 
     def _derive_extents(self, writer: Writer, wrapper: CWrapper,
                         from_computed: bool) -> None:
@@ -897,25 +953,12 @@ class PythonEmitter:
         """
         if argument.origin in (Origin.EXTENT, Origin.STRLEN):
             owner = wrapper.argument(argument.sizes)
-            return owner is not None and self._is_computed(owner)
-        roles = argument.source.roles if argument.source else None
-        if roles is None or not roles.is_extent:
+            return owner is not None and binding_computes(owner, wrapper)
+        if argument.source is None:
             return False
-        for owner in roles.extent_of:
-            c_owner = wrapper.argument(owner.name)
-            if c_owner is None:
-                continue
-            if self._is_computed(c_owner):
-                return True
-            shape = wrapper.argument(c_owner.shape_arg) if c_owner.shape_arg else None
-            if shape is not None and self._is_computed(shape):
-                return True
-        return False
-
-    @staticmethod
-    def _is_computed(argument: CArgument) -> bool:
-        roles = argument.source.roles if argument.source else None
-        return bool(roles and roles.is_computed)
+        # read off the first carrier (R4): one the caller passed whenever there is one
+        owners = readable_owners(argument, wrapper)
+        return bool(owners) and carries_computed(owners[0], wrapper)
 
     def _extent_expression(self, argument: CArgument, wrapper: CWrapper) -> str:
         """Where a derived argument's value comes from."""
@@ -953,8 +996,8 @@ class PythonEmitter:
 
         if roles.is_extent:
             # the same predicate the signature uses, so an argument is never both asked
-            # for and derived
-            if not roles.is_inferable_extent:
+            # for and derived -- and never both computed and read off a carrier (3a)
+            if not read_off_a_carrier(argument, wrapper):
                 return ""
             provider = self._extent_provider(argument, wrapper)
             return provider or ""
@@ -987,7 +1030,7 @@ class PythonEmitter:
         if position is not None:
             return self._position(position)
         # an output sized by a shape argument: the count is the product of that shape
-        for owner in argument.source.roles.extent_of:
+        for owner in readable_owners(argument, wrapper):
             c_owner = wrapper.argument(owner.name)
             if c_owner is not None and c_owner.shape_arg is not None:
                 return f"int({_NP}.prod({c_owner.shape_arg}))"
@@ -1037,7 +1080,7 @@ class PythonEmitter:
         for argument in wrapper:
             if argument.intent.is_input and not argument.is_temporary:
                 continue
-            if self._is_derived(argument) and argument.intent.is_input:
+            if is_derived(argument, wrapper) and argument.intent.is_input:
                 continue
             lines.line(f"{argument.name} = {self._new_value(argument)}")
         if lines:
@@ -1073,10 +1116,10 @@ class PythonEmitter:
             # fills only partly). The zeros are what makes such an element read back as ""
             # rather than as garbage: numpy drops the trailing nulls of an `S` item.
             # Not `np.full(..., b" ")`, which fills each item with one blank and nulls.
-            shape = ", ".join(_python_extent(e) for e in argument.dimension.extents[1:]) or "1"
+            shape = ", ".join(_allocated_extent(e) for e in argument.dimension.extents[1:]) or "1"
             return f"{_NP}.zeros(({shape},), dtype={dtype_of(argument)})"
 
-        shape = ", ".join(_python_extent(e) for e in argument.dimension.extents)
+        shape = ", ".join(_allocated_extent(e) for e in argument.dimension.extents)
         order = "'F'" if argument.rank > 1 else "'C'"
         return f"{_NP}.empty(({shape},), dtype={dtype_of(argument)}, order={order})"
 
@@ -1122,6 +1165,8 @@ class PythonEmitter:
             tables.append(f"{prefix}_ARGUMENT_SOURCES")
         if any(shapes_of(wrapper, "python")):
             tables.append(f"shapes={prefix}_ARGUMENT_SHAPES")
+        if any(equalities_of(wrapper.procedure, "python")):
+            tables.append(f"equals={prefix}_ARGUMENT_EQUALS")
         writer.line(f"{PYTHON_CHECK_ERR_CODE}({error.name}.value, {', '.join(tables)})")
         writer.blank()
 

@@ -8324,7 +8324,7 @@ contains
 
     !> Issue #217 (D4): a reversed range is a runtime error. build_adaptive_final_fixture with the
     !| ranges [1,3] (valid) and [3,2]: the second point stops the checks with ERR_INVALID_INPUT,
-    !| its position cleared by the wrapper (a runtime error, not a wrapper validation), and the
+    !| naming the 7th argument, the ranges (a runtime error, not a wrapper validation), and the
     !| routine returns before Pass B: the bin counts and p-values keep their sentinels.
     subroutine test_run_adaptive_reversed_range_sets_ierr()
         real(real64) :: gene_means(3, 2), residuals(2, 3, 2)
@@ -8335,7 +8335,7 @@ contains
         call build_adaptive_final_fixture(gene_means, residuals)
         call run_adaptive_final(gene_means, residuals, reshape([1, 3, 3, 2], [2, 2]), out, ierr, &
                                 min_residuals_per_bin=1_int32)
-        call assert_err(ierr, ERR_INVALID_INPUT, name//"first > last", arg_pos=0_int32)
+        call assert_err(ierr, ERR_INVALID_INPUT, name//"first > last", arg_pos=7_int32)
         call assert_equal_array_int(out%n_bins, [-7, -7], 2_int32, name//"Pass B never ran")
         call assert_equal_array_real(out%p_values, [-7.0_real64, -7.0_real64], 2_int32, 0.0_real64, &
                                      name//"permutation test never ran")
@@ -8346,7 +8346,7 @@ contains
     !> Issue #217 (D4b): a range reaching past the non-NaN pooled means is a runtime error.
     !| build_adaptive_final_fixture has 5 non-NaN means of G*S = 6 entries, so [4,6] passes the
     !| wrapper's bound (6 <= G*S) but its position 6 is study 2's NaN-padded gene:
-    !| ERR_INVALID_INPUT with no argument position, and no Pass B.
+    !| ERR_INVALID_INPUT at the 7th argument (the ranges), and no Pass B.
     subroutine test_run_adaptive_range_beyond_valid_pool_sets_ierr()
         real(real64) :: gene_means(3, 2), residuals(2, 3, 2)
         integer(int32) :: ierr
@@ -8356,7 +8356,7 @@ contains
         call build_adaptive_final_fixture(gene_means, residuals)
         call run_adaptive_final(gene_means, residuals, reshape([1, 3, 4, 6], [2, 2]), out, ierr, &
                                 min_residuals_per_bin=1_int32)
-        call assert_err(ierr, ERR_INVALID_INPUT, name//"last beyond the non-NaN means", arg_pos=0_int32)
+        call assert_err(ierr, ERR_INVALID_INPUT, name//"last beyond the non-NaN means", arg_pos=7_int32)
         call assert_equal_array_int(out%n_bins, [-7, -7], 2_int32, name//"Pass B never ran")
 
         ! the same point ending at the last non-NaN position 5 is accepted
@@ -8369,7 +8369,7 @@ contains
     !> Issue #217 (D5): a (point, study) pair without a gene is a runtime error, since the
     !| consensus pmf averages over every study. build_adaptive_final_fixture with [1,3] and [5,5]:
     !| position 5 is flat 3, study 1's gene 3 alone, so study 2 has none -> ERR_INVALID_INPUT
-    !| without an argument position, no Pass B; the checks have already decoded both points.
+    !| at the 7th argument (the ranges), no Pass B; the checks have already decoded both points.
     subroutine test_run_adaptive_empty_study_sets_ierr()
         real(real64) :: gene_means(3, 2), residuals(2, 3, 2)
         integer(int32) :: ierr
@@ -8379,7 +8379,7 @@ contains
         call build_adaptive_final_fixture(gene_means, residuals)
         call run_adaptive_final(gene_means, residuals, reshape([1, 3, 5, 5], [2, 2]), out, ierr, &
                                 min_residuals_per_bin=1_int32)
-        call assert_err(ierr, ERR_INVALID_INPUT, name//"study 2 has no gene", arg_pos=0_int32)
+        call assert_err(ierr, ERR_INVALID_INPUT, name//"study 2 has no gene", arg_pos=7_int32)
         call assert_equal_array_int(out%n_per_point, [2, 1, 1, 0], 4_int32, name//"decoded counts", n_rows=2_int32)
         call assert_equal_array_int(out%n_bins, [-7, -7], 2_int32, name//"Pass B never ran")
     end subroutine test_run_adaptive_empty_study_sets_ierr

@@ -140,6 +140,7 @@ build_residual_histograms <- function(neighborhood_residuals, shared_residual_ra
     n_bins_per_point <- .tox_as_integer_vector(n_bins_per_point, "n_bins_per_point")
     if (!is.null(neighbor_mask))
         neighbor_mask <- .tox_as_logical_matrix(neighbor_mask, "neighbor_mask")
+    .tox_check_extent(max_n_bins, "max_n_bins")
     if (length(shared_residual_range_low) != dim(neighborhood_residuals)[3])
         .tox_shape_error("shared_residual_range_low", 1L, length(shared_residual_range_low), "'neighborhood_residuals' implies n_points == ", dim(neighborhood_residuals)[3], "n_points")
     if (length(shared_residual_range_high) != dim(neighborhood_residuals)[3])
@@ -153,7 +154,7 @@ build_residual_histograms <- function(neighborhood_residuals, shared_residual_ra
 
     .result <- .Call("build_residual_histograms_call", neighborhood_residuals, shared_residual_range_low, shared_residual_range_high, max_n_bins, n_bins_per_point, neighbor_mask)
     .arguments <- c("neighborhood_residuals", "n_reps", "n_neighbors", "n_points", "shared_residual_range_low", "shared_residual_range_high", "max_n_bins", "n_bins_per_point", "counts", "pmf", "included_n_reps", "neighbor_mask", "ierr")
-    .sources <- c(NA_character_, "neighborhood_residuals", "neighborhood_residuals", "neighborhood_residuals", NA_character_, NA_character_, "counts", NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_)
+    .sources <- c(NA_character_, "neighborhood_residuals", "neighborhood_residuals", "neighborhood_residuals", NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_)
     .status <- check_err_code(.result$ierr, .arguments, .sources)
 
     list(
@@ -301,6 +302,7 @@ jct_compute_jsd_pipeline <- function(neighborhood_residuals_S1, neighborhood_res
         neighbor_mask_S1 <- .tox_as_logical_matrix(neighbor_mask_S1, "neighbor_mask_S1")
     if (!is.null(neighbor_mask_S2))
         neighbor_mask_S2 <- .tox_as_logical_matrix(neighbor_mask_S2, "neighbor_mask_S2")
+    .tox_check_extent(n_bins, "n_bins")
     if (dim(neighborhood_residuals_S2)[2] != dim(neighborhood_residuals_S1)[2])
         .tox_shape_error("neighborhood_residuals_S2", 2L, dim(neighborhood_residuals_S2)[2], "'neighborhood_residuals_S1' implies n_neighbors == ", dim(neighborhood_residuals_S1)[2], "n_reps_S2, n_neighbors, n_points")
     if (dim(neighborhood_residuals_S2)[3] != dim(neighborhood_residuals_S1)[3])
@@ -316,7 +318,7 @@ jct_compute_jsd_pipeline <- function(neighborhood_residuals_S1, neighborhood_res
 
     .result <- .Call("jct_compute_jsd_pipeline_call", neighborhood_residuals_S1, neighborhood_residuals_S2, n_bins, shared_residual_range, neighbor_mask_S1, neighbor_mask_S2)
     .arguments <- c("neighborhood_residuals_S1", "neighborhood_residuals_S2", "n_reps_S1", "n_reps_S2", "n_neighbors", "n_points", "n_bins", "shared_residual_range", "js_divergences", "included_n_reps_S1", "included_n_reps_S2", "global_js_divergence", "weights", "pmf_S1", "pmf_S2", "neighbor_mask_S1", "neighbor_mask_S2", "ierr")
-    .sources <- c(NA_character_, NA_character_, "neighborhood_residuals_S1", "neighborhood_residuals_S2", "neighborhood_residuals_S1", "neighborhood_residuals_S1", "pmf_S1", NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_)
+    .sources <- c(NA_character_, NA_character_, "neighborhood_residuals_S1", "neighborhood_residuals_S2", "neighborhood_residuals_S1", "neighborhood_residuals_S1", NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_)
     .status <- check_err_code(.result$ierr, .arguments, .sources)
 
     list(

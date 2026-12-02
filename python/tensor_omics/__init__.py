@@ -66,9 +66,21 @@ from .f42_binary_search_tree import (
     bst_range_query,
     bst_range_query_expert,
 )
+from .f42_bit_masks import (
+    bitmask_n_words,
+    bitmask_test,
+    bitmask_from_logical,
+    bitmask_to_logical,
+    bitmasks_from_logical_2D,
+    bitmasks_to_logical_2D,
+)
 from .f42_kd_tree import (
     build_kd_index,
     build_spherical_kd,
+    kd_knn_query,
+    kd_range_query_mask,
+    kd_range_query_list,
+    kd_range_query_count,
 )
 from .f42_serde_arrays_deserialize_char import (
     deserialize_char_helper,
@@ -224,11 +236,9 @@ from .tox_get_outliers import (
     detect_outliers,
 )
 from .tox_loess import (
+    tox_loess_required_workspace,
     loess_fit_plain,
     loess_fit_robust,
-)
-from .tox_loess_impl import (
-    tox_loess_required_workspace,
 )
 from .tox_normalization import (
     normalize_unit_length,
@@ -244,13 +254,11 @@ from .tox_paralog_analysis import (
     detect_neofunctionalization,
     detect_dosage_effect,
     detect_subfunctionalization,
+    detect_subfunctionalization_expert,
     filter_paralogs_by_pattern_dosage_effect,
     filter_paralogs_by_pattern_subfunctionalization,
-)
-from .tox_paralog_analysis_impl import (
-    mask_check_state,
-    mask_chunk_count,
-    calc_work_arr_paralog_subsets_size,
+    calc_paralog_norms,
+    calc_paralog_subsets_bitmasks_size,
 )
 from .tox_relative_axis_plane_tools import (
     omics_vector_RAP_projection,
@@ -342,6 +350,12 @@ __all__ = [
     "ERR_INTERNAL",
     "ERR_UNKNOWN",
     "check_err_code",
+    "bitmask_from_logical",
+    "bitmask_n_words",
+    "bitmask_test",
+    "bitmask_to_logical",
+    "bitmasks_from_logical_2D",
+    "bitmasks_to_logical_2D",
     "bootstrap_histogram",
     "bst_range_query",
     "bst_range_query_expert",
@@ -354,11 +368,12 @@ __all__ = [
     "calc_js_comp_test_candidate_bounds",
     "calc_js_comp_test_n_top_k_jsds",
     "calc_neighborhood_size",
+    "calc_paralog_norms",
+    "calc_paralog_subsets_bitmasks_size",
     "calc_pmf",
     "calc_quantile",
     "calc_quantile_expert",
     "calc_tiss_avg",
-    "calc_work_arr_paralog_subsets_size",
     "check_effect_size_plateau_condition",
     "check_mean_pmf_min_counts",
     "check_neighborhood_overlaps",
@@ -404,6 +419,7 @@ __all__ = [
     "detect_neofunctionalization",
     "detect_outliers",
     "detect_subfunctionalization",
+    "detect_subfunctionalization_expert",
     "determine_bin_count_occupancy",
     "determine_bin_count_occupancy_exhaustive",
     "determine_bin_count_occupancy_exhaustive_expert",
@@ -434,13 +450,15 @@ __all__ = [
     "identify_outliers",
     "jct_compute_jsd_pipeline",
     "k_means_clustering",
+    "kd_knn_query",
+    "kd_range_query_count",
+    "kd_range_query_list",
+    "kd_range_query_mask",
     "linkage_clustering",
     "loess_fit_plain",
     "loess_fit_robust",
     "loess_smooth_2d",
     "log2_transformation",
-    "mask_check_state",
-    "mask_chunk_count",
     "mean_vector",
     "normalization_pipeline",
     "normalize_all_trajectories",

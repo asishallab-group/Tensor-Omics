@@ -91,7 +91,7 @@ _lib.build_residual_histograms_c.argtypes = (
 #: The wrapped procedure's arguments, so an error can name one
 _BUILD_RESIDUAL_HISTOGRAMS_ARGUMENTS = ("neighborhood_residuals", "n_reps", "n_neighbors", "n_points", "shared_residual_range_low", "shared_residual_range_high", "max_n_bins", "n_bins_per_point", "counts", "pmf", "included_n_reps", "neighbor_mask", "ierr",)
 #: For a derived argument, the one the caller passed it in
-_BUILD_RESIDUAL_HISTOGRAMS_ARGUMENT_SOURCES = (None, "neighborhood_residuals", "neighborhood_residuals", "neighborhood_residuals", None, None, "counts", None, None, None, None, None, None,)
+_BUILD_RESIDUAL_HISTOGRAMS_ARGUMENT_SOURCES = (None, "neighborhood_residuals", "neighborhood_residuals", "neighborhood_residuals", None, None, None, None, None, None, None, None, None,)
 
 _lib.calc_pmf_c.restype = None
 _lib.calc_pmf_c.argtypes = (
@@ -164,7 +164,7 @@ _lib.jct_compute_jsd_pipeline_c.argtypes = (
 #: The wrapped procedure's arguments, so an error can name one
 _JCT_COMPUTE_JSD_PIPELINE_ARGUMENTS = ("neighborhood_residuals_S1", "neighborhood_residuals_S2", "n_reps_S1", "n_reps_S2", "n_neighbors", "n_points", "n_bins", "shared_residual_range", "js_divergences", "included_n_reps_S1", "included_n_reps_S2", "global_js_divergence", "weights", "pmf_S1", "pmf_S2", "neighbor_mask_S1", "neighbor_mask_S2", "ierr",)
 #: For a derived argument, the one the caller passed it in
-_JCT_COMPUTE_JSD_PIPELINE_ARGUMENT_SOURCES = (None, None, "neighborhood_residuals_S1", "neighborhood_residuals_S2", "neighborhood_residuals_S1", "neighborhood_residuals_S1", "pmf_S1", None, None, None, None, None, None, None, None, None, None, None,)
+_JCT_COMPUTE_JSD_PIPELINE_ARGUMENT_SOURCES = (None, None, "neighborhood_residuals_S1", "neighborhood_residuals_S2", "neighborhood_residuals_S1", "neighborhood_residuals_S1", None, None, None, None, None, None, None, None, None, None, None, None,)
 
 _lib.create_mean_pmf_c.restype = None
 _lib.create_mean_pmf_c.argtypes = (
@@ -493,6 +493,9 @@ def build_residual_histograms(
     n_bins_per_point = _contract.integers(n_bins_per_point, "n_bins_per_point", ndim=1)
     if neighbor_mask is not None:
         neighbor_mask = _contract.logicals(neighbor_mask, "neighbor_mask", ndim=2, order="F")
+
+    # the outputs are allocated by a size the caller passes, which must not be negative
+    _contract.extent(max_n_bins, "max_n_bins")
 
     # what the inputs already say, rather than asking for it again
     n_reps = neighborhood_residuals.shape[0]
@@ -857,6 +860,9 @@ def jct_compute_jsd_pipeline(
         neighbor_mask_S1 = _contract.logicals(neighbor_mask_S1, "neighbor_mask_S1", ndim=2, order="F")
     if neighbor_mask_S2 is not None:
         neighbor_mask_S2 = _contract.logicals(neighbor_mask_S2, "neighbor_mask_S2", ndim=2, order="F")
+
+    # the outputs are allocated by a size the caller passes, which must not be negative
+    _contract.extent(n_bins, "n_bins")
 
     # what the inputs already say, rather than asking for it again
     n_reps_S1 = neighborhood_residuals_S1.shape[0]

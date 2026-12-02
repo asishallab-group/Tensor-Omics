@@ -21,8 +21,9 @@ module tox_data_integration_js_comp_test_run
     use tox_data_integration_js_comp_test_binning_impl, only: MAX_N_BINS, MODE_BIN_COUNT_OCCUPANCY, MODE_BIN_COUNT_STONE_EQUAL, MODE_BIN_COUNT_STONE_POOLED
     use tox_data_integration_js_comp_test_binning_impl, only: MODE_BIN_COUNT_STONE_SIZE_WEIGHTED
     use tox_errors, only: set_ok, is_err, ERR_ALLOC_FAIL, ERR_INVALID_INPUT
-    use tox_errors, only: clear_err_arg_pos, set_err, set_err_once, validate_all_in_range_int
-    use tox_errors, only: validate_all_in_range_real, validate_in_range_int, validate_in_range_real
+    use tox_errors, only: clear_err_arg_pos, get_err_arg_pos, set_err, set_err_arg_pos
+    use tox_errors, only: set_err_once, validate_all_in_range_int, validate_all_in_range_real, validate_in_range_int
+    use tox_errors, only: validate_in_range_real
     M_IMPLICIT_NONE
     private
 
@@ -320,8 +321,19 @@ contains
             handled = handled,&
             ierr = ierr&
         )
-        call clear_err_arg_pos(ierr)
-        if (is_err(ierr)) return
+        if (is_err(ierr)) then
+            select case (get_err_arg_pos(ierr))
+            case (2_int32)
+                ! the same position here
+            case (1_int32)
+                call set_err_arg_pos(ierr, 6_int32)
+            case (3_int32)
+                call set_err_arg_pos(ierr, 1_int32)
+            case default
+                call clear_err_arg_pos(ierr)
+            end select
+            return
+        end if
         if (handled) return
 
         call run_js_comp_test_impl(&
@@ -386,7 +398,85 @@ contains
             bin_count_mode = bin_count_mode,&
             ierr = ierr&
         )
-        call clear_err_arg_pos(ierr)
+        if (is_err(ierr)) then
+            select case (get_err_arg_pos(ierr))
+            case (1_int32:6_int32)
+                ! the same position here
+            case (8_int32)
+                call set_err_arg_pos(ierr, 7_int32)
+            case (9_int32)
+                call set_err_arg_pos(ierr, 8_int32)
+            case (10_int32)
+                call set_err_arg_pos(ierr, 9_int32)
+            case (11_int32)
+                call set_err_arg_pos(ierr, 10_int32)
+            case (12_int32)
+                call set_err_arg_pos(ierr, 11_int32)
+            case (13_int32)
+                call set_err_arg_pos(ierr, 12_int32)
+            case (14_int32)
+                call set_err_arg_pos(ierr, 13_int32)
+            case (15_int32)
+                call set_err_arg_pos(ierr, 14_int32)
+            case (16_int32)
+                call set_err_arg_pos(ierr, 15_int32)
+            case (17_int32)
+                call set_err_arg_pos(ierr, 16_int32)
+            case (18_int32)
+                call set_err_arg_pos(ierr, 17_int32)
+            case (19_int32)
+                call set_err_arg_pos(ierr, 18_int32)
+            case (20_int32)
+                call set_err_arg_pos(ierr, 19_int32)
+            case (21_int32)
+                call set_err_arg_pos(ierr, 20_int32)
+            case (22_int32)
+                call set_err_arg_pos(ierr, 21_int32)
+            case (23_int32)
+                call set_err_arg_pos(ierr, 22_int32)
+            case (24_int32)
+                call set_err_arg_pos(ierr, 23_int32)
+            case (25_int32)
+                call set_err_arg_pos(ierr, 24_int32)
+            case (26_int32)
+                call set_err_arg_pos(ierr, 25_int32)
+            case (27_int32)
+                call set_err_arg_pos(ierr, 26_int32)
+            case (28_int32)
+                call set_err_arg_pos(ierr, 27_int32)
+            case (29_int32)
+                call set_err_arg_pos(ierr, 28_int32)
+            case (30_int32)
+                call set_err_arg_pos(ierr, 29_int32)
+            case (31_int32)
+                call set_err_arg_pos(ierr, 30_int32)
+            case (32_int32)
+                call set_err_arg_pos(ierr, 31_int32)
+            case (33_int32)
+                call set_err_arg_pos(ierr, 32_int32)
+            case (51_int32)
+                call set_err_arg_pos(ierr, 33_int32)
+            case (52_int32)
+                call set_err_arg_pos(ierr, 34_int32)
+            case (53_int32)
+                call set_err_arg_pos(ierr, 35_int32)
+            case (54_int32)
+                call set_err_arg_pos(ierr, 36_int32)
+            case (55_int32)
+                call set_err_arg_pos(ierr, 37_int32)
+            case (56_int32)
+                call set_err_arg_pos(ierr, 38_int32)
+            case (57_int32)
+                call set_err_arg_pos(ierr, 39_int32)
+            case (58_int32)
+                call set_err_arg_pos(ierr, 40_int32)
+            case (59_int32)
+                call set_err_arg_pos(ierr, 41_int32)
+            case default
+                call clear_err_arg_pos(ierr)
+            end select
+            return
+        end if
     end subroutine run_js_comp_test
 
     !> summary: Validates its inputs, then calls [[tox_data_integration_js_comp_test_run_impl(module):run_js_comp_test_impl]] with what you supply. The expert entry point: it allocates nothing and prepares nothing; [[tox_data_integration_js_comp_test_run(module):run_js_comp_test]] does both.
@@ -753,7 +843,15 @@ contains
             bin_count_mode = bin_count_mode,&
             ierr = ierr&
         )
-        call clear_err_arg_pos(ierr)
+        if (is_err(ierr)) then
+            select case (get_err_arg_pos(ierr))
+            case (1_int32:59_int32)
+                ! the same position here
+            case default
+                call clear_err_arg_pos(ierr)
+            end select
+            return
+        end if
     end subroutine run_js_comp_test_expert
 
     !> summary: Validates its inputs, prepares what [[tox_data_integration_js_comp_test_run_impl(module):run_js_comp_test_adaptive_impl]] needs, then calls it. The entry point to reach for first; see [[tox_data_integration_js_comp_test_run(module):run_js_comp_test_adaptive_expert]] to prepare it yourself.
@@ -1065,7 +1163,33 @@ contains
             bin_count_mode = bin_count_mode,&
             ierr = ierr&
         )
-        call clear_err_arg_pos(ierr)
+        if (is_err(ierr)) then
+            select case (get_err_arg_pos(ierr))
+            case (1_int32:30_int32)
+                ! the same position here
+            case (49_int32)
+                call set_err_arg_pos(ierr, 31_int32)
+            case (50_int32)
+                call set_err_arg_pos(ierr, 32_int32)
+            case (51_int32)
+                call set_err_arg_pos(ierr, 33_int32)
+            case (52_int32)
+                call set_err_arg_pos(ierr, 34_int32)
+            case (53_int32)
+                call set_err_arg_pos(ierr, 35_int32)
+            case (54_int32)
+                call set_err_arg_pos(ierr, 36_int32)
+            case (55_int32)
+                call set_err_arg_pos(ierr, 37_int32)
+            case (56_int32)
+                call set_err_arg_pos(ierr, 38_int32)
+            case (57_int32)
+                call set_err_arg_pos(ierr, 39_int32)
+            case default
+                call clear_err_arg_pos(ierr)
+            end select
+            return
+        end if
     end subroutine run_js_comp_test_adaptive
 
     !> summary: Validates its inputs, then calls [[tox_data_integration_js_comp_test_run_impl(module):run_js_comp_test_adaptive_impl]] with what you supply. The expert entry point: it allocates nothing and prepares nothing; [[tox_data_integration_js_comp_test_run(module):run_js_comp_test_adaptive]] does both.
@@ -1395,7 +1519,15 @@ contains
             bin_count_mode = bin_count_mode,&
             ierr = ierr&
         )
-        call clear_err_arg_pos(ierr)
+        if (is_err(ierr)) then
+            select case (get_err_arg_pos(ierr))
+            case (1_int32:57_int32)
+                ! the same position here
+            case default
+                call clear_err_arg_pos(ierr)
+            end select
+            return
+        end if
     end subroutine run_js_comp_test_adaptive_expert
 
 end module tox_data_integration_js_comp_test_run

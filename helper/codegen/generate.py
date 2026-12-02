@@ -20,7 +20,7 @@ from .diagnostics import DiagnosticBag
 from .emit.errors_python import PythonErrorEmitter
 from .emit.errors_r import RErrorEmitter
 from .emit.fortran_c import FortranCEmitter
-from .emit.fortran_wrapper import FortranWrapperEmitter, WrapperInfo
+from .emit.fortran_wrapper import FortranWrapperEmitter, wrapper_info
 from .emit.name_clashes import check_wrapper_names
 from .emit.doc_links import LinkResolver, build as build_links
 from .emit.doc_tiers import build as build_tiers
@@ -178,20 +178,14 @@ def generate_and_write(
 def _fortran_files(
     project, synthesis: SynthesisResult, paths: Paths, conventions: Conventions
 ) -> list[GeneratedFile]:
-    emitter = FortranWrapperEmitter(
-        conventions, macros_header=str(paths.macros_header), project=project
-    )
-    generated = synthesis.generated_names
     # per generated module: what each wrapper needs beyond its own signature -- the
     # implementation it calls, and (for a per-mode wrapper) the mode it fixes
-    info: dict[str, dict[str, WrapperInfo]] = {}
-    for spec in synthesis.specs:
-        module_info = info.setdefault(spec.module_name, {})
-        for wrapper in (spec.validating, spec.allocating):
-            if wrapper is not None:
-                module_info[wrapper.name.lower()] = WrapperInfo(
-                    spec.impl.name, spec.mode_fix
-                )
+    info = wrapper_info(synthesis)
+    emitter = FortranWrapperEmitter(
+        conventions, macros_header=str(paths.macros_header), project=project,
+        wrapper_info=info,
+    )
+    generated = synthesis.generated_names
     files = []
     for module in project:
         if module.name not in generated:
@@ -238,10 +232,13 @@ def _published_to_the_languages(
 
     `foo_expert` promises control over what is handed to the implementation. Where `foo` only
     validates and allocates, there is no such control to give -- the binding allocates the work
-    arrays for both tiers and computes the
-    `DM_OUTPUT_FROM` sizes for both -- so the two are the same call and one of them lies about
-    it. Dropped here rather than in each emitter, so Python, R, the R `.Call` shims and the
-    snippets cannot disagree about what exists.
+    arrays for both tiers and computes the `DM_OUTPUT_FROM` sizes for both, and in the plain tier
+    data too where `foo` keeps it (where `foo` takes it over, its Fortran computes it;
+    `synthesize.binding_computes`) -- so the two are the same call and one of them lies about
+    it. An expert that takes data `foo` computes, an array a producer fills, is
+    kept (`synthesize.alloc_does_more`). Decided here, after the semantic pass that resolves the
+    producers, rather than in each emitter, so Python, R, the R `.Call` shims and the snippets
+    cannot disagree about what exists.
 
     The C layer is built from the unfiltered binding and keeps every tier.
     """
@@ -292,7 +289,7 @@ def _links(binding: CBinding, synthesis: SynthesisResult | None) -> LinkResolver
 
 def _r_files(binding: CBinding, catalogue, paths: Paths,
              synthesis: SynthesisResult | None = None) -> list[GeneratedFile]:
-    emitter = CCallEmitter()
+    emitter = CCallEmitter(catalogue=catalogue)
     wrapper = RWrapperEmitter(
         links=_links(binding, synthesis),
         tiers=build_tiers(binding, synthesis.specs if synthesis else ()),

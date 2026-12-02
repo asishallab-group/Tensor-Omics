@@ -120,16 +120,148 @@ This routine adds a result mask to <code>subsets</code> array.</p></td>
                  <td><p>Adds two vectors in-place</p></td>
                </tr>
 			   <tr>
+                 <td><a href='../interface/all_equal.html'>all_equal</a></td>
+                 <td><a href='../module/f42_array_checks_impl.html'>f42_array_checks_impl</a></td>
+                 <td>Interface</td>
+                 <td><p><code>.true.</code> when every element of <code>array</code> equals <code>value</code>, as <code>all(array == value)</code> without its
+temporary; <code>.not. all_equal(array, value)</code> asks whether any element differs.
+<code>all_equal(array, other)</code> compares two vectors element by element instead: <code>.true.</code> when they
+have the same size and every pair is equal, so vectors of different sizes are not equal.</p></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/all_equal_int.html'>all_equal_int</a></td>
+                 <td><a href='../module/f42_array_checks_impl.html'>f42_array_checks_impl</a></td>
+                 <td>Function</td>
+                 <td><p>Whether every element of <code>array</code> equals <code>value</code>; <code>.true.</code> for an empty array, as <code>all</code> gives.</p></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/all_equal_int_2d.html'>all_equal_int_2d</a></td>
+                 <td><a href='../module/f42_array_checks_impl.html'>f42_array_checks_impl</a></td>
+                 <td>Function</td>
+                 <td><p><a href="../proc/all_equal_int.html">all_equal_int</a> over a matrix, column by column, so each
+extent, not the element count, has to fit <code>int32</code>.</p></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/all_equal_int_array.html'>all_equal_int_array</a></td>
+                 <td><a href='../module/f42_array_checks_impl.html'>f42_array_checks_impl</a></td>
+                 <td>Function</td>
+                 <td><p>Whether <code>array</code> and <code>other</code> have the same size and <code>array(i) == other(i)</code> for every <code>i</code>;
+<code>.false.</code> for different sizes, <code>.true.</code> for two empty arrays, as <code>all</code> gives.</p></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/all_equal_real.html'>all_equal_real</a></td>
+                 <td><a href='../module/f42_array_checks_impl.html'>f42_array_checks_impl</a></td>
+                 <td>Function</td>
+                 <td><p>Whether every element of <code>array</code> equals <code>value</code>, compared exactly with <code>==</code>, so <code>-0.0</code> equals
+<code>0.0</code>; <code>.true.</code> for an empty array, as <code>all</code> gives. No NaN in <code>array</code> or <code>value</code>.</p></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/all_equal_real_2d.html'>all_equal_real_2d</a></td>
+                 <td><a href='../module/f42_array_checks_impl.html'>f42_array_checks_impl</a></td>
+                 <td>Function</td>
+                 <td><p><a href="../proc/all_equal_real.html">all_equal_real</a> over a matrix, column by column, so each
+extent, not the element count, has to fit <code>int32</code>.</p></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/all_equal_real_array.html'>all_equal_real_array</a></td>
+                 <td><a href='../module/f42_array_checks_impl.html'>f42_array_checks_impl</a></td>
+                 <td>Function</td>
+                 <td><p>Whether <code>array</code> and <code>other</code> have the same size and <code>array(i) == other(i)</code> for every <code>i</code>,
+compared exactly with <code>==</code>, so <code>-0.0</code> equals <code>0.0</code>; <code>.false.</code> for different sizes, <code>.true.</code>
+for two empty arrays, as <code>all</code> gives. No NaN in <code>array</code> or <code>other</code>.</p></td>
+               </tr>
+			   <tr>
                  <td><a href='../proc/angle_between.html'>angle_between</a></td>
                  <td><a href='../module/f42_vector_impl.html'>f42_vector_impl</a></td>
                  <td>Subroutine</td>
                  <td><p>Computes the radian angle between two vectors</p></td>
                </tr>
 			   <tr>
+                 <td><a href='../interface/any_above.html'>any_above</a></td>
+                 <td><a href='../module/f42_array_checks_impl.html'>f42_array_checks_impl</a></td>
+                 <td>Interface</td>
+                 <td><p><code>.true.</code> when some element of <code>array</code> is strictly greater than <code>bound</code>, as
+<code>any(array &gt; bound)</code> without its temporary.</p></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/any_above_int.html'>any_above_int</a></td>
+                 <td><a href='../module/f42_array_checks_impl.html'>f42_array_checks_impl</a></td>
+                 <td>Function</td>
+                 <td><p>Whether some element of <code>array</code> is strictly greater than <code>bound</code>; <code>.false.</code> for an empty array.</p></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/any_above_int_2d.html'>any_above_int_2d</a></td>
+                 <td><a href='../module/f42_array_checks_impl.html'>f42_array_checks_impl</a></td>
+                 <td>Function</td>
+                 <td><p><a href="../proc/any_above_int.html">any_above_int</a> over a matrix, column by column, so each
+extent, not the element count, has to fit <code>int32</code>.</p></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/any_above_real.html'>any_above_real</a></td>
+                 <td><a href='../module/f42_array_checks_impl.html'>f42_array_checks_impl</a></td>
+                 <td>Function</td>
+                 <td><p>Whether some element of <code>array</code> is strictly greater than <code>bound</code>; <code>.false.</code> for an empty array.
+<code>0.0</code> is not above <code>-0.0</code>, and <code>Inf</code> is above every finite bound. No NaN in <code>array</code> or <code>bound</code>.</p></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/any_above_real_2d.html'>any_above_real_2d</a></td>
+                 <td><a href='../module/f42_array_checks_impl.html'>f42_array_checks_impl</a></td>
+                 <td>Function</td>
+                 <td><p><a href="../proc/any_above_real.html">any_above_real</a> over a matrix, column by column, so each
+extent, not the element count, has to fit <code>int32</code>.</p></td>
+               </tr>
+			   <tr>
+                 <td><a href='../interface/any_below.html'>any_below</a></td>
+                 <td><a href='../module/f42_array_checks_impl.html'>f42_array_checks_impl</a></td>
+                 <td>Interface</td>
+                 <td><p><code>.true.</code> when some element of <code>array</code> is strictly less than <code>bound</code>, as <code>any(array &lt; bound)</code>
+without its temporary.</p></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/any_below_int.html'>any_below_int</a></td>
+                 <td><a href='../module/f42_array_checks_impl.html'>f42_array_checks_impl</a></td>
+                 <td>Function</td>
+                 <td><p>Whether some element of <code>array</code> is strictly less than <code>bound</code>; <code>.false.</code> for an empty array.</p></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/any_below_int_2d.html'>any_below_int_2d</a></td>
+                 <td><a href='../module/f42_array_checks_impl.html'>f42_array_checks_impl</a></td>
+                 <td>Function</td>
+                 <td><p><a href="../proc/any_below_int.html">any_below_int</a> over a matrix, column by column, so each
+extent, not the element count, has to fit <code>int32</code>.</p></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/any_below_real.html'>any_below_real</a></td>
+                 <td><a href='../module/f42_array_checks_impl.html'>f42_array_checks_impl</a></td>
+                 <td>Function</td>
+                 <td><p>Whether some element of <code>array</code> is strictly less than <code>bound</code>; <code>.false.</code> for an empty array.
+<code>-0.0</code> is not below <code>0.0</code>, and <code>-Inf</code> is below every finite bound. No NaN in <code>array</code> or <code>bound</code>.</p></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/any_below_real_2d.html'>any_below_real_2d</a></td>
+                 <td><a href='../module/f42_array_checks_impl.html'>f42_array_checks_impl</a></td>
+                 <td>Function</td>
+                 <td><p><a href="../proc/any_below_real.html">any_below_real</a> over a matrix, column by column, so each
+extent, not the element count, has to fit <code>int32</code>.</p></td>
+               </tr>
+			   <tr>
                  <td><a href='../proc/apply_unassigned_mask.html'>apply_unassigned_mask</a></td>
                  <td><a href='../module/tox_data_tools.html'>tox_data_tools</a></td>
                  <td>Subroutine</td>
                  <td><p>Applies a precomputed mask to filter out unassigned genes</p></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/average_linkage_update_helper.html'>average_linkage_update_helper</a></td>
+                 <td><a href='../module/tox_clustering_impl.html'>tox_clustering_impl</a></td>
+                 <td>Function</td>
+                 <td><p>Helper for the *PGMA algorithms: the Lance-Williams update of one distance,
+<code>(size_A*d(A,C) + size_B*d(B,C))/(size_A + size_B)</code>. The two distances are scaled by the
+power of two f42's rule picks for the larger of them before they are weighted, so the sum
+cannot overflow, and the result is scaled back. The weighted mean lies between the two
+distances, and is clamped there, as rounding can land it just outside: so two equal distances
+average to themselves, and, as both are at least the merge's height, no later height is
+lower than this merge's. Distances that need no scaling get the exponent 0 and the
+multiply-first formula as it always was.</p></td>
                </tr>
 			   <tr>
                  <td><a href='../proc/below.html'>below</a></td>
@@ -148,6 +280,237 @@ This routine adds a result mask to <code>subsets</code> array.</p></td>
                  <td><a href='../module/f42_sort_impl.html'>f42_sort_impl</a></td>
                  <td>Function</td>
                  <td><p>Function to find the position to place a value in a sorted array using binary search</p></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/bitmask_all.html'>bitmask_all</a></td>
+                 <td><a href='../module/f42_bit_masks_impl.html'>f42_bit_masks_impl</a></td>
+                 <td>Function</td>
+                 <td><p>Whether every flag is set. <code>.true.</code> for a mask without flags.</p></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/bitmask_and.html'>bitmask_and</a></td>
+                 <td><a href='../module/f42_bit_masks_impl.html'>f42_bit_masks_impl</a></td>
+                 <td>Subroutine</td>
+                 <td><p><code>bitmask = bitmask .and. other_bitmask</code></p></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/bitmask_and_count.html'>bitmask_and_count</a></td>
+                 <td><a href='../module/f42_bit_masks_impl.html'>f42_bit_masks_impl</a></td>
+                 <td>Function</td>
+                 <td><p><code>count(left .and. right)</code>, without building the conjunction.</p></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/bitmask_and_not.html'>bitmask_and_not</a></td>
+                 <td><a href='../module/f42_bit_masks_impl.html'>f42_bit_masks_impl</a></td>
+                 <td>Subroutine</td>
+                 <td><p><code>bitmask = bitmask .and. .not. other_bitmask</code>: clears every flag <code>other_bitmask</code> sets.</p></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/bitmask_any.html'>bitmask_any</a></td>
+                 <td><a href='../module/f42_bit_masks_impl.html'>f42_bit_masks_impl</a></td>
+                 <td>Function</td>
+                 <td><p>Whether any flag is set.</p></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/bitmask_any_and.html'>bitmask_any_and</a></td>
+                 <td><a href='../module/f42_bit_masks_impl.html'>f42_bit_masks_impl</a></td>
+                 <td>Function</td>
+                 <td><p><code>any(left .and. right)</code>: whether the masks share a flag. Stops at the first shared word.</p></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/bitmask_clear.html'>bitmask_clear</a></td>
+                 <td><a href='../module/f42_bit_masks_impl.html'>f42_bit_masks_impl</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Clears flag <code>i_bit</code>. Not for <code>do concurrent</code> over flags: see the module's note on parallel loops.</p></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/bitmask_copy.html'>bitmask_copy</a></td>
+                 <td><a href='../module/f42_bit_masks_impl.html'>f42_bit_masks_impl</a></td>
+                 <td>Subroutine</td>
+                 <td><p><code>bitmask = source_bitmask</code></p></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/bitmask_count.html'>bitmask_count</a></td>
+                 <td><a href='../module/f42_bit_masks_impl.html'>f42_bit_masks_impl</a></td>
+                 <td>Function</td>
+                 <td><p>The number of set flags.</p></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/bitmask_equal.html'>bitmask_equal</a></td>
+                 <td><a href='../module/f42_bit_masks_impl.html'>f42_bit_masks_impl</a></td>
+                 <td>Function</td>
+                 <td><p>Whether both masks set the same flags.</p></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/bitmask_fill.html'>bitmask_fill</a></td>
+                 <td><a href='../module/f42_bit_masks_impl.html'>f42_bit_masks_impl</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Sets every flag to <code>state</code>.</p></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/bitmask_first.html'>bitmask_first</a></td>
+                 <td><a href='../module/f42_bit_masks_impl.html'>f42_bit_masks_impl</a></td>
+                 <td>Function</td>
+                 <td><p>The index of the first set flag, or 0 if no flag is set.</p></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/bitmask_from_logical.html'>bitmask_from_logical</a></td>
+                 <td><a href='../module/f42_bit_masks.html'>f42_bit_masks</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Validates its inputs, then calls <a href="../proc/bitmask_from_logical_impl.html">bitmask_from_logical_impl</a>.</p><a href="../proc/bitmask_from_logical.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/bitmask_from_logical_c.html'>bitmask_from_logical_c</a></td>
+                 <td><a href='../module/f42_bit_masks_c.html'>f42_bit_masks_c</a></td>
+                 <td>Subroutine</td>
+                 <td><p>C-wrapper for <a href="../proc/bitmask_from_logical.html">bitmask_from_logical</a></p><a href="../proc/bitmask_from_logical_c.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/bitmask_from_logical_impl.html'>bitmask_from_logical_impl</a></td>
+                 <td><a href='../module/f42_bit_masks_impl.html'>f42_bit_masks_impl</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Packs a <code>logical(c_bool)</code> array into a bit mask.</p><a href="../proc/bitmask_from_logical_impl.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/bitmask_indices.html'>bitmask_indices</a></td>
+                 <td><a href='../module/f42_bit_masks_impl.html'>f42_bit_masks_impl</a></td>
+                 <td>Subroutine</td>
+                 <td><p>The indices of the set flags, in ascending order. With <code>n_set</code> from
+<a href="../proc/bitmask_count.html">bitmask_count</a> that is all of them; a smaller
+<code>n_set</code> gives the first <code>n_set</code>, and a larger one fills the rest of <code>indices</code> with 0.</p></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/bitmask_is_subset.html'>bitmask_is_subset</a></td>
+                 <td><a href='../module/f42_bit_masks_impl.html'>f42_bit_masks_impl</a></td>
+                 <td>Function</td>
+                 <td><p>Whether every flag <code>subset_bitmask</code> sets is also set in <code>superset_bitmask</code>.</p></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/bitmask_last.html'>bitmask_last</a></td>
+                 <td><a href='../module/f42_bit_masks_impl.html'>f42_bit_masks_impl</a></td>
+                 <td>Function</td>
+                 <td><p>The index of the last set flag, or 0 if no flag is set.</p></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/bitmask_n_words.html'>bitmask_n_words</a></td>
+                 <td><a href='../module/f42_bit_masks.html'>f42_bit_masks</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Validates its inputs, then calls <a href="../proc/bitmask_n_words_impl.html">bitmask_n_words_impl</a>.</p><a href="../proc/bitmask_n_words.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/bitmask_n_words_c.html'>bitmask_n_words_c</a></td>
+                 <td><a href='../module/f42_bit_masks_c.html'>f42_bit_masks_c</a></td>
+                 <td>Subroutine</td>
+                 <td><p>C-wrapper for <a href="../proc/bitmask_n_words.html">bitmask_n_words</a></p><a href="../proc/bitmask_n_words_c.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/bitmask_n_words_impl.html'>bitmask_n_words_impl</a></td>
+                 <td><a href='../module/f42_bit_masks_impl.html'>f42_bit_masks_impl</a></td>
+                 <td>Subroutine</td>
+                 <td><p>The number of words a mask of <code>n_bits</code> flags takes.</p><a href="../proc/bitmask_n_words_impl.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/bitmask_next.html'>bitmask_next</a></td>
+                 <td><a href='../module/f42_bit_masks_impl.html'>f42_bit_masks_impl</a></td>
+                 <td>Function</td>
+                 <td><p>The index of the first set flag after <code>after_bit</code>, or 0 if there is none. Stepping through
+the set flags of a mask:</p><a href="../proc/bitmask_next.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/bitmask_not.html'>bitmask_not</a></td>
+                 <td><a href='../module/f42_bit_masks_impl.html'>f42_bit_masks_impl</a></td>
+                 <td>Subroutine</td>
+                 <td><p><code>bitmask = .not. bitmask</code>, the bits past <code>n_bits</code> kept zero.</p></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/bitmask_or.html'>bitmask_or</a></td>
+                 <td><a href='../module/f42_bit_masks_impl.html'>f42_bit_masks_impl</a></td>
+                 <td>Subroutine</td>
+                 <td><p><code>bitmask = bitmask .or. other_bitmask</code></p></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/bitmask_set.html'>bitmask_set</a></td>
+                 <td><a href='../module/f42_bit_masks_impl.html'>f42_bit_masks_impl</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Sets flag <code>i_bit</code>. Not for <code>do concurrent</code> over flags: see the module's note on parallel loops.</p></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/bitmask_test.html'>bitmask_test</a></td>
+                 <td><a href='../module/f42_bit_masks.html'>f42_bit_masks</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Validates its inputs, then calls <a href="../proc/bitmask_test_impl.html">bitmask_test_impl</a>.</p><a href="../proc/bitmask_test.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/bitmask_test_c.html'>bitmask_test_c</a></td>
+                 <td><a href='../module/f42_bit_masks_c.html'>f42_bit_masks_c</a></td>
+                 <td>Subroutine</td>
+                 <td><p>C-wrapper for <a href="../proc/bitmask_test.html">bitmask_test</a></p><a href="../proc/bitmask_test_c.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/bitmask_test_impl.html'>bitmask_test_impl</a></td>
+                 <td><a href='../module/f42_bit_masks_impl.html'>f42_bit_masks_impl</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Whether flag <code>i_bit</code> of a mask is set.</p><a href="../proc/bitmask_test_impl.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/bitmask_to_logical.html'>bitmask_to_logical</a></td>
+                 <td><a href='../module/f42_bit_masks.html'>f42_bit_masks</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Validates its inputs, then calls <a href="../proc/bitmask_to_logical_impl.html">bitmask_to_logical_impl</a>.</p><a href="../proc/bitmask_to_logical.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/bitmask_to_logical_c.html'>bitmask_to_logical_c</a></td>
+                 <td><a href='../module/f42_bit_masks_c.html'>f42_bit_masks_c</a></td>
+                 <td>Subroutine</td>
+                 <td><p>C-wrapper for <a href="../proc/bitmask_to_logical.html">bitmask_to_logical</a></p><a href="../proc/bitmask_to_logical_c.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/bitmask_to_logical_impl.html'>bitmask_to_logical_impl</a></td>
+                 <td><a href='../module/f42_bit_masks_impl.html'>f42_bit_masks_impl</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Unpacks a bit mask into a <code>logical(c_bool)</code> array.</p><a href="../proc/bitmask_to_logical_impl.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/bitmask_xor.html'>bitmask_xor</a></td>
+                 <td><a href='../module/f42_bit_masks_impl.html'>f42_bit_masks_impl</a></td>
+                 <td>Subroutine</td>
+                 <td><p><code>bitmask = bitmask .neqv. other_bitmask</code></p></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/bitmasks_from_logical_2d.html'>bitmasks_from_logical_2D</a></td>
+                 <td><a href='../module/f42_bit_masks.html'>f42_bit_masks</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Validates its inputs, then calls <a href="../proc/bitmasks_from_logical_2d_impl.html">bitmasks_from_logical_2D_impl</a>.</p><a href="../proc/bitmasks_from_logical_2d.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/bitmasks_from_logical_2d_c.html'>bitmasks_from_logical_2D_c</a></td>
+                 <td><a href='../module/f42_bit_masks_c.html'>f42_bit_masks_c</a></td>
+                 <td>Subroutine</td>
+                 <td><p>C-wrapper for <a href="../proc/bitmasks_from_logical_2d.html">bitmasks_from_logical_2D</a></p><a href="../proc/bitmasks_from_logical_2d_c.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/bitmasks_from_logical_2d_impl.html'>bitmasks_from_logical_2D_impl</a></td>
+                 <td><a href='../module/f42_bit_masks_impl.html'>f42_bit_masks_impl</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Packs every column of a <code>logical(c_bool)</code> matrix into its own bit mask.</p><a href="../proc/bitmasks_from_logical_2d_impl.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/bitmasks_to_logical_2d.html'>bitmasks_to_logical_2D</a></td>
+                 <td><a href='../module/f42_bit_masks.html'>f42_bit_masks</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Validates its inputs, then calls <a href="../proc/bitmasks_to_logical_2d_impl.html">bitmasks_to_logical_2D_impl</a>.</p><a href="../proc/bitmasks_to_logical_2d.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/bitmasks_to_logical_2d_c.html'>bitmasks_to_logical_2D_c</a></td>
+                 <td><a href='../module/f42_bit_masks_c.html'>f42_bit_masks_c</a></td>
+                 <td>Subroutine</td>
+                 <td><p>C-wrapper for <a href="../proc/bitmasks_to_logical_2d.html">bitmasks_to_logical_2D</a></p><a href="../proc/bitmasks_to_logical_2d_c.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/bitmasks_to_logical_2d_impl.html'>bitmasks_to_logical_2D_impl</a></td>
+                 <td><a href='../module/f42_bit_masks_impl.html'>f42_bit_masks_impl</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Unpacks every column of a matrix of bit masks into a <code>logical(c_bool)</code> column.</p><a href="../proc/bitmasks_to_logical_2d_impl.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
                </tr>
 			   <tr>
                  <td><a href='../proc/bst_range_query.html'>bst_range_query</a></td>
@@ -348,6 +711,42 @@ This routine adds a result mask to <code>subsets</code> array.</p></td>
                  <td><p>C-wrapper for <a href="../proc/calc_neighborhood_size.html">calc_neighborhood_size</a></p><a href="../proc/calc_neighborhood_size_c.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
                </tr>
 			   <tr>
+                 <td><a href='../proc/calc_paralog_norms.html'>calc_paralog_norms</a></td>
+                 <td><a href='../module/tox_paralog_analysis.html'>tox_paralog_analysis</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Validates its inputs, then calls <a href="../proc/calc_paralog_norms_impl.html">calc_paralog_norms_impl</a>.</p><a href="../proc/calc_paralog_norms.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/calc_paralog_norms_c.html'>calc_paralog_norms_c</a></td>
+                 <td><a href='../module/tox_paralog_analysis_c.html'>tox_paralog_analysis_c</a></td>
+                 <td>Subroutine</td>
+                 <td><p>C-wrapper for <a href="../proc/calc_paralog_norms.html">calc_paralog_norms</a></p><a href="../proc/calc_paralog_norms_c.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/calc_paralog_norms_impl.html'>calc_paralog_norms_impl</a></td>
+                 <td><a href='../module/tox_paralog_analysis_impl.html'>tox_paralog_analysis_impl</a></td>
+                 <td>Subroutine</td>
+                 <td><p>The euclidean norm of each gene's vector, which the subfunctionalization prunes by</p><a href="../proc/calc_paralog_norms_impl.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/calc_paralog_subsets_bitmasks_size.html'>calc_paralog_subsets_bitmasks_size</a></td>
+                 <td><a href='../module/tox_paralog_analysis.html'>tox_paralog_analysis</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Validates its inputs, then calls <a href="../proc/calc_paralog_subsets_bitmasks_size_impl.html">calc_paralog_subsets_bitmasks_size_impl</a>.</p><a href="../proc/calc_paralog_subsets_bitmasks_size.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/calc_paralog_subsets_bitmasks_size_c.html'>calc_paralog_subsets_bitmasks_size_c</a></td>
+                 <td><a href='../module/tox_paralog_analysis_c.html'>tox_paralog_analysis_c</a></td>
+                 <td>Subroutine</td>
+                 <td><p>C-wrapper for <a href="../proc/calc_paralog_subsets_bitmasks_size.html">calc_paralog_subsets_bitmasks_size</a></p><a href="../proc/calc_paralog_subsets_bitmasks_size_c.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/calc_paralog_subsets_bitmasks_size_impl.html'>calc_paralog_subsets_bitmasks_size_impl</a></td>
+                 <td><a href='../module/tox_paralog_analysis_impl.html'>tox_paralog_analysis_impl</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Calculates the needed size for the paralog-subsets work array</p><a href="../proc/calc_paralog_subsets_bitmasks_size_impl.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
                  <td><a href='../proc/calc_quantile.html'>calc_quantile</a></td>
                  <td><a href='../module/f42_stats.html'>f42_stats</a></td>
                  <td>Subroutine</td>
@@ -396,30 +795,10 @@ This routine adds a result mask to <code>subsets</code> array.</p></td>
                  <td><p>C-wrapper for <a href="../proc/calc_tiss_avg.html">calc_tiss_avg</a></p><a href="../proc/calc_tiss_avg_c.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
                </tr>
 			   <tr>
-                 <td><a href='../proc/calc_tiss_avg_helper.html'>calc_tiss_avg_helper</a></td>
-                 <td><a href='../module/tox_normalization_impl.html'>tox_normalization_impl</a></td>
-                 <td>Subroutine</td>
-                 <td><p>(no input validation) Calculate tissue averages by averaging replicates within each group.
-For each group of tissue replicates, this subroutine computes the average
-expression per gene.</p></td>
-               </tr>
-			   <tr>
                  <td><a href='../proc/calc_tiss_avg_impl.html'>calc_tiss_avg_impl</a></td>
                  <td><a href='../module/tox_normalization_impl.html'>tox_normalization_impl</a></td>
                  <td>Subroutine</td>
                  <td><p>Calculate tissue averages by averaging replicates within each tissue.</p><a href="../proc/calc_tiss_avg_impl.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
-               </tr>
-			   <tr>
-                 <td><a href='../proc/calc_work_arr_paralog_subsets_size.html'>calc_work_arr_paralog_subsets_size</a></td>
-                 <td><a href='../module/tox_paralog_analysis_impl.html'>tox_paralog_analysis_impl</a></td>
-                 <td>Subroutine</td>
-                 <td><p>Calculates the needed size for the paralog-subsets work array</p><a href="../proc/calc_work_arr_paralog_subsets_size.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
-               </tr>
-			   <tr>
-                 <td><a href='../proc/calc_work_arr_paralog_subsets_size_c.html'>calc_work_arr_paralog_subsets_size_c</a></td>
-                 <td><a href='../module/tox_paralog_analysis_impl_c.html'>tox_paralog_analysis_impl_c</a></td>
-                 <td>Subroutine</td>
-                 <td><p>C-wrapper for <a href="../proc/calc_work_arr_paralog_subsets_size.html">calc_work_arr_paralog_subsets_size</a></p><a href="../proc/calc_work_arr_paralog_subsets_size_c.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
                </tr>
 			   <tr>
                  <td><a href='../proc/char_as_c_char.html'>char_as_c_char</a></td>
@@ -495,13 +874,13 @@ responsibility to close it.</p></td>
                  <td><a href='../proc/clock_hand_angle_between_vectors_helper.html'>clock_hand_angle_between_vectors_helper</a></td>
                  <td><a href='../module/tox_relative_axis_plane_tools_impl.html'>tox_relative_axis_plane_tools_impl</a></td>
                  <td>Subroutine</td>
-                 <td><p>Compute the signed clock hand angle between two RAP-projected and normalized vectors.</p><a href="../proc/clock_hand_angle_between_vectors_helper.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+                 <td><p>Compute the signed clock hand angle between two RAP-projected vectors.</p><a href="../proc/clock_hand_angle_between_vectors_helper.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
                </tr>
 			   <tr>
                  <td><a href='../proc/clock_hand_angle_between_vectors_impl.html'>clock_hand_angle_between_vectors_impl</a></td>
                  <td><a href='../module/tox_relative_axis_plane_tools_impl.html'>tox_relative_axis_plane_tools_impl</a></td>
                  <td>Subroutine</td>
-                 <td><p>Compute the signed clock hand angle between two RAP-projected and normalized vectors.</p><a href="../proc/clock_hand_angle_between_vectors_impl.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+                 <td><p>Compute the signed clock hand angle between two RAP-projected vectors.</p><a href="../proc/clock_hand_angle_between_vectors_impl.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
                </tr>
 			   <tr>
                  <td><a href='../proc/clock_hand_angles_for_shift_vectors.html'>clock_hand_angles_for_shift_vectors</a></td>
@@ -519,13 +898,13 @@ responsibility to close it.</p></td>
                  <td><a href='../proc/clock_hand_angles_for_shift_vectors_impl.html'>clock_hand_angles_for_shift_vectors_impl</a></td>
                  <td><a href='../module/tox_relative_axis_plane_tools_impl.html'>tox_relative_axis_plane_tools_impl</a></td>
                  <td>Subroutine</td>
-                 <td><p>Compute signed rotation angles between for shift vectors, so between their origin and target</p><a href="../proc/clock_hand_angles_for_shift_vectors_impl.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+                 <td><p>Compute the signed clock hand angle of every selected shift, from its origin to the point it reaches</p><a href="../proc/clock_hand_angles_for_shift_vectors_impl.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
                </tr>
 			   <tr>
                  <td><a href='../proc/cluster_factor_trajectories_k_means.html'>cluster_factor_trajectories_k_means</a></td>
                  <td><a href='../module/tox_clustering.html'>tox_clustering</a></td>
                  <td>Subroutine</td>
-                 <td><p>Validates its inputs, then calls <a href="../proc/cluster_factor_trajectories_k_means_impl.html">cluster_factor_trajectories_k_means_impl</a>.</p><a href="../proc/cluster_factor_trajectories_k_means.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+                 <td><p>Validates its inputs, prepares what <a href="../proc/cluster_factor_trajectories_k_means_impl.html">cluster_factor_trajectories_k_means_impl</a> needs, then calls it. The entry point to reach for first; see <a href="../proc/cluster_factor_trajectories_k_means_expert.html">cluster_factor_trajectories_k_means_expert</a> to prepare it yourself.</p><a href="../proc/cluster_factor_trajectories_k_means.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
                </tr>
 			   <tr>
                  <td><a href='../proc/cluster_factor_trajectories_k_means_c.html'>cluster_factor_trajectories_k_means_c</a></td>
@@ -534,10 +913,22 @@ responsibility to close it.</p></td>
                  <td><p>C-wrapper for <a href="../proc/cluster_factor_trajectories_k_means.html">cluster_factor_trajectories_k_means</a></p><a href="../proc/cluster_factor_trajectories_k_means_c.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
                </tr>
 			   <tr>
+                 <td><a href='../proc/cluster_factor_trajectories_k_means_expert.html'>cluster_factor_trajectories_k_means_expert</a></td>
+                 <td><a href='../module/tox_clustering.html'>tox_clustering</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Validates its inputs, then calls <a href="../proc/cluster_factor_trajectories_k_means_impl.html">cluster_factor_trajectories_k_means_impl</a> with what you supply. The expert entry point: it allocates nothing and prepares nothing; <a href="../proc/cluster_factor_trajectories_k_means.html">cluster_factor_trajectories_k_means</a> does both.</p><a href="../proc/cluster_factor_trajectories_k_means_expert.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/cluster_factor_trajectories_k_means_expert_c.html'>cluster_factor_trajectories_k_means_expert_c</a></td>
+                 <td><a href='../module/tox_clustering_c.html'>tox_clustering_c</a></td>
+                 <td>Subroutine</td>
+                 <td><p>C-wrapper for <a href="../proc/cluster_factor_trajectories_k_means_expert.html">cluster_factor_trajectories_k_means_expert</a></p><a href="../proc/cluster_factor_trajectories_k_means_expert_c.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
                  <td><a href='../proc/cluster_factor_trajectories_k_means_impl.html'>cluster_factor_trajectories_k_means_impl</a></td>
                  <td><a href='../module/tox_clustering_impl.html'>tox_clustering_impl</a></td>
                  <td>Subroutine</td>
-                 <td><p>Performs k-means clustering on factor trajectories, so factor evolution over time</p><a href="../proc/cluster_factor_trajectories_k_means_impl.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+                 <td><p>Performs k-means clustering on whole factor trajectories, so which samples evolve alike</p><a href="../proc/cluster_factor_trajectories_k_means_impl.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
                </tr>
 			   <tr>
                  <td><a href='../proc/compute_acceleration_from_velocity.html'>compute_acceleration_from_velocity</a></td>
@@ -807,7 +1198,7 @@ responsibility to close it.</p></td>
                  <td><a href='../proc/compute_relative_axis_contributions_impl.html'>compute_relative_axis_contributions_impl</a></td>
                  <td><a href='../module/tox_relative_axis_plane_tools_impl.html'>tox_relative_axis_plane_tools_impl</a></td>
                  <td>Subroutine</td>
-                 <td><p>Compute the fractional contribution of each axis to a RAP-projected and normalized vector</p><a href="../proc/compute_relative_axis_contributions_impl.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+                 <td><p>Compute the fractional contribution of each axis to a RAP-projected vector</p><a href="../proc/compute_relative_axis_contributions_impl.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
                </tr>
 			   <tr>
                  <td><a href='../proc/compute_residuals.html'>compute_residuals</a></td>
@@ -1417,6 +1808,19 @@ responsibility to close it.</p></td>
                  <td><p>Compute the shared residual range [-R, R] from the neighborhood residuals of two studies</p><a href="../proc/determine_study_shared_residual_range_impl.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
                </tr>
 			   <tr>
+                 <td><a href='../proc/distance.html'>distance</a></td>
+                 <td><a href='../module/f42_vector_impl.html'>f42_vector_impl</a></td>
+                 <td>Function</td>
+                 <td><p>Calculates the euclidean distance between two vectors, <code>sqrt(sum((vec1 - vec2)**2))</code>, with
+the differences scaled before they are squared by the power of two
+<a href="../proc/scaling_exponent_for_largest.html">scaling_exponent_for_largest</a> picks for the largest of
+them, and the root scaled back: squaring a difference neither overflows (past about 1e154)
+nor underflows to zero (below about 1e-162), so two vectors of any finite magnitude get their
+distance. The result is Inf only where the true distance exceeds <code>huge</code>, as for <code>[huge]</code> and
+<code>[-huge]</code>; identical vectors are at distance 0. Differences whose largest magnitude lies in
+<script type="math/tex">[2^{-470}, 2^{496}]</script>, as in ordinary data, are not scaled at all.</p><a href="../proc/distance.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
                  <td><a href='../proc/distance_to_centroid.html'>distance_to_centroid</a></td>
                  <td><a href='../module/tox_euclidean_distance.html'>tox_euclidean_distance</a></td>
                  <td>Subroutine</td>
@@ -1590,6 +1994,19 @@ streaming it through a fixed-size buffer rather than reading it into memory whol
                  <td><a href='../module/tox_data_archive.html'>tox_data_archive</a></td>
                  <td>Interface</td>
                  <td></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/full_sort_fallback_by_dimension_helper.html'>full_sort_fallback_by_dimension_helper</a></td>
+                 <td><a href='../module/f42_kd_tree_impl.html'>f42_kd_tree_impl</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Fully sorts kd_indices(left_idx:right_idx) by points(dimension, kd_indices(:)), by
+heapsort. Used as
+<a href="../proc/median_select_by_dimension_helper.html">median_select_by_dimension_helper</a>'s
+worst-case-safe fallback once its own quickselect has spent its round budget without
+finishing -- this is what that partition used to do unconditionally before quickselect,
+and remains correct (if <code>O(n log n)</code> rather than average-case <code>O(n)</code>) for placing a
+median at any position of the fully-sorted result, regardless of input order. Internal to
+the index build, which has already validated everything this reads.</p></td>
                </tr>
 			   <tr>
                  <td><a href='../proc/generate_subsets_helper.html'>generate_subsets_helper</a></td>
@@ -1776,7 +2193,7 @@ inside the loop that reads the archive, which is exactly that window.</p></td>
                  <td><a href='../proc/group_centroid_impl.html'>group_centroid_impl</a></td>
                  <td><a href='../module/tox_gene_centroids_impl.html'>tox_gene_centroids_impl</a></td>
                  <td>Subroutine</td>
-                 <td><p>Iterates over families, filters gene indices, and computes centroids.</p><a href="../proc/group_centroid_impl.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+                 <td><p>Computes one centroid per gene family, of all its genes or of its orthologs only.</p><a href="../proc/group_centroid_impl.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
                </tr>
 			   <tr>
                  <td><a href='../proc/group_centroid_orthologs.html'>group_centroid_orthologs</a></td>
@@ -1992,13 +2409,25 @@ itself would justify. See <a href="../proc/is_close_within.html">is_close_within
                  <td><a href='../proc/k_means_clustering.html'>k_means_clustering</a></td>
                  <td><a href='../module/tox_clustering.html'>tox_clustering</a></td>
                  <td>Subroutine</td>
-                 <td><p>Validates its inputs, then calls <a href="../proc/k_means_clustering_impl.html">k_means_clustering_impl</a>.</p><a href="../proc/k_means_clustering.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+                 <td><p>Validates its inputs, prepares what <a href="../proc/k_means_clustering_impl.html">k_means_clustering_impl</a> needs, then calls it. The entry point to reach for first; see <a href="../proc/k_means_clustering_expert.html">k_means_clustering_expert</a> to prepare it yourself.</p><a href="../proc/k_means_clustering.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
                </tr>
 			   <tr>
                  <td><a href='../proc/k_means_clustering_c.html'>k_means_clustering_c</a></td>
                  <td><a href='../module/tox_clustering_c.html'>tox_clustering_c</a></td>
                  <td>Subroutine</td>
                  <td><p>C-wrapper for <a href="../proc/k_means_clustering.html">k_means_clustering</a></p><a href="../proc/k_means_clustering_c.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/k_means_clustering_expert.html'>k_means_clustering_expert</a></td>
+                 <td><a href='../module/tox_clustering.html'>tox_clustering</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Validates its inputs, then calls <a href="../proc/k_means_clustering_impl.html">k_means_clustering_impl</a> with what you supply. The expert entry point: it allocates nothing and prepares nothing; <a href="../proc/k_means_clustering.html">k_means_clustering</a> does both.</p><a href="../proc/k_means_clustering_expert.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/k_means_clustering_expert_c.html'>k_means_clustering_expert_c</a></td>
+                 <td><a href='../module/tox_clustering_c.html'>tox_clustering_c</a></td>
+                 <td>Subroutine</td>
+                 <td><p>C-wrapper for <a href="../proc/k_means_clustering_expert.html">k_means_clustering_expert</a></p><a href="../proc/k_means_clustering_expert_c.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
                </tr>
 			   <tr>
                  <td><a href='../proc/k_means_clustering_impl.html'>k_means_clustering_impl</a></td>
@@ -2010,7 +2439,146 @@ itself would justify. See <a href="../proc/is_close_within.html">is_close_within
                  <td><a href='../proc/k_means_recompute_cluster_centroids_helper.html'>k_means_recompute_cluster_centroids_helper</a></td>
                  <td><a href='../module/tox_clustering_impl.html'>tox_clustering_impl</a></td>
                  <td>Subroutine</td>
-                 <td><p>Helper to recompute the centroids in k-means by taking the mean of assigned points</p></td>
+                 <td><p>Helper to recompute the centroids in k-means by taking the mean of assigned points. Each
+coordinate of a centroid is the mean of one set, its points' values in that dimension, and
+is summed scaled by the power of two f42's rule picks for that set's largest magnitude, as
+f42's mean sums a set: the mean of two values at <code>2**1023</code> is <code>2**1023</code>, and a coordinate of
+small values beside a large one keeps its own. The factors are multiplied in, not applied
+with scale(), which is a library call per element; values whose set needs no scaling are
+summed exactly as before, in point order.</p></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/kd_knn_heapify_down.html'>kd_knn_heapify_down</a></td>
+                 <td><a href='../module/f42_kd_tree_impl.html'>f42_kd_tree_impl</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Bubble the root down a max-heap of size <code>heap_size</code> on <code>distances</code>/<code>neighbors</code>, in
+lockstep, after its value has been overwritten.</p></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/kd_knn_heapify_up.html'>kd_knn_heapify_up</a></td>
+                 <td><a href='../module/f42_kd_tree_impl.html'>f42_kd_tree_impl</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Bubble the element at <code>pos</code> up a max-heap on <code>distances</code>/<code>neighbors</code> in lockstep.</p></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/kd_knn_query.html'>kd_knn_query</a></td>
+                 <td><a href='../module/f42_kd_tree.html'>f42_kd_tree</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Validates its inputs, prepares what <a href="../proc/kd_knn_query_impl.html">kd_knn_query_impl</a> needs, then calls it. The entry point to reach for first; see <a href="../proc/kd_knn_query_expert.html">kd_knn_query_expert</a> to prepare it yourself.</p><a href="../proc/kd_knn_query.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/kd_knn_query_c.html'>kd_knn_query_c</a></td>
+                 <td><a href='../module/f42_kd_tree_c.html'>f42_kd_tree_c</a></td>
+                 <td>Subroutine</td>
+                 <td><p>C-wrapper for <a href="../proc/kd_knn_query.html">kd_knn_query</a></p><a href="../proc/kd_knn_query_c.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/kd_knn_query_expert.html'>kd_knn_query_expert</a></td>
+                 <td><a href='../module/f42_kd_tree.html'>f42_kd_tree</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Validates its inputs, then calls <a href="../proc/kd_knn_query_impl.html">kd_knn_query_impl</a> with what you supply. The expert entry point: it allocates nothing and prepares nothing; <a href="../proc/kd_knn_query.html">kd_knn_query</a> does both.</p><a href="../proc/kd_knn_query_expert.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/kd_knn_query_expert_c.html'>kd_knn_query_expert_c</a></td>
+                 <td><a href='../module/f42_kd_tree_c.html'>f42_kd_tree_c</a></td>
+                 <td>Subroutine</td>
+                 <td><p>C-wrapper for <a href="../proc/kd_knn_query_expert.html">kd_knn_query_expert</a></p><a href="../proc/kd_knn_query_expert_c.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/kd_knn_query_impl.html'>kd_knn_query_impl</a></td>
+                 <td><a href='../module/f42_kd_tree_impl.html'>f42_kd_tree_impl</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Find the k nearest neighbors of a query point in a pre-built k-d tree</p><a href="../proc/kd_knn_query_impl.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/kd_range_query_count.html'>kd_range_query_count</a></td>
+                 <td><a href='../module/f42_kd_tree.html'>f42_kd_tree</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Validates its inputs, prepares what <a href="../proc/kd_range_query_count_impl.html">kd_range_query_count_impl</a> needs, then calls it. The entry point to reach for first; see <a href="../proc/kd_range_query_count_expert.html">kd_range_query_count_expert</a> to prepare it yourself.</p><a href="../proc/kd_range_query_count.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/kd_range_query_count_c.html'>kd_range_query_count_c</a></td>
+                 <td><a href='../module/f42_kd_tree_c.html'>f42_kd_tree_c</a></td>
+                 <td>Subroutine</td>
+                 <td><p>C-wrapper for <a href="../proc/kd_range_query_count.html">kd_range_query_count</a></p><a href="../proc/kd_range_query_count_c.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/kd_range_query_count_expert.html'>kd_range_query_count_expert</a></td>
+                 <td><a href='../module/f42_kd_tree.html'>f42_kd_tree</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Validates its inputs, then calls <a href="../proc/kd_range_query_count_impl.html">kd_range_query_count_impl</a> with what you supply. The expert entry point: it allocates nothing and prepares nothing; <a href="../proc/kd_range_query_count.html">kd_range_query_count</a> does both.</p><a href="../proc/kd_range_query_count_expert.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/kd_range_query_count_expert_c.html'>kd_range_query_count_expert_c</a></td>
+                 <td><a href='../module/f42_kd_tree_c.html'>f42_kd_tree_c</a></td>
+                 <td>Subroutine</td>
+                 <td><p>C-wrapper for <a href="../proc/kd_range_query_count_expert.html">kd_range_query_count_expert</a></p><a href="../proc/kd_range_query_count_expert_c.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/kd_range_query_count_impl.html'>kd_range_query_count_impl</a></td>
+                 <td><a href='../module/f42_kd_tree_impl.html'>f42_kd_tree_impl</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Count the points within <code>radius</code> of a query point in a pre-built k-d tree</p><a href="../proc/kd_range_query_count_impl.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/kd_range_query_list.html'>kd_range_query_list</a></td>
+                 <td><a href='../module/f42_kd_tree.html'>f42_kd_tree</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Validates its inputs, prepares what <a href="../proc/kd_range_query_list_impl.html">kd_range_query_list_impl</a> needs, then calls it. The entry point to reach for first; see <a href="../proc/kd_range_query_list_expert.html">kd_range_query_list_expert</a> to prepare it yourself.</p><a href="../proc/kd_range_query_list.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/kd_range_query_list_c.html'>kd_range_query_list_c</a></td>
+                 <td><a href='../module/f42_kd_tree_c.html'>f42_kd_tree_c</a></td>
+                 <td>Subroutine</td>
+                 <td><p>C-wrapper for <a href="../proc/kd_range_query_list.html">kd_range_query_list</a></p><a href="../proc/kd_range_query_list_c.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/kd_range_query_list_expert.html'>kd_range_query_list_expert</a></td>
+                 <td><a href='../module/f42_kd_tree.html'>f42_kd_tree</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Validates its inputs, then calls <a href="../proc/kd_range_query_list_impl.html">kd_range_query_list_impl</a> with what you supply. The expert entry point: it allocates nothing and prepares nothing; <a href="../proc/kd_range_query_list.html">kd_range_query_list</a> does both.</p><a href="../proc/kd_range_query_list_expert.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/kd_range_query_list_expert_c.html'>kd_range_query_list_expert_c</a></td>
+                 <td><a href='../module/f42_kd_tree_c.html'>f42_kd_tree_c</a></td>
+                 <td>Subroutine</td>
+                 <td><p>C-wrapper for <a href="../proc/kd_range_query_list_expert.html">kd_range_query_list_expert</a></p><a href="../proc/kd_range_query_list_expert_c.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/kd_range_query_list_impl.html'>kd_range_query_list_impl</a></td>
+                 <td><a href='../module/f42_kd_tree_impl.html'>f42_kd_tree_impl</a></td>
+                 <td>Subroutine</td>
+                 <td><p>List every point within <code>radius</code> of a query point in a pre-built k-d tree</p><a href="../proc/kd_range_query_list_impl.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/kd_range_query_mask.html'>kd_range_query_mask</a></td>
+                 <td><a href='../module/f42_kd_tree.html'>f42_kd_tree</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Validates its inputs, prepares what <a href="../proc/kd_range_query_mask_impl.html">kd_range_query_mask_impl</a> needs, then calls it. The entry point to reach for first; see <a href="../proc/kd_range_query_mask_expert.html">kd_range_query_mask_expert</a> to prepare it yourself.</p><a href="../proc/kd_range_query_mask.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/kd_range_query_mask_c.html'>kd_range_query_mask_c</a></td>
+                 <td><a href='../module/f42_kd_tree_c.html'>f42_kd_tree_c</a></td>
+                 <td>Subroutine</td>
+                 <td><p>C-wrapper for <a href="../proc/kd_range_query_mask.html">kd_range_query_mask</a></p><a href="../proc/kd_range_query_mask_c.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/kd_range_query_mask_expert.html'>kd_range_query_mask_expert</a></td>
+                 <td><a href='../module/f42_kd_tree.html'>f42_kd_tree</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Validates its inputs, then calls <a href="../proc/kd_range_query_mask_impl.html">kd_range_query_mask_impl</a> with what you supply. The expert entry point: it allocates nothing and prepares nothing; <a href="../proc/kd_range_query_mask.html">kd_range_query_mask</a> does both.</p><a href="../proc/kd_range_query_mask_expert.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/kd_range_query_mask_expert_c.html'>kd_range_query_mask_expert_c</a></td>
+                 <td><a href='../module/f42_kd_tree_c.html'>f42_kd_tree_c</a></td>
+                 <td>Subroutine</td>
+                 <td><p>C-wrapper for <a href="../proc/kd_range_query_mask_expert.html">kd_range_query_mask_expert</a></p><a href="../proc/kd_range_query_mask_expert_c.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/kd_range_query_mask_impl.html'>kd_range_query_mask_impl</a></td>
+                 <td><a href='../module/f42_kd_tree_impl.html'>f42_kd_tree_impl</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Mark every point within <code>radius</code> of a query point in a pre-built k-d tree</p><a href="../proc/kd_range_query_mask_impl.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
                </tr>
 			   <tr>
                  <td><a href='../proc/linkage_clustering.html'>linkage_clustering</a></td>
@@ -2175,6 +2743,16 @@ itself would justify. See <a href="../proc/is_close_within.html">is_close_within
                  <td><p>Performs LOESS smoothing on a set of data points</p><a href="../proc/loess_smooth_2d_impl.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
                </tr>
 			   <tr>
+                 <td><a href='../proc/log1p.html'>log1p</a></td>
+                 <td><a href='../module/f42_math_impl.html'>f42_math_impl</a></td>
+                 <td>Function</td>
+                 <td><p><code>log(1 + x)</code>, accurate for tiny <code>x</code> as well. Forming <code>1 + x</code> first rounds away most digits of
+a tiny <code>x</code> -- <code>1 + 1e-15</code> is <code>1.00000000000000111</code> -- so <code>log(1 + x)</code> is 11% off there.
+Fortran has no <code>log1p</code> intrinsic. This takes the rounded <code>u = 1 + x</code> and corrects for the
+rounding it suffered, <code>log(u)*x/(u - 1)</code> (Goldberg, "What Every Computer Scientist Should Know
+About Floating-Point Arithmetic", Theorem 4), exact to a few ulps.</p><a href="../proc/log1p.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
                  <td><a href='../proc/log2_transformation.html'>log2_transformation</a></td>
                  <td><a href='../module/tox_normalization.html'>tox_normalization</a></td>
                  <td>Subroutine</td>
@@ -2198,9 +2776,9 @@ itself would justify. See <a href="../proc/is_close_within.html">is_close_within
                  <td>Subroutine</td>
                  <td><p>Apply <code>log2(x + 1)</code> transformation to each element of the input matrix.
 This subroutine performs element-wise <code>log2(x + 1)</code> transformation on a
-matrix flattened in column-major order. The <code>log2</code> is computed via:
-<code>log(x + 1) / log(2)</code>, which is numerically equivalent and avoids the
-non-portable <code>log2</code> intrinsic for compatibility with WebAssembly (WASM).</p></td>
+matrix flattened in column-major order. The <code>log2</code> is computed as <code>log1p(x)/log(2)</code>:
+<code>log1p</code> keeps the digits of a tiny <code>x</code> that forming <code>x + 1</code> would round away, and dividing
+by <code>log(2)</code> avoids the non-portable <code>log2</code> intrinsic for compatibility with WebAssembly (WASM).</p></td>
                </tr>
 			   <tr>
                  <td><a href='../proc/logical_as_c_int.html'>logical_as_c_int</a></td>
@@ -2231,49 +2809,15 @@ Ensure <code>val &gt; 0</code>, <code>base &gt; 0</code> and <code>base /= 1</co
                  <td><a href='../proc/map_err_arg_pos.html'>map_err_arg_pos</a></td>
                  <td><a href='../module/tox_errors.html'>tox_errors</a></td>
                  <td>Subroutine</td>
-                 <td><p>Maps a specific argument position in the encoded Error code to a new one. Helpful for nested subroutine calls.</p></td>
-               </tr>
-			   <tr>
-                 <td><a href='../proc/mask_check_state.html'>mask_check_state</a></td>
-                 <td><a href='../module/tox_paralog_analysis_impl.html'>tox_paralog_analysis_impl</a></td>
-                 <td>Function</td>
-                 <td><p>Checks the state of a bit/paralog in <code>bit_mask</code> -&gt; .true. if 1 else .false.</p><a href="../proc/mask_check_state.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
-               </tr>
-			   <tr>
-                 <td><a href='../proc/mask_check_state_c.html'>mask_check_state_c</a></td>
-                 <td><a href='../module/tox_paralog_analysis_impl_c.html'>tox_paralog_analysis_impl_c</a></td>
-                 <td>Subroutine</td>
-                 <td><p>C-wrapper for <a href="../proc/mask_check_state.html">mask_check_state</a></p><a href="../proc/mask_check_state_c.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
-               </tr>
-			   <tr>
-                 <td><a href='../proc/mask_chunk_count.html'>mask_chunk_count</a></td>
-                 <td><a href='../module/tox_paralog_analysis_impl.html'>tox_paralog_analysis_impl</a></td>
-                 <td>Subroutine</td>
-                 <td><p>Determines the needed chunk count for subset bit masks (an integer has only 32 bits)</p><a href="../proc/mask_chunk_count.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
-               </tr>
-			   <tr>
-                 <td><a href='../proc/mask_chunk_count_c.html'>mask_chunk_count_c</a></td>
-                 <td><a href='../module/tox_paralog_analysis_impl_c.html'>tox_paralog_analysis_impl_c</a></td>
-                 <td>Subroutine</td>
-                 <td><p>C-wrapper for <a href="../proc/mask_chunk_count.html">mask_chunk_count</a></p><a href="../proc/mask_chunk_count_c.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
-               </tr>
-			   <tr>
-                 <td><a href='../proc/mask_get_first_successor_idx.html'>mask_get_first_successor_idx</a></td>
-                 <td><a href='../module/tox_paralog_analysis_impl.html'>tox_paralog_analysis_impl</a></td>
-                 <td>Function</td>
-                 <td><p>Helper function that returns the index after the last active gene in <code>bit_mask</code>, so the first succeeding gene.</p></td>
-               </tr>
-			   <tr>
-                 <td><a href='../proc/mask_set_state.html'>mask_set_state</a></td>
-                 <td><a href='../module/tox_paralog_analysis_impl.html'>tox_paralog_analysis_impl</a></td>
-                 <td>Subroutine</td>
-                 <td><p>Sets the state of a bit/gene in <code>bit_mask</code></p></td>
+                 <td><p>Maps a specific argument position in the encoded Error code to a new one. Helpful for nested subroutine calls.</p><a href="../proc/map_err_arg_pos.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
                </tr>
 			   <tr>
                  <td><a href='../proc/mean.html'>mean</a></td>
                  <td><a href='../module/f42_math_impl.html'>f42_math_impl</a></td>
                  <td>Function</td>
-                 <td><p>Calculates the arithmetic mean of vector</p></td>
+                 <td><p>Calculates the arithmetic mean of vector. The values are summed scaled by the power of two
+<a href="../proc/scaling_exponent.html">scaling_exponent</a> picks, so the sum overflows for no
+finite values: the mean of <code>[huge, huge, huge]</code> is <code>huge</code>. Ordinary data is summed unscaled.</p></td>
                </tr>
 			   <tr>
                  <td><a href='../proc/mean_vector.html'>mean_vector</a></td>
@@ -2291,7 +2835,19 @@ Ensure <code>val &gt; 0</code>, <code>base &gt; 0</code> and <code>base /= 1</co
                  <td><a href='../proc/mean_vector_impl.html'>mean_vector_impl</a></td>
                  <td><a href='../module/tox_gene_centroids_impl.html'>tox_gene_centroids_impl</a></td>
                  <td>Subroutine</td>
-                 <td><p>Computes the element-wise mean for a given set of vectors.</p><a href="../proc/mean_vector_impl.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+                 <td><p>Computes the element-wise mean of the selected gene vectors.</p><a href="../proc/mean_vector_impl.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/median_select_by_dimension_helper.html'>median_select_by_dimension_helper</a></td>
+                 <td><a href='../module/f42_kd_tree_impl.html'>f42_kd_tree_impl</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Partitions <code>kd_indices(left_idx:right_idx)</code> around its median position (<code>target_idx</code>)
+along <code>points(dim, :)</code>, via iterative Hoare-partition quickselect: after this call, every
+element of <code>kd_indices(left_idx:target_idx)</code> is <code>&lt;=</code> <code>points(dim, kd_indices(target_idx))</code>
+and every element of <code>kd_indices(target_idx:right_idx)</code> is <code>&gt;=</code> it -- the only invariant
+<a href="../proc/build_kd_index_impl.html">build_kd_index_impl</a> and every query traversal in
+this module actually rely on, so the two sides are left in whatever order quickselect
+happens to leave them, not fully sorted the way this partition used to be.</p><a href="../proc/median_select_by_dimension_helper.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
                </tr>
 			   <tr>
                  <td><a href='../proc/merge_distances_ward_linkage_helper.html'>merge_distances_ward_linkage_helper</a></td>
@@ -2315,7 +2871,11 @@ Ensure <code>val &gt; 0</code>, <code>base &gt; 0</code> and <code>base /= 1</co
                  <td><a href='../proc/norm.html'>norm</a></td>
                  <td><a href='../module/f42_vector_impl.html'>f42_vector_impl</a></td>
                  <td>Function</td>
-                 <td><p>Calculates the euclidean norm of a vector</p></td>
+                 <td><p>Calculates the euclidean norm of a vector, as
+<a href="../proc/scaled_length.html">scaled_length</a> scaled back: squaring an entry neither
+overflows (past about 1e154) nor underflows to zero (below about 1e-162), so a vector of any
+finite magnitude gets its norm. The result is Inf only where the true norm exceeds <code>huge</code>, as
+for <code>[huge, huge]</code>; the zero vector has norm 0.</p></td>
                </tr>
 			   <tr>
                  <td><a href='../proc/normalization_pipeline.html'>normalization_pipeline</a></td>
@@ -2485,7 +3045,7 @@ gene-wise mean expression and empirical standard deviation.</p></td>
                  <td><a href='../proc/omics_field_rap_projection_impl.html'>omics_field_RAP_projection_impl</a></td>
                  <td><a href='../module/tox_relative_axis_plane_tools_impl.html'>tox_relative_axis_plane_tools_impl</a></td>
                  <td>Subroutine</td>
-                 <td><p>Project selected vector fields (e.g. shift vectors) onto the RAP constructed from a selected set of axes.</p><a href="../proc/omics_field_rap_projection_impl.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+                 <td><p>Project the shifts of selected vector fields onto the RAP constructed from a selected set of axes.</p><a href="../proc/omics_field_rap_projection_impl.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
                </tr>
 			   <tr>
                  <td><a href='../proc/omics_vector_rap_projection.html'>omics_vector_RAP_projection</a></td>
@@ -2524,13 +3084,6 @@ only by calling <a href="../interface/is_close.html">is_close</a> directly.</p><
                  <td><a href='../module/f42_sort_impl.html'>f42_sort_impl</a></td>
                  <td>Interface</td>
                  <td><p>NaN-aware <code>&lt;</code> comparison operator for <code>real(real64)</code>; see <a href="../proc/real_less.html">real_less</a>.</p></td>
-               </tr>
-			   <tr>
-                 <td><a href='../proc/partial_sort_by_dimension_helper.html'>partial_sort_by_dimension_helper</a></td>
-                 <td><a href='../module/f42_kd_tree_impl.html'>f42_kd_tree_impl</a></td>
-                 <td>Subroutine</td>
-                 <td><p>Sorts kd_indices(left_idx:right_idx) by points(dimension, kd_indices(:)). Internal to the
-index build, which has already validated everything this reads.</p></td>
                </tr>
 			   <tr>
                  <td><a href='../proc/perform_permutation_test.html'>perform_permutation_test</a></td>
@@ -2669,7 +3222,11 @@ index build, which has already validated everything this reads.</p></td>
                  <td><a href='../module/tox_normalization_impl.html'>tox_normalization_impl</a></td>
                  <td>Subroutine</td>
                  <td><p>Quantile normalization of a gene expression matrix (F42-compliant).
-Computes average expression per rank across tissues.</p></td>
+Computes average expression per rank across tissues, each value divided by the number of
+replicates before it is added, so no rank mean overflows for finite input; a rank mean that
+still rounds past <code>huge</code> is <code>huge</code>, with its sign. A tie gets the
+<a href="../proc/mean.html">mean</a> of the rank means it spans, or their common value
+exactly where they are equal, so a single replicate comes back unchanged.</p></td>
                </tr>
 			   <tr>
                  <td><a href='../proc/quicksort_char.html'>quicksort_char</a></td>
@@ -2805,7 +3362,7 @@ Sorts indirectly using the permutation vector <code>perm</code>. Manual stack re
                  <td><a href='../proc/relative_axes_changes_from_shift_vector_impl.html'>relative_axes_changes_from_shift_vector_impl</a></td>
                  <td><a href='../module/tox_relative_axis_plane_tools_impl.html'>tox_relative_axis_plane_tools_impl</a></td>
                  <td>Subroutine</td>
-                 <td><p>Compute fractional contribution of each axis to a RAP-projected and normalized shift vector.</p><a href="../proc/relative_axes_changes_from_shift_vector_impl.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+                 <td><p>Compute fractional contribution of each axis to a RAP-projected shift vector.</p><a href="../proc/relative_axes_changes_from_shift_vector_impl.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
                </tr>
 			   <tr>
                  <td><a href='../proc/relative_axes_expression_from_expression_vector.html'>relative_axes_expression_from_expression_vector</a></td>
@@ -2823,7 +3380,13 @@ Sorts indirectly using the permutation vector <code>perm</code>. Manual stack re
                  <td><a href='../proc/relative_axes_expression_from_expression_vector_impl.html'>relative_axes_expression_from_expression_vector_impl</a></td>
                  <td><a href='../module/tox_relative_axis_plane_tools_impl.html'>tox_relative_axis_plane_tools_impl</a></td>
                  <td>Subroutine</td>
-                 <td><p>Compute fractional contribution of each axis to a RAP-projected and normalized expression vector.</p><a href="../proc/relative_axes_expression_from_expression_vector_impl.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+                 <td><p>Compute fractional contribution of each axis to a RAP-projected expression vector.</p><a href="../proc/relative_axes_expression_from_expression_vector_impl.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/require_paired_helper.html'>require_paired_helper</a></td>
+                 <td><a href='../module/tox_data_archive.html'>tox_data_archive</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Requires an array argument and its member-name argument to be given together.</p><a href="../proc/require_paired_helper.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
                </tr>
 			   <tr>
                  <td><a href='../proc/resolve_tox_data_files.html'>resolve_tox_data_files</a></td>
@@ -2854,7 +3417,9 @@ Sorts indirectly using the permutation vector <code>perm</code>. Manual stack re
                  <td><a href='../module/tox_normalization_impl.html'>tox_normalization_impl</a></td>
                  <td>Subroutine</td>
                  <td><p>Normalizes each gene's expression vector using <code>sqrt(mean(x^2))</code>
-across tissues (not classical standard deviation).</p></td>
+across tissues (not classical standard deviation).
+A gene is left unchanged only where its root mean square is exactly zero, which makes it the
+zero gene (or, where subnormals are flushed, one made only of subnormal values).</p></td>
                </tr>
 			   <tr>
                  <td><a href='../proc/save_expression_vectors.html'>save_expression_vectors</a></td>
@@ -2905,16 +3470,59 @@ across tissues (not classical standard deviation).</p></td>
                  <td><p>C-wrapper for <a href="../proc/save_tox_data.html">save_tox_data</a></p><a href="../proc/save_tox_data_c.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
                </tr>
 			   <tr>
+                 <td><a href='../proc/scaled_length.html'>scaled_length</a></td>
+                 <td><a href='../module/f42_vector_impl.html'>f42_vector_impl</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Length of a vector in scaled coordinates: <code>scaled_norm</code> is the euclidean length of
+<code>scale(vector, exponent)</code>, and <code>scale(scaled_norm, -exponent)</code> the vector's own length. The
+exponent comes from <a href="../proc/scaling_exponent.html">scaling_exponent</a>, so it is 0 for
+ordinary data, and the sum of squares overflows or underflows for no finite vector.</p><a href="../proc/scaled_length.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/scaling_exponent.html'>scaling_exponent</a></td>
+                 <td><a href='../module/f42_math_impl.html'>f42_math_impl</a></td>
+                 <td>Function</td>
+                 <td><p>The power of two a set of values is scaled by, as <code>scale(value, exponent)</code>, before their sum
+or their sum of squares is formed, so that neither overflows nor underflows: 0 while the
+largest magnitude lies in <script type="math/tex">[2^{-470}, 2^{496}]</script>, so ordinary data is not scaled at all;
+<code>-600</code> above that range, and <code>600</code> below it, the zero set included. Scaling by a power of two
+is exact, and <code>scale(result, -exponent)</code> brings a sum, a mean or a length back to the values'
+own magnitude.</p><a href="../proc/scaling_exponent.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/scaling_exponent_for_largest.html'>scaling_exponent_for_largest</a></td>
+                 <td><a href='../module/f42_math_impl.html'>f42_math_impl</a></td>
+                 <td>Function</td>
+                 <td><p>The power of two <a href="../proc/scaling_exponent.html">scaling_exponent</a> picks for a set whose
+largest magnitude is <code>largest</code>, for callers that know that magnitude already, or that scale
+values they compute rather than hold, as <a href="../proc/distance.html">distance</a>
+scales differences.</p></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/scaling_factors.html'>scaling_factors</a></td>
+                 <td><a href='../module/f42_math_impl.html'>f42_math_impl</a></td>
+                 <td>Subroutine</td>
+                 <td><p>The two constant factors that apply the power of two <code>2**exponent</code> in two steps, for an
+<code>exponent</code> from <a href="../proc/scaling_exponent_for_largest.html">scaling_exponent_for_largest</a>: <code>down</code> is
+<code>2**min(exponent, 0)</code> and <code>up</code> is <code>2**max(exponent, 0)</code>, so for the rule's exponents -600, 0
+and 600 they are <code>2**-600</code> and 1, 1 and 1, or 1 and <code>2**600</code> -- exact, normal numbers. A
+difference formed as <code>(a*down - b*down)*up</code> cannot overflow where a scale-down is needed,
+and is scaled up only after it is formed.</p><a href="../proc/scaling_factors.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/seed_word.html'>seed_word</a></td>
+                 <td><a href='../module/f42_random_impl.html'>f42_random_impl</a></td>
+                 <td>Function</td>
+                 <td><p>The <code>word</code>-th seed word derived from <code>seed</code>: <code>word</code> steps of the MINSTD generator
+(multiplier 48271, modulus 2^31 - 1), started from a nonzero value. The products stay far
+below the int64 range, and every word lands in [1, 2^31 - 2], a valid default integer.</p></td>
+               </tr>
+			   <tr>
                  <td><a href='../proc/select_random_sample.html'>select_random_sample</a></td>
                  <td><a href='../module/tox_trajectory_contribution_analysis_impl.html'>tox_trajectory_contribution_analysis_impl</a></td>
                  <td>Subroutine</td>
-                 <td><p>Selects a random sample different to <code>current_sample</code>. For reproducibility call <a href="../proc/init_random.html">init_random</a> beforehand.</p></td>
-               </tr>
-			   <tr>
-                 <td><a href='../proc/select_random_sample_helper.html'>select_random_sample_helper</a></td>
-                 <td><a href='../module/tox_trajectory_contribution_analysis_impl.html'>tox_trajectory_contribution_analysis_impl</a></td>
-                 <td>Subroutine</td>
-                 <td><p>Selects a random sample different to <code>current_sample</code>. For reproducibility call <a href="../proc/init_random.html">init_random</a> beforehand.</p></td>
+                 <td><p>Selects a random sample different to <code>current_sample</code>. For reproducibility call <a href="../proc/init_random.html">init_random</a> beforehand.
+Validates nothing: <code>n_samples</code> must be at least 2 and <code>current_sample</code> in <code>[1, n_samples]</code>.</p></td>
                </tr>
 			   <tr>
                  <td><a href='../proc/serialize_char_1d.html'>serialize_char_1d</a></td>
@@ -3133,6 +3741,12 @@ across tissues (not classical standard deviation).</p></td>
                  <td><p>set the error code to specific error</p></td>
                </tr>
 			   <tr>
+                 <td><a href='../proc/set_err_arg_pos.html'>set_err_arg_pos</a></td>
+                 <td><a href='../module/tox_errors.html'>tox_errors</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Sets the argument position of an error code, keeping the error itself.</p><a href="../proc/set_err_arg_pos.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
                  <td><a href='../proc/set_err_once.html'>set_err_once</a></td>
                  <td><a href='../module/tox_errors.html'>tox_errors</a></td>
                  <td>Subroutine</td>
@@ -3238,13 +3852,23 @@ Creates a sorted version of the array by reordering the <code>perm</code> vector
                  <td><a href='../proc/split_string.html'>split_string</a></td>
                  <td><a href='../module/tox_data_tools.html'>tox_data_tools</a></td>
                  <td>Subroutine</td>
-                 <td><p>Helper subroutine to split strings</p></td>
+                 <td><p>Helper subroutine to split strings: the fields of <code>input</code> between delimiters, each without
+the blanks around it; a run of delimiters separates once, and delimiters at the start or
+the end separate nothing, so no field is empty unless it held only blanks.</p></td>
                </tr>
 			   <tr>
                  <td><a href='../proc/std_dev.html'>std_dev</a></td>
                  <td><a href='../module/f42_math_impl.html'>f42_math_impl</a></td>
                  <td>Function</td>
-                 <td><p>Calculates the standard deviation of vector, with or without Bessel's correction</p></td>
+                 <td><p>Calculates the standard deviation of vector, with or without Bessel's correction, in the
+centered two-pass form: the mean first, then the squared distances from it. The mean is
+computed with the values scaled by the power of two
+<a href="../proc/scaling_exponent.html">scaling_exponent</a> picks for them, and the squares with the
+distances scaled once more, by the power of two picked for the largest distance. So no sum
+overflows for finite values, and the squares of distances far smaller than the values, as
+between distinct values close together, do not underflow even where the build flushes
+subnormal numbers to zero. The result is Inf only where the true spread exceeds <code>huge</code>, as
+Bessel's correction gives for <code>[huge, -huge]</code>.</p><a href="../proc/std_dev.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
                </tr>
 			   <tr>
                  <td><a href='../proc/subtract_vector.html'>subtract_vector</a></td>
@@ -3274,15 +3898,21 @@ This routine removes an active mask from the <code>subsets</code> array and retu
                </tr>
 			   <tr>
                  <td><a href='../proc/tox_loess_required_workspace.html'>tox_loess_required_workspace</a></td>
-                 <td><a href='../module/tox_loess_impl.html'>tox_loess_impl</a></td>
+                 <td><a href='../module/tox_loess.html'>tox_loess</a></td>
                  <td>Subroutine</td>
-                 <td><p>Recommend workspace sizes based on Netlib exact formulas</p><a href="../proc/tox_loess_required_workspace.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+                 <td><p>Validates its inputs, then calls <a href="../proc/tox_loess_required_workspace_impl.html">tox_loess_required_workspace_impl</a>.</p><a href="../proc/tox_loess_required_workspace.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
                </tr>
 			   <tr>
                  <td><a href='../proc/tox_loess_required_workspace_c.html'>tox_loess_required_workspace_c</a></td>
-                 <td><a href='../module/tox_loess_impl_c.html'>tox_loess_impl_c</a></td>
+                 <td><a href='../module/tox_loess_c.html'>tox_loess_c</a></td>
                  <td>Subroutine</td>
                  <td><p>C-wrapper for <a href="../proc/tox_loess_required_workspace.html">tox_loess_required_workspace</a></p><a href="../proc/tox_loess_required_workspace_c.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/tox_loess_required_workspace_impl.html'>tox_loess_required_workspace_impl</a></td>
+                 <td><a href='../module/tox_loess_impl.html'>tox_loess_impl</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Recommend workspace sizes based on Netlib exact formulas</p><a href="../proc/tox_loess_required_workspace_impl.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
                </tr>
 			   <tr>
                  <td><a href='../proc/validate_all_data.html'>validate_all_data</a></td>
@@ -3523,7 +4153,7 @@ Closes the connected unit in case of an error</p></td>
             <p class="text-end">
               Documentation generated by
               <a href="https://github.com/Fortran-FOSS-Programmers/ford">FORD</a>
- on 2026-10-30 09:20 +0000             </p>
+ on 2026-12-01 10:08 +0000             </p>
           </div>
         </div>
         <br>

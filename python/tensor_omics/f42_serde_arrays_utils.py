@@ -46,8 +46,6 @@ _lib.get_array_metadata_c.argtypes = (
 
 #: The wrapped procedure's arguments, so an error can name one
 _GET_ARRAY_METADATA_ARGUMENTS = ("filename", "dims_out", "dims_out_capacity", "ndims", "type_code", "ierr",)
-#: For a derived argument, the one the caller passed it in
-_GET_ARRAY_METADATA_ARGUMENT_SOURCES = (None, None, "dims_out", None, None, None,)
 
 def get_array_metadata(
         filename,
@@ -92,6 +90,9 @@ def get_array_metadata(
     filename = _np.array([_contract.string(filename, "filename").ljust(1)], dtype="S")
     dims_out_capacity = _contract.integer(dims_out_capacity, "dims_out_capacity")
 
+    # the outputs are allocated by a size the caller passes, which must not be negative
+    _contract.extent(dims_out_capacity, "dims_out_capacity")
+
     # what the inputs already say, rather than asking for it again
     filename_strlen = filename.itemsize
 
@@ -111,7 +112,7 @@ def get_array_metadata(
         _ctypes.byref(ierr),
     )
 
-    _check_err_code(ierr.value, _GET_ARRAY_METADATA_ARGUMENTS, _GET_ARRAY_METADATA_ARGUMENT_SOURCES)
+    _check_err_code(ierr.value, _GET_ARRAY_METADATA_ARGUMENTS)
 
     # a result is a value: modify a copy, not this
     dims_out.flags.writeable = False

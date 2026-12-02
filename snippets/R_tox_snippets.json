@@ -1,7 +1,7 @@
 {
   "cluster_factor_trajectories_k_means (call)": {
     "prefix": "tox:cluster_factor_trajectories_k_means",
-    "description": "cluster_factor_trajectories_k_means",
+    "description": "One sample is one point: its trajectory is flattened over factors and time into a single",
     "body": [
       "${1:result} <- cluster_factor_trajectories_k_means(",
       "  trajectories = ${2:trajectories},",
@@ -12,7 +12,7 @@
   },
   "k_means_clustering (call)": {
     "prefix": "tox:k_means_clustering",
-    "description": "1. Assigns each data point to one of `k` clusters whose centroid is clostest",
+    "description": "1. Assigns each data point to one of `k` clusters whose centroid is closest",
     "body": [
       "${1:result} <- k_means_clustering(",
       "  data_points = ${2:data_points},",
@@ -746,7 +746,7 @@
   },
   "read_expression_vectors_tsv (call)": {
     "prefix": "tox:read_expression_vectors_tsv",
-    "description": "read_expression_vectors_tsv",
+    "description": "Each file's rows give the values of the gene their `gene_col` names: the `value_cols` of a",
     "body": [
       "read_expression_vectors_tsv(",
       "  file_list = ${1:file_list},",
@@ -762,7 +762,7 @@
   },
   "read_gene_ids_from_tsv_file (call)": {
     "prefix": "tox:read_gene_ids_from_tsv_file",
-    "description": "read_gene_ids_from_tsv_file",
+    "description": "Each tab-separated row after the header gives one id, from its `gene_col`, in file order.",
     "body": [
       "${1:result} <- read_gene_ids_from_tsv_file(",
       "  filename = ${2:filename},",
@@ -775,7 +775,7 @@
   },
   "read_orthofinder_file (call)": {
     "prefix": "tox:read_orthofinder_file",
-    "description": "read_orthofinder_file",
+    "description": "After its header line, each line of an OrthoFinder `Orthogroups.tsv` is a family: its id,",
     "body": [
       "${1:result} <- read_orthofinder_file(",
       "  filename = ${2:filename},",
@@ -843,7 +843,7 @@
   },
   "validate_shift_vectors (call)": {
     "prefix": "tox:validate_shift_vectors",
-    "description": "validate_shift_vectors",
+    "description": "Checks that `shift_vectors` is the field",
     "body": [
       "validate_shift_vectors(",
       "  shift_vectors = ${1:shift_vectors},",
@@ -884,7 +884,7 @@
   },
   "euclidean_distance (call)": {
     "prefix": "tox:euclidean_distance",
-    "description": "Calculates the L2 norm: `result = sqrt(sum((vec1_i - vec2_i)**2))`",
+    "description": "Calculates the L2 norm: `result = sqrt(sum((vec1_i - vec2_i)**2))`, for vectors of any",
     "body": [
       "${1:result} <- euclidean_distance(",
       "  vec1 = ${2:vec1},",
@@ -905,17 +905,17 @@
   },
   "mean_vector (call)": {
     "prefix": "tox:mean_vector",
-    "description": "mean_vector",
+    "description": "A selection without genes gives the zero vector.",
     "body": [
       "${1:result} <- mean_vector(",
       "  expression_vectors = ${2:expression_vectors},",
-      "  gene_indices = ${3:gene_indices}",
+      "  genes_selection_mask = ${3:genes_selection_mask}",
       ")"
     ]
   },
   "group_centroid_orthologs (call)": {
     "prefix": "tox:group_centroid_orthologs",
-    "description": "group_centroid_orthologs",
+    "description": "A family without selected genes gets the zero vector.",
     "body": [
       "${1:result} <- group_centroid_orthologs(",
       "  expression_vectors = ${2:expression_vectors},",
@@ -927,7 +927,7 @@
   },
   "group_centroid_all (call)": {
     "prefix": "tox:group_centroid_all",
-    "description": "group_centroid_all",
+    "description": "A family without selected genes gets the zero vector.",
     "body": [
       "${1:result} <- group_centroid_all(",
       "  expression_vectors = ${2:expression_vectors},",
@@ -986,6 +986,17 @@
       ")"
     ]
   },
+  "tox_loess_required_workspace (call)": {
+    "prefix": "tox:tox_loess_required_workspace",
+    "description": "Computes the required sizes for integer and real workspace arrays.",
+    "body": [
+      "${1:result} <- tox_loess_required_workspace(",
+      "  n_dim = ${2:n_dim},",
+      "  max_neighborhood_size = ${3:max_neighborhood_size},",
+      "  save_factorization = ${4:save_factorization}",
+      ")"
+    ]
+  },
   "loess_fit_plain (call)": {
     "prefix": "tox:loess_fit_plain",
     "description": "Data too degenerate to fit is answered directly, by the observations themselves; see",
@@ -1021,20 +1032,9 @@
       ")"
     ]
   },
-  "tox_loess_required_workspace (call)": {
-    "prefix": "tox:tox_loess_required_workspace",
-    "description": "Computes the required sizes for integer and real workspace arrays.",
-    "body": [
-      "${1:result} <- tox_loess_required_workspace(",
-      "  n_dim = ${2:n_dim},",
-      "  max_neighborhood_size = ${3:max_neighborhood_size},",
-      "  save_factorization = ${4:save_factorization}",
-      ")"
-    ]
-  },
   "normalize_unit_length (call)": {
     "prefix": "tox:normalize_unit_length",
-    "description": "normalize_unit_length",
+    "description": "Only the zero vector has no direction, and is rejected with ERR_DIVISION_BY_ZERO. Any other",
     "body": [
       "normalize_unit_length(",
       "  vector = ${1:vector}",
@@ -1127,12 +1127,12 @@
   },
   "detect_dosage_effect (call)": {
     "prefix": "tox:detect_dosage_effect",
-    "description": "detect_dosage_effect",
+    "description": "A subset is grown from its genes in index order: it starts from one kept gene and is extended",
     "body": [
       "${1:result} <- detect_dosage_effect(",
       "  ancestor = ${2:ancestor},",
       "  genes = ${3:genes},",
-      "  filtered_paralogs_mask = ${4:filtered_paralogs_mask},",
+      "  filtered_paralogs_bitmask = ${4:filtered_paralogs_bitmask},",
       "  max_subset_size = ${5:max_subset_size},",
       "  max_angle = ${6:3.141592653589793},",
       "  gain_gamma = ${7:0.1}",
@@ -1141,16 +1141,29 @@
   },
   "detect_subfunctionalization (call)": {
     "prefix": "tox:detect_subfunctionalization",
-    "description": "detect_subfunctionalization",
+    "description": "A subset is grown from its genes in index order: it starts from one kept gene and is extended",
     "body": [
       "${1:result} <- detect_subfunctionalization(",
       "  ancestor = ${2:ancestor},",
       "  genes = ${3:genes},",
-      "  filtered_paralogs_mask = ${4:filtered_paralogs_mask},",
+      "  filtered_paralogs_bitmask = ${4:filtered_paralogs_bitmask},",
+      "  max_subset_size = ${5:max_subset_size},",
+      "  rdi_threshold = ${6:rdi_threshold}",
+      ")"
+    ]
+  },
+  "detect_subfunctionalization_expert (call)": {
+    "prefix": "tox:detect_subfunctionalization_expert",
+    "description": "A subset is grown from its genes in index order: it starts from one kept gene and is extended",
+    "body": [
+      "${1:result} <- detect_subfunctionalization_expert(",
+      "  ancestor = ${2:ancestor},",
+      "  genes = ${3:genes},",
+      "  filtered_paralogs_bitmask = ${4:filtered_paralogs_bitmask},",
       "  max_subset_size = ${5:max_subset_size},",
       "  rdi_threshold = ${6:rdi_threshold},",
       "  paralog_norms = ${7:paralog_norms},",
-      "  sorted_paralog_norms_perm = ${8:sorted_paralog_norms_perm}",
+      "  paralog_norms_perm = ${8:paralog_norms_perm}",
       ")"
     ]
   },
@@ -1180,39 +1193,29 @@
       ")"
     ]
   },
-  "mask_check_state (call)": {
-    "prefix": "tox:mask_check_state",
-    "description": "mask_check_state",
+  "calc_paralog_norms (call)": {
+    "prefix": "tox:calc_paralog_norms",
+    "description": "Each norm is f42's scaled `norm`, so no vector of finite components overflows or underflows",
     "body": [
-      "${1:result} <- mask_check_state(",
-      "  bit_mask = ${2:bit_mask},",
-      "  i_gene = ${3:i_gene}",
+      "${1:result} <- calc_paralog_norms(",
+      "  genes = ${2:genes}",
       ")"
     ]
   },
-  "mask_chunk_count (call)": {
-    "prefix": "tox:mask_chunk_count",
-    "description": "mask_chunk_count",
+  "calc_paralog_subsets_bitmasks_size (call)": {
+    "prefix": "tox:calc_paralog_subsets_bitmasks_size",
+    "description": "The `detect_*` subroutines need a work array for the subsets they try. It holds, side by side,",
     "body": [
-      "${1:result} <- mask_chunk_count(",
-      "  n_genes = ${2:n_genes}",
-      ")"
-    ]
-  },
-  "calc_work_arr_paralog_subsets_size (call)": {
-    "prefix": "tox:calc_work_arr_paralog_subsets_size",
-    "description": "The `detect_*` subroutines need a work array for the to be tested subsets.",
-    "body": [
-      "${1:result} <- calc_work_arr_paralog_subsets_size(",
+      "${1:result} <- calc_paralog_subsets_bitmasks_size(",
       "  max_subset_size = ${2:max_subset_size},",
       "  n_genes = ${3:n_genes},",
-      "  filtered_paralogs_mask = ${4:filtered_paralogs_mask}",
+      "  filtered_paralogs_bitmask = ${4:filtered_paralogs_bitmask}",
       ")"
     ]
   },
   "omics_vector_RAP_projection (call)": {
     "prefix": "tox:omics_vector_RAP_projection",
-    "description": "omics_vector_RAP_projection",
+    "description": "A vector's projection is the vector minus the mean of its selected coordinates. A vector whose",
     "body": [
       "${1:result} <- omics_vector_RAP_projection(",
       "  vecs = ${2:vecs},",
@@ -1223,7 +1226,7 @@
   },
   "omics_field_RAP_projection (call)": {
     "prefix": "tox:omics_field_RAP_projection",
-    "description": "omics_field_RAP_projection",
+    "description": "A field whose projected vector has all coordinates equal on the selected axes lies on the space",
     "body": [
       "${1:result} <- omics_field_RAP_projection(",
       "  fields = ${2:fields},",
@@ -1234,7 +1237,7 @@
   },
   "clock_hand_angle_between_vectors (call)": {
     "prefix": "tox:clock_hand_angle_between_vectors",
-    "description": "The unsigned angle is `acos(v1 . v2)`; `orientation_reference` supplies the sign by saying",
+    "description": "The unsigned angle is the one between the two directions; their lengths do not matter, so",
     "body": [
       "${1:result} <- clock_hand_angle_between_vectors(",
       "  v1 = ${2:v1},",
@@ -1245,7 +1248,7 @@
   },
   "clock_hand_angles_for_shift_vectors (call)": {
     "prefix": "tox:clock_hand_angles_for_shift_vectors",
-    "description": "Each selected field is angled by the rule of",
+    "description": "Each selected field, an origin `o` and a shift `s` from it, turns from `o` to `o + s` -- from",
     "body": [
       "${1:result} <- clock_hand_angles_for_shift_vectors(",
       "  fields = ${2:fields},",
@@ -1283,7 +1286,7 @@
   },
   "compute_shift_vector_field (call)": {
     "prefix": "tox:compute_shift_vector_field",
-    "description": "Computes the shift vectors by subtracting the corresponding family centroid from the expression vector.",
+    "description": "Writes, for each gene, the centroid of its family and the shift from that centroid to the",
     "body": [
       "${1:result} <- compute_shift_vector_field(",
       "  expression_vectors = ${2:expression_vectors},",

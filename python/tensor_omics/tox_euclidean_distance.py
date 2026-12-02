@@ -57,7 +57,10 @@ def euclidean_distance(
 ):
     r"""Compute the Euclidean distance between two vectors.
 
-    Calculates the L2 norm: `result = sqrt(sum((vec1_i - vec2_i)**2))`
+    Calculates the L2 norm: `result = sqrt(sum((vec1_i - vec2_i)**2))`, for vectors of any
+    finite magnitude: the differences are scaled by a power of two before they are squared, so
+    no square overflows or underflows, and the result is Inf only where the true distance
+    exceeds `huge`.
 
     Parameters
     ----------
@@ -119,13 +122,15 @@ def distance_to_centroid(
     r"""Compute distance from each gene to its corresponding family centroid.
 
     For each gene, extracts its expression vector and the centroid of its assigned family, then computes the Euclidean distance between them.
+    Any finite expression and centroids are measured, as in `euclidean_distance`: a distance is Inf only where the true
+    distance exceeds `huge`.
 
     Parameters
     ----------
     genes : np.ndarray[np.float64] of shape (n_tissues, n_genes,), column-major (order='F')
         Gene expression matrix (n_tissues × n_genes), column-major
     centroids : np.ndarray[np.float64] of shape (n_tissues, n_families,), column-major (order='F')
-        Family centroid matrix (n_tissues × n_families), column-major, `-1.0` for unassigned genes
+        Family centroid matrix (n_tissues × n_families), column-major
     gene_to_fam : np.ndarray[np.int32] of shape (n_genes,)
         Index mapping -> each index `i` holds the family index for the corresponding gene in `genes`, using `0` for unassigned genes
         The minimum valid value is `1`.
@@ -135,7 +140,12 @@ def distance_to_centroid(
     Returns
     -------
     distances : np.ndarray[np.float64] of shape (n_genes,), read-only
-        Output distances array
+        Euclidean distance from each gene to its own family's centroid. A gene carrying
+        `0` in `gene_to_fam` has no centroid to measure against and
+        receives `-1.0` instead of a distance -- a value no Euclidean
+        distance can take, so that summarising this array without excluding those genes is
+        visibly wrong rather than quietly biased. Which genes those are is `gene_to_fam`,
+        not a negative entry here.
         A result is a value; call `.copy()` to obtain a modifiable array.
 
     Raises
