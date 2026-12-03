@@ -18,6 +18,7 @@ test_framework/                          # The Fortran test framework, a local f
 ├── fpm.toml                             # (a dev-dependency of tensor_omics, see below)
 └── src/
     ├── asserts.F90                      # Assertions
+    ├── floating_point_environment.F90   # Whether the build reads subnormal inputs as themselves
     ├── scratch_directory.F90            # A directory of its own for a case's files
     └── test_suite.F90                   # Suite registry, running, reporting
 test/
@@ -34,7 +35,8 @@ r/test/mod_test_<module>.R               # R binding suites
 
 The framework is a package of its own because fpm lets a test source use only library modules and
 modules in its own directory or below. As a library, `asserts` and `test_suite` are visible to a
-suite in any subdirectory of `test/`. It uses only the intrinsic modules: tensor_omics depends on
+suite in any subdirectory of `test/`; so is anything several suites share, such as
+`reads_subnormal_inputs`. It uses only the intrinsic modules: tensor_omics depends on
 it, so it cannot depend back on tensor_omics.
 
 ## Running

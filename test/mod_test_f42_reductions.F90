@@ -11,10 +11,14 @@ module mod_test_f42_reductions
     use f42_math_impl, only: scaling_exponent, scaling_exponent_for_largest, scaling_factors, mean, std_dev
     use f42_vector_impl, only: norm, scaled_length, distance
     use test_suite, only: test_case
+    use floating_point_environment, only: reads_subnormal_inputs
     implicit none
     public
 
     real(real64), parameter :: EPS = epsilon(1.0_real64)
+    !> The edges of the range `scaling_exponent` leaves unscaled: a largest magnitude in
+    !| [2**-470, 2**496] gets the exponent 0
+    real(real64), parameter :: SMALLEST_UNSCALED = 2.0_real64**(-470), LARGEST_UNSCALED = 2.0_real64**496
 
 contains
 
@@ -22,7 +26,7 @@ contains
     function get_all_tests_f42_reductions() result(all_tests)
         type(test_case), allocatable :: all_tests(:)
 
-        allocate (all_tests(17))
+        allocate (all_tests(19))
         all_tests(1) = test_case("test_scaling_exponent_range_edges", test_scaling_exponent_range_edges)
         all_tests(2) = test_case("test_mean_values", test_mean_values)
         all_tests(3) = test_case("test_mean_extreme_magnitudes", test_mean_extreme_magnitudes)
@@ -31,28 +35,30 @@ contains
         all_tests(6) = test_case("test_std_dev_extreme_magnitudes", test_std_dev_extreme_magnitudes)
         all_tests(7) = test_case("test_std_dev_close_values_flushed", test_std_dev_close_values_flushed)
         all_tests(8) = test_case("test_scaled_length_zero_vector", test_scaled_length_zero_vector)
-        all_tests(9) = test_case("test_norm_values", test_norm_values)
-        all_tests(10) = test_case("test_norm_extreme_magnitudes", test_norm_extreme_magnitudes)
-        all_tests(11) = test_case("test_distance_values", test_distance_values)
-        all_tests(12) = test_case("test_distance_unscaled_range", test_distance_unscaled_range)
-        all_tests(13) = test_case("test_distance_scaled_down", test_distance_scaled_down)
-        all_tests(14) = test_case("test_distance_scaled_up", test_distance_scaled_up)
-        all_tests(15) = test_case("test_distance_past_huge", test_distance_past_huge)
-        all_tests(16) = test_case("test_distance_exponent_from_differences", test_distance_exponent_from_differences)
-        all_tests(17) = test_case("test_scaling_factors", test_scaling_factors)
+        all_tests(9) = test_case("test_scaled_length_plain", test_scaled_length_plain)
+        all_tests(10) = test_case("test_scaled_length_boundaries", test_scaled_length_boundaries)
+        all_tests(11) = test_case("test_norm_values", test_norm_values)
+        all_tests(12) = test_case("test_norm_extreme_magnitudes", test_norm_extreme_magnitudes)
+        all_tests(13) = test_case("test_distance_values", test_distance_values)
+        all_tests(14) = test_case("test_distance_unscaled_range", test_distance_unscaled_range)
+        all_tests(15) = test_case("test_distance_scaled_down", test_distance_scaled_down)
+        all_tests(16) = test_case("test_distance_scaled_up", test_distance_scaled_up)
+        all_tests(17) = test_case("test_distance_past_huge", test_distance_past_huge)
+        all_tests(18) = test_case("test_distance_exponent_from_differences", test_distance_exponent_from_differences)
+        all_tests(19) = test_case("test_scaling_factors", test_scaling_factors)
     end function get_all_tests_f42_reductions
 
     !> Values whose largest magnitude lies in [2**-470, 2**496] are not scaled (exponent 0); one ulp
     !| above the range they are scaled down by 2**600, one ulp below it up by 2**600. Checked on
     !| `scaling_exponent` and on the exponent `scaled_length` reports, which comes from it.
     subroutine test_scaling_exponent_range_edges()
-        real(real64), parameter :: LOWER_EDGE = 2.0_real64**(-470), UPPER_EDGE = 2.0_real64**496
         real(real64) :: edges(4), vector(2), scaled_norm
         integer(int32) :: expected(4), exponent, i_edge
         character(len=*), parameter :: names(4) = [character(len=21) :: "2**-470", "one ulp below 2**-470", &
                                                     "2**496", "one ulp above 2**496"]
 
-        edges = [LOWER_EDGE, nearest(LOWER_EDGE, -1.0_real64), UPPER_EDGE, nearest(UPPER_EDGE, 1.0_real64)]
+        edges = [SMALLEST_UNSCALED, nearest(SMALLEST_UNSCALED, -1.0_real64), LARGEST_UNSCALED, &
+                 nearest(LARGEST_UNSCALED, 1.0_real64)]
         expected = [0_int32, 600_int32, 0_int32, -600_int32]
         do i_edge = 1, size(edges)
             ! the largest magnitude decides, whatever its sign and whatever the smaller entries
@@ -235,6 +241,110 @@ contains
         call assert_equal_real(scale(scaled_norm, -exponent), tiny(1.0_real64), 0.0_real64, &
                                "test_scaled_length_zero_vector: [tiny, 0, 0] has length tiny")
     end subroutine test_scaled_length_zero_vector
+
+    !> Call scaled_length and check both outputs exactly.
+    subroutine check_scaled_length(vector, expected_exponent, expected_norm, msg)
+        real(real64), contiguous, intent(in) :: vector(:)
+        integer(int32), intent(in) :: expected_exponent
+        real(real64), intent(in) :: expected_norm
+        character(*), intent(in) :: msg
+        integer(int32) :: exponent
+        real(real64) :: scaled_norm
+
+        call scaled_length(size(vector, kind=int32), vector, exponent, scaled_norm)
+        call assert_equal_int(exponent, expected_exponent, msg//": exponent")
+        call assert_equal_real(scaled_norm, expected_norm, 0.0_real64, msg//": scaled norm")
+    end subroutine check_scaled_length
+
+    !> Call scaled_length on a vector of length zero: its exponent means nothing.
+    subroutine check_zero_length(vector, msg)
+        real(real64), contiguous, intent(in) :: vector(:)
+        character(*), intent(in) :: msg
+        integer(int32) :: exponent
+        real(real64) :: scaled_norm
+
+        call scaled_length(size(vector, kind=int32), vector, exponent, scaled_norm)
+        call assert_equal_real(scaled_norm, 0.0_real64, 0.0_real64, msg//": scaled norm")
+    end subroutine check_zero_length
+
+    !> Ordinary vectors need no scaling; the zero vector has length zero.
+    subroutine test_scaled_length_plain()
+        real(real64), parameter :: three_four(2) = [3.0_real64, 4.0_real64]
+        real(real64), parameter :: minus_three_zero_four(3) = [-3.0_real64, 0.0_real64, 4.0_real64]
+        real(real64), parameter :: zero_vector(3) = 0.0_real64, minus_zero_vector(2) = [-0.0_real64, 0.0_real64]
+
+        ! (3, 4): 9 + 16 = 25, sqrt 5, all exact
+        call check_scaled_length(three_four, 0_int32, 5.0_real64, "(3, 4)")
+        call check_scaled_length(minus_three_zero_four, 0_int32, 5.0_real64, "(-3, 0, 4)")
+        call check_zero_length(zero_vector, "zero vector")
+        call check_zero_length(minus_zero_vector, "-0 vector")
+    end subroutine test_scaled_length_plain
+
+    !> The three boundaries: subnormal, 2^-470 and 2^496. On each side the exponent is the documented
+    !| one, and since it scales by a power of two the scaled norm is exact: (3, 4) * 2^e has the scaled
+    !| norm 5 * 2^(e + exponent).
+    subroutine test_scaled_length_boundaries()
+        ! the smallest normal number, and one below it that is subnormal
+        real(real64), parameter :: SMALLEST_NORMAL = tiny(1.0_real64)
+        real(real64), parameter :: SUBNORMAL = tiny(1.0_real64)/4
+        ! the scaling exponents scaling_exponent documents
+        integer(int32), parameter :: SCALE_DOWN = -600_int32, SCALE_UP = 600_int32
+        real(real64), parameter :: all_subnormal(3) = [SUBNORMAL, -SUBNORMAL/2, 0.0_real64]
+        real(real64), parameter :: smallest_normal_vector(2) = [SMALLEST_NORMAL, 0.0_real64]
+        real(real64), parameter :: subnormal_beside_normal(2) = [SUBNORMAL, SMALLEST_NORMAL]
+        real(real64), parameter :: smallest_unscaled_vector(2) = [SMALLEST_UNSCALED, 0.0_real64]
+        real(real64), parameter :: below_smallest_unscaled(2) = [nearest(SMALLEST_UNSCALED, -1.0_real64), 0.0_real64]
+        real(real64), parameter :: three_four_times_2_minus_1000(2) = [3.0_real64, 4.0_real64]*2.0_real64**(-1000)
+        real(real64), parameter :: three_four_times_2_494(2) = [3.0_real64, 4.0_real64]*2.0_real64**494
+        real(real64), parameter :: above_largest_unscaled(2) = [nearest(LARGEST_UNSCALED, 1.0_real64), 0.0_real64]
+        real(real64), parameter :: three_four_times_2_1000(2) = [3.0_real64, 4.0_real64]*2.0_real64**1000
+        real(real64), parameter :: huge_pair(2) = huge(1.0_real64)
+        integer(int32) :: exponent
+        real(real64) :: scaled_norm
+        logical :: gradual_underflow
+
+        ! largest component subnormal: below 2^-470, so scaled up, to 2^-424 and -2^-425, whose
+        ! squares are normal; the norm is 2^-424 * sqrt(1 + 1/4). Where subnormal inputs read as
+        ! zero, it is the zero vector instead.
+        call scaled_length(3, all_subnormal, exponent, scaled_norm)
+        call assert_equal_int(exponent, SCALE_UP, "all subnormal: exponent")
+        if (reads_subnormal_inputs()) then
+            call assert_equal_real(scaled_norm/scale(SUBNORMAL, SCALE_UP), sqrt(1.25_real64), 2*EPS, "all subnormal: norm")
+        else
+            call assert_equal_real(scaled_norm, 0.0_real64, 0.0_real64, "all subnormal, read as zero: norm")
+        end if
+        ! largest component the smallest normal number: below 2^-470, so scaled up; the norm of a
+        ! single component is that component, tiny * 2^600 = 2^-422
+        call check_scaled_length(smallest_normal_vector, SCALE_UP, scale(SMALLEST_NORMAL, SCALE_UP), "tiny")
+        ! a subnormal next to a normal component takes part once scaled: tiny/4 and tiny become
+        ! 2^-424 and 2^-422, whose squares are normal, so the norm is 2^-422 * sqrt(1 + 1/16) --
+        ! where subnormals exist at all; an environment that flushes them reads tiny/4 as zero
+        call scaled_length(2, subnormal_beside_normal, exponent, scaled_norm)
+        call assert_equal_int(exponent, SCALE_UP, "tiny beside a subnormal: exponent")
+        call ieee_get_underflow_mode(gradual_underflow)
+        if (gradual_underflow) then
+            call assert_equal_real(scaled_norm/scale(SMALLEST_NORMAL, SCALE_UP), sqrt(17.0_real64)/4, 2*EPS, &
+                                   "tiny beside a subnormal: norm")
+        end if
+        ! exactly 2^-470 needs no scaling (2^-940 is still normal); one ulp below it does
+        call check_scaled_length(smallest_unscaled_vector, 0_int32, SMALLEST_UNSCALED, "2^-470")
+        call check_scaled_length(below_smallest_unscaled, SCALE_UP, &
+                                 scale(nearest(SMALLEST_UNSCALED, -1.0_real64), SCALE_UP), "2^-470 - ulp")
+        ! (3, 4) * 2^-1000: largest 2^-998, scaled up to (3, 4) * 2^-400, norm 5 * 2^-400
+        call check_scaled_length(three_four_times_2_minus_1000, SCALE_UP, 5*2.0_real64**(-400), "(3, 4) * 2^-1000")
+        ! (3, 4) * 2^494: largest exactly 2^496, no scaling; 25 * 2^988 is still finite
+        call check_scaled_length(three_four_times_2_494, 0_int32, 5*2.0_real64**494, "(3, 4) * 2^494")
+        ! one ulp above 2^496: scaled down
+        call check_scaled_length(above_largest_unscaled, SCALE_DOWN, &
+                                 scale(nearest(LARGEST_UNSCALED, 1.0_real64), SCALE_DOWN), "2^496 + ulp")
+        ! (3, 4) * 2^1000: scaled down to (3, 4) * 2^400, norm 5 * 2^400
+        call check_scaled_length(three_four_times_2_1000, SCALE_DOWN, 5*2.0_real64**400, "(3, 4) * 2^1000")
+        ! (huge, huge): the plain sum of squares overflows; scaled, the norm is huge * 2^-600 * sqrt(2)
+        call scaled_length(2, huge_pair, exponent, scaled_norm)
+        call assert_equal_int(exponent, SCALE_DOWN, "(huge, huge): exponent")
+        call assert_true(ieee_is_finite(scaled_norm), "(huge, huge): finite scaled norm")
+        call assert_equal_real(scaled_norm/scale(huge(1.0_real64), SCALE_DOWN), sqrt(2.0_real64), 2*EPS, "(huge, huge): norm")
+    end subroutine test_scaled_length_boundaries
 
     !> Lengths of ordinary vectors: [3, 4] has length 5, [1, 2, 2] length 3, and the zero vector 0.
     subroutine test_norm_values()
