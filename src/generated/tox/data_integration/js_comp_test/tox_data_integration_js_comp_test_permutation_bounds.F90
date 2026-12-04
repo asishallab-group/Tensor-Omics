@@ -16,8 +16,8 @@ module tox_data_integration_js_comp_test_permutation_bounds
     use, intrinsic :: iso_fortran_env, only: int32, real64
     use f42_math_impl, only: above
     use tox_data_integration_js_comp_test_fixed_k_search_impl, only: MAX_POINTS
-    use tox_errors, only: set_ok, is_err, clear_err_arg_pos, validate_in_range_int
-    use tox_errors, only: validate_in_range_real
+    use tox_errors, only: set_ok, is_err, clear_err_arg_pos, get_err_arg_pos
+    use tox_errors, only: validate_in_range_int, validate_in_range_real
     M_IMPLICIT_NONE
     private
 
@@ -190,7 +190,15 @@ contains
             n_bootstrapping_top_k_jsds = n_bootstrapping_top_k_jsds,&
             ierr = ierr&
         )
-        call clear_err_arg_pos(ierr)
+        if (is_err(ierr)) then
+            select case (get_err_arg_pos(ierr))
+            case (1_int32:7_int32)
+                ! the same position here
+            case default
+                call clear_err_arg_pos(ierr)
+            end select
+            return
+        end if
     end subroutine calc_adaptive_js_comp_test_permutation_bounds
 
 end module tox_data_integration_js_comp_test_permutation_bounds

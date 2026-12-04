@@ -129,7 +129,7 @@ _lib.run_js_comp_test_permutation_c.argtypes = (
 #: The wrapped procedure's arguments, so an error can name one
 _RUN_JS_COMP_TEST_PERMUTATION_ARGUMENTS = ("n_studies", "max_n_genes_all_studies", "max_n_reps_all_studies", "expression", "n_points", "n_neighbors", "n_permutations", "global_js_divergence_observed", "p_values", "jsd_null", "n_failed_permutations", "rerun_parameter_search", "n_bootstraps", "join_method", "min_residuals_per_bin", "min_neighbor_overlap", "succeeding_ci_overlap", "plateau_mode", "delta_median_threshold", "delta_max_threshold", "delta_epsilon", "delta_min_consecutive_transitions", "m_min", "m_max", "gamma_occupancy", "lower_residual_range_quantile", "upper_residual_range_quantile", "two_sided_bootstrapping_significance_level", "random_seed", "bin_count_mode", "neighborhood_size_mode", "delta_abs_tolerance", "divergence_mode", "grid_points_factor", "grid_min_points", "ierr",)
 #: For a derived argument, the one the caller passed it in
-_RUN_JS_COMP_TEST_PERMUTATION_ARGUMENT_SOURCES = ("expression", "expression", "expression", None, None, None, "jsd_null", None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None,)
+_RUN_JS_COMP_TEST_PERMUTATION_ARGUMENT_SOURCES = ("expression", "expression", "expression", None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None,)
 
 def run_js_comp_test_on_sample_assignment(
         expression,
@@ -703,6 +703,9 @@ def run_js_comp_test_permutation(
     divergence_mode = _np.array([_contract.mode(divergence_mode, "divergence_mode", ("divergence_symmetric", "divergence_pairwise_k2",)).ljust(22)], dtype="S22")
     grid_points_factor = _contract.real(grid_points_factor, "grid_points_factor")
     grid_min_points = _contract.integer(grid_min_points, "grid_min_points")
+
+    # the outputs are allocated by a size the caller passes, which must not be negative
+    _contract.extent(n_permutations, "n_permutations")
 
     # what the inputs already say, rather than asking for it again
     n_studies = expression.shape[2]

@@ -142,6 +142,8 @@ to 1.0: numpy makes it a float before any check sees it, as `[True, 0, 3]` is an
 | an array of strings | a list, tuple, ndarray or Series of `str`; an R character vector, or a factor (its labels) | a bare `str`; a set or dict, which has no order; any element that is not a `str`; NA, a NUL, a surrogate, invalid UTF-8; a value longer than a declared length |
 | a mode | a valid string matching one of the modes whole (case aside, as before), after its trailing blanks are dropped like any string's (`'ward '` is `ward`) | anything else, a leading blank included; the message lists the modes |
 | `complex(real64)` | Python: a single value is any number, complex or real, whose parts float64 holds exactly (the real rule); an array is what numpy converts to `complex128` -- outside the round trip, as numpy converts it; R: a complex or numeric vector. A single output or `intent(inout)` value comes back as a Python `complex` and an R complex | Python, a single value: a bool, a string, an object, an inexact part; R: anything that is not a number |
+| a size the caller passes: an integer the binding allocates an output or a work array by, as a whole axis, or pads a string to (`n_families` of `centroid_matrix(n_axes, n_families)`) | an integer as above, zero included | a negative one, naming it, before anything is allocated (#215): numpy and R refused it in their own words, naming neither the argument nor the library. Zero and every documented bound stay the library's, with its codes and positions |
+| bit-mask words: an `integer(int32)` array named `bitmask`, `bitmasks` or `*_bitmask(s)` | as `integer(int32)`, and in R `NA_integer_`, the word with only bit 31 set (#206, "NA is checked where the check is free") | as `integer(int32)`; in R a double NA, with a hint to pass the words as an integer vector |
 | rank | numpy `ndim` == the declared rank; R `length(dim(x))`, where a plain vector, a 1-D array and a table are rank 1, and an all-numeric data.frame is a matrix (as a DataFrame is in Python) | any other rank: nothing is flattened |
 
 **Trailing blanks are Fortran semantics, accepted and documented** (FES, 2026-10-26). A string
@@ -189,7 +191,7 @@ Some refusals say what to do instead: a uint32 bit-mask word of 2^31 or more pas
 
 Edges that are documented rather than fixed: a Python list `[True, 0, 3]` is an int64 array
 before any check sees the bool in it; `-2**31` is an int32 to Python but `NA_integer_` to R,
-which refuses it; a `Decimal` or `Fraction` is an object, and so refused for a real it used to
+which refuses it -- except as a bit-mask word (below); a `Decimal` or `Fraction` is an object, and so refused for a real it used to
 reach through `__float__` (a Python int too large for int64 is an object too, which an integer
 refuses as out of range and a real takes by the exact rule); a double above 2^53 is whole
 by construction, so neither language can tell that a typed value was rounded before it arrived.
@@ -283,6 +285,16 @@ The cost, per type:
 
 In practice the large arrays are doubles, which are not scanned at all; integers are
 indices, counts and shapes.
+
+**Bit-mask words are the exception (#206).** An `integer(int32)` array named `bitmask`,
+`bitmasks` or `*_bitmask(s)` holds the words of `f42_bit_masks_impl`, and every int32 bit pattern
+is a word: the one with only bit 31 set is `INT_MIN`, which is `NA_integer_`. So the shim passes
+such an integer vector as it stands (`tox_words_in`), and the word comes back out as
+`NA_integer_` and goes in again unchanged. A double vector is converted as for any integer array;
+its `NA` is a NaN payload, not a word, and is refused with a hint to pass the words as an integer
+vector. Every other check stays, and the generator refuses the name on anything but an
+`integer(int32)` array and beside a `DM_MIN`, `DM_MAX`, `DM_SENTINEL` or `DM_EQUALS`, which would
+compare words as numbers. Python needs nothing: numpy has no integer NA.
 
 *Rejected:* checking everything uniformly. It would scan the big arrays for a sentinel
 that cannot occur in them.
@@ -507,6 +519,41 @@ line, and a size that halves is common enough to want. *Rejected:* a generated "
 procedure per wrapper, which would let Fortran compute every size: a second call and a new symbol
 per procedure, for a grammar no output on main leaves.
 
+## Decision: what the bindings allocate by is checked before they allocate (#215)
+
+Python and the R shim allocate every output and work array before the call, so a size the caller
+passes reached numpy's and R's allocators before the library could check it. `n_families` of
+`group_centroid_all` stays the caller's to pass (FES's decision, option B of #215, whose case for
+it is that the centroid matrix then lines up with the caller's family list, a family without genes
+keeping its zero column), and four rules make what the bindings compute with it safe:
+
+1. **A negative size the caller passes is refused by name.** `abi/extents.caller_passed_extents`
+   says which: an integer the caller supplies -- not read off an input, not computed by a
+   producer -- that is a whole axis of something the bindings allocate, or the length they pad a
+   string to. Both emitters read it, and refuse after the scalar contract and before any producer,
+   shape check or allocation (`_contract.extent`, `.tox_check_extent`). Only the sign: zero, a
+   `DM_MIN`, `DM_MAX` or `DM_EQUALS` stay the library's, with its codes and positions. It is not
+   tied to `NO_INPUT_VALIDATION`, which drops the Fortran wrappers' checks: this one keeps the
+   binding's own allocation safe.
+2. **The shim's element counts are exact.** It multiplied `int` extents, and `n_bits * n_masks`
+   of 1431655766 and 3 wrapped to 2, the size of the buffer the callee then wrote four billion
+   flags into. Every count is now computed in `double`, each axis included, so no `int` arithmetic
+   happens before it is checked (`extents.to_c_double`: `n_timepoints - 2` of -2147483647
+   overflowed too). It is exact for every count R can allocate, and refused past `R_XLEN_T_MAX`
+   naming the array (`tox_count`); a computed axis R's `dim` takes as an `int` is refused past
+   `INT_MAX` (`tox_int_extent`), and the buffers and loops are `R_xlen_t`. Python's are Python
+   ints already.
+3. **A computed axis is clamped at zero** (`extents.clamped`), as Fortran sizes it: the
+   `n_points - 1` merges of no points are none, and the library reports the empty input rather
+   than numpy or R refusing a length of -1.
+4. **The shim converts its outputs back only when the call succeeded** (`tox_failed`, read as
+   `check_err_code` reads a code: a status is a success). On an error R discards them, and the
+   conversion cost an allocation as large as the result for nothing.
+
+*Rejected:* deriving `n_families` from `maxval(gene_to_family)` (option A of #215, whose case
+against it is that the number of centroids would change meaning, and that no extent is derived from
+an input's values yet).
+
 ## Decision: R keeps a hand-generated wrapper over the C `.Call`
 
 A raw `.Call` entry is not a usable R function. The R wrapper over it buys three things:
@@ -529,8 +576,8 @@ passed in is the consumer's already-prepared input, making the producer's conver
 no-ops rather than a second copy.
 
 The producer's inputs are matched to the consumer's arguments **by name**, which is what most
-cases need: `mask_chunk_count(n_genes, count)` is called from a consumer that also has
-`n_genes`. Where the two spell a quantity differently, or where a producer input is a
+cases need: `calc_paralog_subsets_bitmasks_size(max_subset_size, n_genes, work_array_size, ...)`
+is called from a consumer that also has `n_genes`. Where the two spell a quantity differently, or where a producer input is a
 *constant* the consumer has no argument for, the consumer's argument carries a markdown table
 mapping them (the same shape as the mode table) -- `tox_loess_required_workspace` is supplied
 `n_dim = 1_int32` and `save_factorization = .false.` that way. A producer input that is neither
@@ -538,11 +585,126 @@ name-matched nor in the table is an **error** naming it.
 
 Python computes it inline, since the whole wrapper is one function. R computes it in the R
 wrapper and passes it to the C `.Call` shim, because the shim cannot call an R wrapper. So
-an AUTO argument is a *parameter* of the `.Call` shim (R fills it) but never a parameter of
-the user-facing R or Python function. The producer must be exported, else there is no wrapper
+an AUTO argument the binding computes is a *parameter* of the `.Call` shim (R fills it) but not
+of the user-facing R or Python function -- which, in a generated pair's expert tier, is not
+every AUTO argument (below, "What a binding computes"). The producer must be exported, else there is no wrapper
 to call; it may live in **any** module, and Python imports it inside the calling function
 rather than at the top of the file, because two modules may size each other's outputs and a
-module-level import would then be circular.
+module-level import would then be circular. (Two *generated* modules may not, where their
+Fortran wrappers call the producers: those `use` each other, and fpm stops on the cycle.)
+
+The producer's error is raised again in the consumer's words (`_consumer_error` in Python,
+`.tox_consumer_error` in R). Its argument is the producer's, which the caller never wrote --
+`fx_fill(x, 0)` (`tests/fixtures/impl/fx_sized_impl.F90`) used to report `(argument 'factor')`
+for the consumer's `scale` -- so the call is wrapped, and the error re-decoded by
+`check_err_code` against the consumer's own argument tables, at the position of the consumer
+argument that supplied the producer's: the same class, code and message format as the
+consumer's own errors. An input a constant supplied names no
+argument. An input the producer's binding derives (an extent read off one of its arrays) is not
+passed (`OutputFromPlan.binding_inputs`); only a generated Fortran wrapper calling the producer
+directly passes it.
+
+## Decision: what a binding computes (E2, FES 2026-11-25)
+
+The rule above -- the binding computes every AUTO argument, so none is a parameter -- was written
+when every AUTO argument was a buffer size. With arrays a producer fills (`codegen_guide.md` 5.9)
+it is not true of the expert tier, whose name promises control over what reaches the
+implementation. **In the expert tier of a generated pair, Python and R compute through the
+producer only a value that sizes a buffer they allocate** -- its name is in an extent or a length
+of a `tmp_` argument or an `intent(out)` one, other than as the array of `size()`, which reads
+the shape of an array the caller passed -- **and every value the same producer call fills**
+(`OutputFromPlan.call`: the same producer, given the same inputs). A value that sizes only input
+arrays is read off them, like any extent (`readable_owners`). Every other AUTO value -- data, a
+value only a bound names -- is a parameter, as it is in Fortran's and C's expert. Every other
+tier and consumer computes every AUTO value, as before: the plain tier, a lone wrapper, a
+hand-written consumer. `roles.is_computed` stays the Fortran fact: `foo` computes every value it
+took over.
+
+**Why one call is computed whole.** A size can depend on the values that call computes -- a count
+of the large norms, the length of a pack -- so a size computed from the producer beside data the
+caller passed need not fit that data, and calling the producer only for its size would throw the
+data it computed away. So where one call gives data and a size, the binding computes both.
+
+**What it changes.** An expert is published to Python and R where their plain tier computes a
+value their expert takes as a parameter (`synthesize.alloc_does_more`) -- newly, where that is
+its only difference: an array a producer fills, a value only a bound names. A value sizing only
+inputs (`n_cap` of `y(n_cap)`) used to be computed in the expert and a `y` of another length
+refused; now it is read off `y` and any length is accepted, as Fortran and C always have. A value
+that sizes a `tmp_` and is also read as data is computed in the Python and R expert and a
+parameter in Fortran's and C's: the rule reads declarations, not bodies.
+
+**Rejected -- E1, keeping the rule.** The Python and R expert would recompute the array through
+the producer, so a caller who has it -- or wants other data there -- could not hand it in, while
+the Fortran and C expert of the same procedure takes it. The expert tier exists for control over
+what reaches the implementation, and data is the most direct case of it.
+
+**Rejected -- keying it on the directive and the table** instead of the resolved plans, so it
+could be decided at synthesis. The plan is the truth: a table row `| a | a |` against a name match
+is one call by the plans and two by the text.
+
+**Its Fortran half: rule K** (`impl-layer.md`, "A producer call is taken over whole or kept
+whole"). `foo` keeps every value of a call one of whose values it must keep, so no call is split
+between `foo` and the caller. K decides `foo`'s *signature*, during synthesis, before any plan
+exists, so it cannot consult the plans; it keys a call by `roles.producer_call_key`, which resolves
+each row with the function the plans are built with (`roles.resolve_cell`: `| a | a |` is no row
+there either) and the project's one evaluator, refuses the one row the plans ignore (N1, a row
+naming an output), and `roles._check_calls_kept_whole` asserts on every run that the key grouped
+the calls as `OutputFromPlan.call` does. **The collapse:** where K leaves `foo` nothing to take
+over, the pair is one lone wrapper, whose binding computes every AUTO value -- so an expert E2
+published for that call's data is no longer published in Python and R (FES accepted it,
+2026-11-26).
+
+**Enforced, not listed.** The attack that prototyped E2 found the sites a list of them missed
+misbehaving: R took the caller's `norms` and then overwrote it with the producer's, the shim
+skipped its integer check for a data array (NA reached Fortran as INT_MIN), and a shape check
+read an extent R never assigned. So the rule is: **no code in `emit/` or `abi/` reads
+`roles.is_computed`, `roles.is_derived` or `computed_from` to make a binding decision.** It asks
+`synthesize.binding_computes(argument, wrapper)`, or the tier-aware `synthesize.is_derived` --
+derived in this tier: computed by the binding, read off a carrier, a shape, a mask's count -- and
+reads a plan's content through `synthesize.automatic_plan`. `producer_calls.auto_plans` filters by
+`binding_computes`, and Python's producer calls, stashes and imports and R's producer calls and
+error tables all come from it. `test_emitter_parity.TestEveryPublishedBindingAgrees` checks it on
+the emitters' decisions over every published binding of the fixtures: R's `.Call` arity against
+the shim's registration, no parameter computed or derived over, Python and R asking alike.
+`test_parameters_reach_the_call` checks it by running: every published Python and R function of
+every fixture library is
+called with a sentinel for each parameter, its own C call intercepted, and each parameter
+compared with what arrived. The Fortran wrapper emitter reads the IR
+facts, which are its own.
+
+## Decision: where a binding reads an extent (R4)
+
+An extent carried by an array the caller passes and by one a producer fills was read off the
+first carrier in declaration order, after the producers. Where that was the produced array and a
+producer was passed the extent, Python raised `UnboundLocalError`, and the error tables named an
+array the caller never passed. `synthesize.readable_owners` orders the carriers, and the signature,
+the derivation, the shape checks, `error_arguments.source_of` and `doc_contract` all read it:
+
+1. off a **required array the caller passes**, whenever one carries it -- settled before the
+   producers; an optional one never provides, and is compared with it when given;
+2. otherwise off an **array the binding computes** (or an output whose shape argument it computes:
+   serde's `arr`), after the producers, where no producer's `binding_inputs` read it -- serde's
+   `n_elements`, the synthesised EXTENT and STRLEN of a computed array;
+3. otherwise it is **asked of the caller**, and the computed carriers are left out, so no error
+   blames them.
+
+**The R global-lookup trap.** R spells an extent at its use (`length(norms)`), and the generated
+modules are sourced with `local = FALSE`, so an extent read off an array before it was assigned
+did not fail: R looked the name up in the global environment and **silently used a user's global
+of the same name**. Python at least raised. Any R expression a binding writes must name only
+what that function has assigned by then; `TestDataAndASizeFromOneCall` sets globals named like the
+array and the extent to show none is read.
+
+**Computed or read, never both (3a).** A tier whose binding computes a value through its producer
+passes C what the producer gave and checks the carriers against it; it does not also read the
+value off a carrier. `synthesize.read_off_a_carrier` says so, and the two sites that emit a
+derivation from a carrier ask it (`c_call._derived_value`, `python_ctypes._extent_expression`).
+Asking `readable_owners` there instead was the defect: in the plain tier of `fx_capacity_total`,
+which keeps `n_cap` and computes it, the R shim took `n_cap` as a `.Call` parameter and declared
+`int n_cap = (int) Rf_length(y)` beside it, and did not compile; Python read `n_cap` off `y` and
+then overwrote it with the producer's. `readable_owners` itself is unchanged, so an error at
+`n_cap` still names `y` (`error_arguments.source_of`), and the expert, which does not compute
+`n_cap`, still reads it off `y`.
 
 ## Decision: a default is rendered in the vocabulary of the layer that reads it
 
@@ -618,8 +780,9 @@ up), while main publishes `value`, `mode`, `vector`, `array`, `expression`, `fac
 
 **Rejected -- refusing every `<other>_<suffix>` and every name a wrapper might use** (WP2's first
 form). It refused `p_value` beside `p` and `window_size` beside `window`, ordinary names whose local
-is never emitted, and a blanket list of intrinsics would refuse `count`, which main publishes in
-`mask_chunk_count`. Refusing where the wrapper really emits the name is both narrower and complete.
+is never emitted, and a blanket list of intrinsics would refuse `count`, which is an ordinary
+argument name wherever the wrapper counts no mask. Refusing where the wrapper really emits the
+name is both narrower and complete.
 
 **Rejected -- a list of what each emitter might reference**, kept beside the emitter. It would be a
 second description of the emitted code that drifts from the first; reading the rendered wrapper

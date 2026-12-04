@@ -43,7 +43,15 @@
 ! `(type, external)` form (F2018) makes it a compile error at the call site instead.
 !
 ! Use this instead of a bare `implicit none` in every module.
+!
+! nvfortran (checked on 25.7) accepts no specifier list at all -- not `(type, external)`, not
+! either half -- so there it falls back to the plain form. Types are still checked everywhere;
+! the external-procedure check then comes from the gfortran and ifx builds, which CI runs.
+#ifdef __NVCOMPILER
+#define M_IMPLICIT_NONE implicit none
+#else
 #define M_IMPLICIT_NONE implicit none (type, external)
+#endif
 
 #define M_DEFAULT_VAL(OPT_ARG, LOC_VAR, DEFAULT_VAL) if (present(OPT_ARG)) then; LOC_VAR = OPT_ARG; else; LOC_VAR = DEFAULT_VAL; endif
 
@@ -57,8 +65,24 @@
 #define M_GENE_TO_FAM_SENTINEL 0_int32
 #define M_GENE_TO_FAM_DOC(GENES_TARGET_ARG) Index mapping -> each index `i` holds the family index for the corresponding gene in `GENES_TARGET_ARG`, using `M_GENE_TO_FAM_SENTINEL` for unassigned genes
 
+! Bit masks (f42_bit_masks_impl): flag `i` of a mask is bit `mod(i - 1, 32)` of int32 word
+! `(i - 1)/32 + 1`. Macros rather than procedures, because they also size the masks of other
+! modules in their DM_ markers, and because a hot loop can test or set a single flag with them
+! inline -- nothing is inlined across modules, so a procedure call per flag costs more than the
+! flag. M_BIT_MASK_N_WORDS avoids `(n + 31)/32`, which overflows for n near huge(0_int32).
+! M_BIT_MASK_TEST indexes its first argument, so that must be an array name, not a section such as
+! `bitmasks(:, j)`; pass a column to a procedure, or test it with bitmask_test_impl.
+#define M_BIT_MASK_WORD_BITS 32_int32
+#define M_BIT_MASK_N_WORDS(N_BITS) ((N_BITS)/32_int32 + min(1_int32, mod((N_BITS), 32_int32)))
+#define M_BIT_MASK_WORD(I_BIT) (((I_BIT) - 1_int32)/32_int32 + 1_int32)
+#define M_BIT_MASK_BIT(I_BIT) mod((I_BIT) - 1_int32, 32_int32)
+#define M_BIT_MASK_TEST(BIT_MASK, I_BIT) btest(BIT_MASK(M_BIT_MASK_WORD(I_BIT)), M_BIT_MASK_BIT(I_BIT))
+
 ! not using is_err here, as our error code encoding might lead to unexpected behavior. The ISO standard defines success value as zero.
-#define M_CHECK_IO_ERR(ERR_CODE) if (ierr /= 0) then; call set_err(ierr, ERR_CODE); close(unit); return; end if
+! `unit` is -1 until an OPEN connects it (a NEWUNIT= value is never -1), so a failed OPEN closes
+! nothing: the variable is left undefined then, and closing it closed whatever unit it happened to
+! name, stderr included. After closing, `unit` is -1 again, so a caller closing it as well is a no-op.
+#define M_CHECK_IO_ERR(ERR_CODE) if (ierr /= 0) then; call set_err(ierr, ERR_CODE); if (unit /= -1) close(unit); unit = -1; return; end if
 
 ! An error code packs the position of the argument that caused it in as
 ! `M_ERR_ARG_POS_FACTOR*arg_pos + error`, so no `ERR_*` value may reach the factor.
@@ -150,6 +174,13 @@
 ! A value accepted regardless of the range -- e.g. an "unassigned" marker that is not a
 ! real datum. Passed through to the validator's `sentinel=` argument.
 #define DM_SENTINEL(EXPR) The value `EXPR` is additionally accepted.
+
+! An integer that must equal what other arguments fix: `n_replicates` is the number of rows
+! of `expr`, and `reps_per_tissue` must add up to it. The generated wrapper compares the two
+! after the scalar checks, reporting `ERR_SIZE_MISMATCH` at the argument; an extent keeps its
+! dimension check beside it. `EXPR` is Fortran source, as for `DM_MIN`. Only on a required
+! `intent(in)` scalar integer.
+#define DM_EQUALS(EXPR) Must equal `EXPR`.
 
 ! Finiteness is the framework's default contract: the generated validation rejects NaN and
 ! infinity for every real argument. These opt one argument out of that rejection, each

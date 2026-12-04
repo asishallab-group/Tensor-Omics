@@ -18,8 +18,9 @@ module tox_data_integration_stats
     use, intrinsic :: iso_fortran_env, only: int32, real64
     use tox_data_integration_jsd_impl, only: MODE_DIVERGENCE_PAIRWISE_K2, MODE_DIVERGENCE_SYMMETRIC
     use tox_errors, only: set_ok, is_err, ERR_ALLOC_FAIL, ERR_INVALID_INPUT
-    use tox_errors, only: clear_err_arg_pos, set_err, set_err_once, validate_all_in_range_int
-    use tox_errors, only: validate_all_in_range_real, validate_in_range_int, validate_in_range_real
+    use tox_errors, only: clear_err_arg_pos, get_err_arg_pos, set_err, set_err_arg_pos
+    use tox_errors, only: set_err_once, validate_all_in_range_int, validate_all_in_range_real, validate_in_range_int
+    use tox_errors, only: validate_in_range_real
     M_IMPLICIT_NONE
     private
 
@@ -126,6 +127,7 @@ contains
         real(real64), dimension(:), allocatable :: tmp_global_js_divergence
         integer(int32), dimension(:), allocatable :: tmp_point_pool
         integer(int32), dimension(:), allocatable :: tmp_point_draw
+        real(real64) :: two_sided_bootstrapping_significance_level_value
 
         call set_ok(ierr)
 #ifndef NO_INPUT_VALIDATION
@@ -142,13 +144,25 @@ contains
         if (is_err(ierr)) return
 #endif
 
+        M_DEFAULT_VAL(two_sided_bootstrapping_significance_level, two_sided_bootstrapping_significance_level_value, 2.5_real64)
+
         call calc_js_comp_test_n_top_k_jsds(&
             n_bootstraps = n_bootstraps,&
-            two_sided_bootstrapping_significance_level = two_sided_bootstrapping_significance_level,&
+            two_sided_bootstrapping_significance_level = two_sided_bootstrapping_significance_level_value,&
             n_top_k = n_bootstrapping_top_k_jsds,&
             ierr = ierr&
         )
-        if (is_err(ierr)) return
+        if (is_err(ierr)) then
+            select case (get_err_arg_pos(ierr))
+            case (1_int32)
+                ! the same position here
+            case (2_int32)
+                call set_err_arg_pos(ierr, 9_int32)
+            case default
+                call clear_err_arg_pos(ierr)
+            end select
+            return
+        end if
         M_ALLOCATE(tmp_bootstrapping_top_k_jsds(n_bootstrapping_top_k_jsds, 2, n_studies))
         M_ALLOCATE(tmp_pmfs(n_points, n_bins, n_studies))
         M_ALLOCATE(tmp_mean_pmf(n_points, n_bins))
@@ -181,7 +195,23 @@ contains
             divergence_mode = divergence_mode,&
             ierr = ierr&
         )
-        call clear_err_arg_pos(ierr)
+        if (is_err(ierr)) then
+            select case (get_err_arg_pos(ierr))
+            case (1_int32:7_int32)
+                ! the same position here
+            case (9_int32)
+                call set_err_arg_pos(ierr, 8_int32)
+            case (18_int32)
+                call set_err_arg_pos(ierr, 9_int32)
+            case (19_int32)
+                call set_err_arg_pos(ierr, 10_int32)
+            case (20_int32)
+                call set_err_arg_pos(ierr, 11_int32)
+            case default
+                call clear_err_arg_pos(ierr)
+            end select
+            return
+        end if
     end subroutine bootstrap_histogram
 
     !> summary: Validates its inputs, then calls [[tox_data_integration_stats_impl(module):bootstrap_histogram_impl]] with what you supply. The expert entry point: it allocates nothing and prepares nothing; [[tox_data_integration_stats(module):bootstrap_histogram]] does both.
@@ -342,7 +372,15 @@ contains
             divergence_mode = divergence_mode,&
             ierr = ierr&
         )
-        call clear_err_arg_pos(ierr)
+        if (is_err(ierr)) then
+            select case (get_err_arg_pos(ierr))
+            case (1_int32:20_int32)
+                ! the same position here
+            case default
+                call clear_err_arg_pos(ierr)
+            end select
+            return
+        end if
     end subroutine bootstrap_histogram_expert
 
 end module tox_data_integration_stats

@@ -89,7 +89,7 @@
 
             <li class="list-inline-item" id="statements"><i class="fa fa-list-ol"></i>
               <a data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-html="true"
-                 title=" 2.7% of total for modules and submodules.">511 statements</a>
+                 title=" 2.3% of total for modules and submodules.">511 statements</a>
             </li>
 
             <li class="list-inline-item" id="source-file">
@@ -177,8 +177,8 @@ fixed TensorOmics data set schema; <code>create_zip_archive</code>/<code>extract
         <ul class="list-group list-group-flush">
             <li class="list-group-item">
               <ul class="list-inline">
-                  <li class="list-inline-item"><a href='tox_errors.html'>tox_errors</a></li>
                   <li class="list-inline-item"><a href='f42_safeguard.html'>f42_safeguard</a></li>
+                  <li class="list-inline-item"><a href='tox_errors.html'>tox_errors</a></li>
                   <li class="list-inline-item"><a href='http://fortranwiki.org/fortran/show/iso_c_binding'>iso_c_binding</a></li>
               </ul>
             </li>
@@ -338,7 +338,7 @@ fixed TensorOmics data set schema; <code>create_zip_archive</code>/<code>extract
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~204"></span>
+              <span class="anchor" id="variable-ierr~234"></span>
               integer(kind=c_int),
             </td>
 <td>intent(out),</td>
@@ -418,12 +418,12 @@ fixed TensorOmics data set schema; <code>create_zip_archive</code>/<code>extract
             <td>::</td>
             <td><strong>gene_ids</strong></td>
             <td>
-<p>Gene ids array, will be saved if provided</p>
+<p>Gene ids array. Saved when it and its <code>*_file</code> name are both given; giving only one of the two is an error</p>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-gene_ids_strlen~6"></span>
+              <span class="anchor" id="variable-gene_ids_strlen"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -438,7 +438,7 @@ fixed TensorOmics data set schema; <code>create_zip_archive</code>/<code>extract
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_gene_ids_elements~6"></span>
+              <span class="anchor" id="variable-n_gene_ids_elements"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -493,7 +493,7 @@ fixed TensorOmics data set schema; <code>create_zip_archive</code>/<code>extract
             <td>::</td>
             <td><strong>expression</strong></td>
             <td>
-<p>Expression vectors array, will be saved if provided</p>
+<p>Expression vectors array. Saved when it and its <code>*_file</code> name are both given; giving only one of the two is an error</p>
             </td>
         </tr>
         <tr>
@@ -558,7 +558,7 @@ fixed TensorOmics data set schema; <code>create_zip_archive</code>/<code>extract
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-gene_to_family~4"></span>
+              <span class="anchor" id="variable-gene_to_family~9"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -568,7 +568,7 @@ fixed TensorOmics data set schema; <code>create_zip_archive</code>/<code>extract
             <td>::</td>
             <td><strong>gene_to_family</strong></td>
             <td>
-<p>Gene to family mapping array, will be saved if provided</p>
+<p>Gene to family mapping array. Saved when it and its <code>*_file</code> name are both given; giving only one of the two is an error</p>
             </td>
         </tr>
         <tr>
@@ -618,7 +618,7 @@ fixed TensorOmics data set schema; <code>create_zip_archive</code>/<code>extract
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-family_ids~7"></span>
+              <span class="anchor" id="variable-family_ids~8"></span>
               character(kind=c_char, len=1),
             </td>
 <td>intent(in),</td>
@@ -628,12 +628,12 @@ fixed TensorOmics data set schema; <code>create_zip_archive</code>/<code>extract
             <td>::</td>
             <td><strong>family_ids</strong></td>
             <td>
-<p>Family ids array, will be saved if provided</p>
+<p>Family ids array. Saved when it and its <code>*_file</code> name are both given; giving only one of the two is an error</p>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-family_ids_strlen~2"></span>
+              <span class="anchor" id="variable-family_ids_strlen"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -648,7 +648,7 @@ fixed TensorOmics data set schema; <code>create_zip_archive</code>/<code>extract
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_family_ids_elements~2"></span>
+              <span class="anchor" id="variable-n_family_ids_elements"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -693,7 +693,7 @@ fixed TensorOmics data set schema; <code>create_zip_archive</code>/<code>extract
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-family_centroids~11"></span>
+              <span class="anchor" id="variable-family_centroids~8"></span>
               real(kind=c_double),
             </td>
 <td>intent(in),</td>
@@ -703,12 +703,12 @@ fixed TensorOmics data set schema; <code>create_zip_archive</code>/<code>extract
             <td>::</td>
             <td><strong>family_centroids</strong></td>
             <td>
-<p>Family centroids array, will be saved if provided</p>
+<p>Family centroids array. Saved when it and its <code>*_file</code> name are both given; giving only one of the two is an error</p>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_family_centroids_elements_dim_1~5"></span>
+              <span class="anchor" id="variable-n_family_centroids_elements_dim_1"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -718,12 +718,12 @@ fixed TensorOmics data set schema; <code>create_zip_archive</code>/<code>extract
             <td>::</td>
             <td><strong>n_family_centroids_elements_dim_1</strong></td>
             <td>
-<a href="../proc/save_tox_data_c.html#variable-n_family_centroids_elements_dim_1~5" class="pull-right"><emph>Read more&hellip;</emph></a>
+<a href="../proc/save_tox_data_c.html#variable-n_family_centroids_elements_dim_1" class="pull-right"><emph>Read more&hellip;</emph></a>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_family_centroids_elements_dim_2~5"></span>
+              <span class="anchor" id="variable-n_family_centroids_elements_dim_2"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -733,7 +733,7 @@ fixed TensorOmics data set schema; <code>create_zip_archive</code>/<code>extract
             <td>::</td>
             <td><strong>n_family_centroids_elements_dim_2</strong></td>
             <td>
-<a href="../proc/save_tox_data_c.html#variable-n_family_centroids_elements_dim_2~5" class="pull-right"><emph>Read more&hellip;</emph></a>
+<a href="../proc/save_tox_data_c.html#variable-n_family_centroids_elements_dim_2" class="pull-right"><emph>Read more&hellip;</emph></a>
             </td>
         </tr>
         <tr>
@@ -768,7 +768,7 @@ fixed TensorOmics data set schema; <code>create_zip_archive</code>/<code>extract
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-shift_vectors~10"></span>
+              <span class="anchor" id="variable-shift_vectors~8"></span>
               real(kind=c_double),
             </td>
 <td>intent(in),</td>
@@ -778,12 +778,12 @@ fixed TensorOmics data set schema; <code>create_zip_archive</code>/<code>extract
             <td>::</td>
             <td><strong>shift_vectors</strong></td>
             <td>
-<p>Shift vectors array, will be saved if provided</p>
+<p>Shift vectors array. Saved when it and its <code>*_file</code> name are both given; giving only one of the two is an error</p>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_shift_vectors_elements_dim_1~4"></span>
+              <span class="anchor" id="variable-n_shift_vectors_elements_dim_1"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -793,12 +793,12 @@ fixed TensorOmics data set schema; <code>create_zip_archive</code>/<code>extract
             <td>::</td>
             <td><strong>n_shift_vectors_elements_dim_1</strong></td>
             <td>
-<a href="../proc/save_tox_data_c.html#variable-n_shift_vectors_elements_dim_1~4" class="pull-right"><emph>Read more&hellip;</emph></a>
+<a href="../proc/save_tox_data_c.html#variable-n_shift_vectors_elements_dim_1" class="pull-right"><emph>Read more&hellip;</emph></a>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_shift_vectors_elements_dim_2~4"></span>
+              <span class="anchor" id="variable-n_shift_vectors_elements_dim_2"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -808,7 +808,7 @@ fixed TensorOmics data set schema; <code>create_zip_archive</code>/<code>extract
             <td>::</td>
             <td><strong>n_shift_vectors_elements_dim_2</strong></td>
             <td>
-<a href="../proc/save_tox_data_c.html#variable-n_shift_vectors_elements_dim_2~4" class="pull-right"><emph>Read more&hellip;</emph></a>
+<a href="../proc/save_tox_data_c.html#variable-n_shift_vectors_elements_dim_2" class="pull-right"><emph>Read more&hellip;</emph></a>
             </td>
         </tr>
         <tr>
@@ -843,7 +843,7 @@ fixed TensorOmics data set schema; <code>create_zip_archive</code>/<code>extract
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~205"></span>
+              <span class="anchor" id="variable-ierr~235"></span>
               integer(kind=c_int),
             </td>
 <td>intent(out),</td>
@@ -1078,7 +1078,7 @@ fixed TensorOmics data set schema; <code>create_zip_archive</code>/<code>extract
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~206"></span>
+              <span class="anchor" id="variable-ierr~236"></span>
               integer(kind=c_int),
             </td>
 <td>intent(out),</td>
@@ -1258,7 +1258,7 @@ It is <em>VERY IMPORTANT</em> to compute this argument from the <code>n_gene_to_
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-gene_to_family~5"></span>
+              <span class="anchor" id="variable-gene_to_family~10"></span>
               integer(kind=c_int),
             </td>
 <td>intent(out),</td>
@@ -1305,7 +1305,7 @@ It is <em>VERY IMPORTANT</em> to compute this argument from the <code>family_id_
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-family_ids~8"></span>
+              <span class="anchor" id="variable-family_ids~9"></span>
               character(kind=c_char, len=1),
             </td>
 <td>intent(out),</td>
@@ -1352,7 +1352,7 @@ It is <em>VERY IMPORTANT</em> to compute this argument from the <code>n_family_c
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-family_centroids~12"></span>
+              <span class="anchor" id="variable-family_centroids~9"></span>
               real(kind=c_double),
             </td>
 <td>intent(out),</td>
@@ -1399,7 +1399,7 @@ It is <em>VERY IMPORTANT</em> to compute this argument from the <code>n_shift_ve
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-shift_vectors~11"></span>
+              <span class="anchor" id="variable-shift_vectors~9"></span>
               real(kind=c_double),
             </td>
 <td>intent(out),</td>
@@ -1414,7 +1414,7 @@ It is <em>VERY IMPORTANT</em> to compute this argument from the <code>n_shift_ve
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~207"></span>
+              <span class="anchor" id="variable-ierr~237"></span>
               integer(kind=c_int),
             </td>
 <td>intent(out),</td>
@@ -1457,7 +1457,7 @@ It is <em>VERY IMPORTANT</em> to compute this argument from the <code>n_shift_ve
             <p class="text-end">
               Documentation generated by
               <a href="https://github.com/Fortran-FOSS-Programmers/ford">FORD</a>
- on 2026-10-30 09:20 +0000             </p>
+ on 2026-12-01 10:08 +0000             </p>
           </div>
         </div>
         <br>

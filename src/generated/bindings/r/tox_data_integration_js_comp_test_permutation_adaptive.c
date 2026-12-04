@@ -3,7 +3,7 @@
 #include <R.h>
 #include <Rinternals.h>
 #include "tox_marshal.h"
-// tox_marshal.h 0e5d25b7db337126 -- its hash, so that fpm, which only hashes this file, recompiles it when the header changes
+// tox_marshal.h 25dda4e16d30637c -- its hash, so that fpm, which only hashes this file, recompiles it when the header changes
 
 // the Fortran C-ABI symbols this module calls
 void run_js_comp_test_adaptive_on_sample_assignment_c(const int*, const int*, const int*, const double*, const int*, const int*, const int*, const int*, const int*, double*, int*, int*, int*, int*, const unsigned char*, const int*, const char*, const int*, const double*, const double*, const char*, const double*, const double*, const double*, const int*, const int*, const int*, const double*, const double*, const double*, const double*, const int*, const double*, const double*, const int*, const int*, const char*, const double*, const char*, int*);
@@ -51,7 +51,8 @@ SEXP run_js_comp_test_adaptive_on_sample_assignment_call(SEXP expression, SEXP s
     char* _c_divergence_mode = tox_char_in(divergence_mode, 22, "divergence_mode");
 
     // outputs and work space
-    SEXP global_js_divergence = PROTECT(Rf_allocVector(REALSXP, n_studies)); _nprot++;
+    R_xlen_t _n_global_js_divergence = tox_count("global_js_divergence", (double) n_studies);
+    SEXP global_js_divergence = PROTECT(Rf_allocVector(REALSXP, _n_global_js_divergence)); _nprot++;
     int used_k_start = 0;
     int used_k_step = 0;
     int used_k_max = 0;
@@ -161,9 +162,12 @@ SEXP run_js_comp_test_adaptive_permutation_call(SEXP expression, SEXP k_start, S
     char* _c_divergence_mode = tox_char_in(divergence_mode, 22, "divergence_mode");
 
     // outputs and work space
-    SEXP global_js_divergence_observed = PROTECT(Rf_allocVector(REALSXP, n_studies)); _nprot++;
-    SEXP p_values = PROTECT(Rf_allocVector(REALSXP, n_studies)); _nprot++;
-    SEXP jsd_null = PROTECT(Rf_allocVector(REALSXP, _v_n_permutations * n_studies)); _nprot++;
+    R_xlen_t _n_global_js_divergence_observed = tox_count("global_js_divergence_observed", (double) n_studies);
+    SEXP global_js_divergence_observed = PROTECT(Rf_allocVector(REALSXP, _n_global_js_divergence_observed)); _nprot++;
+    R_xlen_t _n_p_values = tox_count("p_values", (double) n_studies);
+    SEXP p_values = PROTECT(Rf_allocVector(REALSXP, _n_p_values)); _nprot++;
+    R_xlen_t _n_jsd_null = tox_count("jsd_null", (double) _v_n_permutations * (double) n_studies);
+    SEXP jsd_null = PROTECT(Rf_allocVector(REALSXP, _n_jsd_null)); _nprot++;
     { SEXP _dim_jsd_null = PROTECT(Rf_allocVector(INTSXP, 2)); INTEGER(_dim_jsd_null)[0] = _v_n_permutations; INTEGER(_dim_jsd_null)[1] = n_studies; Rf_setAttrib(jsd_null, R_DimSymbol, _dim_jsd_null); UNPROTECT(1); }
     int n_failed_permutations = 0;
     int ierr = 0;

@@ -3,7 +3,7 @@
 #include <R.h>
 #include <Rinternals.h>
 #include "tox_marshal.h"
-// tox_marshal.h 0e5d25b7db337126 -- its hash, so that fpm, which only hashes this file, recompiles it when the header changes
+// tox_marshal.h 25dda4e16d30637c -- its hash, so that fpm, which only hashes this file, recompiles it when the header changes
 
 // the Fortran C-ABI symbols this module calls
 void check_neighborhood_overlaps_c(const int*, const int*, const double*, unsigned char*, int*);
@@ -101,7 +101,8 @@ SEXP check_plateau_condition_call(SEXP confidence_interval, SEXP best_candidate_
     char* _c_join_method = tox_char_in(join_method, 11, "join_method");
 
     // outputs and work space
-    SEXP ci_overlap = PROTECT(Rf_allocVector(REALSXP, n_studies)); _nprot++;
+    R_xlen_t _n_ci_overlap = tox_count("ci_overlap", (double) n_studies);
+    SEXP ci_overlap = PROTECT(Rf_allocVector(REALSXP, _n_ci_overlap)); _nprot++;
     unsigned char plateau_found = 0;
     int ierr = 0;
 
@@ -153,7 +154,8 @@ SEXP check_effect_size_plateau_condition_call(SEXP global_js_divergence, SEXP pr
     double _v_delta_abs_tolerance = Rf_asReal(delta_abs_tolerance);
 
     // outputs and work space
-    SEXP delta = PROTECT(Rf_allocVector(REALSXP, n_studies)); _nprot++;
+    R_xlen_t _n_delta = tox_count("delta", (double) n_studies);
+    SEXP delta = PROTECT(Rf_allocVector(REALSXP, _n_delta)); _nprot++;
     double delta_median = 0;
     double delta_max = 0;
     unsigned char plateau_found = 0;

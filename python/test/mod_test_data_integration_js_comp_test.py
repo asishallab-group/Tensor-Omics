@@ -1269,7 +1269,7 @@ def test_run_js_comp_test_parameter_search():
     try:
         undersized_for_options()
     except ToxError as error:
-        assert error.argument is None, f"expected no argument named, got {error.argument!r}"
+        assert error.argument == "max_n_points_candidate", f"expected the points capacity named, got {error.argument!r}"
     assert_error(lambda: run_js_comp_test_parameter_search(gene_means, residuals, n_bootstraps=10,
                                                            join_method='join_min',
                                                            max_n_points_candidate=bounds["max_n_points_candidate"],

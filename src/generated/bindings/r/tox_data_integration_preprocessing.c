@@ -3,7 +3,7 @@
 #include <R.h>
 #include <Rinternals.h>
 #include "tox_marshal.h"
-// tox_marshal.h 0e5d25b7db337126 -- its hash, so that fpm, which only hashes this file, recompiles it when the header changes
+// tox_marshal.h 25dda4e16d30637c -- its hash, so that fpm, which only hashes this file, recompiles it when the header changes
 
 // the Fortran C-ABI symbols this module calls
 void compute_gene_means_c(const int*, const int*, const double*, double*, int*);
@@ -24,7 +24,8 @@ SEXP compute_gene_means_call(SEXP expr) {
     int n_reps = INTEGER(Rf_getAttrib(expr, R_DimSymbol))[0];
 
     // outputs and work space
-    SEXP means = PROTECT(Rf_allocVector(REALSXP, n_genes)); _nprot++;
+    R_xlen_t _n_means = tox_count("means", (double) n_genes);
+    SEXP means = PROTECT(Rf_allocVector(REALSXP, _n_means)); _nprot++;
     int ierr = 0;
 
     compute_gene_means_c(
@@ -53,7 +54,8 @@ SEXP compute_residuals_call(SEXP expr, SEXP means) {
     int n_reps = INTEGER(Rf_getAttrib(expr, R_DimSymbol))[0];
 
     // outputs and work space
-    SEXP resid = PROTECT(Rf_allocVector(REALSXP, n_reps * n_genes)); _nprot++;
+    R_xlen_t _n_resid = tox_count("resid", (double) n_reps * (double) n_genes);
+    SEXP resid = PROTECT(Rf_allocVector(REALSXP, _n_resid)); _nprot++;
     { SEXP _dim_resid = PROTECT(Rf_allocVector(INTSXP, 2)); INTEGER(_dim_resid)[0] = n_reps; INTEGER(_dim_resid)[1] = n_genes; Rf_setAttrib(resid, R_DimSymbol, _dim_resid); UNPROTECT(1); }
     int ierr = 0;
 
@@ -87,7 +89,8 @@ SEXP pool_means_call(SEXP pooled_means, SEXP n_points) {
 
     // outputs and work space
     int n_pool = 0;
-    SEXP x_star = PROTECT(Rf_allocVector(REALSXP, _v_n_points)); _nprot++;
+    R_xlen_t _n_x_star = tox_count("x_star", (double) _v_n_points);
+    SEXP x_star = PROTECT(Rf_allocVector(REALSXP, _n_x_star)); _nprot++;
     int ierr = 0;
 
     pool_means_c(
@@ -125,7 +128,8 @@ SEXP pool_means_expert_call(SEXP pooled_means, SEXP pooled_means_perm, SEXP n_po
 
     // outputs and work space
     int n_pool = 0;
-    SEXP x_star = PROTECT(Rf_allocVector(REALSXP, _v_n_points)); _nprot++;
+    R_xlen_t _n_x_star = tox_count("x_star", (double) _v_n_points);
+    SEXP x_star = PROTECT(Rf_allocVector(REALSXP, _n_x_star)); _nprot++;
     int ierr = 0;
 
     pool_means_expert_c(
@@ -162,7 +166,8 @@ SEXP pool_study_means_call(SEXP mean_S1, SEXP mean_S2, SEXP n_points) {
 
     // outputs and work space
     int n_pool = 0;
-    SEXP x_star = PROTECT(Rf_allocVector(REALSXP, _v_n_points)); _nprot++;
+    R_xlen_t _n_x_star = tox_count("x_star", (double) _v_n_points);
+    SEXP x_star = PROTECT(Rf_allocVector(REALSXP, _n_x_star)); _nprot++;
     int ierr = 0;
 
     pool_study_means_c(
@@ -200,9 +205,11 @@ SEXP construct_neighborhoods_call(SEXP x_star, SEXP mean_S, SEXP resid_S, SEXP n
     int _v_n_neighbors = Rf_asInteger(n_neighbors);
 
     // outputs and work space
-    SEXP neighborhood_residuals = PROTECT(Rf_allocVector(REALSXP, n_reps_S * _v_n_neighbors * n_points)); _nprot++;
+    R_xlen_t _n_neighborhood_residuals = tox_count("neighborhood_residuals", (double) n_reps_S * (double) _v_n_neighbors * (double) n_points);
+    SEXP neighborhood_residuals = PROTECT(Rf_allocVector(REALSXP, _n_neighborhood_residuals)); _nprot++;
     { SEXP _dim_neighborhood_residuals = PROTECT(Rf_allocVector(INTSXP, 3)); INTEGER(_dim_neighborhood_residuals)[0] = n_reps_S; INTEGER(_dim_neighborhood_residuals)[1] = _v_n_neighbors; INTEGER(_dim_neighborhood_residuals)[2] = n_points; Rf_setAttrib(neighborhood_residuals, R_DimSymbol, _dim_neighborhood_residuals); UNPROTECT(1); }
-    SEXP neighborhood_indices = PROTECT(Rf_allocVector(INTSXP, _v_n_neighbors * n_points)); _nprot++;
+    R_xlen_t _n_neighborhood_indices = tox_count("neighborhood_indices", (double) _v_n_neighbors * (double) n_points);
+    SEXP neighborhood_indices = PROTECT(Rf_allocVector(INTSXP, _n_neighborhood_indices)); _nprot++;
     { SEXP _dim_neighborhood_indices = PROTECT(Rf_allocVector(INTSXP, 2)); INTEGER(_dim_neighborhood_indices)[0] = _v_n_neighbors; INTEGER(_dim_neighborhood_indices)[1] = n_points; Rf_setAttrib(neighborhood_indices, R_DimSymbol, _dim_neighborhood_indices); UNPROTECT(1); }
     int ierr = 0;
 
@@ -242,9 +249,11 @@ SEXP construct_neighborhoods_ranged_call(SEXP x_star, SEXP mean_S, SEXP n_neighb
     int _v_n_neighbors = Rf_asInteger(n_neighbors);
 
     // outputs and work space
-    SEXP neighborhood_indices = PROTECT(Rf_allocVector(INTSXP, _v_n_neighbors * n_points)); _nprot++;
+    R_xlen_t _n_neighborhood_indices = tox_count("neighborhood_indices", (double) _v_n_neighbors * (double) n_points);
+    SEXP neighborhood_indices = PROTECT(Rf_allocVector(INTSXP, _n_neighborhood_indices)); _nprot++;
     { SEXP _dim_neighborhood_indices = PROTECT(Rf_allocVector(INTSXP, 2)); INTEGER(_dim_neighborhood_indices)[0] = _v_n_neighbors; INTEGER(_dim_neighborhood_indices)[1] = n_points; Rf_setAttrib(neighborhood_indices, R_DimSymbol, _dim_neighborhood_indices); UNPROTECT(1); }
-    SEXP neighborhood_range = PROTECT(Rf_allocVector(INTSXP, 2 * n_points)); _nprot++;
+    R_xlen_t _n_neighborhood_range = tox_count("neighborhood_range", 2.0 * (double) n_points);
+    SEXP neighborhood_range = PROTECT(Rf_allocVector(INTSXP, _n_neighborhood_range)); _nprot++;
     { SEXP _dim_neighborhood_range = PROTECT(Rf_allocVector(INTSXP, 2)); INTEGER(_dim_neighborhood_range)[0] = 2; INTEGER(_dim_neighborhood_range)[1] = n_points; Rf_setAttrib(neighborhood_range, R_DimSymbol, _dim_neighborhood_range); UNPROTECT(1); }
     int ierr = 0;
 
@@ -285,9 +294,11 @@ SEXP construct_neighborhoods_ranged_expert_call(SEXP x_star, SEXP mean_S, SEXP m
     const int* _c_mean_S_perm = tox_int_in(mean_S_perm, "mean_S_perm");
 
     // outputs and work space
-    SEXP neighborhood_indices = PROTECT(Rf_allocVector(INTSXP, _v_n_neighbors * n_points)); _nprot++;
+    R_xlen_t _n_neighborhood_indices = tox_count("neighborhood_indices", (double) _v_n_neighbors * (double) n_points);
+    SEXP neighborhood_indices = PROTECT(Rf_allocVector(INTSXP, _n_neighborhood_indices)); _nprot++;
     { SEXP _dim_neighborhood_indices = PROTECT(Rf_allocVector(INTSXP, 2)); INTEGER(_dim_neighborhood_indices)[0] = _v_n_neighbors; INTEGER(_dim_neighborhood_indices)[1] = n_points; Rf_setAttrib(neighborhood_indices, R_DimSymbol, _dim_neighborhood_indices); UNPROTECT(1); }
-    SEXP neighborhood_range = PROTECT(Rf_allocVector(INTSXP, 2 * n_points)); _nprot++;
+    R_xlen_t _n_neighborhood_range = tox_count("neighborhood_range", 2.0 * (double) n_points);
+    SEXP neighborhood_range = PROTECT(Rf_allocVector(INTSXP, _n_neighborhood_range)); _nprot++;
     { SEXP _dim_neighborhood_range = PROTECT(Rf_allocVector(INTSXP, 2)); INTEGER(_dim_neighborhood_range)[0] = 2; INTEGER(_dim_neighborhood_range)[1] = n_points; Rf_setAttrib(neighborhood_range, R_DimSymbol, _dim_neighborhood_range); UNPROTECT(1); }
     int ierr = 0;
 
@@ -328,7 +339,8 @@ SEXP gather_pooled_neighborhood_residuals_call(SEXP residuals, SEXP neighborhood
     const int* _c_neighborhood_indices_point = tox_int_in(neighborhood_indices_point, "neighborhood_indices_point");
 
     // outputs and work space
-    SEXP pooled_residuals = PROTECT(Rf_allocVector(REALSXP, (max_n_reps_all_studies * n_neighbors * n_studies))); _nprot++;
+    R_xlen_t _n_pooled_residuals = tox_count("pooled_residuals", tox_dmax(0.0, (double) max_n_reps_all_studies * (double) n_neighbors * (double) n_studies));
+    SEXP pooled_residuals = PROTECT(Rf_allocVector(REALSXP, _n_pooled_residuals)); _nprot++;
     int ierr = 0;
 
     gather_pooled_neighborhood_residuals_c(
@@ -371,14 +383,20 @@ SEXP construct_adaptive_neighborhoods_call(SEXP gene_means, SEXP residuals, SEXP
 
     // outputs and work space
     int n_points = 0;
-    SEXP x_star = PROTECT(Rf_allocVector(REALSXP, (max_n_genes_all_studies * n_studies))); _nprot++;
-    SEXP pooled_neighborhood_range = PROTECT(Rf_allocVector(INTSXP, 2 * (max_n_genes_all_studies * n_studies))); _nprot++;
-    { SEXP _dim_pooled_neighborhood_range = PROTECT(Rf_allocVector(INTSXP, 2)); INTEGER(_dim_pooled_neighborhood_range)[0] = 2; INTEGER(_dim_pooled_neighborhood_range)[1] = max_n_genes_all_studies * n_studies; Rf_setAttrib(pooled_neighborhood_range, R_DimSymbol, _dim_pooled_neighborhood_range); UNPROTECT(1); }
-    SEXP n_neighbors_per_point = PROTECT(Rf_allocVector(INTSXP, n_studies * (max_n_genes_all_studies * n_studies))); _nprot++;
-    { SEXP _dim_n_neighbors_per_point = PROTECT(Rf_allocVector(INTSXP, 2)); INTEGER(_dim_n_neighbors_per_point)[0] = n_studies; INTEGER(_dim_n_neighbors_per_point)[1] = max_n_genes_all_studies * n_studies; Rf_setAttrib(n_neighbors_per_point, R_DimSymbol, _dim_n_neighbors_per_point); UNPROTECT(1); }
-    SEXP stop_reason = PROTECT(Rf_allocVector(INTSXP, (max_n_genes_all_studies * n_studies))); _nprot++;
-    SEXP neighborhood_dispersion = PROTECT(Rf_allocVector(REALSXP, (max_n_genes_all_studies * n_studies))); _nprot++;
-    SEXP neighborhood_mad = PROTECT(Rf_allocVector(REALSXP, (max_n_genes_all_studies * n_studies))); _nprot++;
+    R_xlen_t _n_x_star = tox_count("x_star", tox_dmax(0.0, (double) max_n_genes_all_studies * (double) n_studies));
+    SEXP x_star = PROTECT(Rf_allocVector(REALSXP, _n_x_star)); _nprot++;
+    R_xlen_t _n_pooled_neighborhood_range = tox_count("pooled_neighborhood_range", 2.0 * tox_dmax(0.0, (double) max_n_genes_all_studies * (double) n_studies));
+    SEXP pooled_neighborhood_range = PROTECT(Rf_allocVector(INTSXP, _n_pooled_neighborhood_range)); _nprot++;
+    { SEXP _dim_pooled_neighborhood_range = PROTECT(Rf_allocVector(INTSXP, 2)); INTEGER(_dim_pooled_neighborhood_range)[0] = 2; INTEGER(_dim_pooled_neighborhood_range)[1] = tox_int_extent("pooled_neighborhood_range", tox_dmax(0.0, (double) max_n_genes_all_studies * (double) n_studies)); Rf_setAttrib(pooled_neighborhood_range, R_DimSymbol, _dim_pooled_neighborhood_range); UNPROTECT(1); }
+    R_xlen_t _n_n_neighbors_per_point = tox_count("n_neighbors_per_point", (double) n_studies * tox_dmax(0.0, (double) max_n_genes_all_studies * (double) n_studies));
+    SEXP n_neighbors_per_point = PROTECT(Rf_allocVector(INTSXP, _n_n_neighbors_per_point)); _nprot++;
+    { SEXP _dim_n_neighbors_per_point = PROTECT(Rf_allocVector(INTSXP, 2)); INTEGER(_dim_n_neighbors_per_point)[0] = n_studies; INTEGER(_dim_n_neighbors_per_point)[1] = tox_int_extent("n_neighbors_per_point", tox_dmax(0.0, (double) max_n_genes_all_studies * (double) n_studies)); Rf_setAttrib(n_neighbors_per_point, R_DimSymbol, _dim_n_neighbors_per_point); UNPROTECT(1); }
+    R_xlen_t _n_stop_reason = tox_count("stop_reason", tox_dmax(0.0, (double) max_n_genes_all_studies * (double) n_studies));
+    SEXP stop_reason = PROTECT(Rf_allocVector(INTSXP, _n_stop_reason)); _nprot++;
+    R_xlen_t _n_neighborhood_dispersion = tox_count("neighborhood_dispersion", tox_dmax(0.0, (double) max_n_genes_all_studies * (double) n_studies));
+    SEXP neighborhood_dispersion = PROTECT(Rf_allocVector(REALSXP, _n_neighborhood_dispersion)); _nprot++;
+    R_xlen_t _n_neighborhood_mad = tox_count("neighborhood_mad", tox_dmax(0.0, (double) max_n_genes_all_studies * (double) n_studies));
+    SEXP neighborhood_mad = PROTECT(Rf_allocVector(REALSXP, _n_neighborhood_mad)); _nprot++;
     int max_n_neighbors = 0;
     int construction_status = 0;
     int ierr = 0;

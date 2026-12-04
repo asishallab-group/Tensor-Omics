@@ -26,8 +26,9 @@ from dataclasses import dataclass
 from ..config import CONVENTIONS, Conventions
 from ..ir.doc import Doc, DocLine
 from ..ir.entities import Argument, Module, Procedure
+from ..ir.roles import fixed_length, unused_outputs
 from ..ir.types import BaseType
-from ..names import DEFAULT_VALUE, local_name
+from ..names import DEFAULT_VALUE, UNUSED_OUTPUT, local_name
 from ..render import Writer
 from ..synthesize import (
     ModeFix,
@@ -75,12 +76,24 @@ class WrapperInfo:
     mode_fix: ModeFix | None = None
 
 
+def wrapper_info(synthesis) -> dict[str, dict[str, WrapperInfo]]:
+    """The `WrapperInfo` of every generated wrapper, by generated module, then by wrapper name."""
+    info: dict[str, dict[str, WrapperInfo]] = {}
+    for spec in synthesis.specs:
+        module_info = info.setdefault(spec.module_name, {})
+        for wrapper in (spec.validating, spec.allocating):
+            if wrapper is not None:
+                module_info[wrapper.name.lower()] = WrapperInfo(spec.impl.name, spec.mode_fix)
+    return info
+
+
 class FortranWrapperEmitter:
     def __init__(
         self,
         conventions: Conventions = CONVENTIONS,
         macros_header: str = "src/macros.h",
         project=None,
+        wrapper_info: dict[str, dict[str, WrapperInfo]] | None = None,
     ):
         self.conventions = conventions
         self.macros_header = macros_header
@@ -91,6 +104,9 @@ class FortranWrapperEmitter:
         #: set for the duration of a `module()` call. Empty in a unit test that passes none,
         #: which drives the ordinary (non-split) path via the fallbacks below.
         self._wrapper_info: dict[str, WrapperInfo] = {}
+        #: the same for every generated module (`wrapper_info`), for a wrapper this one calls
+        #: in another module -- a producer, whose purity is asked of it in turn
+        self._project_wrapper_info = wrapper_info or {}
 
     # -- module -----------------------------------------------------------------
 
@@ -173,6 +189,8 @@ class FortranWrapperEmitter:
         # constant a range expression names
         extra: dict[str, set[str]] = {}
         for producer_module, names in self._producers(module).items():
+            if producer_module.lower() == module.name.lower():
+                continue  # generated into this very module: in scope, and no module uses itself
             extra.setdefault(producer_module, set()).update(names)
         for prologue_module, names in self._prologues(module).items():
             extra.setdefault(prologue_module, set()).update(names)
@@ -197,7 +215,9 @@ class FortranWrapperEmitter:
         # kinds the emitter itself writes, which no argument need carry: a module whose
         # arguments are all real still spells `allow_nan=.true._c_bool`
         for procedure in module:
-            kinds |= self._emitted_literal_kinds(procedure)
+            kinds |= self._emitted_literal_kinds(procedure, module)
+        # and of the locals a producer's dropped outputs go into, which no argument declares
+        kinds |= self._unused_output_kinds(module)
 
         # A module that names a C kind depends on f42_safeguard, whose compile-time guards say
         # which kind is missing where the platform has none. The dependency is what puts
@@ -246,7 +266,8 @@ class FortranWrapperEmitter:
         for procedure in module:
             for argument in procedure.arguments:
                 directives = argument.directives
-                for directive in (directives.minimum, directives.maximum, directives.sentinel):
+                for directive in (directives.minimum, directives.maximum, directives.sentinel,
+                                  directives.equals):
                     if directive is not None:
                         identifiers.update(
                             i.lower() for i in _EXTENT_IDENTIFIER_RE.findall(directive.expression)
@@ -274,8 +295,7 @@ class FortranWrapperEmitter:
 
     def _error_imports(self, module: Module) -> list[str]:
         names = {"set_ok", "is_err"}
-        if self._emits_arg_pos_clear(module):
-            names.add("clear_err_arg_pos")
+        names |= self._position_imports(module)
         for procedure in module:
             for argument in procedure.arguments:
                 validator = self._validator_for(argument)
@@ -294,6 +314,9 @@ class FortranWrapperEmitter:
             for a in p.arguments
         ):
             names |= {"set_err_once", "ERR_INVALID_INPUT"}
+        # a `DM_EQUALS` comparison, which no validator call names
+        if any(a.directives.equals is not None for p in module for a in p.arguments):
+            names |= {"set_err_once", "ERR_SIZE_MISMATCH"}
         ordered = ["set_ok", "is_err"]
         return ordered + sorted(names - set(ordered))
 
@@ -313,21 +336,83 @@ class FortranWrapperEmitter:
 
     def _producers(self, module: Module) -> dict[str, set[str]]:
         producers: dict[str, set[str]] = {}
+        for _, foo, group in self._producer_calls(module):
+            plan = group[0].roles.computed_from
+            producers.setdefault(plan.producer.module.name, set()).add(plan.producer.name)
+        return producers
+
+    def _producer_calls(self, module: Module):
+        """Every producer call an allocating wrapper here makes: (alloc, foo, group).
+
+        `group` is the expert sibling's arguments one call fills, in their order -- each
+        producer is called once per distinct set of inputs, for all of the outputs a wrapper
+        takes over from it with those inputs (`_producer_groups`).
+        """
         for alloc in module:
             if not self._is_allocating(alloc, module):
                 continue
             foo = self._sibling(module, alloc)
-            for argument in taken_over_arguments(
-                self._impl_arguments(foo), self.conventions,
-                self._prologue_for(foo, module),
-            ):
-                if not is_computed(argument):
-                    continue
-                plan = foo.argument(argument.name).roles.computed_from
-                producers.setdefault(plan.producer.module.name, set()).add(
-                    plan.producer.name
+            taken = taken_over_arguments(
+                self._impl_arguments(foo), self.conventions, self._prologue_for(foo, module),
+                self._evaluator(),
+            )
+            for group in self._producer_groups(foo, taken):
+                yield alloc, foo, group
+
+    @staticmethod
+    def _producer_groups(foo: Procedure, taken) -> list[list[Argument]]:
+        """The taken-over AUTO arguments of `foo`, grouped by the producer call that fills them.
+
+        One call per producer and set of inputs (`OutputFromPlan.call`): a producer whose inputs
+        two arguments' tables supply differently is called once for each. In argument order: no
+        producer is given another's output (`roles._refuses_chaining`), so the order is free.
+        """
+        groups: dict[tuple, list[Argument]] = {}
+        for argument in taken:
+            if not is_computed(argument):
+                continue
+            own = foo.argument(argument.name)
+            groups.setdefault(own.roles.computed_from.call, []).append(own)
+        return list(groups.values())
+
+    def _error_returns(self, module: Module):
+        """The position pairs of every `_error_return` a body here emits, one list per call.
+
+        After each producer, prologue and implementation call that takes `ierr`, in the order
+        the bodies make them. The one source of truth for both the emitted blocks and the `use`
+        list -- deciding the two separately is how a missing import gets shipped.
+        """
+        for procedure in module:
+            foo = procedure
+            if self._is_allocating(procedure, module):
+                foo = self._sibling(module, procedure)
+                prologue = self._prologue_for(foo, module)
+                taken = taken_over_arguments(
+                    self._impl_arguments(foo), self.conventions, prologue, self._evaluator()
                 )
-        return producers
+                for group in self._producer_groups(foo, taken):
+                    if group[0].roles.computed_from.producer.has_error_argument:
+                        yield self._producer_positions(group, procedure)
+                if prologue is not None:
+                    actuals = self._prologue_actuals(prologue, procedure, taken)
+                    yield self._call_positions(prologue.arguments, actuals, procedure)
+            if self._impl_declares_error(foo, module):
+                yield self._impl_positions(foo, module, procedure)
+
+    def _position_imports(self, module: Module) -> set[str]:
+        """What the blocks `_error_return` writes here name from `tox_errors`.
+
+        `clear_err_arg_pos` for any block, `get_err_arg_pos` once a position maps at all, and
+        `set_err_arg_pos` only where one moves.
+        """
+        names: set[str] = set()
+        for positions in self._error_returns(module):
+            names.add("clear_err_arg_pos")
+            if positions:
+                names.add("get_err_arg_pos")
+            if any(old != new for old, new in positions):
+                names.add("set_err_arg_pos")
+        return names
 
     def _has_permutations(self, module: Module) -> bool:
         """Whether anything here is seeded and sorted, so `f42_sort_impl` is worth importing.
@@ -341,7 +426,7 @@ class FortranWrapperEmitter:
             foo = self._sibling(module, alloc)
             prologue = self._prologue_for(foo, module)
             taken = taken_over_arguments(
-                self._impl_arguments(foo), self.conventions, prologue
+                self._impl_arguments(foo), self.conventions, prologue, self._evaluator()
             )
             if sorted_permutations(taken, prologue, self.conventions):
                 return True
@@ -397,7 +482,7 @@ class FortranWrapperEmitter:
         writer.blank()
         self._validation(writer, foo)
         writer.blank()
-        self._impl_call(writer, foo, module)
+        self._impl_call(writer, foo, module, foo)
 
     def _allocating_body(
         self, writer: Writer, alloc: Procedure, module: Module
@@ -405,25 +490,37 @@ class FortranWrapperEmitter:
         foo = self._sibling(module, alloc)
         prologue = self._prologue_for(foo, module)
         taken = taken_over_arguments(
-            self._impl_arguments(foo), self.conventions, prologue
+            self._impl_arguments(foo), self.conventions, prologue, self._evaluator()
         )
         materialized = self._materialized_producer_inputs(foo, alloc, taken)
         self._declarations(writer, alloc.arguments)
         self._locals(writer, taken)
+        self._unused_output_locals(writer, foo, taken)
         self._materialized_locals(writer, materialized)
         self._prologue_local(writer, prologue)
         writer.blank()
-        self._validation(writer, alloc)
+        # rule V: a check runs once every value it names is set -- at the top (P0), after the
+        # producers (P1), or after the prologue (P2)
+        late = self._validation(writer, alloc, self._late_values(taken, prologue))
         writer.blank()
         self._materialized_defaults(writer, materialized)
         self._recommend_calls(writer, foo, alloc, taken, materialized)
+        self._late_checks(writer, late[1])
         self._allocations(writer, taken)
         self._permutations(writer, taken, prologue)
         writer.blank()
         # Below the work arrays, because preparing them is what a prologue is for -- it is the
         # sugar this tier adds over the expert one, which lets a caller prepare them instead.
         self._prologue_call(writer, prologue, alloc, module, taken)
-        self._impl_call(writer, foo, module)
+        self._late_checks(writer, late[2])
+        # mapped to `alloc`'s own dummy list: `foo` is the expert sibling, whose work arrays
+        # and recommend-sized values are locals here
+        self._impl_call(writer, foo, module, alloc)
+
+    def _evaluator(self):
+        """The project's one constant evaluator, which keys a producer call as synthesis did
+        (rule K); None in a unit test without a project."""
+        return self.project.evaluator() if self.project is not None else None
 
     # -- prologue ---------------------------------------------------------------
 
@@ -457,6 +554,14 @@ class FortranWrapperEmitter:
         """
         if prologue is None:
             return
+        actuals = self._prologue_actuals(prologue, wrapper, taken)
+        self._call(writer, prologue.name, actuals)
+        self._error_return(writer, self._call_positions(prologue.arguments, actuals, wrapper))
+        writer.line(f"if ({self.conventions.prologue_handled_arg}) return")
+        writer.blank()
+
+    def _prologue_actuals(self, prologue, wrapper: Procedure, taken) -> list[tuple[str, str]]:
+        """The prologue call's `(dummy, actual)` pairs, as `_prologue_call` makes it."""
         error = self.conventions.error_arg
         handled = self.conventions.prologue_handled_arg
         local = {argument.name.lower() for argument in taken}
@@ -469,13 +574,9 @@ class FortranWrapperEmitter:
                 actuals.append((dummy.name, handled))
             elif wrapper.argument(dummy.name) is not None or lowered in local:
                 actuals.append((dummy.name, dummy.name))
-        self._call(writer, prologue.name, actuals)
-        self._clear_arg_pos(writer)
-        writer.line(f"if (is_err({error})) return")
-        writer.line(f"if ({handled}) return")
-        writer.blank()
+        return actuals
 
-    def _is_pure(self, procedure: Procedure, module: Module) -> bool:
+    def _is_pure(self, procedure: Procedure, module: Module, visiting: frozenset = frozenset()) -> bool:
         """Whether this wrapper can be `pure`: everything it calls has to be.
 
         A caller who wants a `pure` procedure -- to call it from `do concurrent`, or from
@@ -486,6 +587,10 @@ class FortranWrapperEmitter:
         `init_perm` and every `sort_array_heapsort` specific, which leaves the
         implementation itself, the `DM_OUTPUT_FROM` producers and the prologue.
 
+        A producer that is itself a generated wrapper is pure by this same rule, so it is
+        asked in turn (`_calls_pure`); `visiting` holds the wrappers already being asked, so
+        a chain that comes back to one of them ends instead of recursing forever.
+
         (`allocate(..., stat=)` is permitted in a pure procedure, so the allocating tier is
         no less eligible than the expert one.)
 
@@ -494,6 +599,7 @@ class FortranWrapperEmitter:
         """
         if self.project is None:
             return False
+        visiting = visiting | {self._key(procedure, module)}
         called = [self._impl(procedure, module)]
         foo = self._sibling(module, procedure) or procedure
         called.append(self._prologue_for(foo, module))
@@ -502,9 +608,29 @@ class FortranWrapperEmitter:
             plan = roles.computed_from if roles is not None else None
             if plan is not None:
                 called.append(plan.producer)
-        return all(p is not None and p.is_pure for p in called if p is not None) and (
-            called[0] is not None
+        return called[0] is not None and all(
+            self._calls_pure(p, visiting) for p in called if p is not None
         )
+
+    def _calls_pure(self, called: Procedure, visiting: frozenset) -> bool:
+        """Whether a procedure the wrapper calls is pure: as declared, or as generated.
+
+        A generated wrapper is built impure (`synthesize`) and emitted `pure` only by
+        `_is_pure`, so its declaration says nothing; it is asked the same question instead.
+        One already being asked is a cycle, which nothing proves pure.
+        """
+        if called.is_pure:
+            return True
+        owner = called.module
+        if owner is None or self.project.module(self._impl_module(owner)) is None:
+            return False  # hand-written, and not declared pure
+        if self._key(called, owner) in visiting:
+            return False
+        return self._is_pure(called, owner, visiting)
+
+    @staticmethod
+    def _key(procedure: Procedure, module: Module) -> tuple[str, str]:
+        return module.name.lower(), procedure.name.lower()
 
     # -- names ------------------------------------------------------------------
 
@@ -522,10 +648,15 @@ class FortranWrapperEmitter:
     def _impl_name(self, procedure: Procedure, module: Module) -> str:
         # a mode-split wrapper is named from the mode table, so its implementation is not
         # derivable from its name; take it from the spec when available
-        info = self._wrapper_info.get(procedure.name.lower())
+        info = self._info(procedure, module)
         if info is not None:
             return info.impl_name
         return f"{self._base(procedure)}{self.conventions.impl_suffix}"
+
+    def _info(self, procedure: Procedure, module: Module) -> WrapperInfo | None:
+        """The info of a wrapper in `module`: the one being emitted, or any other generated one."""
+        info = self._project_wrapper_info.get(module.name, self._wrapper_info)
+        return info.get(procedure.name.lower())
 
     def _mode_fix(self, procedure: Procedure) -> ModeFix | None:
         info = self._wrapper_info.get(procedure.name.lower())
@@ -556,23 +687,11 @@ class FortranWrapperEmitter:
         return [a for a in foo.arguments if a.name.lower() != error]
 
     def _impl_declares_error(self, foo: Procedure, module: Module) -> bool:
-        """Whether the implementation takes `ierr`, so the wrapper has a position to clear."""
+        """Whether the implementation takes `ierr`, so the wrapper has a position to translate."""
         error = self.conventions.error_arg.lower()
         return any(
             a.name.lower() == error for a in self._impl_call_arguments(foo, module)
         )
-
-    def _emits_arg_pos_clear(self, module: Module) -> bool:
-        """Whether any body here calls out to hand-written code that returns `ierr`.
-
-        The one source of truth for both the emitted call and the `use` list -- deciding the
-        two separately is how a missing import gets shipped.
-        """
-        return any(
-            self._impl_declares_error(procedure, module)
-            for procedure in module
-            if not self._is_allocating(procedure, module)
-        ) or bool(self._prologues(module))
 
     def _impl_call_arguments(self, foo: Procedure, module: Module) -> list[Argument]:
         """The implementation's own signature, for the call.
@@ -650,7 +769,52 @@ class FortranWrapperEmitter:
 
     # -- validation -------------------------------------------------------------
 
-    def _validation(self, writer: Writer, procedure: Procedure) -> None:
+    def _late_values(self, taken, prologue) -> tuple[set[str], set[str]]:
+        """What the allocating `foo` sets after the top, lower-cased (rule V): the AUTO values it
+        computes (P1, after the producers) and what the prologue writes (P2, after it)."""
+        produced = {argument.name.lower() for argument in taken if is_computed(argument)}
+        reserved = {self.conventions.error_arg.lower(),
+                    self.conventions.prologue_handled_arg.lower()}
+        written = ({dummy.name.lower() for dummy in prologue.arguments
+                    if dummy.intent is not None and dummy.intent.is_output} - reserved
+                   if prologue is not None else set())
+        return produced, written
+
+    @staticmethod
+    def _point(expression: str, late: tuple[set[str], set[str]] | None) -> int:
+        """Where a check naming `expression` runs: the latest point any of its names needs."""
+        if late is None:
+            return 0
+        from ..synthesize import size_names_in  # local, as the other synthesize helpers here
+
+        names = {named.name.lower() for named in size_names_in(expression)}
+        produced, written = late
+        return 2 if names & written else 1 if names & produced else 0
+
+    def _deferred(self, argument: Argument, late) -> dict[str, int]:
+        """The `min`/`max` keywords of `argument`'s validator call that wait for P1 or P2."""
+        directives = argument.directives
+        found = {}
+        for keyword, directive in (("min", directives.minimum), ("max", directives.maximum)):
+            if directive is not None:
+                point = self._point(directive.expression, late)
+                if point:
+                    found[keyword] = point
+        return found
+
+    def _late_checks(self, writer: Writer, lines: list[str]) -> None:
+        """A point's deferred checks, in a validation block of their own (rule V)."""
+        if not lines:
+            return
+        writer.directive("#ifndef NO_INPUT_VALIDATION")
+        for line in lines:
+            writer.line(line)
+        writer.line(f"if (is_err({self.conventions.error_arg})) return")
+        writer.directive("#endif")
+        writer.blank()
+
+    def _validation(self, writer: Writer, procedure: Procedure,
+                    late: tuple[set[str], set[str]] | None = None) -> dict[int, list[str]]:
         """Check every input, then bail -- all of it behind `NO_INPUT_VALIDATION`.
 
         `set_ok` stays outside the guard. It is not a check: it is what leaves `ierr` defined
@@ -662,26 +826,60 @@ class FortranWrapperEmitter:
         produced itself. It buys the checks' cost and gives up every diagnostic the framework
         offers, which is why it is a whole-build switch rather than a per-call argument: it is
         not a decision to take one call site at a time.
+
+        In the allocating `foo` (`late` given), a `DM_MIN` or `DM_MAX` naming a value set later
+        is split off its argument's call (rule V): the call stays here with every other keyword
+        -- finiteness, constant bounds, bounds naming what the caller passes -- so nothing reads
+        the argument unchecked, and the deferred keywords run in a second call at their point
+        (P1, P2), with the sentinel and, for a real, finiteness allowed, which was checked here
+        already. A `DM_EQUALS` moves whole. Returned, by point, for the caller to emit there.
         """
         error = self.conventions.error_arg
         writer.line(f"call set_ok({error})")
+        later: dict[int, dict[str, list[str]]] = {1: {"scalars": [], "arrays": []},
+                                                  2: {"scalars": [], "arrays": []}}
         # scalars (extents, bounds) before arrays, as the hand-written wrappers do; arg_pos
         # stays the argument's true position, so the ordering is presentational only
-        calls = [
-            (argument.is_array, self._validation_call(argument, position))
-            for position, argument in enumerate(procedure.arguments, start=1)
-            if argument.name.lower() != error.lower()
-        ]
-        emitted = [c for is_array in (False, True) for array, c in calls
-                   if array is is_array and c]
+        calls = []
+        for position, argument in enumerate(procedure.arguments, start=1):
+            if argument.name.lower() == error.lower():
+                continue
+            deferred = self._deferred(argument, late)
+            calls.append((argument.is_array, self._validation_call(argument, position,
+                                                                   frozenset(deferred))))
+            for point in sorted(set(deferred.values())):
+                keys = frozenset(k for k, at in deferred.items() if at == point)
+                later[point]["arrays" if argument.is_array else "scalars"].append(
+                    self._deferred_call(argument, position, keys))
+        scalars = [c for array, c in calls if not array and c]
+        # after every scalar check, so an empty dimension is still ERR_EMPTY_INPUT rather than
+        # a mismatch of its empty sum; before the arrays, which may be sized by the argument
+        for point, check in self._equality_checks(procedure, late):
+            (later[point]["scalars"] if point else scalars).append(check)
+        emitted = scalars + [c for array, c in calls if array and c]
         emitted += self._convention_checks(procedure)
+        deferred_lines = {point: lines["scalars"] + lines["arrays"]
+                          for point, lines in later.items()}
         if not emitted:
-            return  # nothing to guard, and no `is_err` to test either
+            return deferred_lines  # nothing to guard, and no `is_err` to test either
         writer.directive("#ifndef NO_INPUT_VALIDATION")
         for line in emitted:
             writer.line(line)
         writer.line(f"if (is_err({error})) return")
         writer.directive("#endif")
+        return deferred_lines
+
+    def _equality_checks(self, procedure: Procedure, late=None) -> list[tuple[int, str]]:
+        """`DM_EQUALS(EXPR)`: the argument must equal `EXPR`, else `ERR_SIZE_MISMATCH` at it --
+        each with the point it runs at (rule V), the top unless `EXPR` names a later value."""
+        error = self.conventions.error_arg
+        return [
+            (self._point(argument.directives.equals.expression, late),
+             f"if ({argument.name} /= ({argument.directives.equals.expression})) "
+             f"call set_err_once({error}, ERR_SIZE_MISMATCH, arg_pos={position}_int32)")
+            for position, argument in enumerate(procedure.arguments, start=1)
+            if argument.directives.equals is not None
+        ]
 
     def _convention_checks(self, procedure: Procedure) -> list[str]:
         """Checks driven by a naming convention rather than a per-argument range.
@@ -802,17 +1000,21 @@ class FortranWrapperEmitter:
             return "validate_all_in_range_int" if argument.is_array else "validate_in_range_int"
         return None
 
-    def _emitted_literal_kinds(self, procedure: Procedure) -> set[str]:
+    def _emitted_literal_kinds(self, procedure: Procedure, module: Module | None = None) -> set[str]:
         """Kinds the emitter writes as literals, which no argument need carry.
 
         The import list is built from the arguments, so a kind that only ever appears in
         something the emitter invents is invisible to it -- and an unimported kind is a
-        compile error in code nobody wrote. Two sources, and this has to stay in step with
-        both: the `allow_nan=`/`allow_infinite=` keywords below, and a `DM_OUTPUT_FROM`
-        producer input supplied as a constant.
+        compile error in code nobody wrote. Three sources, and this has to stay in step with
+        them: the `allow_nan=`/`allow_infinite=` keywords below, the ones a deferred check on a
+        real carries (rule V), and a `DM_OUTPUT_FROM` producer input supplied as a constant.
         """
         kinds: set[str] = set()
+        late = self._late_of(procedure, module) if module is not None else None
         for argument in procedure.arguments:
+            if (argument.type.base is BaseType.REAL and self._validator_for(argument) is not None
+                    and self._deferred(argument, late)):
+                kinds.add(_VALIDATOR_LOGICAL_KIND)
             directives = argument.directives
             if (argument.type.base is BaseType.REAL
                     and self._validator_for(argument) is not None
@@ -826,11 +1028,53 @@ class FortranWrapperEmitter:
                 supply = supplied.get(dummy.name.lower())
                 if supply is None or supply.argument is not None:
                     continue
-                if isinstance(supply.constant, bool) and dummy.type.kind:
+                # rendered in the input's kind (`_fortran_literal`), whatever its type; a
+                # string carries none
+                if dummy.type.kind and not isinstance(supply.constant, str):
                     kinds.add(dummy.type.kind)
         return kinds
 
-    def _validation_call(self, argument: Argument, position: int) -> str:
+    def _late_of(self, procedure: Procedure, module: Module):
+        """`_late_values` of `procedure` where it is an allocating `foo`, else None."""
+        if not self._is_allocating(procedure, module):
+            return None
+        foo = self._sibling(module, procedure)
+        prologue = self._prologue_for(foo, module)
+        taken = taken_over_arguments(self._impl_arguments(foo), self.conventions, prologue,
+                                     self._evaluator())
+        return self._late_values(taken, prologue)
+
+    def _deferred_call(self, argument: Argument, position: int, keys: frozenset) -> str:
+        """The second validator call of a check deferred to P1 or P2 (rule V): the deferred
+        bounds, the sentinel, and for a real finiteness allowed -- the top already checked it."""
+        validator = self._validator_for(argument)
+        directives = argument.directives
+        keywords = [f"arg_pos={position}_int32"]
+        if "min" in keys:
+            keywords.append(f"min={directives.minimum.expression}")
+        if "max" in keys:
+            keywords.append(f"max={directives.maximum.expression}")
+        if directives.sentinel is not None:
+            keywords.append(f"sentinel={directives.sentinel.expression}")
+        if argument.type.base is BaseType.REAL:
+            keywords.append(f"allow_nan=.true._{_VALIDATOR_LOGICAL_KIND}")
+            keywords.append(f"allow_infinite=.true._{_VALIDATOR_LOGICAL_KIND}")
+        return f"call {validator}({self._validation_head(argument)}, {', '.join(keywords)})"
+
+    def _validation_head(self, argument: Argument) -> str:
+        """A validator call's leading arguments: the value, an array's element count, `ierr`."""
+        error = self.conventions.error_arg
+        if argument.is_array:
+            # an assumed-shape axis has no extent to name, so its size is asked of the array
+            count = _product(
+                f"size({argument.name}, {axis})" if extent == ":" else extent
+                for axis, extent in enumerate(argument.dimension.extents, start=1)
+            )
+            return f"{argument.name}, {count}, {error}"
+        return f"{argument.name}, {error}"
+
+    def _validation_call(self, argument: Argument, position: int,
+                         deferred: frozenset = frozenset()) -> str:
         validator = self._validator_for(argument)
         if validator is None:
             return ""
@@ -840,22 +1084,19 @@ class FortranWrapperEmitter:
         if validator == "validate_dimension_size":
             return f"call validate_dimension_size({argument.name}, {error}, {arg_pos})"
 
-        if argument.is_array:
-            # an assumed-shape axis has no extent to name, so its size is asked of the array
-            count = _product(
-                f"size({argument.name}, {axis})" if extent == ":" else extent
-                for axis, extent in enumerate(argument.dimension.extents, start=1)
-            )
-            head = f"{argument.name}, {count}, {error}"
-        else:
-            head = f"{argument.name}, {error}"
-
+        head = self._validation_head(argument)
         keywords = [arg_pos]
         directives = argument.directives
-        if directives.minimum is not None:
+        if directives.minimum is not None and "min" not in deferred:
             keywords.append(f"min={directives.minimum.expression}")
-        if directives.maximum is not None:
+        if directives.maximum is not None and "max" not in deferred:
             keywords.append(f"max={directives.maximum.expression}")
+        unbounded = not any(k.startswith(("min=", "max=")) for k in keywords)
+        unchecked = argument.type.base is BaseType.INTEGER or (
+            argument.type.base is BaseType.REAL and directives.allows_nan
+            and directives.allows_infinite)
+        if deferred and unbounded and unchecked:
+            return ""  # every check it has waits for a later point: nothing to check here
         if directives.sentinel is not None:
             keywords.append(f"sentinel={directives.sentinel.expression}")
         if argument.type.base is BaseType.REAL:
@@ -875,12 +1116,14 @@ class FortranWrapperEmitter:
     ) -> dict[str, Argument]:
         """Wrapper arguments a recommend routine needs by value, keyed by name.
 
-        A recommend routine is called directly, so an input the wrapper takes optionally
-        cannot simply be forwarded when the routine's own dummy is mandatory: an absent
-        optional passed there is not a Fortran program. Such an input has a `DM_DEFAULT`
-        (that is what makes it optional in the first place), so the wrapper resolves it into
-        a local first -- the argument when the caller gave one, the documented default when
-        not -- and hands the routine that.
+        A recommend routine is called directly, so an input the wrapper takes optionally with a
+        `DM_DEFAULT` is resolved into a local first -- the argument when the caller gave one,
+        the documented default when not -- and the routine is handed that (P1). Whether or not
+        the routine's own dummy is optional: an absent optional passed to a mandatory one is not
+        a Fortran program, and passed to an optional one it applied the *producer's* default,
+        while the implementation applies the consumer's -- a work array sized for a stride of
+        three, used with one of four. Python and R pass the consumer's published default too. An
+        optional without a default is passed through, so absent stays absent.
         """
         materialized: dict[str, Argument] = {}
         for argument in taken:
@@ -890,10 +1133,12 @@ class FortranWrapperEmitter:
             plan = roles.computed_from if roles is not None else None
             if plan is None:
                 continue
-            for dummy in plan.producer.arguments:
-                if dummy.optional:
+            for supply in plan.inputs:
+                dummy = plan.producer.argument(supply.name)
+                if supply.argument is None or dummy is None:
                     continue
-                supplied = alloc.argument(dummy.name)
+                # what supplies it, which a table may name differently from the producer
+                supplied = alloc.argument(supply.argument)
                 if supplied is None or not supplied.optional:
                     continue
                 if supplied.directives.default is None:
@@ -925,29 +1170,20 @@ class FortranWrapperEmitter:
         self, writer: Writer, foo: Procedure, alloc: Procedure, taken,
         materialized: dict[str, Argument] | None = None,
     ) -> None:
-        """Call each recommend routine once, into the sizes it produces.
+        """Call each recommend routine once per distinct set of inputs, into the sizes it produces.
 
         The routine is called directly (its Fortran, not a binding), so every one of its
-        dummies is supplied: its inputs from the `DM_OUTPUT_FROM` plan or by name from the
-        wrapper's own arguments, its outputs into the local sizes, its ierr as ierr.
+        dummies is supplied: its inputs from the `DM_OUTPUT_FROM` plan -- the ones its own
+        binding derives included -- its outputs into the local sizes, or into a local that is
+        dropped where nothing here takes one (`_unused_output_locals`), its ierr as ierr.
+        Each call is checked before the next is made, since each starts by setting ierr ok.
         """
-        computed = [a for a in taken if is_computed(a)]
-        if not computed:
-            return
-
-        groups: dict[str, list[Argument]] = {}
-        for argument in computed:
-            plan = foo.argument(argument.name).roles.computed_from
-            groups.setdefault(plan.producer.name, []).append(argument)
-
-        reports_error = False
-        for consumer_arguments in groups.values():
-            plan = foo.argument(consumer_arguments[0].name).roles.computed_from
+        locals_ = self._unused_locals(foo, taken)
+        for index, group in enumerate(self._producer_groups(foo, taken)):
+            plan = group[0].roles.computed_from
             producer = plan.producer
-            produced = {
-                foo.argument(a.name).roles.computed_from.output.name.lower(): a.name
-                for a in consumer_arguments
-            }
+            produced = {a.roles.computed_from.output.name.lower(): a.name for a in group}
+            unused = {d.name.lower(): name for (i, d, name) in locals_ if i == index}
             supplied = {pi.name.lower(): pi for pi in plan.inputs}
 
             actuals = []
@@ -955,26 +1191,145 @@ class FortranWrapperEmitter:
                 lowered = dummy.name.lower()
                 if lowered == self.conventions.error_arg.lower():
                     actuals.append((dummy.name, self.conventions.error_arg))
-                    reports_error = True
                 elif lowered in produced:
                     actuals.append((dummy.name, produced[lowered]))
+                elif lowered in unused:
+                    actuals.append((dummy.name, unused[lowered]))
                 elif lowered in supplied:
                     supply = supplied[lowered]
                     value = (
                         supply.argument
                         if supply.argument is not None
-                        else _fortran_literal(supply.constant, dummy)
+                        else _fortran_literal(supply.constant, dummy, self._evaluator())
                     )
                     actuals.append((dummy.name, self._actual(value, materialized)))
-                elif alloc.argument(dummy.name) is not None:
-                    # a producer input the wrapper carries under the same name -- e.g. an
-                    # extent the producer's own binding would derive, which a direct call
-                    # must still supply
-                    actuals.append((dummy.name, self._actual(dummy.name, materialized)))
+            # an array this call fills is allocated right above it: below the earlier calls'
+            # error checks, so a failed call returns before it, and above the call, which writes
+            # into it. Its extents name only what `foo` keeps and constants (`roles` row c and
+            # rule P1), so they are known here.
+            self._allocations(writer, [argument for argument in group if argument.is_array],
+                              produced=True)
             self._call(writer, producer.name, actuals)
+            if producer.has_error_argument:
+                self._error_return(writer, self._producer_positions(group, alloc))
 
-        if reports_error:
-            writer.line(f"if (is_err({self.conventions.error_arg})) return")
+    def _producer_positions(self, group: list[Argument], alloc: Procedure) -> list[tuple[int, int]]:
+        """(producer position, wrapper position) for each producer input a dummy supplied.
+
+        A producer reports a bad input by its own position. Where that input is one of this
+        wrapper's dummies, passed straight through, the position is translated to the dummy's,
+        so the error names what the caller passed; everything else (a constant, a value the
+        wrapper computed) names nothing the caller wrote.
+        """
+        plan = group[0].roles.computed_from
+        producer_position = {
+            dummy.name.lower(): index
+            for index, dummy in enumerate(plan.producer.arguments, start=1)
+        }
+        own = {dummy.name.lower(): index for index, dummy in enumerate(alloc.arguments, start=1)}
+        return [
+            (producer_position[supply.name.lower()], own[supply.argument.lower()])
+            for supply in plan.inputs
+            if supply.argument is not None and supply.argument.lower() in own
+        ]
+
+    def _error_return(self, writer: Writer, positions: list[tuple[int, int]]) -> None:
+        """Return on a callee's error, its position translated into this wrapper's dummy list.
+
+        The one block written after every producer, prologue and implementation call that
+        takes `ierr`. `positions` pairs a callee position with the position of the wrapper's
+        own dummy that supplied it (`_call_positions`, `_producer_positions`): one it shares is
+        kept, one that moved is rewritten, and everything else -- a work array or permutation
+        the wrapper prepared, a recommend-sized or prologue-produced local, a mode fixed to its
+        parameter, an argument another mode takes, a position outside the callee's list --
+        names nothing the caller wrote and is cleared: 0, "not argument related".
+
+        Guarded by `is_err`, so an OK `ierr` is left exactly as the callee returned it, and so
+        the `select` only runs on an error. That the callee numbers its *own* dummy list is
+        its author's job (codegen_guide.md 5.14); this only translates.
+        """
+        error = self.conventions.error_arg
+        writer.line(f"if (is_err({error})) then")
+        with writer.indent():
+            if positions:
+                writer.line(f"select case (get_err_arg_pos({error}))")
+                kept = sorted(old for old, new in positions if old == new)
+                if kept:
+                    writer.line(f"case ({_position_ranges(kept)})")
+                    with writer.indent():
+                        writer.line("! the same position here")
+                for old, new in sorted(positions):
+                    if old == new:
+                        continue
+                    writer.line(f"case ({old}_int32)")
+                    with writer.indent():
+                        writer.line(f"call set_err_arg_pos({error}, {new}_int32)")
+                writer.line("case default")
+                with writer.indent():
+                    writer.line(f"call clear_err_arg_pos({error})")
+                writer.line("end select")
+            else:
+                writer.line(f"call clear_err_arg_pos({error})")
+            writer.line("return")
+        writer.line("end if")
+
+    def _call_positions(self, callee_arguments, actuals, wrapper: Procedure) -> list[tuple[int, int]]:
+        """(callee position, wrapper position) for each callee dummy passed one of `wrapper`'s own.
+
+        Keyed on the actual as the call was built, not on the dummy's name: only an actual that
+        IS a dummy of the wrapper being emitted maps -- for `foo`, `foo`'s own list, not its
+        expert sibling's. A fixed mode is passed its parameter and a prepared work array a
+        local, so neither maps. `ierr` and the prologue's `handled` never do: an error is not
+        about either.
+        """
+        never = {self.conventions.error_arg.lower(), self.conventions.prologue_handled_arg.lower()}
+        callee_position = {
+            dummy.name.lower(): index for index, dummy in enumerate(callee_arguments, start=1)
+        }
+        own = {dummy.name.lower(): index for index, dummy in enumerate(wrapper.arguments, start=1)}
+        return [
+            (callee_position[dummy.lower()], own[value.lower()])
+            for dummy, value in actuals
+            if dummy.lower() not in never and value.lower() not in never and value.lower() in own
+        ]
+
+    def _unused_locals(self, foo: Procedure, taken) -> list[tuple[int, Argument, str]]:
+        """The local each producer output the wrapper must pass and then drops goes into.
+
+        As `(producer call, output, local)`: one local per output, named `<output>_unused`, or
+        `<producer>_<output>_unused` where another producer's dropped output already has that
+        name -- the two may be of different types -- and `<producer>_<output>_<n>_unused` for the
+        same producer called again with other inputs. Only scalars reach here; `roles` refuses any
+        other output nothing takes.
+        """
+        found = []
+        taken_names: set[str] = set()
+        for index, group in enumerate(self._producer_groups(foo, taken)):
+            producer = group[0].roles.computed_from.producer
+            for dummy in unused_outputs(group, self.conventions):
+                name = local_name(dummy.name, UNUSED_OUTPUT)
+                if name.lower() in taken_names:
+                    name = local_name(f"{producer.name}_{dummy.name}", UNUSED_OUTPUT)
+                count = 1
+                while name.lower() in taken_names:  # the same producer, called again
+                    count += 1
+                    name = local_name(f"{producer.name}_{dummy.name}_{count}", UNUSED_OUTPUT)
+                taken_names.add(name.lower())
+                found.append((index, dummy, name))
+        return found
+
+    def _unused_output_locals(self, writer: Writer, foo: Procedure, taken) -> None:
+        for _, dummy, name in self._unused_locals(foo, taken):
+            writer.line(f"{dummy.type} :: {name}")
+
+    def _unused_output_kinds(self, module: Module) -> set[str]:
+        """The kinds of the locals `_unused_output_locals` declares, which `use` must import."""
+        return {
+            dummy.type.kind
+            for _, _, group in self._producer_calls(module)
+            for dummy in unused_outputs(group, self.conventions)
+            if dummy.type.kind
+        }
 
     def _actual(self, name: str, materialized) -> str:
         """The name a producer call passes: the materialised local where there is one."""
@@ -982,9 +1337,15 @@ class FortranWrapperEmitter:
             return self._materialized_name(name)
         return name
 
-    def _allocations(self, writer: Writer, taken) -> None:
+    def _allocations(self, writer: Writer, taken, produced: bool = False) -> None:
+        """Allocate the taken-over arrays: the ones a producer fills (`produced`), or the rest.
+
+        An array a producer fills is allocated right above the call that fills it
+        (`_recommend_calls`); every other one -- a work array, a permutation -- after all the
+        producer calls, since its extent may be a size one of them computes.
+        """
         for argument in taken:
-            if argument.is_array:
+            if argument.is_array and is_computed(argument) is produced:
                 extents = ", ".join(argument.dimension.extents)
                 writer.line(f"M_ALLOCATE({argument.name}({extents}))")
 
@@ -996,15 +1357,32 @@ class FortranWrapperEmitter:
 
     # -- the implementation call --------------------------------------------------------
 
-    def _impl_call(self, writer: Writer, foo: Procedure, module: Module) -> None:
+    def _impl_call(self, writer: Writer, foo: Procedure, module: Module,
+                   wrapper: Procedure) -> None:
+        """Call the implementation, translating the position it returns into `wrapper`'s list.
+
+        `foo` carries the implementation's full picture (the expert sibling, in the allocating
+        body); `wrapper` is the procedure being emitted, whose dummy list the caller numbers.
+        """
         impl = self._impl_name(foo, module)
+        actuals = self._impl_actuals(foo, module)
+        # A function is called for its value, which goes to the argument its result is
+        # published as (`synthesize.published_result`): of the same name, on both tiers.
+        implementation = self._impl(foo, module)
+        result = implementation.result if implementation is not None else None
+        published = result is not None and foo.argument(result.name) is not None
+        self._call(writer, impl, actuals, result=result.name if published else None)
+        if self._impl_declares_error(foo, module):
+            self._error_return(writer, self._impl_positions(foo, module, wrapper))
+
+    def _impl_actuals(self, foo: Procedure, module: Module) -> list[tuple[str, str]]:
+        """The implementation call's `(dummy, actual)` pairs."""
         arguments = self._impl_call_arguments(foo, module)
         mode_fix = self._mode_fix(foo)
         # the validating wrapper carries exactly the implementation arguments this variant
         # supplies (as dummies, or -- in the allocating body -- as the locals it prepared);
         # anything else is a mode fixed to its parameter, or an argument another mode takes and
-        # this
-        # one omits (an absent optional)
+        # this one omits (an absent optional)
         present = {a.name.lower() for a in foo.arguments}
         actuals = []
         for argument in arguments:
@@ -1013,27 +1391,14 @@ class FortranWrapperEmitter:
                 actuals.append((argument.name, mode_fix.parameter))
             elif lowered in present:
                 actuals.append((argument.name, argument.name))
-        # A function is called for its value, which goes to the argument its result is
-        # published as (`synthesize.published_result`): of the same name, on both tiers.
-        implementation = self._impl(foo, module)
-        result = implementation.result if implementation is not None else None
-        published = result is not None and foo.argument(result.name) is not None
-        self._call(writer, impl, actuals, result=result.name if published else None)
-        if self._impl_declares_error(foo, module):
-            self._clear_arg_pos(writer)
+        return actuals
 
-    def _clear_arg_pos(self, writer: Writer) -> None:
-        """Drop the position an `ierr` carried in from a hand-written procedure.
-
-        It is that procedure's own numbering -- or a private helper's, further down, since a
-        position propagates unchanged through every call that does not rewrite it -- so it
-        names nothing in this wrapper's dummy list. The code itself is still true.
-
-        Safe because `ierr` is provably OK when the call is made: validation ends with
-        `if (is_err(ierr)) return`, and so do the prologue and recommend calls. Nothing this
-        clears can be a position the wrapper itself set.
-        """
-        writer.line(f"call clear_err_arg_pos({self.conventions.error_arg})")
+    def _impl_positions(self, foo: Procedure, module: Module,
+                        wrapper: Procedure) -> list[tuple[int, int]]:
+        """`_call_positions` for the implementation call `_impl_call` makes."""
+        return self._call_positions(
+            self._impl_call_arguments(foo, module), self._impl_actuals(foo, module), wrapper
+        )
 
     def _call(self, writer: Writer, name: str, actuals, result: str | None = None) -> None:
         """`call name(dummy = value, ...)`, or `result = name(...)` for a function."""
@@ -1043,6 +1408,19 @@ class FortranWrapperEmitter:
                 separator = "&" if index == len(actuals) - 1 else ",&"
                 writer.line(f"{dummy} = {value}{separator}")
         writer.line(")")
+
+
+def _position_ranges(positions: list[int]) -> str:
+    """Sorted positions as `case` selectors, a contiguous run as one range: `1_int32:4_int32, 6_int32`."""
+    runs: list[list[int]] = []
+    for position in positions:
+        if runs and position == runs[-1][-1] + 1:
+            runs[-1].append(position)
+        else:
+            runs.append([position])
+    return ", ".join(
+        f"{run[0]}_int32" if len(run) == 1 else f"{run[0]}_int32:{run[-1]}_int32" for run in runs
+    )
 
 
 def _size_identifiers(argument: Argument) -> list[str]:
@@ -1076,7 +1454,7 @@ def _kind_module(kind: str) -> str:
     return "iso_c_binding" if kind in _C_BINDING_KINDS else "iso_fortran_env"
 
 
-def _fortran_literal(value: object, argument: Argument) -> str:
+def _fortran_literal(value: object, argument: Argument, evaluator=None) -> str:
     """A constant producer input, rendered back as a kinded Fortran literal.
 
     The kind is the producer dummy's own, so `1` handed to an `integer(int32)` input comes
@@ -1093,4 +1471,11 @@ def _fortran_literal(value: object, argument: Argument) -> str:
         return f"{value}_{kind}" if kind else str(value)
     if isinstance(value, float):
         return f"{value!r}_{kind}" if kind else repr(value)
+    if isinstance(value, str):
+        # a string constant, quoted as Fortran quotes it: unquoted, it was a name (rule T); and
+        # padded to a fixed length, as Fortran assigns one and the bindings pass it -- a shorter
+        # actual is no Fortran program (a longer one `roles` refuses)
+        length = fixed_length(argument, evaluator)
+        padded = value.ljust(length) if length is not None else value
+        return "'" + padded.replace("'", "''") + "'"
     return str(value)

@@ -1163,7 +1163,7 @@ test_run_js_comp_test_parameter_search <- function() {
   }
   assert_error(undersized(), "expected ERR_INVALID_INPUT for capacities below the optioned grid", ERR_INVALID_INPUT)
   err <- tryCatch({ undersized(); NULL }, error = function(e) e)
-  assert_true(is.na(err$argument), "expected no argument named")
+  assert_true(identical(err$argument, "max_n_points_candidate"), "expected the points capacity named")
   assert_error(run_js_comp_test_parameter_search(gene_means, residuals, n_bootstraps = 10L, join_method = "join_min",
                                                  max_n_points_candidate = bounds$max_n_points_candidate,
                                                  max_n_neighbors_candidate = bounds$max_n_neighbors_candidate,

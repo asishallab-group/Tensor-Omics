@@ -837,7 +837,7 @@ contains
         ! Joint runtime check of the two capacities against the grid's bounds: the bounds depend on
         ! the optional grid_points_factor and grid_min_points, and a DM_ range expression cannot read
         ! an optional argument (absent, it is undefined in the wrapper), so the wrappers only check
-        ! DM_MIN(1). Positions are this routine's own (cleared by the wrappers, Sec 5.14).
+        ! DM_MIN(1). Positions are this routine's own (the wrappers translate them, Sec 5.14).
         call calc_fixed_k_n_points_range(max_n_genes_all_studies, actual_grid_points_factor, actual_grid_min_points, &
                                          bound_n_points_high, bound_n_points_low)
         if (max_n_points_candidate < bound_n_points_high) call set_err_once(ierr, ERR_INVALID_INPUT, arg_pos=8_int32)

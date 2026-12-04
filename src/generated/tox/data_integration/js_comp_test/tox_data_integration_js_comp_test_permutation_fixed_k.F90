@@ -42,8 +42,9 @@ module tox_data_integration_js_comp_test_permutation_fixed_k
     use tox_data_integration_js_comp_test_search_impl, only: MODE_PLATEAU_CI_OVERLAP, MODE_PLATEAU_EFFECT_SIZE
     use tox_data_integration_jsd_impl, only: MODE_DIVERGENCE_PAIRWISE_K2, MODE_DIVERGENCE_SYMMETRIC
     use tox_errors, only: set_ok, is_err, ERR_ALLOC_FAIL, ERR_INVALID_INPUT
-    use tox_errors, only: clear_err_arg_pos, set_err, set_err_once, validate_all_in_range_int
-    use tox_errors, only: validate_all_in_range_real, validate_in_range_int, validate_in_range_real
+    use tox_errors, only: clear_err_arg_pos, get_err_arg_pos, set_err, set_err_arg_pos
+    use tox_errors, only: set_err_once, validate_all_in_range_int, validate_all_in_range_real, validate_in_range_int
+    use tox_errors, only: validate_in_range_real
     M_IMPLICIT_NONE
     private
 
@@ -372,6 +373,10 @@ contains
         real(real64), dimension(:), allocatable :: tmp_best_shared_residual_range_high
         real(real64), dimension(:), allocatable :: tmp_best_uncertainty_shared_residual_range_low
         real(real64), dimension(:), allocatable :: tmp_best_uncertainty_shared_residual_range_high
+        integer(int32) :: n_bootstraps_value
+        real(real64) :: two_sided_bootstrapping_significance_level_value
+        real(real64) :: grid_points_factor_value
+        integer(int32) :: grid_min_points_value
 
         call set_ok(ierr)
 #ifndef NO_INPUT_VALIDATION
@@ -408,20 +413,45 @@ contains
         if (is_err(ierr)) return
 #endif
 
+        M_DEFAULT_VAL(n_bootstraps, n_bootstraps_value, 1000_int32)
+        M_DEFAULT_VAL(two_sided_bootstrapping_significance_level, two_sided_bootstrapping_significance_level_value, 2.5_real64)
+        M_DEFAULT_VAL(grid_points_factor, grid_points_factor_value, 4.0_real64)
+        M_DEFAULT_VAL(grid_min_points, grid_min_points_value, 200_int32)
+
         call calc_js_comp_test_permutation_bounds(&
             max_n_genes_all_studies = max_n_genes_all_studies,&
             n_points = n_points,&
             n_neighbors = n_neighbors,&
-            n_bootstraps = n_bootstraps,&
-            two_sided_bootstrapping_significance_level = two_sided_bootstrapping_significance_level,&
-            grid_points_factor = grid_points_factor,&
-            grid_min_points = grid_min_points,&
+            n_bootstraps = n_bootstraps_value,&
+            two_sided_bootstrapping_significance_level = two_sided_bootstrapping_significance_level_value,&
+            grid_points_factor = grid_points_factor_value,&
+            grid_min_points = grid_min_points_value,&
             max_n_points_candidate = max_n_points_candidate,&
             max_n_neighbors_candidate = max_n_neighbors_candidate,&
             n_bootstrapping_top_k_jsds = n_bootstrapping_top_k_jsds,&
             ierr = ierr&
         )
-        if (is_err(ierr)) return
+        if (is_err(ierr)) then
+            select case (get_err_arg_pos(ierr))
+            case (1_int32)
+                call set_err_arg_pos(ierr, 2_int32)
+            case (2_int32)
+                call set_err_arg_pos(ierr, 7_int32)
+            case (3_int32)
+                call set_err_arg_pos(ierr, 8_int32)
+            case (4_int32)
+                call set_err_arg_pos(ierr, 13_int32)
+            case (5_int32)
+                call set_err_arg_pos(ierr, 28_int32)
+            case (6_int32)
+                call set_err_arg_pos(ierr, 34_int32)
+            case (7_int32)
+                call set_err_arg_pos(ierr, 35_int32)
+            case default
+                call clear_err_arg_pos(ierr)
+            end select
+            return
+        end if
         M_ALLOCATE(tmp_sample_slots(max_n_reps_all_studies*n_studies))
         M_ALLOCATE(tmp_sample_mark(n_samples))
         M_ALLOCATE(tmp_permuted_expression(max_n_reps_all_studies, max_n_genes_all_studies, n_studies))
@@ -612,7 +642,69 @@ contains
             grid_min_points = grid_min_points,&
             ierr = ierr&
         )
-        call clear_err_arg_pos(ierr)
+        if (is_err(ierr)) then
+            select case (get_err_arg_pos(ierr))
+            case (1_int32:8_int32)
+                ! the same position here
+            case (12_int32)
+                call set_err_arg_pos(ierr, 9_int32)
+            case (13_int32)
+                call set_err_arg_pos(ierr, 10_int32)
+            case (14_int32)
+                call set_err_arg_pos(ierr, 11_int32)
+            case (89_int32)
+                call set_err_arg_pos(ierr, 12_int32)
+            case (90_int32)
+                call set_err_arg_pos(ierr, 13_int32)
+            case (91_int32)
+                call set_err_arg_pos(ierr, 14_int32)
+            case (92_int32)
+                call set_err_arg_pos(ierr, 15_int32)
+            case (93_int32)
+                call set_err_arg_pos(ierr, 16_int32)
+            case (94_int32)
+                call set_err_arg_pos(ierr, 17_int32)
+            case (95_int32)
+                call set_err_arg_pos(ierr, 18_int32)
+            case (96_int32)
+                call set_err_arg_pos(ierr, 19_int32)
+            case (97_int32)
+                call set_err_arg_pos(ierr, 20_int32)
+            case (98_int32)
+                call set_err_arg_pos(ierr, 21_int32)
+            case (99_int32)
+                call set_err_arg_pos(ierr, 22_int32)
+            case (100_int32)
+                call set_err_arg_pos(ierr, 23_int32)
+            case (101_int32)
+                call set_err_arg_pos(ierr, 24_int32)
+            case (102_int32)
+                call set_err_arg_pos(ierr, 25_int32)
+            case (103_int32)
+                call set_err_arg_pos(ierr, 26_int32)
+            case (104_int32)
+                call set_err_arg_pos(ierr, 27_int32)
+            case (105_int32)
+                call set_err_arg_pos(ierr, 28_int32)
+            case (106_int32)
+                call set_err_arg_pos(ierr, 29_int32)
+            case (107_int32)
+                call set_err_arg_pos(ierr, 30_int32)
+            case (108_int32)
+                call set_err_arg_pos(ierr, 31_int32)
+            case (109_int32)
+                call set_err_arg_pos(ierr, 32_int32)
+            case (110_int32)
+                call set_err_arg_pos(ierr, 33_int32)
+            case (111_int32)
+                call set_err_arg_pos(ierr, 34_int32)
+            case (112_int32)
+                call set_err_arg_pos(ierr, 35_int32)
+            case default
+                call clear_err_arg_pos(ierr)
+            end select
+            return
+        end if
     end subroutine run_js_comp_test_on_sample_assignment
 
     !> summary: Validates its inputs, then calls [[tox_data_integration_js_comp_test_permutation_fixed_k_impl(module):run_js_comp_test_on_sample_assignment_impl]] with what you supply. The expert entry point: it allocates nothing and prepares nothing; [[tox_data_integration_js_comp_test_permutation_fixed_k(module):run_js_comp_test_on_sample_assignment]] does both.
@@ -1247,7 +1339,15 @@ contains
             grid_min_points = grid_min_points,&
             ierr = ierr&
         )
-        call clear_err_arg_pos(ierr)
+        if (is_err(ierr)) then
+            select case (get_err_arg_pos(ierr))
+            case (1_int32:112_int32)
+                ! the same position here
+            case default
+                call clear_err_arg_pos(ierr)
+            end select
+            return
+        end if
     end subroutine run_js_comp_test_on_sample_assignment_expert
 
     !> summary: Validates its inputs, prepares what [[tox_data_integration_js_comp_test_permutation_fixed_k_impl(module):run_js_comp_test_permutation_impl]] needs, then calls it. The entry point to reach for first; see [[tox_data_integration_js_comp_test_permutation_fixed_k(module):run_js_comp_test_permutation_expert]] to prepare it yourself.
@@ -1565,6 +1665,10 @@ contains
         real(real64), dimension(:), allocatable :: tmp_best_shared_residual_range_high
         real(real64), dimension(:), allocatable :: tmp_best_uncertainty_shared_residual_range_low
         real(real64), dimension(:), allocatable :: tmp_best_uncertainty_shared_residual_range_high
+        integer(int32) :: n_bootstraps_value
+        real(real64) :: two_sided_bootstrapping_significance_level_value
+        real(real64) :: grid_points_factor_value
+        integer(int32) :: grid_min_points_value
 
         call set_ok(ierr)
 #ifndef NO_INPUT_VALIDATION
@@ -1600,20 +1704,45 @@ contains
         if (is_err(ierr)) return
 #endif
 
+        M_DEFAULT_VAL(n_bootstraps, n_bootstraps_value, 1000_int32)
+        M_DEFAULT_VAL(two_sided_bootstrapping_significance_level, two_sided_bootstrapping_significance_level_value, 2.5_real64)
+        M_DEFAULT_VAL(grid_points_factor, grid_points_factor_value, 4.0_real64)
+        M_DEFAULT_VAL(grid_min_points, grid_min_points_value, 200_int32)
+
         call calc_js_comp_test_permutation_bounds(&
             max_n_genes_all_studies = max_n_genes_all_studies,&
             n_points = n_points,&
             n_neighbors = n_neighbors,&
-            n_bootstraps = n_bootstraps,&
-            two_sided_bootstrapping_significance_level = two_sided_bootstrapping_significance_level,&
-            grid_points_factor = grid_points_factor,&
-            grid_min_points = grid_min_points,&
+            n_bootstraps = n_bootstraps_value,&
+            two_sided_bootstrapping_significance_level = two_sided_bootstrapping_significance_level_value,&
+            grid_points_factor = grid_points_factor_value,&
+            grid_min_points = grid_min_points_value,&
             max_n_points_candidate = max_n_points_candidate,&
             max_n_neighbors_candidate = max_n_neighbors_candidate,&
             n_bootstrapping_top_k_jsds = n_bootstrapping_top_k_jsds,&
             ierr = ierr&
         )
-        if (is_err(ierr)) return
+        if (is_err(ierr)) then
+            select case (get_err_arg_pos(ierr))
+            case (1_int32)
+                call set_err_arg_pos(ierr, 2_int32)
+            case (2_int32)
+                call set_err_arg_pos(ierr, 5_int32)
+            case (3_int32)
+                call set_err_arg_pos(ierr, 6_int32)
+            case (4_int32)
+                call set_err_arg_pos(ierr, 13_int32)
+            case (5_int32)
+                call set_err_arg_pos(ierr, 28_int32)
+            case (6_int32)
+                call set_err_arg_pos(ierr, 34_int32)
+            case (7_int32)
+                call set_err_arg_pos(ierr, 35_int32)
+            case default
+                call clear_err_arg_pos(ierr)
+            end select
+            return
+        end if
         M_ALLOCATE(tmp_sample_slots(max_n_reps_all_studies*n_studies))
         M_ALLOCATE(tmp_sample_assignment(max_n_reps_all_studies*n_studies))
         M_ALLOCATE(tmp_permuted_global_js_divergence(n_studies))
@@ -1806,7 +1935,73 @@ contains
             grid_min_points = grid_min_points,&
             ierr = ierr&
         )
-        call clear_err_arg_pos(ierr)
+        if (is_err(ierr)) then
+            select case (get_err_arg_pos(ierr))
+            case (1_int32:6_int32)
+                ! the same position here
+            case (10_int32)
+                call set_err_arg_pos(ierr, 7_int32)
+            case (11_int32)
+                call set_err_arg_pos(ierr, 8_int32)
+            case (12_int32)
+                call set_err_arg_pos(ierr, 9_int32)
+            case (13_int32)
+                call set_err_arg_pos(ierr, 10_int32)
+            case (14_int32)
+                call set_err_arg_pos(ierr, 11_int32)
+            case (90_int32)
+                call set_err_arg_pos(ierr, 12_int32)
+            case (91_int32)
+                call set_err_arg_pos(ierr, 13_int32)
+            case (92_int32)
+                call set_err_arg_pos(ierr, 14_int32)
+            case (93_int32)
+                call set_err_arg_pos(ierr, 15_int32)
+            case (94_int32)
+                call set_err_arg_pos(ierr, 16_int32)
+            case (95_int32)
+                call set_err_arg_pos(ierr, 17_int32)
+            case (96_int32)
+                call set_err_arg_pos(ierr, 18_int32)
+            case (97_int32)
+                call set_err_arg_pos(ierr, 19_int32)
+            case (98_int32)
+                call set_err_arg_pos(ierr, 20_int32)
+            case (99_int32)
+                call set_err_arg_pos(ierr, 21_int32)
+            case (100_int32)
+                call set_err_arg_pos(ierr, 22_int32)
+            case (101_int32)
+                call set_err_arg_pos(ierr, 23_int32)
+            case (102_int32)
+                call set_err_arg_pos(ierr, 24_int32)
+            case (103_int32)
+                call set_err_arg_pos(ierr, 25_int32)
+            case (104_int32)
+                call set_err_arg_pos(ierr, 26_int32)
+            case (105_int32)
+                call set_err_arg_pos(ierr, 27_int32)
+            case (106_int32)
+                call set_err_arg_pos(ierr, 28_int32)
+            case (107_int32)
+                call set_err_arg_pos(ierr, 29_int32)
+            case (108_int32)
+                call set_err_arg_pos(ierr, 30_int32)
+            case (109_int32)
+                call set_err_arg_pos(ierr, 31_int32)
+            case (110_int32)
+                call set_err_arg_pos(ierr, 32_int32)
+            case (111_int32)
+                call set_err_arg_pos(ierr, 33_int32)
+            case (112_int32)
+                call set_err_arg_pos(ierr, 34_int32)
+            case (113_int32)
+                call set_err_arg_pos(ierr, 35_int32)
+            case default
+                call clear_err_arg_pos(ierr)
+            end select
+            return
+        end if
     end subroutine run_js_comp_test_permutation
 
     !> summary: Validates its inputs, then calls [[tox_data_integration_js_comp_test_permutation_fixed_k_impl(module):run_js_comp_test_permutation_impl]] with what you supply. The expert entry point: it allocates nothing and prepares nothing; [[tox_data_integration_js_comp_test_permutation_fixed_k(module):run_js_comp_test_permutation]] does both.
@@ -2440,7 +2635,15 @@ contains
             grid_min_points = grid_min_points,&
             ierr = ierr&
         )
-        call clear_err_arg_pos(ierr)
+        if (is_err(ierr)) then
+            select case (get_err_arg_pos(ierr))
+            case (1_int32:113_int32)
+                ! the same position here
+            case default
+                call clear_err_arg_pos(ierr)
+            end select
+            return
+        end if
     end subroutine run_js_comp_test_permutation_expert
 
 end module tox_data_integration_js_comp_test_permutation_fixed_k

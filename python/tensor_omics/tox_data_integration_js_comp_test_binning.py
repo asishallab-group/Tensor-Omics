@@ -241,7 +241,7 @@ _lib.determine_bin_count_stone_expert_c.argtypes = (
 #: The wrapped procedure's arguments, so an error can name one
 _DETERMINE_BIN_COUNT_STONE_EXPERT_ARGUMENTS = ("pooled_residuals", "pooled_residuals_perm", "n_residuals", "residual_to_study", "n_studies", "max_n_reps_all_studies", "n_neighbors", "selected_n_bins", "stone_failed", "shared_residual_range_low", "shared_residual_range_high", "n_pooled_residuals", "min_bin_occupancy", "mean_bin_occupancy", "max_bin_occupancy", "sturges_bins", "fd_bins", "tmp_bin_counts", "tmp_residual_to_study_perm", "tmp_study_block_sizes", "bin_count_mode", "m_min", "m_max", "min_residuals_per_bin", "lower_residual_range_quantile", "upper_residual_range_quantile", "ierr",)
 #: For a derived argument, the one the caller passed it in
-_DETERMINE_BIN_COUNT_STONE_EXPERT_ARGUMENT_SOURCES = (None, None, "pooled_residuals", None, "tmp_study_block_sizes", None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None,)
+_DETERMINE_BIN_COUNT_STONE_EXPERT_ARGUMENT_SOURCES = (None, None, "pooled_residuals", None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None,)
 
 def estimate_bin_count(
         residuals,
@@ -561,7 +561,7 @@ def determine_bin_count_occupancy(
     Generated from the Fortran procedure `tox_data_integration_js_comp_test_binning::determine_bin_count_occupancy`, whose argument names are
     the ones an error message reports.
 
-    This entry point seeds `pooled_residuals_perm` and sorts it by `pooled_residuals` and computes `tmp_bin_counts` for you.
+    This entry point seeds `pooled_residuals_perm` and sorts it by `pooled_residuals`.
     Call `determine_bin_count_occupancy_expert` to do that yourself.
     """
     # check every input by the input contract, converting only when C needs it
@@ -752,8 +752,8 @@ def determine_bin_count_occupancy_expert(
     Generated from the Fortran procedure `tox_data_integration_js_comp_test_binning::determine_bin_count_occupancy_expert`, whose argument names are
     the ones an error message reports.
 
-    The expert entry point: you supply `pooled_residuals_perm` and `tmp_bin_counts` yourself.
-    `determine_bin_count_occupancy` seeds `pooled_residuals_perm` and sorts it by `pooled_residuals` and computes `tmp_bin_counts` for you.
+    The expert entry point: you supply `pooled_residuals_perm` yourself.
+    `determine_bin_count_occupancy` seeds `pooled_residuals_perm` and sorts it by `pooled_residuals`.
     """
     # check every input by the input contract, converting only when C needs it
     pooled_residuals = _contract.reals(pooled_residuals, "pooled_residuals", ndim=1)
@@ -1249,7 +1249,7 @@ def determine_bin_count_stone(
     Generated from the Fortran procedure `tox_data_integration_js_comp_test_binning::determine_bin_count_stone`, whose argument names are
     the ones an error message reports.
 
-    This entry point seeds `pooled_residuals_perm` and sorts it by `pooled_residuals` and computes `tmp_bin_counts`, `tmp_residual_to_study_perm` and `tmp_study_block_sizes` for you.
+    This entry point seeds `pooled_residuals_perm` and sorts it by `pooled_residuals`.
     Call `determine_bin_count_stone_expert` to do that yourself.
     """
     # check every input by the input contract, converting only when C needs it
@@ -1476,8 +1476,8 @@ def determine_bin_count_stone_expert(
     Generated from the Fortran procedure `tox_data_integration_js_comp_test_binning::determine_bin_count_stone_expert`, whose argument names are
     the ones an error message reports.
 
-    The expert entry point: you supply `pooled_residuals_perm`, `tmp_bin_counts`, `tmp_residual_to_study_perm` and `tmp_study_block_sizes` yourself.
-    `determine_bin_count_stone` seeds `pooled_residuals_perm` and sorts it by `pooled_residuals` and computes `tmp_bin_counts`, `tmp_residual_to_study_perm` and `tmp_study_block_sizes` for you.
+    The expert entry point: you supply `pooled_residuals_perm` yourself.
+    `determine_bin_count_stone` seeds `pooled_residuals_perm` and sorts it by `pooled_residuals`.
     """
     # check every input by the input contract, converting only when C needs it
     pooled_residuals = _contract.reals(pooled_residuals, "pooled_residuals", ndim=1)
@@ -1492,6 +1492,9 @@ def determine_bin_count_stone_expert(
     min_residuals_per_bin = _contract.integer(min_residuals_per_bin, "min_residuals_per_bin")
     lower_residual_range_quantile = _contract.real(lower_residual_range_quantile, "lower_residual_range_quantile")
     upper_residual_range_quantile = _contract.real(upper_residual_range_quantile, "upper_residual_range_quantile")
+
+    # the outputs are allocated by a size the caller passes, which must not be negative
+    _contract.extent(n_studies, "n_studies")
 
     # what the inputs already say, rather than asking for it again
     n_residuals = pooled_residuals.shape[0]

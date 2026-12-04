@@ -116,7 +116,7 @@ _lib.run_js_comp_test_adaptive_permutation_c.argtypes = (
 #: The wrapped procedure's arguments, so an error can name one
 _RUN_JS_COMP_TEST_ADAPTIVE_PERMUTATION_ARGUMENTS = ("n_studies", "max_n_genes_all_studies", "max_n_reps_all_studies", "expression", "k_start", "k_step", "k_max", "n_permutations", "global_js_divergence_observed", "p_values", "jsd_null", "n_failed_permutations", "rerun_parameter_search", "n_bootstraps", "join_method", "min_residuals_per_bin", "min_neighbor_overlap", "succeeding_ci_overlap", "plateau_mode", "delta_median_threshold", "delta_max_threshold", "delta_epsilon", "delta_min_consecutive_transitions", "m_min", "m_max", "gamma_occupancy", "lower_residual_range_quantile", "upper_residual_range_quantile", "two_sided_bootstrapping_significance_level", "random_seed", "tau", "mad_distance_factor", "max_pooled_residuals", "min_study_neighbors", "bin_count_mode", "delta_abs_tolerance", "divergence_mode", "ierr",)
 #: For a derived argument, the one the caller passed it in
-_RUN_JS_COMP_TEST_ADAPTIVE_PERMUTATION_ARGUMENT_SOURCES = ("expression", "expression", "expression", None, None, None, None, "jsd_null", None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None,)
+_RUN_JS_COMP_TEST_ADAPTIVE_PERMUTATION_ARGUMENT_SOURCES = ("expression", "expression", "expression", None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None,)
 
 def run_js_comp_test_adaptive_on_sample_assignment(
         expression,
@@ -711,6 +711,9 @@ def run_js_comp_test_adaptive_permutation(
     bin_count_mode = _np.array([_contract.mode(bin_count_mode, "bin_count_mode", ("bin_count_occupancy", "bin_count_stone_equal", "bin_count_stone_size_weighted", "bin_count_stone_pooled",)).ljust(29)], dtype="S29")
     delta_abs_tolerance = _contract.real(delta_abs_tolerance, "delta_abs_tolerance")
     divergence_mode = _np.array([_contract.mode(divergence_mode, "divergence_mode", ("divergence_symmetric", "divergence_pairwise_k2",)).ljust(22)], dtype="S22")
+
+    # the outputs are allocated by a size the caller passes, which must not be negative
+    _contract.extent(n_permutations, "n_permutations")
 
     # what the inputs already say, rather than asking for it again
     n_studies = expression.shape[2]

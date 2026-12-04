@@ -4,7 +4,8 @@ Clustering for tensor omics: k-means over factors and trajectories, and hierarch
 (agglomerative) linkage clustering over a precomputed distance matrix.
 
 `k_means_clustering` partitions points in n dimensions; `cluster_factor_trajectories_k_means`
-applies the same to whole time series, treating each factor's trajectory as one point.
+applies the same to whole time series, treating each sample's trajectory, over all its factors
+and timepoints, as one point.
 `linkage_clustering` takes the distances already computed and merges under the linkage
 criterion asked for, so the same matrix can be re-clustered without recomputing it.
 
@@ -30,6 +31,7 @@ _lib.cluster_factor_trajectories_k_means_c.argtypes = (
     _ctypes.POINTER(_ctypes.c_int),
     _ctypes.POINTER(_ctypes.c_int),
     _np.ctypeslib.ndpointer(dtype=_np.float64, ndim=2, flags='F_CONTIGUOUS'),
+    _ctypes.POINTER(_ctypes.c_int),
     _np.ctypeslib.ndpointer(dtype=_np.int32, ndim=1, flags='C_CONTIGUOUS'),
     _np.ctypeslib.ndpointer(dtype=_np.int32, ndim=1, flags='C_CONTIGUOUS'),
     _ctypes.POINTER(_ctypes.c_int),
@@ -40,6 +42,8 @@ _lib.cluster_factor_trajectories_k_means_c.argtypes = (
 _CLUSTER_FACTOR_TRAJECTORIES_K_MEANS_ARGUMENTS = ("n_clusters", "trajectories", "n_factors", "n_samples", "n_timepoints", "centroids", "labels", "label_counts", "max_iterations", "ierr",)
 #: For a derived argument, the one the caller passed it in
 _CLUSTER_FACTOR_TRAJECTORIES_K_MEANS_ARGUMENT_SOURCES = ("centroids", None, "trajectories", "trajectories", "trajectories", None, None, None, None, None,)
+#: For an array the C wrapper compares with its declaration, that shape
+_CLUSTER_FACTOR_TRAJECTORIES_K_MEANS_ARGUMENT_SHAPES = (None, None, None, None, None, "n_factors*n_timepoints, n_clusters", None, None, None, None,)
 
 _lib.k_means_clustering_c.restype = None
 _lib.k_means_clustering_c.argtypes = (
@@ -81,32 +85,46 @@ def cluster_factor_trajectories_k_means(
         centroids,
         max_iterations,
 ):
-    r"""Performs k-means clustering on factor trajectories, so factor evolution over time
+    r"""Performs k-means clustering on whole factor trajectories, so which samples evolve alike
+
+    One sample is one point: its trajectory is flattened over factors and time into a single
+    vector, `factor1_t1, factor2_t1, ..., factor1_t2, ...`, so the clustering answers which
+    samples follow a similar course. Clustering the individual `(sample, timepoint)` states
+    instead is :func:`tensor_omics.k_means_clustering` on the same
+    array read as `(n_factors, n_samples*n_timepoints)`, which is a different question. The
+    distances and means are scaled as that procedure documents, with the same limits.
 
     Parameters
     ----------
     trajectories : np.ndarray[np.float64] of shape (n_factors, n_samples, n_timepoints,), column-major (order='F')
-        matrix with data points to cluster
-    centroids : np.ndarray[np.float64] of shape (n_factors, n_clusters,), column-major (order='F'), modified in place
+        matrix with the trajectories to cluster
+    centroids : np.ndarray[np.float64] of shape (n_factors*n_timepoints, n_clusters,), column-major (order='F'), modified in place
         matrix with initial centroids of the clusters, could be random data or actual points or unassigned garbage.
         The centroids should be unique. This is not checked in this routine.
 
-        The final values will be the final centroids of the clusters
+        One centroid is a whole flattened trajectory, so it has `n_factors*n_timepoints` entries.
+
+        The final values will be the final centroids of the clusters. A cluster that ends up
+        without samples (its `label_counts` is 0) keeps the centroid it had when it lost its
+        last sample, or its starting centroid if it never had one.
     max_iterations : int
-        number of maximum iterations of the clustering
+        number of maximum iterations of the clustering. Unlike
+        :func:`tensor_omics.k_means_clustering`, which defaults to
+        300, this one has to be given.
+        The minimum valid value is `1`.
 
     Returns
     -------
     dict
         with keys:
 
-        labels : np.ndarray[np.int32] of shape (n_samples*n_timepoints,), read-only
-            array of labels, each index corresponds to the respective point's index, so first label is first point's label.
+        labels : np.ndarray[np.int32] of shape (n_samples,), read-only
+            array of labels, one per sample, so the first label is the first sample's.
 
             each label is the index of its related cluster -> `1<=label<=n_clusters=k`
             A result is a value; call `.copy()` to obtain a modifiable array.
         label_counts : np.ndarray[np.int32] of shape (n_clusters,), read-only
-            holds the number of points having the respective label assigned
+            holds the number of samples having the respective label assigned
             A result is a value; call `.copy()` to obtain a modifiable array.
 
     Raises
@@ -137,13 +155,10 @@ def cluster_factor_trajectories_k_means(
     n_factors = trajectories.shape[0]
     n_samples = trajectories.shape[1]
     n_timepoints = trajectories.shape[2]
-
-    # Fortran cannot check that an array has the shape it is declared with; this can
-    if centroids.shape[0] != n_factors:
-        raise _ToxArgumentError(f"'centroids' has {centroids.shape[0]} along axis 0, but 'trajectories' implies n_factors == {n_factors}; 'centroids' is declared with shape (n_factors, n_clusters)", argument="centroids")
+    n_centroids_elements_dim_1 = centroids.shape[0]
 
     # outputs and work arrays, which the caller never sees
-    labels = _np.empty((n_samples * n_timepoints,), dtype=_np.int32, order='C')
+    labels = _np.empty((n_samples,), dtype=_np.int32, order='C')
     label_counts = _np.empty((n_clusters,), dtype=_np.int32, order='C')
     ierr = _ctypes.c_int(0)
 
@@ -154,13 +169,14 @@ def cluster_factor_trajectories_k_means(
         _ctypes.byref(_ctypes.c_int(n_samples)),
         _ctypes.byref(_ctypes.c_int(n_timepoints)),
         centroids,
+        _ctypes.byref(_ctypes.c_int(n_centroids_elements_dim_1)),
         labels,
         label_counts,
         _ctypes.byref(_ctypes.c_int(max_iterations)),
         _ctypes.byref(ierr),
     )
 
-    _check_err_code(ierr.value, _CLUSTER_FACTOR_TRAJECTORIES_K_MEANS_ARGUMENTS, _CLUSTER_FACTOR_TRAJECTORIES_K_MEANS_ARGUMENT_SOURCES)
+    _check_err_code(ierr.value, _CLUSTER_FACTOR_TRAJECTORIES_K_MEANS_ARGUMENTS, _CLUSTER_FACTOR_TRAJECTORIES_K_MEANS_ARGUMENT_SOURCES, shapes=_CLUSTER_FACTOR_TRAJECTORIES_K_MEANS_ARGUMENT_SHAPES)
 
     # a result is a value: modify a copy, not this
     labels.flags.writeable = False
@@ -178,9 +194,26 @@ def k_means_clustering(
 ):
     r"""k-means clustering algorithm
 
-    1. Assigns each data point to one of `k` clusters whose centroid is clostest
+    1. Assigns each data point to one of `k` clusters whose centroid is closest
     2. Recalculates the centroids using the mean of its assigned points
     3. repeat 1-2 until assignment remains unchanged
+
+    A point exactly as close to several centroids goes to the last of them, the one with the
+    highest cluster index.
+
+    Each point's squared distances are compared scaled by a power of two picked for that point,
+    by f42's rule for sums of squares, from its largest coordinate difference to the nearest
+    centroid in that measure, and each coordinate of a centroid is the mean of its cluster's
+    values in that dimension, summed scaled by the power of two picked for that set. So for
+    finite input the squared distances that decide a label neither overflow nor vanish beside
+    larger values, and no centroid's sum overflows; only the distances to centroids far from a
+    point may overflow, and those centroids lose. One limit stays: where the build or the host
+    flushes subnormal numbers to zero, coordinates closer than `2**-1022` read as equal.
+
+    Ordinary data needs no scaling: its distances and means are computed with the plain
+    formulas' arithmetic, rounded as those formulas round in builds that do not contract a
+    multiplication and an addition into one fused operation (FMA); where a build does, a near
+    tie can fall the other way.
 
     Parameters
     ----------
@@ -190,9 +223,14 @@ def k_means_clustering(
         matrix with initial centroids of the clusters, could be random data or actual points or unassigned garbage.
         The centroids should be unique. This is not checked in this routine.
 
-        The final values will be the final centroids of the clusters
+        The final values will be the final centroids of the clusters. A cluster that ends up
+        without points (its `label_counts` is 0) keeps the centroid it had when it lost its
+        last point, or its starting centroid if it never had one.
     max_iterations : int, optional, default 300
-        number of maximum iterations of the clustering.
+        number of maximum iterations of the clustering. Defaults to 300, while
+        :func:`tensor_omics.cluster_factor_trajectories_k_means`
+        requires it.
+        The minimum valid value is `1`.
         The default value is `300`.
 
     Returns
@@ -279,10 +317,26 @@ def linkage_clustering(
     returning, on success or on error, so the matrix comes back unchanged. There is no
     need to copy it before calling.
 
+    UPGMA and WPGMA average each pair of distances scaled by the power of two f42's rule picks
+    for the larger, and Ward combines its three distances scaled for the largest of them, so for
+    finite input no update overflows, and small distances beside large ones keep their value.
+    Ward's distances can still exceed every input distance, as they grow with the clusters'
+    sizes: a merge whose true height passes `huge` stops the run with `ERR_NAN_INF`. When an
+    input exceeds `2**1007`, Ward keeps its scratch distances scaled by `2**-16`, so that one
+    passing `huge` on the way is still compared right; inputs below `2**-1006` are then
+    subnormal in that scratch, and read as 0 where subnormals are flushed.
+
+    Every update is clamped where rounding can leave the range it lies in mathematically: an
+    average into the pair it averages, a Ward update to at least the merge's height. So the
+    heights never decrease, and equal distances average to themselves. Distances that need no
+    scaling get the plain formulas' arithmetic, rounded as those formulas round in builds that
+    do not contract a multiplication and an addition into one fused operation (FMA); a clamp
+    changes such a result only where that rounding left the range.
+
     Parameters
     ----------
     distances : np.ndarray[np.float64] of shape (n_points, n_points,), column-major (order='F'), modified in place
-        symmetric distance matrix, holding the positive distances between points. Distance of X->X is always zero.
+        symmetric distance matrix, holding the non-negative distances between points. Distance of X->X is always zero.
 
         The bottom triangle is used as scratch and restored from the top triangle before
         returning, on success or on error, so the matrix comes back unchanged. There is no
@@ -292,8 +346,6 @@ def linkage_clustering(
         distance-matrix naming convention in the generated wrapper.
     method : str, one of 'average' | 'weighted' | 'ward'
         used algorithm
-        The minimum valid value is `0`.
-        The maximum valid value is `2`.
         Trailing blanks are not part of the value, as in Fortran: they are dropped.
 
     Returns
@@ -302,16 +354,27 @@ def linkage_clustering(
         with keys:
 
         merge_i : np.ndarray[np.int32] of shape (n_points - 1,), read-only
-            holds cluster labels of the merged node pair at iteration k -> positives relate to leafs/data point indices, negatives to inner nodes
+            the first of the two clusters merged at merge k: a positive label is a point, its
+            1-based index; a negative label `-j` is the cluster made by merge j. Of the two, this
+            is the one whose lowest point index is the higher.
+
+            The signs are the reverse of R's `hclust`, whose `merge` holds points as negative
+            and merged clusters as positive numbers.
             A result is a value; call `.copy()` to obtain a modifiable array.
         merge_j : np.ndarray[np.int32] of shape (n_points - 1,), read-only
-            holds cluster labels of the merged node pair at iteration k -> positives relate to leafs/data point indices, negatives to inner nodes
+            the second of the two clusters merged at merge k, labelled as in `merge_i`: the one
+            whose lowest point index is the lower.
+
+            Two pairs at the same distance merge in the order of their lowest point indices: the
+            pair whose lower cluster has the lowest point index first, then the one whose higher
+            cluster has.
             A result is a value; call `.copy()` to obtain a modifiable array.
         heights : np.ndarray[np.float64] of shape (n_points - 1,), read-only
-            height of the shorter branch of the merge, e.g. if (A,B)+(C) merges to ((A,B),C), the branch to (A,B) is shorter
+            the linkage distance at which merge k joins its two clusters, by the method's
+            criterion. The heights never decrease from one merge to the next.
             A result is a value; call `.copy()` to obtain a modifiable array.
         cluster_sizes : np.ndarray[np.int32] of shape (n_points - 1,), read-only
-            size of cluster at iteration k
+            number of points in the cluster made by merge k
             A result is a value; call `.copy()` to obtain a modifiable array.
 
     Raises
@@ -344,10 +407,10 @@ def linkage_clustering(
         raise _ToxArgumentError(f"'distances' has {distances.shape[1]} along axis 1, but 'distances' implies n_points == {n_points}; 'distances' is declared with shape (n_points, n_points)", argument="distances")
 
     # outputs and work arrays, which the caller never sees
-    merge_i = _np.empty((n_points - 1,), dtype=_np.int32, order='C')
-    merge_j = _np.empty((n_points - 1,), dtype=_np.int32, order='C')
-    heights = _np.empty((n_points - 1,), dtype=_np.float64, order='C')
-    cluster_sizes = _np.empty((n_points - 1,), dtype=_np.int32, order='C')
+    merge_i = _np.empty((max(0, n_points - 1),), dtype=_np.int32, order='C')
+    merge_j = _np.empty((max(0, n_points - 1),), dtype=_np.int32, order='C')
+    heights = _np.empty((max(0, n_points - 1),), dtype=_np.float64, order='C')
+    cluster_sizes = _np.empty((max(0, n_points - 1),), dtype=_np.int32, order='C')
     ierr = _ctypes.c_int(0)
 
     _lib.linkage_clustering_c(

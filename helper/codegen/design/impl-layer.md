@@ -156,8 +156,13 @@ can.
 
 A generated wrapper is emitted `pure` exactly when the implementation it calls is pure, and
 so is everything the wrapper adds around it: the `DM_OUTPUT_FROM` producers and the prologue.
+A producer that is itself a generated wrapper is built impure in the IR -- synthesis cannot know
+yet -- so it is asked the same question in turn, recursively, with the wrappers already being
+asked in a visited set: a chain that comes back to one of them is not proven pure, and ends
+instead of recursing until Python gives up. Without that, every consumer of a generated
+producer was silently impure.
 Nothing else needs checking — every validator in `tox_errors`, `set_ok`, `is_err`,
-`clear_err_arg_pos`, `set_err`, `set_err_once`, `init_perm` and all four
+`get_err_arg_pos`, `set_err_arg_pos`, `clear_err_arg_pos`, `set_err`, `set_err_once`, `init_perm` and all four
 `sort_array_heapsort` specifics are `pure` or `elemental` already, and `allocate(..., stat=)`
 is permitted in a pure procedure, so the allocating tier is as eligible as the expert one.
 
@@ -381,9 +386,12 @@ directly with the permutation `compute_rdi_impl` built. What no wrapper can take
 clamping of invalid (negative) RDIs to zero, because it is not a sort — it stays with the caller,
 and the test shims kept exactly that one line.
 
-Both keep `DM_ALLOW_NAN` / `DM_ALLOW_INFINITE` on the RDI arrays. Neither validated anything
-before, and `identify_outliers_impl` — the one caller in `src/` — already declares the same
-quantity that way; tightening it here would have made one array answer to two contracts.
+The RDI arrays kept `DM_ALLOW_NAN` / `DM_ALLOW_INFINITE` through that conversion. Neither had
+validated anything before, and `identify_outliers_impl` — the one caller in `src/` — declared the
+same quantity that way; tightening it there alone would have made one array answer to two
+contracts. Both contracts were tightened together later: the RDI is an analysis input, and
+analysis inputs refuse NaN and Inf, so the markers left these arrays, `identify_outliers_impl`'s
+and every other outlier input at once.
 
 `f42_binary_search_tree` followed, and it is the clearest instance of the same test.
 `bst_range_query` demanded a `sorted_indices` that its callers got from `build_bst_index`, so
@@ -398,6 +406,20 @@ followed by `sort_array_heapsort` — exactly what the emitter writes into an al
 implementation that *is* a prologue looks like a mistake and is not one: what the convention
 automates for an argument is still a published operation in its own right, and the only thing the
 conversion took away was the hand-written `validate_dimension_size` that the wrapper now emits.
+
+`tox_loess_required_workspace`, one of the recommend routines left as hand-written exports,
+converted once a generated wrapper could be a `DM_OUTPUT_FROM` producer ("A generated wrapper
+as producer", below), by FES's decision on it (2026-11-10). It is not a rule: a producer only has
+to be exported, by `M_EXPORT_C` or as an implementation's generated wrapper (FES 2026-11-12),
+and the test above -- would a wrapper validate or prepare anything -- still decides between
+them. It validated nothing, so its wrapper adds only the trailing `ierr` every entry point has;
+what it bought is that it now sits in the generated module beside its consumers, `tox_loess`,
+whose LOESS wrappers call a producer generated into their own module. What a caller sees changed
+only as FES approved: the C symbol and its argument list, and the top-level Python and R name and
+parameters, are as they were; the Fortran entry point moved to `tox_loess` and gained the
+trailing `ierr`; and `tensor_omics.tox_loess_impl`, which held only this routine, is gone (the
+function is in `tensor_omics.tox_loess`). `calc_work_arr_paralog_subsets_size` (now `calc_paralog_subsets_bitmasks_size`) converts in its
+own branch (#207), not here.
 
 ### f42_kd_tree: the hand-written triple the layer was designed for
 
@@ -535,52 +557,87 @@ and `DM_OUTPUT_FROM(size_arg, recommend_proc, tox_X_impl, AUTO)`.
 ### The argument position an `ierr` carries
 
 An `ierr` packs the position of the argument it blames (`arg_pos * 10000 + code`). An
-implementation may report a genuine runtime error, and when it does the generated wrapper
-**clears that position** before returning — `call clear_err_arg_pos(ierr)` after every
-implementation call that takes an `ierr`, and after every prologue call. The code survives; the
-position does not.
+implementation may report a genuine runtime error, and a prologue or a `DM_OUTPUT_FROM` producer
+may fail too. **A position any of them returns numbers its own dummy list, and the generated
+wrapper translates it into the dummy list of the wrapper being emitted** -- one block, from one
+emitter helper (`_error_return`), after every implementation, prologue and producer call that
+takes `ierr`:
 
-The position is the *implementation's* numbering, and the wrapper's dummy list is a different
-list: it drops work arrays, permutations and recommend-sized values, appends `ierr` last, and
-a mode-split wrapper drops the mode argument too. Worse, a position propagates unchanged
-through every call that does not rewrite it, so what arrives is often not even the
-implementation's own numbering but that of some private helper three frames down —
-`compute_family_scaling_impl` returns `calc_quantile`'s positions 1–3, which in *its*
-signature are `n_genes`, `n_families` and `distances`. Reporting any of that to a caller is
-worse than saying nothing, and "not argument related" is what position 0 means.
+```fortran
+if (is_err(ierr)) then
+    select case (get_err_arg_pos(ierr))
+    case (1_int32:2_int32)                ! positions that are the same here; only if any
+        ! the same position here
+    case (7_int32)                        ! one per moved position
+        call set_err_arg_pos(ierr, 3_int32)
+    case default                          ! everything that names nothing the caller wrote
+        call clear_err_arg_pos(ierr)
+    end select
+    return
+end if
+```
 
-This is safe because `ierr` is provably OK at the moment of the call: validation ends with
-`if (is_err(ierr)) return`, and so do the prologue and recommend calls. Nothing the clear
-discards can be a position the wrapper itself set. **A change that lets validation fall through
-without returning would break that, and silently.**
+- **Implementation and prologue:** callee position k maps to m exactly when the *actual* passed
+  to the callee's dummy k, as the call is built, is dummy m of the wrapper being emitted. For
+  `foo` that is `foo`'s own list, not `foo_expert`'s, whose work arrays and recommend-sized
+  values are `foo`'s locals; numbered by the expert list, a position past a dropped work array
+  would name another of `foo`'s arguments, silently. Keyed on the actual, not on the name: a fixed mode is passed its
+  parameter, a prepared work array a local, and neither maps.
+- **Producer:** k maps to m exactly when the producer's input table supplies dummy k from the
+  wrapper's dummy m (#237's `_producer_positions`, unchanged; only the emission is shared). Keyed
+  on the table, so an optional input resolved into a local still maps to the optional.
+- **`ierr` and `handled` never map.** Everything else lands in `case default`, 0, "not argument
+  related": a work array or permutation the wrapper prepared, a recommend-sized or
+  prologue-produced local, a mode fixed to its parameter, an argument another mode takes, a
+  position outside the callee's list.
+- A run of unchanged positions is one range (`case (1_int32:32_int32)`), so an expert tier's
+  identity mapping is one line. Where nothing maps or stays, the block is just
+  `call clear_err_arg_pos(ierr)` and `return`.
+- `set_err_arg_pos` (keeps the code, sets the position) is imported only where a position moves,
+  `get_err_arg_pos` only where one maps at all (`_position_imports`, from the same
+  `_error_returns` the emission walks).
+- The `is_err` guard is the same one a producer and a prologue need anyway, so all three call
+  sites share one shape. It costs one `mod`, the `select` only runs on an error, and an OK
+  `ierr` is left exactly as the callee returned it.
 
-The cost is real but small: six positions that are correct in the implementations today become
-0. Three are already unreachable from Python and R, because the C wrapper converts the mode
-*string* and rejects an unknown one before Fortran is entered; only a direct Fortran caller
-ever saw them.
+**Only inputs the caller provides carry a position (FES 2026-11-17).** An output, a `tmp_` work array
+or a recommend-sized value is not something a Python or R caller passed: an implementation that
+blamed one would reach them as a Fortran name they never typed (the expert tier's `tmp_head`, an
+output `y`). An error about one of those is internal and carries no position. Nothing on main
+blames one.
 
-**Rejected — remapping the implementation's position onto the wrapper's by name.** This is what
-the hand-written per-mode wrappers did, in runs of a dozen `map_err_arg_pos` calls apiece. It
-assumes the packed position refers to the callee's own dummy, which is false wherever the
-position propagated in from a helper — the majority of sites.
+**The author's half (FES's rule).** "Whether it comes from the impl or an underlying helper is the
+developer's concern, so the wrapper should map the argument positions that changed positions." A
+position propagates unchanged through every call that does not rewrite it, so one a helper set
+numbers *the helper's* list. Making the returned position the implementation's own is the
+implementation author's job, **at each call site, before positions from different helpers
+merge**: `map_err_arg_pos` / `set_err_arg_pos` where the helper's argument is one of the
+implementation's own, `clear_err_arg_pos` where it is not. Translating once at the end cannot
+work as soon as two helpers share a raw number. `detect_patterns_impl` is the case on record:
+its subset helpers' 3 meant `n_subsets` from three of them and `sorted_src_arr_perm` from a
+fourth, and their range checks on counts the algorithm maintains carried positions into a list
+where 2, 3 and 4 are `genes`, `n_genes` and `n_dims`. Those checks now carry no position, and
+`detect_patterns_impl` clears what both helper calls return. On main no other wrapped
+implementation returns a position that is not its own: the three relative-axis
+implementations return `compute_relative_axis_contributions_impl`'s 1, `vec`, which is the same
+argument in all three, so `compute_relative_axis_contributions(np.zeros(3))` now names `vec` in
+Python and R.
 
-**Rejected — keeping the position when the leading arguments coincide.** `detect_dosage_effect`'s
-first four arguments *are* the implementation's first four, so a helper-borrowed 3 or 4 would
-survive looking perfectly plausible as `n_genes` or `n_dims`. There is no prefix a generator
-can trust.
+This relies on `ierr` being OK at the moment of each call: validation ends with
+`if (is_err(ierr)) return`, and so do the producer and prologue calls. Nothing the block rewrites
+can be a position the wrapper itself set. **A change that lets validation fall through without
+returning would break that, and silently.**
 
-**Rejected — just deleting `arg_pos=` from the implementations.** It cannot reach a position
-that propagates in from f42, which is exactly the `compute_family_scaling_impl` case above.
-The implementations keep their annotations: they are correct for anyone calling one directly,
-and the test suite does.
+**Rejected — clearing every position the implementation returns.** What the wrapper did until
+this rule: `call clear_err_arg_pos(ierr)` after every implementation and prologue call, on the
+grounds that a position may come from a helper and name anything. Safe, but it threw away correct
+positions -- the relative-axis wrappers' `vec` -- and remapping by name was rejected for the same
+reason. The rule above makes a helper's position the author's job instead, so the wrapper can
+trust what it is handed.
 
-Two of the six are recovered rather than lost: a mode argument the wrapper still takes is now
-checked against the values its own table names (see below), which puts the position back — the
-wrapper's own this time, not the implementation's.
-
-`map_err_arg_pos` stays for hand-written code where the two dummy lists really are known to
-correspond. The recommend-routine call site would need the same clear, but no recommend routine
-reachable from generated code takes an `ierr` today, so nothing is emitted there.
+**Rejected — `map_err_arg_pos` per moved position.** It compares the position again inside a
+`select case` that has already matched it; `set_err_arg_pos` only sets. `map_err_arg_pos` stays
+for hand-written code, the author's tool for a helper's position.
 
 ### Mode membership
 
@@ -606,10 +663,10 @@ contiguous, and a hand-written range duplicates knowledge the generator already 
 stale the moment a mode is added, silently admitting the new value everywhere it was not updated.
 
 **Rejected — leaving it to the implementation.** Its own `case default` is what used to report
-this, and its `arg_pos` is in the implementation's numbering — which the wrapper now clears.
-The check has to be the wrapper's for the position to mean anything. A direct Fortran caller is
-the one this protects: the C layer already rejects an unknown mode *string* before Fortran is
-entered.
+this. But the implementation validates nothing, by the layer's first rule, and the wrapper is
+the one holding the table, so the check is the wrapper's, at the wrapper's own position. A direct
+Fortran caller is the one this protects: the C layer already rejects an unknown mode *string*
+before Fortran is entered.
 
 ### Validation ranges
 
@@ -621,12 +678,14 @@ real argument is checked, and an argument opts *out* per failure mode.
 DM_MIN(EXPR)         The minimum valid value is `EXPR`.
 DM_MAX(EXPR)         The maximum valid value is `EXPR`.
 DM_SENTINEL(EXPR)    The value `EXPR` is additionally accepted.
+DM_EQUALS(EXPR)      Must equal `EXPR`.
 DM_ALLOW_NAN         NaN is permitted for this value.
 DM_ALLOW_INFINITE    Infinite values are permitted for this value.
 ```
 
-These compose onto the existing `tox_errors` validators — the generator never writes an ad-hoc
-check:
+These compose onto the existing `tox_errors` validators. The generator writes a check of its own
+only where a convention states one no validator expresses: the `n_selected_` count against its
+mask, a mode against its table, and `DM_EQUALS` (below):
 
 - Extent scalars → `validate_dimension_size` (automatic, from the argument's extent role; no
   macro needed).
@@ -635,6 +694,8 @@ check:
   (exclusive bounds via `above(0.0_real64)` / `below(…)`, written verbatim). `DM_ALLOW_NAN` /
   `DM_ALLOW_INFINITE` pass the corresponding new optional logical.
 - Integer scalars/arrays → validated only if they carry a bound (integers cannot be NaN/Inf).
+- `DM_EQUALS(EXPR)` → `if (n /= (EXPR)) call set_err_once(ierr, ERR_SIZE_MISMATCH, ...)` after
+  the scalar checks; an extent keeps `validate_dimension_size` beside it (#203).
 - `arg_pos` is the 1-based position of the argument in the *emitted* procedure's dummy list, so
   `foo` and `foo_expert` number independently — they have to, since `foo` is the shorter list.
 
@@ -650,8 +711,8 @@ the tolerance actually lives.
 **Rejected — `DM_VALIDATE`, a hook for an implementation's own validation helper.** The
 proposal was an argument-level directive letting the generated wrapper call a hand-written
 validation routine inside the implementation module, passing *the wrapper's* position for that
-argument — the one number the implementation cannot know, and the reason `clear_err_arg_pos`
-has to zero what it returns. It had exactly two customers, both the same check:
+argument — the one number the implementation cannot know, and the reason the wrapper has to
+translate what it returns. It had exactly two customers, both the same check:
 `clock_hand_angle_between_vectors` needed its three axis indices to be mutually distinct, a
 relation between an argument and itself that no per-argument bound can state.
 
@@ -663,6 +724,28 @@ wrong.** The generator's vocabulary is the API review. If a genuine new kind of 
 turns up, it earns a *convention* — a directive with a name, a meaning, and every implementation
 that qualifies using it — not a per-procedure escape hatch that hides one bad signature and stops
 anyone from noticing the next.
+
+### An integer that must equal another size: `DM_EQUALS` (#203)
+
+`normalization_pipeline_impl` takes `n_replicates`, the rows of `expr`, and `reps_per_tissue`,
+which must add up to it. Until #203 that was said as `DM_MIN(sum(...))` beside `DM_MAX(sum(...))`:
+two doc sentences for one fact, `ERR_INVALID_INPUT` for a size, and no dimension check. FES's
+brief for the convention: "Keep it safe and simple."
+
+- **Only on a required `intent(in)` scalar integer** (`validate._check_equals`): the wrapper compares the
+  value the caller passed, before the call.
+- **Emitted like `DM_MIN`/`DM_MAX`**: `if (n /= (EXPR)) call set_err_once(ierr, ERR_SIZE_MISMATCH, ...)`,
+  after the other scalar checks and before the array checks, under the one return, inside
+  `NO_INPUT_VALIDATION`. After every scalar check, so an extent keeps its dimension check and an
+  empty input stays `ERR_EMPTY_INPUT` (FES on #203, 2026-09-14).
+- **Not done, on purpose** (FES, 2026-11-07): no int64 widening, so a sum that wraps in int32 is
+  not caught; no scope rule for `EXPR`, as there is none for `DM_MIN`/`DM_MAX`; no ordering of the
+  arrays `EXPR` reads before it; no separate check in the C wrapper.
+- **The bindings say it.** The argument's doc reads "Must equal `EXPR`." Where Python and R read
+  the extent off an array, that doc never reaches them, so `doc_contract.equality_notes` puts the
+  sentence on the array, its axis counted as each language counts; and
+  `error_arguments.equalities_of` hands `EXPR`, as written, to `check_err_code`, which appends
+  `'n_replicates' must equal sum(reps_per_tissue)`.
 
 ### Sorting and work arrays (the allocating tier)
 
@@ -702,8 +785,9 @@ their shared helper directly for exactly this reason; the generator follows them
 A work-array size documented with `DM_OUTPUT_FROM(size_arg, recommend_proc, tox_X_impl, AUTO)`
 already tells the binding languages to call `recommend_proc` themselves. The same annotation
 now tells `foo` to call it in Fortran: size the buffer, `M_ALLOCATE` it, call the
-implementation. One annotation, two consumers — the `foo_expert` binding still exposes the
-size argument and calls the routine; `foo` internalises it.
+implementation. One annotation, two consumers — Fortran's and C's `foo_expert` take the size
+from the caller, Python's and R's compute it, since they allocate by it (`language-layers.md`,
+"What a binding computes"); `foo` internalises it.
 
 **Rejected — a new `RECOMMENDED` mode alongside `AUTO`.** `AUTO` already carries everything
 needed (the producer and how to supply its inputs, resolved by the existing output-from pass).
@@ -726,6 +810,295 @@ and sliced at the call: `compute_family_scaling_impl` sizes for `n_families` and
 over-allocated is the fraction of points the fit drops; what is bought is that `foo` stays a
 flat sequence of calls and allocations. Should a case appear where the bound is genuinely far
 from the truth, the topological version is the answer — not before.
+
+### A generated wrapper as producer
+
+A producer is a **published entry point**: a hand-written `M_EXPORT_C` recommend routine, or
+an implementation's plain-named generated wrapper, named in its generated module --
+`DM_OUTPUT_FROM(n_out, foo, tox_x, AUTO)` for `foo_impl` in `tox_x_impl`. Synthesis puts the
+wrappers into the project before the output-from pass, so the wrapper resolves like any export,
+and every emitter reads its name, module, arguments and outputs off the plan with nothing to
+translate. `foo_impl` itself is refused (it is not exported, and exporting it is refused too),
+with a note naming `foo` and its module -- or, for a mode split, which has no `foo`, the per-mode
+wrappers -- and so it is when spelled with the generated module, where it does not exist.
+`foo_expert` is refused too, with a note naming `foo`: it is published, so it resolves, but it
+leaves its work arrays to the caller, and nothing downstream catches it -- where Fortran calls
+it, a missing work-array actual or an unrelated refusal; where Python or R does, an
+`ImportError` or "could not find function" at run time, since only `foo` reaches them.
+
+A generated producer validates its inputs, so a call of one can fail, and it reports the failure
+by **its own** argument position -- which none of the hand-written recommend routines sets.
+What the consumer does with that:
+
+- **`foo` checks `ierr` after each producer call.** Each producer starts with `set_ok`, so one
+  check after all of them reported the last producer's outcome and swallowed every earlier error.
+- **The position is translated, else cleared.** A producer input that one of `foo`'s dummies
+  supplied, passed straight through, is mapped to that dummy's position
+  (`select case (get_err_arg_pos(ierr))` + `set_err_arg_pos`); anything else -- a constant, a
+  value `foo` computed -- is cleared (`clear_err_arg_pos`). The block is the one written after an
+  implementation's or a prologue's call too (see "The argument position an `ierr` carries"). Passed through unchanged, `fx_work_total(x, 0)` (`tests/fixtures/impl/fx_sized_impl.F90`)
+  blamed `x` for a bad `scale`.
+- **Python and R do the same on their own call.** Where the value sizes a result, the binding
+  calls the producer's binding itself, and re-raises its error through `_consumer_error` /
+  `.tox_consumer_error`: re-decoded by `check_err_code` against the consumer's argument tables,
+  at the position of the consumer argument that supplied it, or none.
+
+And what calling one directly takes:
+
+- **One call per distinct set of inputs.** One call fills every argument it outputs into, but
+  only arguments whose plans give it the same inputs (`OutputFromPlan.call`): two sizes from one
+  producer through different producer-input rows (`a | a1`, `a | a2`) are two calls. Grouping by
+  the producer alone made them one call, which wrote the second size and never the first.
+  Two arguments taking the same output of one call -- the same producer, given the same inputs
+  -- would hold one value, and the Fortran wrapper wrote only one of them (on main too):
+  `_check_repeated_outputs` refuses that on either route, with a note to use the first alone.
+- **An input the producer refines in place is passed through a required `intent(inout)`
+  argument**, and nothing else. The call writes it back through whatever supplies it: an
+  `intent(in)` dummy or a constant does not compile, and the local an optional is materialised
+  into would swallow the refined value. Those are refused with one message, whose note names the
+  one remedy. Where only Python and R call the producer they adopt the value
+  themselves (`inout_feedback`), so the rule applies only where `foo` makes the call.
+- **A refined value feeds that one producer call** (FES 2026-11-12), on either route: no other
+  producer call may read it, and no second one refine it. Which value another reader saw --
+  before or after the refinement -- depended on the call order, and silently: a size computed
+  from the value, declared before the computing and refining arguments, read the unrefined one
+  in all three languages. One call filling several outputs from it is one call, and the
+  allocations and the implementation call, which come after every producer call, see it
+  refined. `_check_refined_values` refuses the rest, naming the value, the refining producer
+  and the other reader.
+- **Producers do not feed each other** ("Rejected -- chaining producers" above stands). A
+  producer input supplied by another AUTO `DM_OUTPUT_FROM` value of the
+  consumer -- or by the value it computes itself -- is refused on either route
+  (`roles._refuses_chaining`), with the recorded alternative as its note: size for an upper
+  bound, or take the value as an argument of the caller's. So no producer call reads another's
+  output, and the calls run in argument order, which no longer matters. An attempt at ordering
+  them by their dependencies, with the cycles that brought, went again on that decision.
+- **A same-module producer is not `use`d** -- the module would `use` itself, which does not
+  compile. It is what an implementation module whose sizing routine is itself an implementation,
+  beside the consumers it sizes, generates.
+- **An output nothing takes** goes into a scalar local (`<output>_unused`) and is dropped. An
+  array output is refused: a local for it would need the producer's extents, spelled in the
+  consumer's arguments. Python and R take every output the producer's binding returns, so the
+  refusal applies only where `foo` makes the call.
+- **A derived producer input** -- one the producer's binding works out itself, an extent read
+  off one of its arrays -- is resolved like any other: by name, by a table row, as a constant,
+  else refused -- a cell naming nothing at its row, an input with no row and no argument of its
+  name at the directive's line (`roles._refuses_what_nothing_supplies`). The plan marks it derived
+  (`ProducerInput.derived`), so Python and R still leave it out (`binding_inputs`), and the error
+  applies only where `foo` calls the producer: a hand-written consumer's producer is called by
+  Python and R alone, which never pass it. The resolution used to skip derived inputs before it
+  read the table, so a row `n | m` was validated and then dropped, and `foo` found `n` by name
+  or not at all.
+- **A producer may not come back to its consumer.** A procedure sizing an argument by itself,
+  or two sizing each other, recursed at run time until the stack ran out -- in Fortran, and in
+  Python and R through the bindings. `roles._check_producer_cycles` refuses the cycle over the
+  graph of producers (a generated pair is one node), naming the chain.
+- **Two modules may not consume each other's producers.** Generated modules now `use` generated
+  modules, so a pair sizing each other's arguments is a module cycle, which fpm stops on. Stated
+  rather than diagnosed: fpm already refuses it, by name.
+
+**Rejected -- naming the implementation, and translating `foo_impl` into its `foo`.** It
+generates byte-identical bindings, but it is a rule that rewrites what the author wrote, and it
+has no answer for a mode split, which has no `foo` to translate into; picking one per-mode
+wrapper from a table row would be a rule that silently selects a procedure. Naming the wrapper
+leaves nothing to translate: the author names what is called.
+
+### An array a producer fills (2026-11-25)
+
+A `DM_OUTPUT_FROM(…, AUTO)` value may be an array that an array output of the producer fills, not
+only a size. `foo` called the producer before allocating what it writes into, which traps under
+`-fcheck=all`; broken shapes and intents were accepted silently. What holds now:
+
+- **`foo` allocates the array right above the producer call that fills it** (R1), after the
+  earlier calls' error checks; every other allocation follows all the calls, then the
+  permutation sorts, the prologue and the implementation. Its extents name only arguments `foo`
+  keeps and constants -- which follows from the rows below and P1, so no check of its own.
+- **`foo` trusts what a producer made** (FES): the producer validated its inputs; `foo_expert`
+  validates the array like any input. Python and R take it as data in their expert (E2).
+- **Refused, once per generated pair, at the directive's line, one error per cause, each with a
+  note** (`roles._refuses_the_output`, `_refuses_an_axis`): an array `foo` allocates that is
+  assumed-shape or -size (a); a producer output that is assumed-shape or -size, or partly filled
+  where something allocates the array with its extents (b); an axis other than the producer's
+  with its inputs replaced by their suppliers, simultaneously, constants by value in their own
+  scope (c); a character array (e, FES); a type (f) or rank (g) that differs, `JUST_INFO`
+  included, by kind value where Fortran calls the producer and by C type where a binding does; an
+  `intent(inout)` value (h, in `validate`); a producer output not `intent(out)` (i). "An extent
+  the producer refines" (d) cannot be written: the refined supplier must be a required
+  `intent(inout)` dummy and an extent is `intent(in)`, which `validate` says.
+- **P1, where a producer input comes from** (`roles._refuses_a_supplier`): a scalar constant, or
+  an input of the implementation the caller passes in every tier that calls the producer -- in
+  Fortran an `intent(in)` or `intent(inout)` dummy `foo` keeps, required, optional with a
+  `DM_DEFAULT` (resolved before the call, by the supplier's own name, whether or not the producer's
+  input is optional too: passed through absent, the producer applied its own default while the
+  implementation applied the consumer's, and a work array came out sized for another stride --
+  memory corruption where the producer's default is the smaller), or optional without one into an
+  optional producer input (passed through, and left out of the Python and R call, which passed
+  `None`/`NULL` the producer's binding refused); in a binding a parameter, or what it reads off one first. A
+  work array, a permutation `foo` builds, an output, an optional without a default into a required
+  input (a crash before), and a prologue-only argument are refused, each with its own message.
+  Chaining, and `validate`'s rule that the prologue writes nothing the setup read, stay their own
+  rules; P1 leaves a supplier the prologue writes to the latter, which then still has the plan.
+
+**Rejected -- allocating every array before the producers.** It reorders every existing consumer's
+output (`tox_get_outliers`' `tmp_perm` before its LOESS sizing call) for nothing; with R1 a module
+without such an array is byte-identical. **Rejected -- the producer allocating** the array: an
+`allocatable` dummy is not interoperable, and a published producer has explicit-shape outputs.
+**Rejected -- refusing array producers**: FES asked for them. **Rejected -- accepting an
+assumed-shape producer output**, which takes its shape from what `foo` allocates: it let an array
+be sized by a value another producer computes later, making R1 order-dependent, and on the binding
+route the producer's binding wants a size the consumer never passes.
+
+### A producer input is given a value of its own kind (rule T, 2026-11-26)
+
+P1 says where a producer input's value comes from; nothing said what it may be. A mode string
+reached an integer producer input in Python and R (`'factor' must be a whole number ... not
+'one'`), a constant mode parameter crossed Python and R as its integer where the producer's binding
+wanted the string, and a real array, a shorter string, a smaller array, a default `logical` into a
+`logical(c_bool)`, or a constant of another type generated Fortran that did not compile -- or, for an
+array whose extent the table set from another argument, read past its end with no `-fcheck` error.
+**T: a producer input is given a value of its own kind, in every tier that calls the producer**
+(`roles._refuses_a_kind`, after P1): every input where the generated Fortran calls the producer,
+`binding_inputs` where only a binding does, silent where `validate` refuses the type itself.
+
+- **Modes meet only modes, on either side.** A mode argument supplies only a mode input whose table
+  names each of its modes with the same value; each value is evaluated in the module its row links
+  (`roles._mode_code`), not in the project's flat table of constants, where two modules' parameters
+  of one name are one entry. A mode input is supplied by such an argument or by a cell naming one of
+  its own mode parameters (`ProducerInput.mode`): Fortran passes its code, Python and R its string.
+  A mode is never computed by `DM_OUTPUT_FROM`, and a mode table on an `intent(out)` argument is
+  refused (`validate`). A split mode supplies nothing (FES's Q1: refused, not supported).
+- **An argument has the input's base type and rank**; where the Fortran calls the producer also its
+  kind, its length where the input's is fixed, and its extents where the input is explicit-shape,
+  compared as row (c) compares an AUTO array's (`roles._renamers`). Only on that route: a binding
+  carries one kind per base type and reads lengths and extents off the value -- checked on both, the
+  extents gave false positives.
+- **A constant supplies a scalar input of its own type**, an integer fitting the kind, a string no
+  longer than a fixed length; `fortran_wrapper._fortran_literal` quotes a string and pads it to that
+  length (a shorter actual does not compile), as Fortran assigns it and the bindings pass it. The
+  length is a literal or a constant evaluated in the producer's own module (`roles.fixed_length`),
+  not looked up in the flat table, where a consumer's parameter of the same name would size it.
+- **Where it is reported.** An argument supplier's refusal at the directive's line, once per pair;
+  a constant's, which a table row gives, at that row, once per implementation, as every refusal
+  one row causes.
+
+**Rejected -- converting a mode's string to its code in the bindings**, so a mode could feed an
+integer input: it works, but it makes a mode's code a published number, which Section 5.10 of the
+guide says it is not. **Rejected -- a mode constant by value** (any constant equal to a code, FES's
+Q8): two parameters sharing a code would be indistinguishable, renumbering the codes would break it,
+and the value would be looked up in the flat namespace; naming the parameter takes the code and the
+string from one row. **An integer constant for a real input is refused, not converted** -- a
+constant is written as Fortran writes it. That is attack-T's call, adopted by the design; FES has
+not decided it, and converting it instead is open.
+
+### A producer call is taken over whole or kept whole (rule K, 2026-11-26)
+
+`foo` keeps a value a producer computes where it sizes an argument the caller still passes or
+receives, and took the rest over. Where one call filled both -- `norms` and the `n_large` that
+sizes the result `picked` -- `foo` called the producer for `norms`, dropped its `n_large`, and
+handed the implementation the caller's: two calls whose values were never compared, and Python and
+R called the producer, then `foo`, which called it again. **One call is now made in one place, in
+every tier:** where `foo` must keep a value one AUTO call fills, it keeps every value that call
+fills (`synthesize.taken_over_arguments`); otherwise it takes them all over. It is the Fortran half
+of E2's same-call clause (`language-layers.md`). A JUST_INFO value belongs to no call: the caller
+supplies it, so it neither keeps a call nor is kept by one.
+
+- **The key.** Synthesis decides `foo`'s signature before any plan exists, so it keys a call by
+  `roles.producer_call_key`: the producer, and each table row resolved by `roles.resolve_cell` --
+  the function `_resolve_output_from` builds the plans with -- with the project's one constant
+  evaluator (`Project.evaluator`, handed on to the project synthesis builds). A row whose cell is
+  the name-matched argument is no row (`| n_items | N_ITEMS |`), and `4_int32` and a parameter
+  `FOUR` are one constant. All 13 callers of `taken_over_arguments` pass that evaluator, the
+  Fortran emitter recomputing `foo`'s body included: with two, the body could disagree with the
+  signature.
+- **N1, refused:** a producer-input row naming a producer argument that is not an input (an
+  output, `ierr`). The plans ignore such a row while the key counts it, so it would split a call;
+  it was accepted silently before. At the row's line, once per implementation.
+- **The assertion.** After analysis `roles._check_calls_kept_whole` checks that no `plan.call`
+  group of a pair is kept in part -- an internal error, once per pair at the first kept value's
+  directive, which no source reaches with N1 in place.
+- **No closure.** A kept value names no other call's AUTO value in its declaration: an AUTO extent
+  is spelled in suppliers (row c), a supplier is never AUTO (chaining), and a computed length of a
+  string the caller passes is refused (3b). Without that refusal K would have to iterate.
+- **The collapse.** Where K leaves `foo` nothing to take over, the pair is one lone wrapper, whose
+  Python and R binding computes every AUTO value (E2): an expert E2 published for that call's data
+  is no longer published (`fx_weighted_norms` in `tests/fixtures/impl/fx_sized_impl.F90`).
+
+**Rejected -- refusing the split** ("size the result for an upper bound"): it makes the author
+restructure a procedure the generator can serve as written. **Rejected -- synthesising, analysing,
+then synthesising again** the implementations whose group came out split: it keys by the plans
+themselves, but it is a second pass for a case nothing in the tree contains, where the shared
+resolver, N1 and the assertion give the same answer in one. E2's record rejects keying by "the
+directive and the table" because the plan is the truth; that concerned a rule evaluated after the
+plans exist, and K keys not by the raw text but by the resolver the plans are built with, checked
+against them on every run.
+
+### `OMITTED`: an optional producer input left out of the call (rule O, 2026-11-26)
+
+An optional producer input the consumer had no argument for had no way out: a constant row
+`| stride | 3_int32 |` restated the producer's default, and for an optional without one
+(`padding`) no constant means "absent". A `Supplied by` cell **`OMITTED`** leaves the input out of
+every call: the Fortran call has no keyword for it, and Python and R leave it out of the binding
+call, never passing `None` or `NULL`, which a defaulted optional's binding refuses. The producer
+does what it does when a caller leaves the argument out -- its bindings apply its `DM_DEFAULT`,
+its Fortran body decides; the two can differ, which is not new. It is in no `plan.inputs`, so P1,
+chaining, the refined-input and prologue rules never meet it, and it is its own kind of supplier
+in K's key, so omitting in one table and supplying in another are two calls. A row overrides
+name-matching, as a constant row does.
+
+Refused, once per implementation at the row's line, one error per cell: `OMITTED` on an input the
+producer requires, or one `DM_REQUIRED_IF_MODE` makes required in a runtime mode (only a runtime
+mode can: a split producer's per-mode wrapper carries no such directive, its input there required,
+and refused as such, or not an argument at all); another spelling
+of it (`Omitted`, quoted, backticked -- a quoted one generated `padding = OMITTED` before, an
+implicit-type error); and the keyword where the consumer has an argument or the project a constant
+named `omitted`. **The table's grammar**, which `OMITTED` makes riskier, is checked in the same
+pass, a `JUST_INFO` table's included (Ford publishes it): a row names an input of the producer
+(N1), and each input has one row (of two, the last won silently). Nothing in the tree is refused.
+The unmatched-input error moved to the directive's line, names the implementation rather than the
+generated wrapper, and offers the `OMITTED` row where the input is optional; a cell naming
+nothing gets its own message at its row, with "did you mean" one edit from an argument.
+
+**Rejected -- implicit omission** (leaving out an optional input nothing supplies). An author who
+has the quantity under another name and forgot the row would silently get the producer's default,
+and for a size that is a buffer too small; the error is what stops that, and the explicit row
+keeps it. **Rejected -- `DEFAULT` as the keyword**: it is wrong for an optional with no default,
+and for the Fortran route, where the body's default applies; `OMITTED` reads right to a Fortran or
+C caller reading the published table, too: leave it out of your call.
+
+### A check runs once every value it names is set (rule V, 2026-11-26)
+
+`foo` validated everything at the top, so a bound naming a value it computes was checked before
+the value existed: `fx_bounded_total`'s `x`, `DM_MAX(real(limit, real64))`, refused valid input
+where the uninitialised `limit` held -1 and accepted invalid input where it held 1000; a bound
+naming a value the prologue writes refused valid input. **In the allocating `foo`, a check runs at
+the latest of three points its names need** (`fortran_wrapper._validation`): the top (P0) for what
+the caller passes and constants; after the last producer call's error return (P1) for a value
+`foo` computes; after `if (handled) return` (P2) for a value the prologue writes. **The validator
+call is split, not moved**: it stays at P0 with every keyword but the late `DM_MIN`/`DM_MAX`, which
+runs in a second call at its point with the sentinel and, for a real, finiteness allowed (checked
+at P0, so not twice; `c_bool` is imported for it). A `DM_EQUALS` moves whole. P1 and P2 are blocks
+of their own, each with its `if (is_err(ierr)) return`; positions are unchanged. On the answered
+path the deferred bounds do not run: they are the implementation's contract, and it does not run.
+`foo_expert` and a lone wrapper check everything at P0.
+
+`validate._check_bounds_name_what_is_set` refuses a name set at none of the points, each class with
+its own message at the bound's line: a `tmp_` or `<base>_perm` `foo` builds, an `intent(out)`
+argument as a value, an argument only the prologue has (`foo_expert` did not compile), a
+`DM_SENTINEL` naming a value set later, and a bound after the prologue on an argument the prologue
+writes itself (its error would blame the caller for the prologue's value).
+
+**Rejected -- moving the whole validator call** (rev 1). It skipped a NaN check on the answered
+path, accepting `y = NaN` (`fx_handled`), and let the prologue read an index unchecked, out of
+bounds (`fx_index`): the guide promises a prologue's arguments are validated like any other.
+**Rejected -- refusing bounds that name values set later**: they are meaningful in `foo_expert`,
+where the caller passes the value, and V makes them meaningful in `foo` too.
+
+**And beside it, two refusals of a value with two sources.** A prologue `intent(out)` over a value a
+producer computes discarded the producer's value silently; it is refused (item 5), `intent(inout)`
+refining it allowed (FES, Q4), and the two older prologue rules leave such a value to it, so one
+cause gives one error. A computed length of a string the caller passes (3b) is refused (FES, Q3):
+Python converted the string to the length before computing it, and reordering is circular where
+the strings' count feeds the producer.
 
 ### The prologue is the allocating tier's sugar, and has no scope
 
@@ -852,8 +1225,10 @@ rule covers the module's helpers as well as its implementations — one that all
 itself but calls a helper that does gives its expert caller nothing.
 
 It is enforced on the **declaration**: a local declared `allocatable` is refused. The generator
-never reads a body, and an `M_ALLOCATE` needs an allocatable to allocate into, so the declaration
-is a complete proxy for this tree. (A `pointer` local that is `allocate`d would slip through. No
+checks this only on what Ford shows it: it never sees a `private` procedure, and in a module that
+defaults to `private` it sees no locals either. Keep the rule by hand where it cannot look. The
+generator never reads a body, and an `M_ALLOCATE` needs an allocatable to allocate into, so the
+declaration is a complete proxy for this tree. (A `pointer` local that is `allocate`d would slip through. No
 implementation does that, and the gap is cheaper than teaching the frontend to read statements.)
 Ford hides a procedure's own variables by default, so the frontend sets `proc_internals`.
 

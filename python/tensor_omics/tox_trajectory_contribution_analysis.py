@@ -42,7 +42,7 @@ _lib.perform_permutation_test_c.argtypes = (
 #: The wrapped procedure's arguments, so an error can name one
 _PERFORM_PERMUTATION_TEST_ARGUMENTS = ("trajectories", "n_factors", "n_samples", "n_timepoints", "factor_idx", "dependent_idx", "sample_idx", "baseline_mode", "n_permutations", "local_contributions", "total_contributions", "random_seed", "ierr",)
 #: For a derived argument, the one the caller passed it in
-_PERFORM_PERMUTATION_TEST_ARGUMENT_SOURCES = (None, "trajectories", "trajectories", "trajectories", None, None, None, None, "local_contributions", None, None, None, None,)
+_PERFORM_PERMUTATION_TEST_ARGUMENT_SOURCES = (None, "trajectories", "trajectories", "trajectories", None, None, None, None, None, None, None, None, None,)
 
 _lib.compute_p_values_c.restype = None
 _lib.compute_p_values_c.argtypes = (
@@ -226,7 +226,11 @@ def perform_permutation_test(
     n_permutations : int
         number of permutations to perform
     random_seed : int, optional
-        Seed to use for random number generation.
+        Seed to use for random number generation. Given, it reseeds the process-wide
+        generator of the Fortran runtime (the intrinsic `random_number`'s, shared by every
+        procedure that draws), so the draws are reproducible and that generator goes on
+        from this seed afterwards; NumPy's and R's own generators are not touched. Absent,
+        the draws continue that generator where it stands.
 
     Returns
     -------
@@ -262,6 +266,9 @@ def perform_permutation_test(
     n_permutations = _contract.integer(n_permutations, "n_permutations")
     if random_seed is not None:
         random_seed = _contract.integer(random_seed, "random_seed")
+
+    # the outputs are allocated by a size the caller passes, which must not be negative
+    _contract.extent(n_permutations, "n_permutations")
 
     # what the inputs already say, rather than asking for it again
     n_factors = trajectories.shape[0]
@@ -696,6 +703,7 @@ def compute_acceleration_from_velocity_trajectory(
         velocity trajectory
     n_timepoints : int
         number of timepoints
+        The minimum valid value is `1`.
 
     Returns
     -------
@@ -811,6 +819,7 @@ def compute_acceleration_from_velocity(
         input velocity trajectories
     n_timepoints : int
         number of timepoints
+        The minimum valid value is `1`.
 
     Returns
     -------

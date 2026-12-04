@@ -84,23 +84,49 @@
 			 <thead><tr><th>Module</th><th>Source File</th><th>Description</th></tr></thead>
 			 <tbody>
 			   <tr class="active">
+                 <td><a href='../module/f42_array_checks_impl.html'>f42_array_checks_impl</a></td>
+                 <td><a href='../sourcefile/f42_array_checks_impl.f90.html'>f42_array_checks_impl.F90</a></td>
+                 <td><p>Questions about the elements of an array -- are they all equal to a value or, pair by pair, to
+the elements of another array, is any of them below or above a bound -- answered without the
+temporary array an expression such as <code>all(array == value)</code> may build. Each stops at the first
+element that decides and takes any section of an array, a strided one included, without a copy.
+Rank 1 and rank 2, a matrix checked column by column; one array against another is rank 1 only.</p><a href="../module/f42_array_checks_impl.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+<!--active-->			   <tr class="">
                  <td><a href='../module/f42_binary_search_tree.html'>f42_binary_search_tree</a></td>
                  <td><a href='../sourcefile/f42_binary_search_tree.f90.html'>f42_binary_search_tree.F90</a></td>
                  <td><p>Flat-index-based Binary Search Tree (BST) utilities for 1D range queries.
 This module provides routines to build a BST index (via sorting), access sorted values,
 and perform range queries over a real-valued array using the sorted index.</p><a href="../module/f42_binary_search_tree.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
                </tr>
-<!--active-->			   <tr class="">
+<!---->			   <tr class="active">
                  <td><a href='../module/f42_binary_search_tree_c.html'>f42_binary_search_tree_c</a></td>
                  <td><a href='../sourcefile/f42_binary_search_tree_c.f90.html'>f42_binary_search_tree_c.F90</a></td>
                  <td><p>C-wrappers for <a href="../module/f42_binary_search_tree.html">f42_binary_search_tree</a></p><a href="../module/f42_binary_search_tree_c.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
                </tr>
-<!---->			   <tr class="active">
+<!--active-->			   <tr class="">
                  <td><a href='../module/f42_binary_search_tree_impl.html'>f42_binary_search_tree_impl</a></td>
                  <td><a href='../sourcefile/f42_binary_search_tree_impl.f90.html'>f42_binary_search_tree_impl.F90</a></td>
                  <td><p>Flat-index-based Binary Search Tree (BST) utilities for 1D range queries.
 This module provides routines to build a BST index (via sorting), access sorted values,
 and perform range queries over a real-valued array using the sorted index.</p></td>
+               </tr>
+<!---->			   <tr class="active">
+                 <td><a href='../module/f42_bit_masks.html'>f42_bit_masks</a></td>
+                 <td><a href='../sourcefile/f42_bit_masks.f90.html'>f42_bit_masks.F90</a></td>
+                 <td><p>A bit mask holds the same information as a <code>logical(c_bool)</code> array in an eighth of the memory,
+and whole-mask operations work on 32 flags at once. <code>misc/bench/bit_masks/</code> measures both, and
+records why this module is a set of procedures on plain words rather than a derived type.</p><a href="../module/f42_bit_masks.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+<!--active-->			   <tr class="">
+                 <td><a href='../module/f42_bit_masks_c.html'>f42_bit_masks_c</a></td>
+                 <td><a href='../sourcefile/f42_bit_masks_c.f90.html'>f42_bit_masks_c.F90</a></td>
+                 <td><p>C-wrappers for <a href="../module/f42_bit_masks.html">f42_bit_masks</a></p><a href="../module/f42_bit_masks_c.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+<!---->			   <tr class="active">
+                 <td><a href='../module/f42_bit_masks_impl.html'>f42_bit_masks_impl</a></td>
+                 <td><a href='../sourcefile/f42_bit_masks_impl.f90.html'>f42_bit_masks_impl.F90</a></td>
+                 <td><p>Bit masks: <code>n_bits</code> flags packed 32 to an <code>integer(int32)</code> word.</p><a href="../module/f42_bit_masks_impl.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
                </tr>
 <!--active-->			   <tr class="">
                  <td><a href='../module/f42_config.html'>f42_config</a></td>
@@ -297,13 +323,15 @@ Thus, it needs to be used by every module to be compiled first, <strong><em>and<
                  <td><a href='../module/f42_utils.html'>f42_utils</a></td>
                  <td><a href='../sourcefile/f42_utils.f90.html'>f42_utils.F90</a></td>
                  <td><p>General-purpose utilities for data analysis: elementary mathematics, indirect sorting and
-searching, randomness, vector geometry, and descriptive statistics.</p><a href="../module/f42_utils.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+searching, randomness, vector geometry, descriptive statistics, and checks over an array's
+elements.</p><a href="../module/f42_utils.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
                </tr>
 <!---->			   <tr class="active">
                  <td><a href='../module/f42_utils_impl.html'>f42_utils_impl</a></td>
                  <td><a href='../sourcefile/f42_utils_impl.f90.html'>f42_utils_impl.F90</a></td>
                  <td><p>General-purpose utilities for data analysis: elementary mathematics, indirect sorting and
-searching, randomness, vector geometry, and descriptive statistics.</p><a href="../module/f42_utils_impl.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+searching, randomness, vector geometry, descriptive statistics, and checks over an array's
+elements.</p><a href="../module/f42_utils_impl.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
                </tr>
 <!--active-->			   <tr class="">
                  <td><a href='../module/f42_vector_impl.html'>f42_vector_impl</a></td>
@@ -461,7 +489,7 @@ distribution against which the observed value is compared.</p><a href="../module
 <!--active-->			   <tr class="">
                  <td><a href='../module/tox_data_read_write.html'>tox_data_read_write</a></td>
                  <td><a href='../sourcefile/tox_data_read_write.f90.html'>tox_data_read_write.F90</a></td>
-                 <td><p>Wrappers for serialization/deserialization of arrays</p></td>
+                 <td><p>Wrappers for serialization/deserialization of arrays</p><a href="../module/tox_data_read_write.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
                </tr>
 <!---->			   <tr class="active">
                  <td><a href='../module/tox_data_tools.html'>tox_data_tools</a></td>
@@ -551,46 +579,36 @@ and cross-array consistency).</p><a href="../module/tox_data_validation.html" cl
                  <td><p>LOESS local polynomial regression smoothing, over the netlib <code>dloess</code>/<code>lowesd</code> family.</p><a href="../module/tox_loess_impl.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
                </tr>
 <!--active-->			   <tr class="">
-                 <td><a href='../module/tox_loess_impl_c.html'>tox_loess_impl_c</a></td>
-                 <td><a href='../sourcefile/tox_loess_impl_c.f90.html'>tox_loess_impl_c.F90</a></td>
-                 <td><p>C-wrappers for <a href="../module/tox_loess_impl.html">tox_loess_impl</a></p><a href="../module/tox_loess_impl_c.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
-               </tr>
-<!---->			   <tr class="active">
                  <td><a href='../module/tox_normalization.html'>tox_normalization</a></td>
                  <td><a href='../sourcefile/tox_normalization.f90.html'>tox_normalization.F90</a></td>
                  <td><p>Normalization of expression data: putting samples on a comparable scale before anything
 distance-based is computed from them.</p><a href="../module/tox_normalization.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
                </tr>
-<!--active-->			   <tr class="">
+<!---->			   <tr class="active">
                  <td><a href='../module/tox_normalization_c.html'>tox_normalization_c</a></td>
                  <td><a href='../sourcefile/tox_normalization_c.f90.html'>tox_normalization_c.F90</a></td>
                  <td><p>C-wrappers for <a href="../module/tox_normalization.html">tox_normalization</a></p><a href="../module/tox_normalization_c.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
                </tr>
-<!---->			   <tr class="active">
+<!--active-->			   <tr class="">
                  <td><a href='../module/tox_normalization_impl.html'>tox_normalization_impl</a></td>
                  <td><a href='../sourcefile/tox_normalization_impl.f90.html'>tox_normalization_impl.F90</a></td>
                  <td><p>Normalization of expression data: putting samples on a comparable scale before anything
 distance-based is computed from them.</p><a href="../module/tox_normalization_impl.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
                </tr>
-<!--active-->			   <tr class="">
+<!---->			   <tr class="active">
                  <td><a href='../module/tox_paralog_analysis.html'>tox_paralog_analysis</a></td>
                  <td><a href='../sourcefile/tox_paralog_analysis.f90.html'>tox_paralog_analysis.F90</a></td>
                  <td><p>Paralog-subset expression patterns -- dosage effect and subfunctionalization -- relative to an ancestral ortholog.</p><a href="../module/tox_paralog_analysis.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
                </tr>
-<!---->			   <tr class="active">
+<!--active-->			   <tr class="">
                  <td><a href='../module/tox_paralog_analysis_c.html'>tox_paralog_analysis_c</a></td>
                  <td><a href='../sourcefile/tox_paralog_analysis_c.f90.html'>tox_paralog_analysis_c.F90</a></td>
                  <td><p>C-wrappers for <a href="../module/tox_paralog_analysis.html">tox_paralog_analysis</a></p><a href="../module/tox_paralog_analysis_c.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
                </tr>
-<!--active-->			   <tr class="">
+<!---->			   <tr class="active">
                  <td><a href='../module/tox_paralog_analysis_impl.html'>tox_paralog_analysis_impl</a></td>
                  <td><a href='../sourcefile/tox_paralog_analysis_impl.f90.html'>tox_paralog_analysis_impl.F90</a></td>
                  <td><p>Paralog-subset expression patterns -- dosage effect and subfunctionalization -- relative to an ancestral ortholog.</p><a href="../module/tox_paralog_analysis_impl.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
-               </tr>
-<!---->			   <tr class="active">
-                 <td><a href='../module/tox_paralog_analysis_impl_c.html'>tox_paralog_analysis_impl_c</a></td>
-                 <td><a href='../sourcefile/tox_paralog_analysis_impl_c.f90.html'>tox_paralog_analysis_impl_c.F90</a></td>
-                 <td><p>C-wrappers for <a href="../module/tox_paralog_analysis_impl.html">tox_paralog_analysis_impl</a></p><a href="../module/tox_paralog_analysis_impl_c.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
                </tr>
 <!--active-->			   <tr class="">
                  <td><a href='../module/tox_relative_axis_plane_tools.html'>tox_relative_axis_plane_tools</a></td>
@@ -688,7 +706,7 @@ what can be read off a vector once it is projected onto one.</p><a href="../modu
             <p class="text-end">
               Documentation generated by
               <a href="https://github.com/Fortran-FOSS-Programmers/ford">FORD</a>
- on 2026-10-30 09:20 +0000             </p>
+ on 2026-12-01 10:08 +0000             </p>
           </div>
         </div>
         <br>

@@ -120,7 +120,7 @@ estimate_bin_count_expert <- function(residuals, residuals_perm, max_n_reps_all_
 #' Generated from the Fortran procedure \code{tox_data_integration_js_comp_test_binning::determine_bin_count_occupancy}, whose argument names
 #' are the ones an error message reports.
 #'
-#' This entry point seeds \code{pooled_residuals_perm} and sorts it by \code{pooled_residuals} and computes \code{tmp_bin_counts} for you.
+#' This entry point seeds \code{pooled_residuals_perm} and sorts it by \code{pooled_residuals}.
 #' Call \code{determine_bin_count_occupancy_expert} to do that yourself.
 #'
 #' @param pooled_residuals a numeric vector. Pooled signed residuals for one neighborhood, across all its neighbors and all studies
@@ -222,8 +222,8 @@ determine_bin_count_occupancy <- function(pooled_residuals, max_n_reps_all_studi
 #' Generated from the Fortran procedure \code{tox_data_integration_js_comp_test_binning::determine_bin_count_occupancy_expert}, whose argument names
 #' are the ones an error message reports.
 #'
-#' The expert entry point: you supply \code{pooled_residuals_perm} and \code{tmp_bin_counts} yourself.
-#' \code{determine_bin_count_occupancy} seeds \code{pooled_residuals_perm} and sorts it by \code{pooled_residuals} and computes \code{tmp_bin_counts} for you.
+#' The expert entry point: you supply \code{pooled_residuals_perm} yourself.
+#' \code{determine_bin_count_occupancy} seeds \code{pooled_residuals_perm} and sorts it by \code{pooled_residuals}.
 #'
 #' @param pooled_residuals a numeric vector. Pooled signed residuals for one neighborhood, across all its neighbors and all studies
 #'   NaN is permitted for this value.
@@ -498,7 +498,7 @@ determine_bin_count_occupancy_exhaustive_expert <- function(pooled_residuals, po
 #' Generated from the Fortran procedure \code{tox_data_integration_js_comp_test_binning::determine_bin_count_stone}, whose argument names
 #' are the ones an error message reports.
 #'
-#' This entry point seeds \code{pooled_residuals_perm} and sorts it by \code{pooled_residuals} and computes \code{tmp_bin_counts}, \code{tmp_residual_to_study_perm} and \code{tmp_study_block_sizes} for you.
+#' This entry point seeds \code{pooled_residuals_perm} and sorts it by \code{pooled_residuals}.
 #' Call \code{determine_bin_count_stone_expert} to do that yourself.
 #'
 #' @param pooled_residuals a numeric vector. Pooled signed residuals for one neighborhood, across all its neighbors and all studies
@@ -629,8 +629,8 @@ determine_bin_count_stone <- function(pooled_residuals, residual_to_study, n_stu
 #' Generated from the Fortran procedure \code{tox_data_integration_js_comp_test_binning::determine_bin_count_stone_expert}, whose argument names
 #' are the ones an error message reports.
 #'
-#' The expert entry point: you supply \code{pooled_residuals_perm}, \code{tmp_bin_counts}, \code{tmp_residual_to_study_perm} and \code{tmp_study_block_sizes} yourself.
-#' \code{determine_bin_count_stone} seeds \code{pooled_residuals_perm} and sorts it by \code{pooled_residuals} and computes \code{tmp_bin_counts}, \code{tmp_residual_to_study_perm} and \code{tmp_study_block_sizes} for you.
+#' The expert entry point: you supply \code{pooled_residuals_perm} yourself.
+#' \code{determine_bin_count_stone} seeds \code{pooled_residuals_perm} and sorts it by \code{pooled_residuals}.
 #'
 #' @param pooled_residuals a numeric vector. Pooled signed residuals for one neighborhood, across all its neighbors and all studies
 #'   NaN is permitted for this value.
@@ -701,6 +701,7 @@ determine_bin_count_stone_expert <- function(pooled_residuals, pooled_residuals_
     min_residuals_per_bin <- .tox_as_integer_scalar(min_residuals_per_bin, "min_residuals_per_bin")
     lower_residual_range_quantile <- .tox_as_double_scalar(lower_residual_range_quantile, "lower_residual_range_quantile")
     upper_residual_range_quantile <- .tox_as_double_scalar(upper_residual_range_quantile, "upper_residual_range_quantile")
+    .tox_check_extent(n_studies, "n_studies")
     if (length(pooled_residuals_perm) != length(pooled_residuals))
         .tox_shape_error("pooled_residuals_perm", 1L, length(pooled_residuals_perm), "'pooled_residuals' implies n_residuals == ", length(pooled_residuals), "n_residuals")
     if (length(residual_to_study) != length(pooled_residuals))
@@ -708,7 +709,7 @@ determine_bin_count_stone_expert <- function(pooled_residuals, pooled_residuals_
 
     .result <- .Call("determine_bin_count_stone_expert_call", pooled_residuals, pooled_residuals_perm, residual_to_study, n_studies, max_n_reps_all_studies, n_neighbors, bin_count_mode, m_min, m_max, min_residuals_per_bin, lower_residual_range_quantile, upper_residual_range_quantile)
     .arguments <- c("pooled_residuals", "pooled_residuals_perm", "n_residuals", "residual_to_study", "n_studies", "max_n_reps_all_studies", "n_neighbors", "selected_n_bins", "stone_failed", "shared_residual_range_low", "shared_residual_range_high", "n_pooled_residuals", "min_bin_occupancy", "mean_bin_occupancy", "max_bin_occupancy", "sturges_bins", "fd_bins", "tmp_bin_counts", "tmp_residual_to_study_perm", "tmp_study_block_sizes", "bin_count_mode", "m_min", "m_max", "min_residuals_per_bin", "lower_residual_range_quantile", "upper_residual_range_quantile", "ierr")
-    .sources <- c(NA_character_, NA_character_, "pooled_residuals", NA_character_, "tmp_study_block_sizes", NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_)
+    .sources <- c(NA_character_, NA_character_, "pooled_residuals", NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_)
     .status <- check_err_code(.result$ierr, .arguments, .sources)
 
     list(

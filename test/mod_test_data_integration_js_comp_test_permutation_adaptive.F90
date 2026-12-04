@@ -755,7 +755,7 @@ contains
         ! Plain wrapper: a repeated value.
         call adaptive_on_assignment(expression, [1_int32, 2_int32, 3_int32, 4_int32, 5_int32, 6_int32, 7_int32, 8_int32, &
                                                  9_int32, 9_int32, 11_int32, 12_int32], result, ierr)
-        call assert_err(ierr, ERR_INVALID_INPUT, name//"wrapper: repeated value", arg_pos=0_int32)
+        call assert_err(ierr, ERR_INVALID_INPUT, name//"wrapper: repeated value", arg_pos=6_int32)
 
         ! A construction status other than ok, with the neighborhood count within the capacity.
         call reference_means_residuals(expression, gene_means, residuals)

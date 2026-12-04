@@ -675,8 +675,8 @@ contains
         call assert_equal_array_real_nan_exact(permuted, observed, size(observed, kind=int32), name//"values unchanged")
     end subroutine test_knn_within_study_permutation_keeps_values
 
-    !> Invalid inputs of the k-NN assignment run: through the plain wrapper (runtime errors carry no
-    !| position there) and through the implementation (each names its argument).
+    !> Invalid inputs of the k-NN assignment run: through the plain wrapper and through the implementation
+    !| (each names its argument, the wrapper in its own dummy list).
     subroutine test_knn_on_assignment_rejects_invalid_input()
         character(*), parameter :: name = "test_knn_on_assignment_rejects_invalid_input: "
         real(real64), allocatable :: expression(:, :, :), empty_study(:, :, :)
@@ -691,14 +691,14 @@ contains
         ! Plain wrapper.
         call knn_on_assignment(expression, [1_int32, 1_int32, 3_int32, 4_int32, 5_int32, 6_int32, 7_int32, 8_int32, &
                                             9_int32, 10_int32, 11_int32, 12_int32], result, ierr)
-        call assert_err(ierr, ERR_INVALID_INPUT, name//"repeated value rejected", arg_pos=0_int32)
+        call assert_err(ierr, ERR_INVALID_INPUT, name//"repeated value rejected", arg_pos=6_int32)
         call assert_true(all(ieee_is_nan(result)), name//"result NaN on error")
         call knn_on_assignment(expression, identity(11_int32), result, ierr)
-        call assert_err(ierr, ERR_INVALID_INPUT, name//"n_samples below the sample count rejected", arg_pos=0_int32)
+        call assert_err(ierr, ERR_INVALID_INPUT, name//"n_samples below the sample count rejected", arg_pos=5_int32)
         call knn_on_assignment(expression, identity(13_int32), result, ierr)
-        call assert_err(ierr, ERR_INVALID_INPUT, name//"n_samples above the sample count rejected", arg_pos=0_int32)
+        call assert_err(ierr, ERR_INVALID_INPUT, name//"n_samples above the sample count rejected", arg_pos=5_int32)
         call knn_on_assignment(empty_study, identity(8_int32), result, ierr)
-        call assert_err(ierr, ERR_INVALID_INPUT, name//"study without samples rejected", arg_pos=0_int32)
+        call assert_err(ierr, ERR_INVALID_INPUT, name//"study without samples rejected", arg_pos=4_int32)
         call knn_on_assignment(expression, [0_int32, 2_int32, 3_int32, 4_int32, 5_int32, 6_int32, 7_int32, 8_int32, &
                                             9_int32, 10_int32, 11_int32, 12_int32], result, ierr)
         call assert_err(ierr, ERR_INVALID_INPUT, name//"value 0 rejected by the wrapper", arg_pos=6_int32)

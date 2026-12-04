@@ -7710,7 +7710,7 @@ contains
 
     !> Issue #217 (D4): a reversed range is a runtime error. build_adaptive_final_fixture with the
     !| ranges [1,3] (valid) and [3,2]: the second point stops the checks with ERR_INVALID_INPUT,
-    !| its position cleared by the wrapper (a runtime error, not a wrapper validation), and the
+    !| naming the 7th argument, the ranges (a runtime error, not a wrapper validation), and the
     !| routine returns before Pass B: the bin counts and p-values keep their sentinels.
     subroutine test_run_adaptive_reversed_range_sets_ierr()
         real(real64) :: gene_means(3, 2), residuals(2, 3, 2)
@@ -7721,14 +7721,14 @@ contains
         call build_adaptive_final_fixture(gene_means, residuals)
         call run_adaptive_final(gene_means, residuals, reshape([1, 3, 3, 2], [2, 2]), out, ierr, &
                                 min_residuals_per_bin=1_int32)
-        call assert_err(ierr, ERR_INVALID_INPUT, name//"first > last", arg_pos=0_int32)
+        call assert_err(ierr, ERR_INVALID_INPUT, name//"first > last", arg_pos=7_int32)
         call assert_equal_array_int(out%n_bins, [-7, -7], 2_int32, name//"Pass B never ran")
     end subroutine test_run_adaptive_reversed_range_sets_ierr
 
     !> Issue #217 (D4b): a range reaching past the non-NaN pooled means is a runtime error.
     !| build_adaptive_final_fixture has 5 non-NaN means of G*S = 6 entries, so [4,6] passes the
     !| wrapper's bound (6 <= G*S) but its position 6 is study 2's NaN-padded gene:
-    !| ERR_INVALID_INPUT with no argument position, and no Pass B.
+    !| ERR_INVALID_INPUT at the 7th argument (the ranges), and no Pass B.
     subroutine test_run_adaptive_range_beyond_valid_pool_sets_ierr()
         real(real64) :: gene_means(3, 2), residuals(2, 3, 2)
         integer(int32) :: ierr
@@ -7738,7 +7738,7 @@ contains
         call build_adaptive_final_fixture(gene_means, residuals)
         call run_adaptive_final(gene_means, residuals, reshape([1, 3, 4, 6], [2, 2]), out, ierr, &
                                 min_residuals_per_bin=1_int32)
-        call assert_err(ierr, ERR_INVALID_INPUT, name//"last beyond the non-NaN means", arg_pos=0_int32)
+        call assert_err(ierr, ERR_INVALID_INPUT, name//"last beyond the non-NaN means", arg_pos=7_int32)
         call assert_equal_array_int(out%n_bins, [-7, -7], 2_int32, name//"Pass B never ran")
 
         ! the same point ending at the last non-NaN position 5 is accepted
@@ -7751,7 +7751,7 @@ contains
     !> Issue #217 (D5): a (point, study) pair without a gene is a runtime error, since the
     !| consensus pmf averages over every study. build_adaptive_final_fixture with [1,3] and [5,5]:
     !| position 5 is flat 3, study 1's gene 3 alone, so study 2 has none -> ERR_INVALID_INPUT
-    !| without an argument position, no Pass B; the checks have already decoded both points.
+    !| at the 7th argument (the ranges), no Pass B; the checks have already decoded both points.
     subroutine test_run_adaptive_empty_study_sets_ierr()
         real(real64) :: gene_means(3, 2), residuals(2, 3, 2)
         integer(int32) :: ierr
@@ -7761,7 +7761,7 @@ contains
         call build_adaptive_final_fixture(gene_means, residuals)
         call run_adaptive_final(gene_means, residuals, reshape([1, 3, 5, 5], [2, 2]), out, ierr, &
                                 min_residuals_per_bin=1_int32)
-        call assert_err(ierr, ERR_INVALID_INPUT, name//"study 2 has no gene", arg_pos=0_int32)
+        call assert_err(ierr, ERR_INVALID_INPUT, name//"study 2 has no gene", arg_pos=7_int32)
         call assert_equal_array_int(out%n_per_point, [2, 1, 1, 0], 4_int32, name//"decoded counts", n_rows=2_int32)
         call assert_equal_array_int(out%n_bins, [-7, -7], 2_int32, name//"Pass B never ran")
     end subroutine test_run_adaptive_empty_study_sets_ierr
@@ -10646,7 +10646,7 @@ contains
 
     !> A `max_n_points_candidate` one below the bound (199 for the default grid's first `n_points`
     !| of 200, `max_n_neighbors_candidate` correct) is rejected by the implementation's joint
-    !| capacity check: ERR_INVALID_INPUT with no argument position through the wrapper,
+    !| capacity check: ERR_INVALID_INPUT at the points capacity (argument 8) through the wrapper,
     !| `n_admissible_evaluated = 0`, instead of the 200th reference point being written past the
     !| arrays it sizes. The exact bounds run the search to completion. The check uses the call's
     !| grid options: the capacity (200, 6) that fits the default grid is rejected for the grid of
@@ -10662,7 +10662,7 @@ contains
                                     [ERR_OK, 200_int32, 6_int32], 3_int32, name//"bounds of the 300-gene default grid")
 
         call run_fixed_k_search_with_bounds(max_n_points_candidate - 1_int32, max_n_neighbors_candidate, ierr, n_admissible)
-        call assert_err(ierr, ERR_INVALID_INPUT, name//"rejected by the implementation, no position", 0_int32)
+        call assert_err(ierr, ERR_INVALID_INPUT, name//"rejected by the implementation, at the points capacity", 8_int32)
         call assert_equal_int(n_admissible, 0_int32, name//"rejected: n_admissible_evaluated is 0")
 
         call run_fixed_k_search_with_bounds(max_n_points_candidate, max_n_neighbors_candidate, ierr, n_admissible)
@@ -10670,7 +10670,7 @@ contains
 
         call run_fixed_k_search_with_bounds(max_n_points_candidate, max_n_neighbors_candidate, ierr, n_admissible, &
                                             grid_points_factor=GRID_300_POINTS_FACTOR, grid_min_points=GRID_300_MIN_POINTS)
-        call assert_err(ierr, ERR_INVALID_INPUT, name//"the default grid's bounds are too small for a larger grid", 0_int32)
+        call assert_err(ierr, ERR_INVALID_INPUT, name//"the default grid's bounds are too small for a larger grid", 8_int32)
         call assert_equal_int(n_admissible, 0_int32, name//"larger grid: n_admissible_evaluated is 0")
 
         call calc_js_comp_test_candidate_bounds(300_int32, grid_points_bound, grid_neighbors_bound, &
@@ -10685,7 +10685,7 @@ contains
 
     !> A `max_n_neighbors_candidate` one below the bound (5 for the default grid's largest
     !| `n_neighbors` of 6, `max_n_points_candidate` correct) is rejected by the implementation's
-    !| joint capacity check (ERR_INVALID_INPUT, no argument position through the wrapper,
+    !| joint capacity check (ERR_INVALID_INPUT at the neighbors capacity, argument 9, through the wrapper,
     !| `n_admissible_evaluated = 0`), instead of the 6th neighbor being written past the arrays it
     !| sizes.
     subroutine test_param_search_rejects_undersized_max_n_neighbors_candidate()
@@ -10697,7 +10697,7 @@ contains
                                     [ERR_OK, 200_int32, 6_int32], 3_int32, name//"bounds of the 300-gene default grid")
 
         call run_fixed_k_search_with_bounds(max_n_points_candidate, max_n_neighbors_candidate - 1_int32, ierr, n_admissible)
-        call assert_err(ierr, ERR_INVALID_INPUT, name//"rejected by the implementation, no position", 0_int32)
+        call assert_err(ierr, ERR_INVALID_INPUT, name//"rejected by the implementation, at the neighbors capacity", 9_int32)
         call assert_equal_int(n_admissible, 0_int32, name//"rejected: n_admissible_evaluated is 0")
     end subroutine test_param_search_rejects_undersized_max_n_neighbors_candidate
 
@@ -10770,7 +10770,8 @@ contains
     !| For each count and option set: the producer's bounds cover the real grid in both
     !| `neighborhood_size_mode`s (`max_n_points_candidate` equals its first `n_points` exactly,
     !| `max_n_neighbors_candidate` is at least its largest `n_neighbors`), and one below either
-    !| bound is rejected by the search's capacity check (ERR_INVALID_INPUT, no position,
+    !| bound is rejected by the search's capacity check (ERR_INVALID_INPUT at argument 8 for the points
+    !| capacity and 9 for the neighbors capacity,
     !| `n_admissible_evaluated = 0`), or by the wrapper's DM_MIN(1) at its own position when the
     !| bound is 1. Those rejections return before any work, so the sweep stays cheap; that the exact
     !| bounds pass the check needs a search run, so it is checked at a few gene counts only
@@ -10805,12 +10806,12 @@ contains
 
                 call validate_fixed_k_bounds(n_genes, max_points - 1_int32, max_neighbors, points_factors(i_set), &
                                              min_points(i_set), ierr, n_admissible)
-                call assert_err(ierr, ERR_INVALID_INPUT, name//"points bound - 1 fails, G="//trim(genes_text), 0_int32)
+                call assert_err(ierr, ERR_INVALID_INPUT, name//"points bound - 1 fails, G="//trim(genes_text), 8_int32)
                 call assert_equal_int(n_admissible, 0_int32, name//"points bound - 1: nothing evaluated, G="//trim(genes_text))
                 call validate_fixed_k_bounds(n_genes, max_points, max_neighbors - 1_int32, points_factors(i_set), &
                                              min_points(i_set), ierr, n_admissible)
                 if (max_neighbors > 1_int32) then
-                    call assert_err(ierr, ERR_INVALID_INPUT, name//"neighbors bound - 1 fails, G="//trim(genes_text), 0_int32)
+                    call assert_err(ierr, ERR_INVALID_INPUT, name//"neighbors bound - 1 fails, G="//trim(genes_text), 9_int32)
                     call assert_equal_int(n_admissible, 0_int32, &
                                           name//"neighbors bound - 1: nothing evaluated, G="//trim(genes_text))
                 else

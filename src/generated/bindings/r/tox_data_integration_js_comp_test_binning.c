@@ -3,7 +3,7 @@
 #include <R.h>
 #include <Rinternals.h>
 #include "tox_marshal.h"
-// tox_marshal.h 0e5d25b7db337126 -- its hash, so that fpm, which only hashes this file, recompiles it when the header changes
+// tox_marshal.h 25dda4e16d30637c -- its hash, so that fpm, which only hashes this file, recompiles it when the header changes
 
 // the Fortran C-ABI symbols this module calls
 void estimate_bin_count_c(const double*, const int*, const int*, const int*, const double*, int*, int*, int*, int*);
@@ -215,7 +215,8 @@ SEXP determine_bin_count_occupancy_expert_call(SEXP pooled_residuals, SEXP poole
     int max_bin_occupancy = 0;
     int sturges_bins = 0;
     int fd_bins = 0;
-    int* tmp_bin_counts = (int*) R_alloc(256, sizeof(int));
+    R_xlen_t _n_tmp_bin_counts = tox_count("tmp_bin_counts", 256.0);
+    int* tmp_bin_counts = (int*) R_alloc((size_t) _n_tmp_bin_counts, sizeof(int));
     int ierr = 0;
 
     determine_bin_count_occupancy_expert_c(
@@ -509,9 +510,12 @@ SEXP determine_bin_count_stone_expert_call(SEXP pooled_residuals, SEXP pooled_re
     int max_bin_occupancy = 0;
     int sturges_bins = 0;
     int fd_bins = 0;
-    int* tmp_bin_counts = (int*) R_alloc(256, sizeof(int));
-    int* tmp_residual_to_study_perm = (int*) R_alloc(n_residuals, sizeof(int));
-    int* tmp_study_block_sizes = (int*) R_alloc(_v_n_studies, sizeof(int));
+    R_xlen_t _n_tmp_bin_counts = tox_count("tmp_bin_counts", 256.0);
+    int* tmp_bin_counts = (int*) R_alloc((size_t) _n_tmp_bin_counts, sizeof(int));
+    R_xlen_t _n_tmp_residual_to_study_perm = tox_count("tmp_residual_to_study_perm", (double) n_residuals);
+    int* tmp_residual_to_study_perm = (int*) R_alloc((size_t) _n_tmp_residual_to_study_perm, sizeof(int));
+    R_xlen_t _n_tmp_study_block_sizes = tox_count("tmp_study_block_sizes", (double) _v_n_studies);
+    int* tmp_study_block_sizes = (int*) R_alloc((size_t) _n_tmp_study_block_sizes, sizeof(int));
     int ierr = 0;
 
     determine_bin_count_stone_expert_c(

@@ -52,7 +52,7 @@
 #' Generated from the Fortran procedure \code{tox_data_integration_js_comp_test_run::run_js_comp_test}, whose argument names
 #' are the ones an error message reports.
 #'
-#' This entry point computes \code{gene_means_perms}, \code{tmp_neighborhood_residuals_gathered}, \code{tmp_pooled_residuals}, \code{tmp_pooled_residuals_perm}, \code{tmp_bin_counts_search}, \code{tmp_residual_to_study_perm}, \code{tmp_study_block_ends}, \code{tmp_study_block_sizes} and \code{tmp_point_n_neighbors} for you and runs \code{prepare_gene_means_perms} first, which may answer the call outright.
+#' This entry point computes \code{gene_means_perms} for you and runs \code{prepare_gene_means_perms} first, which may answer the call outright.
 #' Call \code{run_js_comp_test_expert} to do that yourself.
 #'
 #' @param n_neighbors a integer scalar. Number of neighbors per neighborhood
@@ -139,6 +139,7 @@ run_js_comp_test <- function(n_neighbors, gene_means, residuals, x_star, min_res
     upper_residual_range_quantile <- .tox_as_double_scalar(upper_residual_range_quantile, "upper_residual_range_quantile")
     bin_count_mode <- .tox_as_mode(bin_count_mode, "bin_count_mode", c("bin_count_occupancy", "bin_count_stone_equal", "bin_count_stone_size_weighted", "bin_count_stone_pooled"))
     divergence_mode <- .tox_as_mode(divergence_mode, "divergence_mode", c("divergence_symmetric", "divergence_pairwise_k2"))
+    .tox_check_extent(n_neighbors, "n_neighbors")
     if (dim(residuals)[2] != dim(gene_means)[1])
         .tox_shape_error("residuals", 2L, dim(residuals)[2], "'gene_means' implies max_n_genes_all_studies == ", dim(gene_means)[1], "max_n_reps_all_studies, max_n_genes_all_studies, n_studies")
     if (dim(residuals)[3] != dim(gene_means)[2])
@@ -146,7 +147,7 @@ run_js_comp_test <- function(n_neighbors, gene_means, residuals, x_star, min_res
 
     .result <- .Call("run_js_comp_test_call", n_neighbors, gene_means, residuals, x_star, min_residuals_per_bin, m_min, m_max, gamma_occupancy, lower_residual_range_quantile, upper_residual_range_quantile, bin_count_mode, divergence_mode)
     .arguments <- c("n_studies", "max_n_genes_all_studies", "max_n_reps_all_studies", "n_points", "n_neighbors", "gene_means", "residuals", "x_star", "neighborhood_indices", "neighborhood_range", "n_bins_per_point", "shared_residual_range_low", "shared_residual_range_high", "max_n_bins_per_point", "occupancy_failed", "n_pooled_residuals", "min_bin_occupancy", "mean_bin_occupancy", "max_bin_occupancy", "sturges_bins", "fd_bins", "pmfs", "counts", "included_n_reps", "mean_pmf", "mean_pmf_counts", "mean_pmf_included_n_reps", "js_divergences", "weights", "global_js_divergence", "min_residuals_per_bin", "m_min", "m_max", "gamma_occupancy", "lower_residual_range_quantile", "upper_residual_range_quantile", "bin_count_mode", "divergence_mode", "ierr")
-    .sources <- c("gene_means", "gene_means", "residuals", "x_star", "neighborhood_indices", NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_)
+    .sources <- c("gene_means", "gene_means", "residuals", "x_star", NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_)
     .status <- check_err_code(.result$ierr, .arguments, .sources)
 
     list(
@@ -227,8 +228,8 @@ run_js_comp_test <- function(n_neighbors, gene_means, residuals, x_star, min_res
 #' Generated from the Fortran procedure \code{tox_data_integration_js_comp_test_run::run_js_comp_test_expert}, whose argument names
 #' are the ones an error message reports.
 #'
-#' The expert entry point: you supply \code{gene_means_perms}, \code{tmp_neighborhood_residuals_gathered}, \code{tmp_pooled_residuals}, \code{tmp_pooled_residuals_perm}, \code{tmp_bin_counts_search}, \code{tmp_residual_to_study_perm}, \code{tmp_study_block_ends}, \code{tmp_study_block_sizes} and \code{tmp_point_n_neighbors} yourself.
-#' \code{run_js_comp_test} computes \code{gene_means_perms}, \code{tmp_neighborhood_residuals_gathered}, \code{tmp_pooled_residuals}, \code{tmp_pooled_residuals_perm}, \code{tmp_bin_counts_search}, \code{tmp_residual_to_study_perm}, \code{tmp_study_block_ends}, \code{tmp_study_block_sizes} and \code{tmp_point_n_neighbors} for you and runs \code{prepare_gene_means_perms} first, which may answer the call outright.
+#' The expert entry point: you supply \code{gene_means_perms} yourself.
+#' \code{run_js_comp_test} computes \code{gene_means_perms} for you and runs \code{prepare_gene_means_perms} first, which may answer the call outright.
 #'
 #' @param n_neighbors a integer scalar. Number of neighbors per neighborhood
 #'   The minimum valid value is `1`.
@@ -321,6 +322,7 @@ run_js_comp_test_expert <- function(n_neighbors, gene_means, gene_means_perms, r
     upper_residual_range_quantile <- .tox_as_double_scalar(upper_residual_range_quantile, "upper_residual_range_quantile")
     bin_count_mode <- .tox_as_mode(bin_count_mode, "bin_count_mode", c("bin_count_occupancy", "bin_count_stone_equal", "bin_count_stone_size_weighted", "bin_count_stone_pooled"))
     divergence_mode <- .tox_as_mode(divergence_mode, "divergence_mode", c("divergence_symmetric", "divergence_pairwise_k2"))
+    .tox_check_extent(n_neighbors, "n_neighbors")
     if (dim(gene_means_perms)[1] != dim(gene_means)[1])
         .tox_shape_error("gene_means_perms", 1L, dim(gene_means_perms)[1], "'gene_means' implies max_n_genes_all_studies == ", dim(gene_means)[1], "max_n_genes_all_studies, n_studies")
     if (dim(gene_means_perms)[2] != dim(gene_means)[2])
@@ -332,7 +334,7 @@ run_js_comp_test_expert <- function(n_neighbors, gene_means, gene_means_perms, r
 
     .result <- .Call("run_js_comp_test_expert_call", n_neighbors, gene_means, gene_means_perms, residuals, x_star, min_residuals_per_bin, m_min, m_max, gamma_occupancy, lower_residual_range_quantile, upper_residual_range_quantile, bin_count_mode, divergence_mode)
     .arguments <- c("n_studies", "max_n_genes_all_studies", "max_n_reps_all_studies", "n_points", "n_neighbors", "gene_means", "gene_means_perms", "residuals", "x_star", "neighborhood_indices", "neighborhood_range", "n_bins_per_point", "shared_residual_range_low", "shared_residual_range_high", "max_n_bins_per_point", "occupancy_failed", "n_pooled_residuals", "min_bin_occupancy", "mean_bin_occupancy", "max_bin_occupancy", "sturges_bins", "fd_bins", "pmfs", "counts", "included_n_reps", "mean_pmf", "mean_pmf_counts", "mean_pmf_included_n_reps", "js_divergences", "weights", "global_js_divergence", "tmp_neighborhood_residuals_gathered", "tmp_pooled_residuals", "tmp_pooled_residuals_perm", "tmp_bin_counts_search", "tmp_residual_to_study_perm", "tmp_study_block_ends", "tmp_study_block_sizes", "tmp_point_n_neighbors", "min_residuals_per_bin", "m_min", "m_max", "gamma_occupancy", "lower_residual_range_quantile", "upper_residual_range_quantile", "bin_count_mode", "divergence_mode", "ierr")
-    .sources <- c("gene_means", "gene_means", "residuals", "x_star", "neighborhood_indices", NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_)
+    .sources <- c("gene_means", "gene_means", "residuals", "x_star", NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_)
     .status <- check_err_code(.result$ierr, .arguments, .sources)
 
     list(
