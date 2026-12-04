@@ -21,7 +21,8 @@
 !| `join_method`) and
 !| [[tox_data_integration_js_comp_test_search_impl(module):check_effect_size_plateau_condition_impl(interface)]]
 !| (the relative change of each study's observed JSD between successive candidates); a search's
-!| `plateau_mode` selects which of them stops it. Both searches evaluate at most
+!| `plateau_mode` selects which of them stops it, by default the change of the observed JSD.
+!| Both searches evaluate at most
 !| [[tox_data_integration_js_comp_test_search_impl(module):MAX_CANDIDATE_PAIRS(variable)]] candidates.
 module tox_data_integration_js_comp_test_search_impl
     use f42_safeguard
@@ -40,33 +41,34 @@ module tox_data_integration_js_comp_test_search_impl
              MODE_PLATEAU_BOTH, MAX_CANDIDATE_PAIRS, NOT_COMPUTED
 
     ! `join_method`'s mode table; the `METHOD_` prefix follows from the argument name `join_method`.
-    ! Plain parameters: no DM_DEFAULT and no other module needs the numbers themselves.
-    integer(int32), parameter :: METHOD_JOIN_MIN = 0_int32
+    ! The numbers are the M_METHOD_JOIN_* of src/tox/data_integration/macros.h: the study-label
+    ! Permutation-Test needs M_METHOD_JOIN_MIN itself as a DM_DEFAULT.
+    integer(int32), parameter :: METHOD_JOIN_MIN = M_METHOD_JOIN_MIN
         !! Join method: succeeds only once every study's confidence-interval overlap exceeds the
         !! threshold, in [[tox_data_integration_js_comp_test_search_impl(module):check_plateau_condition_impl(interface)]]
-    integer(int32), parameter :: METHOD_JOIN_MAX = 1_int32
+    integer(int32), parameter :: METHOD_JOIN_MAX = M_METHOD_JOIN_MAX
         !! Join method: succeeds once any one study's confidence-interval overlap exceeds the
         !! threshold, in [[tox_data_integration_js_comp_test_search_impl(module):check_plateau_condition_impl(interface)]]
-    integer(int32), parameter :: METHOD_JOIN_MEDIAN = 2_int32
-        !! Join method: succeeds once a majority of studies' confidence-interval overlaps exceed
-        !! the threshold, in [[tox_data_integration_js_comp_test_search_impl(module):check_plateau_condition_impl(interface)]]
+    integer(int32), parameter :: METHOD_JOIN_MEDIAN = M_METHOD_JOIN_MEDIAN
+        !! Join method: succeeds once at least half of the studies' confidence-interval overlaps
+        !! exceed the threshold, in [[tox_data_integration_js_comp_test_search_impl(module):check_plateau_condition_impl(interface)]]
 
     ! M_MAX_CANDIDATE_PAIRS is defined in src/tox/data_integration/macros.h: both searches need the
     ! number itself as the extent of their candidate and trace arrays.
     integer(int32), parameter :: MAX_CANDIDATE_PAIRS = M_MAX_CANDIDATE_PAIRS
-        !! Most candidates either search evaluates. The fixed-k search derives its
+        !! Most candidates either search evaluates. The fixed-k grid holds at most
         !! [[tox_data_integration_js_comp_test_fixed_k_search_impl(module):MAX_POINT_CANDIDATES(variable)]]
-        !! from it as `MAX_CANDIDATE_PAIRS / size(KX_FACTORS)` (16 / 2 = 8,
-        !! [[tox_data_integration_js_comp_test_fixed_k_search_impl(module):KX_FACTORS(variable)]]);
-        !! the adaptive search caps its candidate count at the same value
+        !! (8) decayed candidates plus its floor, well within it; the adaptive search caps its
+        !! candidate count at this value
 
     ! `plateau_mode`'s mode table, from the M_MODE_PLATEAU_* of src/tox/data_integration/macros.h:
-    ! M_MODE_PLATEAU_CI_OVERLAP is also both searches' DM_DEFAULT, which cannot name a Fortran
+    ! M_MODE_PLATEAU_EFFECT_SIZE is also both searches' DM_DEFAULT, which cannot name a Fortran
     ! parameter, and the family is kept together.
     integer(int32), parameter :: MODE_PLATEAU_CI_OVERLAP = M_MODE_PLATEAU_CI_OVERLAP
         !! Plateau mode: CI overlap only
     integer(int32), parameter :: MODE_PLATEAU_EFFECT_SIZE = M_MODE_PLATEAU_EFFECT_SIZE
-        !! Plateau mode: relative-effect-size stability only
+        !! Plateau mode: relative-effect-size stability only (the change of the observed JSD
+        !! values from candidate to candidate); the default of both parameter searches
     integer(int32), parameter :: MODE_PLATEAU_BOTH = M_MODE_PLATEAU_BOTH
         !! Plateau mode: either CI overlap or relative-effect-size stability
 
@@ -253,7 +255,7 @@ contains
             !! |--------|-------|
             !! | Minimum overlap (all studies must pass) | [[tox_data_integration_js_comp_test_search_impl(module):METHOD_JOIN_MIN(variable)]] |
             !! | Maximum overlap (any one study passes) | [[tox_data_integration_js_comp_test_search_impl(module):METHOD_JOIN_MAX(variable)]] |
-            !! | Median overlap (a majority must pass) | [[tox_data_integration_js_comp_test_search_impl(module):METHOD_JOIN_MEDIAN(variable)]] |
+            !! | Median overlap (at least half of the studies must pass) | [[tox_data_integration_js_comp_test_search_impl(module):METHOD_JOIN_MEDIAN(variable)]] |
         real(real64), intent(in) :: succeeding_ci_overlap
             !! Minimum fractional overlap with the best candidate's interval for a study to pass
             !! DM_MIN(0.0_real64)
@@ -310,7 +312,10 @@ contains
     !| for each study `i`, the relative change of the observed global JSD between successive
     !| admissible candidates,
     !| `delta(i) = |global_js_divergence(i) - prev_global_js_divergence(i)| / max(prev_global_js_divergence(i),
-    !| delta_epsilon)`, is summarized by its median (`delta_median`) and maximum (`delta_max`). A
+    !| delta_epsilon)`, or 0 when the absolute change `|global_js_divergence(i) -
+    !| prev_global_js_divergence(i)|` is at most `delta_abs_tolerance` (so that small random changes
+    !| of a tiny JSD do not look like large relative changes), is summarized by its median
+    !| (`delta_median`) and maximum (`delta_max`). A
     !| plateau is found once both stay below their thresholds for
     !| `delta_min_consecutive_transitions` consecutive transitions, counted across calls in
     !| `n_consecutive_ok`.
@@ -321,7 +326,7 @@ contains
                                                              has_previous, delta_median_threshold, delta_max_threshold, &
                                                              delta_epsilon, delta_min_consecutive_transitions, &
                                                              n_consecutive_ok, delta, delta_median, delta_max, &
-                                                             plateau_found, tmp_delta_perm)
+                                                             plateau_found, tmp_delta_perm, delta_abs_tolerance)
         integer(int32), intent(in) :: n_studies
             !! Number of studies
         real(real64), intent(in) :: global_js_divergence(n_studies)
@@ -350,8 +355,9 @@ contains
             !! not qualify or `has_previous` is `.false.`
             !! DM_MIN(0_int32)
         real(real64), intent(out) :: delta(n_studies)
-            !! Per-study relative JSD change from the previous admissible candidate; `-1.0_real64`
-            !! throughout iff `.not. has_previous`
+            !! Per-study relative JSD change from the previous admissible candidate, 0 for a study
+            !! whose absolute change is at most `delta_abs_tolerance`; `-1.0_real64` throughout iff
+            !! `.not. has_previous`
         real(real64), intent(out) :: delta_median
             !! Median of `delta` across studies; `-1.0_real64` iff `.not. has_previous`
         real(real64), intent(out) :: delta_max
@@ -360,8 +366,15 @@ contains
             !! `.true.` once `n_consecutive_ok` reaches `delta_min_consecutive_transitions`
         integer(int32), intent(out) :: tmp_delta_perm(n_studies)
             !! Working array: sorting permutation for `delta`, used to compute `delta_median`
+        real(real64), intent(in), optional :: delta_abs_tolerance
+            !! M_DELTA_ABS_TOLERANCE_DOC
+            !! DM_MIN(0.0_real64)
+            !! DM_DEFAULT(M_DELTA_ABS_TOLERANCE_DEFAULT)
 
         integer(int32) :: i_study
+        real(real64) :: actual_delta_abs_tolerance, change
+
+        M_DEFAULT_VAL(delta_abs_tolerance, actual_delta_abs_tolerance, M_DELTA_ABS_TOLERANCE_DEFAULT)
 
         if (.not. has_previous) then
             delta = NOT_COMPUTED
@@ -372,9 +385,16 @@ contains
             return
         end if
 
-        do concurrent(i_study=1:n_studies) shared(delta, global_js_divergence, prev_global_js_divergence, delta_epsilon)
-            delta(i_study) = abs(global_js_divergence(i_study) - prev_global_js_divergence(i_study)) &
-                            /max(prev_global_js_divergence(i_study), delta_epsilon)
+        ! A change within the absolute tolerance counts as none; with the tolerance 0 only a zero
+        ! change does, which the relative formula maps to 0 as well.
+        do concurrent(i_study=1:n_studies) local(change) &
+                shared(delta, global_js_divergence, prev_global_js_divergence, delta_epsilon, actual_delta_abs_tolerance)
+            change = abs(global_js_divergence(i_study) - prev_global_js_divergence(i_study))
+            if (change <= actual_delta_abs_tolerance) then
+                delta(i_study) = 0.0_real64
+            else
+                delta(i_study) = change/max(prev_global_js_divergence(i_study), delta_epsilon)
+            end if
         end do
 
         call calc_median(delta, n_studies, tmp_delta_perm, delta_median)
@@ -404,9 +424,9 @@ contains
     !| public because both parameter searches call it. Every array dummy is a search buffer viewed
     !| packed at the candidate's sizes.
     pure subroutine score_candidate_histograms(n_points, max_n_bins, n_studies, n_bins_per_point, min_count, pmfs, counts, &
-                                               included_n_reps, mean_pmf, mean_pmf_counts, mean_pmf_included_n_reps, &
-                                               js_divergences, weights, global_js_divergence, confidence_interval, &
-                                               has_empty_study, all_bins_have_min_count)
+                                               included_n_reps, divergence_mode, mean_pmf, mean_pmf_counts, &
+                                               mean_pmf_included_n_reps, js_divergences, weights, global_js_divergence, &
+                                               confidence_interval, has_empty_study, all_bins_have_min_count)
         integer(int32), intent(in) :: n_points
             !! The candidate's number of reference points
         integer(int32), intent(in) :: max_n_bins
@@ -423,6 +443,8 @@ contains
             !! Every study's histogram counts
         integer(int32), intent(in) :: included_n_reps(n_points, n_studies)
             !! Every study's included-replicate counts
+        integer(int32), intent(in) :: divergence_mode
+            !! Forwarded to compute_consensus_divergences, one of the `MODE_DIVERGENCE_*` values
         real(real64), intent(out) :: mean_pmf(n_points, max_n_bins)
             !! The consensus pmf
         integer(int32), intent(out) :: mean_pmf_counts(n_points, max_n_bins)
@@ -430,7 +452,7 @@ contains
         integer(int32), intent(out) :: mean_pmf_included_n_reps(n_points)
             !! The consensus included-replicate counts
         real(real64), intent(out) :: js_divergences(n_points, n_studies)
-            !! Each study's per-point JSD against the consensus
+            !! Each study's per-point JSD, the one `divergence_mode` selects
         real(real64), intent(out) :: weights(n_points, n_studies)
             !! Each study's per-point weights
         real(real64), intent(out) :: global_js_divergence(n_studies)
@@ -455,7 +477,8 @@ contains
         if (.not. all_bins_have_min_count) return
 
         call compute_consensus_divergences(pmfs, mean_pmf, n_points, max_n_bins, max_n_bins, n_studies, included_n_reps, &
-                                           mean_pmf_included_n_reps, js_divergences, global_js_divergence, weights)
+                                           mean_pmf_included_n_reps, divergence_mode, js_divergences, &
+                                           global_js_divergence, weights)
         do i_study = 1, n_studies
             confidence_interval(1, i_study) = global_js_divergence(i_study)
             confidence_interval(2, i_study) = global_js_divergence(i_study)
@@ -487,10 +510,11 @@ contains
                                              n_admissible_evaluated, n_bootstraps, n_bootstrapping_top_k_jsds, &
                                              join_method, plateau_mode, succeeding_ci_overlap, delta_median_threshold, &
                                              delta_max_threshold, delta_epsilon, delta_min_consecutive_transitions, &
-                                             n_bins_per_point, occupancy_failed, n_pooled_residuals, min_bin_occupancy, &
+                                             delta_abs_tolerance, divergence_mode, n_bins_per_point, occupancy_failed, &
+                                             n_pooled_residuals, min_bin_occupancy, &
                                              mean_bin_occupancy, max_bin_occupancy, sturges_bins, fd_bins, &
                                              shared_residual_range_low, shared_residual_range_high, included_n_reps, &
-                                             mean_pmf_counts, mean_pmf_included_n_reps, counts, pmfs, mean_pmf, &
+                                             mean_pmf_included_n_reps, counts, pmfs, mean_pmf, &
                                              js_divergences, weights, global_js_divergence, confidence_interval, &
                                              trace_global_js_divergence, trace_ci_lower, trace_ci_upper, trace_ci_width, &
                                              trace_ci_width_relative, trace_ci_overlap, trace_delta, trace_delta_median, &
@@ -538,6 +562,10 @@ contains
             !! Forwarded to check_effect_size_plateau_condition_impl; also the floor of the relative CI width
         integer(int32), intent(in) :: delta_min_consecutive_transitions
             !! Forwarded to check_effect_size_plateau_condition_impl
+        real(real64), intent(in) :: delta_abs_tolerance
+            !! Forwarded to check_effect_size_plateau_condition_impl
+        integer(int32), intent(in) :: divergence_mode
+            !! Forwarded to the bootstrap, one of the `MODE_DIVERGENCE_*` values
         integer(int32), intent(in) :: n_bins_per_point(n_points)
             !! The candidate's bin count per reference point
         logical(c_bool), intent(in) :: occupancy_failed(n_points)
@@ -560,12 +588,10 @@ contains
             !! The candidate's R_high per reference point
         integer(int32), intent(in) :: included_n_reps(n_points, n_studies)
             !! Every study's included-replicate counts
-        integer(int32), intent(in) :: mean_pmf_counts(n_points, max_n_bins)
-            !! The consensus histogram counts, the bootstrap's pool
         integer(int32), intent(in) :: mean_pmf_included_n_reps(n_points)
             !! The consensus included-replicate counts
-        integer(int32), intent(out) :: counts(n_points, max_n_bins, n_studies)
-            !! Every study's histogram counts; bootstrap scratch here
+        integer(int32), intent(in) :: counts(n_points, max_n_bins, n_studies)
+            !! Every study's histogram counts, the bootstrap's pools
         real(real64), intent(out) :: pmfs(n_points, max_n_bins, n_studies)
             !! Every study's pmfs; bootstrap scratch here
         real(real64), intent(out) :: mean_pmf(n_points, max_n_bins)
@@ -701,18 +727,19 @@ contains
                                                       trace_delta(1:n_studies, n_admissible_evaluated), &
                                                       trace_delta_median(n_admissible_evaluated), &
                                                       trace_delta_max(n_admissible_evaluated), &
-                                                      effect_size_plateau_found, tmp_delta_perm)
+                                                      effect_size_plateau_found, tmp_delta_perm, delta_abs_tolerance)
         prev_global_js_divergence = global_js_divergence
 
         ! Same n_bootstraps/random_seed for every candidate, for comparability. The observed-value
-        ! arrays above double as the bootstrap's work arrays, passed whole and viewed packed.
-        call bootstrap_histogram_impl(n_bootstraps, max_n_bins, n_points, n_studies, mean_pmf_counts, &
+        ! arrays above double as the bootstrap's work arrays, passed whole and viewed packed; the
+        ! counts are passed whole the same way, as the bootstrap's input.
+        call bootstrap_histogram_impl(n_bootstraps, max_n_bins, n_points, n_studies, counts, &
                                       mean_pmf_included_n_reps, included_n_reps, &
                                       n_bootstrapping_top_k_jsds, confidence_interval, &
-                                      tmp_bootstrapping_top_k_jsds, counts, pmfs, mean_pmf, &
+                                      tmp_bootstrapping_top_k_jsds, pmfs, mean_pmf, &
                                       js_divergences, weights, global_js_divergence, tmp_point_pool, &
                                       tmp_point_draw, two_sided_bootstrapping_significance_level, random_seed, &
-                                      bootstrap_ierr)
+                                      divergence_mode, bootstrap_ierr)
         ! Defensive: the counts add up by construction, so only a failed rng allocation can
         ! land here (untested). Without the return the interval would stay at its zero-width
         ! [J, J] seed and could win the smallest-uncertainty ranking.

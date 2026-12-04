@@ -17,6 +17,11 @@ every candidate it tries is logged with a `STAT_ADAPTIVE_CANDIDATE_*` status of 
 builds the neighborhoods for the chosen knobs. `calc_adaptive_js_comp_test_bounds` sizes the
 work arrays for a caller that allocates its own.
 
+This adaptive search is the recommended way to choose the JS-Comp-Test's neighborhoods: they
+follow the local density of the gene means. The fixed-k search,
+:func:`tensor_omics.run_js_comp_test_parameter_search`,
+stays available.
+
 Python binding, generated from tox_data_integration_js_comp_test_adaptive_search. Do not edit.
 """
 
@@ -121,13 +126,15 @@ _lib.run_js_comp_test_adaptive_parameter_search_c.argtypes = (
     _ctypes.POINTER(_ctypes.c_int),
     _ctypes.POINTER(_ctypes.c_int),
     _np.ctypeslib.ndpointer(ndim=1),
+    _ctypes.POINTER(_ctypes.c_double),
+    _np.ctypeslib.ndpointer(ndim=1),
     _ctypes.POINTER(_ctypes.c_int),
 )
 
 #: The wrapped procedure's arguments, so an error can name one
-_RUN_JS_COMP_TEST_ADAPTIVE_PARAMETER_SEARCH_ARGUMENTS = ("n_studies", "max_n_genes_all_studies", "max_n_reps_all_studies", "gene_means", "residuals", "n_bootstraps", "join_method", "max_n_points_candidate", "k_start", "k_step", "k_max", "n_points", "n_bins_per_point", "shared_residual_range_low", "shared_residual_range_high", "best_candidate_confidence_interval", "plateau_established", "n_admissible_evaluated", "trace_k_start", "trace_k_step", "trace_k_max", "trace_n_points", "trace_global_js_divergence", "trace_ci_lower", "trace_ci_upper", "trace_ci_width", "trace_ci_width_relative", "trace_ci_overlap", "trace_delta", "trace_delta_median", "trace_delta_max", "trace_selected_n_bins", "trace_occupancy_failed", "trace_n_pooled_residuals", "trace_min_bin_occupancy", "trace_mean_bin_occupancy", "trace_max_bin_occupancy", "trace_sturges_bins", "trace_fd_bins", "trace_shared_residual_range_low", "trace_shared_residual_range_high", "n_candidates_tried", "candidate_k_start", "candidate_n_points", "candidate_status", "min_residuals_per_bin", "min_neighbor_overlap", "succeeding_ci_overlap", "plateau_mode", "delta_median_threshold", "delta_max_threshold", "delta_epsilon", "delta_min_consecutive_transitions", "m_min", "m_max", "gamma_occupancy", "lower_residual_range_quantile", "upper_residual_range_quantile", "two_sided_bootstrapping_significance_level", "random_seed", "tau", "mad_distance_factor", "max_pooled_residuals", "min_study_neighbors", "bin_count_mode", "ierr",)
+_RUN_JS_COMP_TEST_ADAPTIVE_PARAMETER_SEARCH_ARGUMENTS = ("n_studies", "max_n_genes_all_studies", "max_n_reps_all_studies", "gene_means", "residuals", "n_bootstraps", "join_method", "max_n_points_candidate", "k_start", "k_step", "k_max", "n_points", "n_bins_per_point", "shared_residual_range_low", "shared_residual_range_high", "best_candidate_confidence_interval", "plateau_established", "n_admissible_evaluated", "trace_k_start", "trace_k_step", "trace_k_max", "trace_n_points", "trace_global_js_divergence", "trace_ci_lower", "trace_ci_upper", "trace_ci_width", "trace_ci_width_relative", "trace_ci_overlap", "trace_delta", "trace_delta_median", "trace_delta_max", "trace_selected_n_bins", "trace_occupancy_failed", "trace_n_pooled_residuals", "trace_min_bin_occupancy", "trace_mean_bin_occupancy", "trace_max_bin_occupancy", "trace_sturges_bins", "trace_fd_bins", "trace_shared_residual_range_low", "trace_shared_residual_range_high", "n_candidates_tried", "candidate_k_start", "candidate_n_points", "candidate_status", "min_residuals_per_bin", "min_neighbor_overlap", "succeeding_ci_overlap", "plateau_mode", "delta_median_threshold", "delta_max_threshold", "delta_epsilon", "delta_min_consecutive_transitions", "m_min", "m_max", "gamma_occupancy", "lower_residual_range_quantile", "upper_residual_range_quantile", "two_sided_bootstrapping_significance_level", "random_seed", "tau", "mad_distance_factor", "max_pooled_residuals", "min_study_neighbors", "bin_count_mode", "delta_abs_tolerance", "divergence_mode", "ierr",)
 #: For a derived argument, the one the caller passed it in
-_RUN_JS_COMP_TEST_ADAPTIVE_PARAMETER_SEARCH_ARGUMENT_SOURCES = ("gene_means", "gene_means", "residuals", None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None,)
+_RUN_JS_COMP_TEST_ADAPTIVE_PARAMETER_SEARCH_ARGUMENT_SOURCES = ("gene_means", "gene_means", "residuals", None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None,)
 
 def calc_adaptive_js_comp_test_bounds(
         max_n_genes_all_studies,
@@ -296,7 +303,7 @@ def run_js_comp_test_adaptive_parameter_search(
         min_residuals_per_bin=10,
         min_neighbor_overlap=0.1,
         succeeding_ci_overlap=0.9,
-        plateau_mode='plateau_ci_overlap',
+        plateau_mode='plateau_effect_size',
         delta_median_threshold=0.05,
         delta_max_threshold=0.1,
         delta_epsilon=1e-10,
@@ -312,7 +319,9 @@ def run_js_comp_test_adaptive_parameter_search(
         mad_distance_factor=1.0,
         max_pooled_residuals=0,
         min_study_neighbors=1,
-        bin_count_mode='bin_count_occupancy',
+        bin_count_mode='bin_count_stone_equal',
+        delta_abs_tolerance=0.0001,
+        divergence_mode='divergence_pairwise_k2',
 ):
     r"""Search the ascending adaptive (k_start, k_step, k_max) candidate sequence for a stable JSD parameter setting (Issue #217)
 
@@ -422,10 +431,14 @@ def run_js_comp_test_adaptive_parameter_search(
         The minimum valid value is `0.0`.
         The maximum valid value is `1.0`.
         The default value is `0.9`.
-    plateau_mode : str, one of 'plateau_ci_overlap' | 'plateau_effect_size' | 'plateau_both', optional, default 'plateau_ci_overlap'
-        Which plateau criterion decides when the search stops
+    plateau_mode : str, one of 'plateau_ci_overlap' | 'plateau_effect_size' | 'plateau_both', optional, default 'plateau_effect_size'
+        Which plateau criterion decides when the search stops. The default is the change of
+        the observed JSD values from one admissible candidate to the next: it measures
+        directly how stable the observed value is. The CI-overlap criterion stays available;
+        its interval is a robustness interval of each candidate's observed value (each
+        study's histograms drawn again from its own counts)
 
-        The default value is `'plateau_ci_overlap'`.
+        The default value is `'plateau_effect_size'`.
         Trailing blanks are not part of the value, as in Fortran: they are dropped.
     delta_median_threshold : float, optional, default 0.05
         Upper bound on the median relative JSD change for a transition to qualify
@@ -493,13 +506,23 @@ def run_js_comp_test_adaptive_parameter_search(
         admissible
         The minimum valid value is `1`.
         The default value is `1`.
-    bin_count_mode : str, one of 'bin_count_occupancy' | 'bin_count_stone_equal' | 'bin_count_stone_size_weighted' | 'bin_count_stone_pooled', optional, default 'bin_count_occupancy'
+    bin_count_mode : str, one of 'bin_count_occupancy' | 'bin_count_stone_equal' | 'bin_count_stone_size_weighted' | 'bin_count_stone_pooled', optional, default 'bin_count_stone_equal'
         How each reference point's histogram bin count is chosen, for every candidate; the
         Stone modes test every bin count from `m_min` to `m_max`
         (:func:`tensor_omics.determine_bin_count_stone`),
         with `min_residuals_per_bin` as the floor
 
-        The default value is `'bin_count_occupancy'`.
+        The default value is `'bin_count_stone_equal'`.
+        Trailing blanks are not part of the value, as in Fortran: they are dropped.
+    delta_abs_tolerance : float, optional, default 0.0001
+        Changes of the JSD of a study up to this absolute amount always count as no change; above it the relative thresholds apply (0: purely relative change).
+        The minimum valid value is `0.0`.
+        The default value is `0.0001`.
+    divergence_mode : str, one of 'divergence_symmetric' | 'divergence_pairwise_k2', optional, default 'divergence_pairwise_k2'
+        How each study's per-point divergence is computed, for the observed JSDs and every
+        bootstrap draw
+
+        The default value is `'divergence_pairwise_k2'`.
         Trailing blanks are not part of the value, as in Fortran: they are dropped.
 
     Returns
@@ -529,8 +552,9 @@ def run_js_comp_test_adaptive_parameter_search(
             The chosen candidate's upper residual-range bound (R_high), like `shared_residual_range_low`
             A result is a value; call `.copy()` to obtain a modifiable array.
         best_candidate_confidence_interval : np.ndarray[np.float64] of shape (2, n_studies,), column-major (order='F'), read-only
-            The bootstrapped JSD confidence interval of the finally chosen candidate;
-            `-1.0` throughout where no admissible candidate backs the result
+            The bootstrapped JSD confidence interval of the finally chosen candidate (a robustness
+            interval of its observed JSD); `-1.0`
+            throughout where no admissible candidate backs the result
             A result is a value; call `.copy()` to obtain a modifiable array.
         plateau_established : bool
             `True` when a plateau was found (by the criterion `plateau_mode` selects) or the
@@ -580,7 +604,8 @@ def run_js_comp_test_adaptive_parameter_search(
             A result is a value; call `.copy()` to obtain a modifiable array.
         trace_delta : np.ndarray[np.float64] of shape (n_studies, 16,), column-major (order='F'), read-only
             Per-admissible-candidate, per-study relative JSD change from the previous admissible
-            candidate; `-1.0` for the first
+            candidate; `-1.0` for the first; 0 for a study whose absolute change is at most
+            `delta_abs_tolerance`
             The first `n_admissible_evaluated` elements will hold the results.
             A result is a value; call `.copy()` to obtain a modifiable array.
         trace_delta_median : np.ndarray[np.float64] of shape (16,), read-only
@@ -703,6 +728,8 @@ def run_js_comp_test_adaptive_parameter_search(
     max_pooled_residuals = _contract.integer(max_pooled_residuals, "max_pooled_residuals")
     min_study_neighbors = _contract.integer(min_study_neighbors, "min_study_neighbors")
     bin_count_mode = _np.array([_contract.mode(bin_count_mode, "bin_count_mode", ("bin_count_occupancy", "bin_count_stone_equal", "bin_count_stone_size_weighted", "bin_count_stone_pooled",)).ljust(29)], dtype="S29")
+    delta_abs_tolerance = _contract.real(delta_abs_tolerance, "delta_abs_tolerance")
+    divergence_mode = _np.array([_contract.mode(divergence_mode, "divergence_mode", ("divergence_symmetric", "divergence_pairwise_k2",)).ljust(22)], dtype="S22")
 
     # the outputs are allocated by a size the caller passes, which must not be negative
     _contract.extent(max_n_points_candidate, "max_n_points_candidate")
@@ -824,6 +851,8 @@ def run_js_comp_test_adaptive_parameter_search(
         _ctypes.byref(_ctypes.c_int(max_pooled_residuals)),
         _ctypes.byref(_ctypes.c_int(min_study_neighbors)),
         bin_count_mode,
+        _ctypes.byref(_ctypes.c_double(delta_abs_tolerance)),
+        divergence_mode,
         _ctypes.byref(ierr),
     )
 
