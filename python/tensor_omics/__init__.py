@@ -200,10 +200,8 @@ from .tox_data_integration_preprocessing_impl import (
 )
 from .tox_data_integration_stats import (
     gjct_permutation_test,
-    bootstrap_histogram,
-)
-from .tox_data_integration_stats_impl import (
     calc_js_comp_test_n_top_k_jsds,
+    bootstrap_histogram,
 )
 from .tox_data_tools import (
     read_expression_vectors_tsv,

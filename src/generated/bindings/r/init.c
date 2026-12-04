@@ -146,8 +146,8 @@ SEXP gather_pooled_neighborhood_residuals_call(SEXP, SEXP);
 SEXP construct_adaptive_neighborhoods_call(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 SEXP calc_neighborhood_size_call(SEXP, SEXP, SEXP, SEXP);
 SEXP gjct_permutation_test_call(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
-SEXP bootstrap_histogram_call(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 SEXP calc_js_comp_test_n_top_k_jsds_call(SEXP, SEXP);
+SEXP bootstrap_histogram_call(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 SEXP read_expression_vectors_tsv_call(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 SEXP read_gene_ids_from_tsv_file_call(SEXP, SEXP, SEXP, SEXP, SEXP);
 SEXP read_orthofinder_file_call(SEXP, SEXP, SEXP, SEXP, SEXP);
@@ -297,8 +297,8 @@ static const R_CallMethodDef CallEntries[] = {
     {"construct_adaptive_neighborhoods_call", (DL_FUNC) &construct_adaptive_neighborhoods_call, 9},
     {"calc_neighborhood_size_call", (DL_FUNC) &calc_neighborhood_size_call, 4},
     {"gjct_permutation_test_call", (DL_FUNC) &gjct_permutation_test_call, 7},
-    {"bootstrap_histogram_call", (DL_FUNC) &bootstrap_histogram_call, 7},
     {"calc_js_comp_test_n_top_k_jsds_call", (DL_FUNC) &calc_js_comp_test_n_top_k_jsds_call, 2},
+    {"bootstrap_histogram_call", (DL_FUNC) &bootstrap_histogram_call, 7},
     {"read_expression_vectors_tsv_call", (DL_FUNC) &read_expression_vectors_tsv_call, 8},
     {"read_gene_ids_from_tsv_file_call", (DL_FUNC) &read_gene_ids_from_tsv_file_call, 5},
     {"read_orthofinder_file_call", (DL_FUNC) &read_orthofinder_file_call, 5},

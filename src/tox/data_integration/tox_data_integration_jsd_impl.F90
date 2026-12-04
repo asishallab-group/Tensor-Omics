@@ -582,13 +582,12 @@ contains
         mean_pmf_counts = 0_int32
 
         ! Sequential over i_study, outermost, so every element accumulates its studies in order.
-        ! For some study counts (e.g. 9, 11, 18, 20) the sum exceeds 1.0 by a few ulps when every
-        ! study has all its mass in one bin, which gjct_permutation_test's DM_MAX(1.0) on mean_pmf
-        ! would reject. Deliberately not clamped, so outputs stay bit-identical.
+        ! Sum first, divide once: every pmf value is at most 1, so the rounded sum is at most
+        ! n_studies and the quotient cannot exceed 1.0 (a per-study division could, by a few ulps).
         do i_study = 1, n_studies
             do i_bin = 1, n_bins
-                do concurrent(i_point=1:n_points) shared(mean_pmf, pmfs, i_bin, i_study, n_studies, mean_pmf_counts, counts)
-                    mean_pmf(i_point, i_bin) = mean_pmf(i_point, i_bin) + pmfs(i_point, i_bin, i_study)/real(n_studies, real64)
+                do concurrent(i_point=1:n_points) shared(mean_pmf, pmfs, i_bin, i_study, mean_pmf_counts, counts)
+                    mean_pmf(i_point, i_bin) = mean_pmf(i_point, i_bin) + pmfs(i_point, i_bin, i_study)
                     mean_pmf_counts(i_point, i_bin) = mean_pmf_counts(i_point, i_bin) + counts(i_point, i_bin, i_study)
                 end do
             end do
@@ -596,6 +595,7 @@ contains
                 mean_pmf_included_n_reps(i_point) = mean_pmf_included_n_reps(i_point) + included_n_reps(i_point, i_study)
             end do
         end do
+        mean_pmf = mean_pmf/real(n_studies, real64)
     end subroutine create_mean_pmf_impl
 
     !> summary: Build only the consensus pmf from all studies' pmfs, without its histogram counts
@@ -623,14 +623,15 @@ contains
 
         mean_pmf = 0.0_real64
 
-        ! Same order and the same few-ulp excess over 1.0 as create_mean_pmf_impl (not clamped).
+        ! Same order as create_mean_pmf_impl: sum the studies, then divide once, so the result never exceeds 1.0.
         do i_study = 1, n_studies
             do i_bin = 1, n_bins
-                do concurrent(i_point=1:n_points) shared(mean_pmf, pmfs, i_bin, i_study, n_studies)
-                    mean_pmf(i_point, i_bin) = mean_pmf(i_point, i_bin) + pmfs(i_point, i_bin, i_study)/real(n_studies, real64)
+                do concurrent(i_point=1:n_points) shared(mean_pmf, pmfs, i_bin, i_study)
+                    mean_pmf(i_point, i_bin) = mean_pmf(i_point, i_bin) + pmfs(i_point, i_bin, i_study)
                 end do
             end do
         end do
+        mean_pmf = mean_pmf/real(n_studies, real64)
     end subroutine create_mean_pmf_only_impl
 
 end module tox_data_integration_jsd_impl

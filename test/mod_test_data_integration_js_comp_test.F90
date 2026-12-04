@@ -28,7 +28,7 @@ module mod_test_data_integration_js_comp_test
                                                                  run_js_comp_test_adaptive_parameter_search, &
                                                                  calc_adaptive_js_comp_test_bounds
     use tox_data_integration_jsd, only: create_mean_pmf, create_mean_pmf_only
-    use tox_data_integration_stats, only: bootstrap_histogram
+    use tox_data_integration_stats, only: bootstrap_histogram, calc_js_comp_test_n_top_k_jsds
     use tox_data_integration_preprocessing, only: construct_adaptive_neighborhoods, gather_pooled_neighborhood_residuals
     use tox_data_integration_js_comp_test_impl, only: METHOD_JOIN_MIN, METHOD_JOIN_MAX, METHOD_JOIN_MEDIAN, &
                                                        MODE_PLATEAU_CI_OVERLAP, MODE_PLATEAU_EFFECT_SIZE, &
@@ -44,7 +44,6 @@ module mod_test_data_integration_js_comp_test
     use tox_data_integration_js_comp_test_adaptive_search_impl, only: ADAPTIVE_GAMMA, &
                                                                       ADAPTIVE_K_START_MIN_ABS, ADAPTIVE_K_STEP_FRACTION, &
                                                                       ADAPTIVE_K_MAX_FACTOR
-    use tox_data_integration_stats_impl, only: calc_js_comp_test_n_top_k_jsds
     use tox_data_integration_preprocessing_impl, only: ADAPTIVE_MIN_VALID_RESIDUALS, &
                                                        materialize_pooled_neighborhood, sort_pooled_gene_means
     use f42_sort_impl, only: init_perm, sort_array_heapsort
@@ -128,7 +127,7 @@ contains
     !> Get array of all available tests.
     function get_all_tests_data_integration_js_comp_test() result(all_tests)
         type(test_case), allocatable :: all_tests(:)
-        allocate (all_tests(242))
+        allocate (all_tests(243))
 
         all_tests(1) = test_case("test_construct_neighborhoods_ranged_basic", test_construct_neighborhoods_ranged_basic)
         all_tests(2) = test_case("test_construct_neighborhoods_ranged_tie_extends_range", &
@@ -621,6 +620,8 @@ contains
                                    test_gather_pooled_residuals_rejects_infinite_residual)
         all_tests(242) = test_case("test_gather_pooled_residuals_accepts_nan_residual", &
                                    test_gather_pooled_residuals_accepts_nan_residual)
+        all_tests(243) = test_case("test_create_mean_pmf_all_mass_in_one_bin_never_exceeds_one", &
+                                   test_create_mean_pmf_all_mass_in_one_bin_never_exceeds_one)
     end function get_all_tests_data_integration_js_comp_test
 
     !> Basic two-reference-point case, computed by hand from a sorted `mean_S`; cross-checked
@@ -6054,6 +6055,43 @@ contains
                                                    name//"every other slot holds its residual")
         end do
     end subroutine test_gather_pooled_residuals_accepts_nan_residual
+
+    !> When every study has its whole mass in one bin, the consensus pmf of 1 to 24 studies stays at or below 1.0, in both
+    !| consensus builders. Summing the studies first and dividing once keeps the rounded sum at most `n_studies`. Dividing
+    !| each study's pmf before summing gave 1.0000000000000002 for 9 studies, which a caller chaining the consensus into a
+    !| `DM_MAX(1.0)` check would have rejected.
+    subroutine test_create_mean_pmf_all_mass_in_one_bin_never_exceeds_one()
+        integer(int32), parameter :: n_bins = 1, n_points = 1, max_studies = 24
+        character(len=*), parameter :: name = "test_create_mean_pmf_all_mass_in_one_bin_never_exceeds_one: "
+        real(real64), allocatable :: pmfs(:, :, :)
+        integer(int32), allocatable :: counts(:, :, :), included_n_reps(:, :)
+        real(real64) :: mean_pmf(n_points, n_bins), mean_pmf_only(n_points, n_bins)
+        integer(int32) :: mean_pmf_counts(n_points, n_bins), mean_pmf_included_n_reps(n_points)
+        integer(int32) :: n_studies, ierr
+        character(len=128) :: msg
+
+        do n_studies = 1, max_studies
+            allocate (pmfs(n_points, n_bins, n_studies), counts(n_points, n_bins, n_studies), &
+                      included_n_reps(n_points, n_studies))
+            pmfs = 1.0_real64
+            counts = 1_int32
+            included_n_reps = 1_int32
+            write (msg, '(a,i0)') name//"n_studies = ", n_studies
+
+            call create_mean_pmf(pmfs, counts, n_bins, n_points, n_studies, included_n_reps, mean_pmf, &
+                                 mean_pmf_included_n_reps, mean_pmf_counts, ierr)
+            call assert_equal_int(get_err_code(ierr), ERR_OK, trim(msg)//": create_mean_pmf ierr should be OK")
+            call create_mean_pmf_only(pmfs, n_bins, n_points, n_studies, mean_pmf_only, ierr)
+            call assert_equal_int(get_err_code(ierr), ERR_OK, trim(msg)//": create_mean_pmf_only ierr should be OK")
+
+            call assert_true(mean_pmf(1, 1) <= 1.0_real64, trim(msg)//": create_mean_pmf must not exceed 1.0")
+            call assert_true(mean_pmf_only(1, 1) <= 1.0_real64, trim(msg)//": create_mean_pmf_only must not exceed 1.0")
+            call assert_equal_real(mean_pmf(1, 1), 1.0_real64, 1d-15, trim(msg)//": create_mean_pmf should be 1.0")
+            call assert_equal_real(mean_pmf_only(1, 1), 1.0_real64, 1d-15, trim(msg)//": create_mean_pmf_only should be 1.0")
+
+            deallocate (pmfs, counts, included_n_reps)
+        end do
+    end subroutine test_create_mean_pmf_all_mass_in_one_bin_never_exceeds_one
 
     !> Shared fixture for the run_js_comp_test golden regression (and the determine_point_bin_count
     !| uniform-layout test): 3 studies x 10 genes x 4 replicate slots with uneven real replicate

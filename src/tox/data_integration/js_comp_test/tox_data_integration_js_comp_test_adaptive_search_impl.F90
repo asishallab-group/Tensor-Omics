@@ -383,7 +383,7 @@ contains
             !! DM_MIN(1_int32)
         integer(int32), intent(in) :: n_bootstrapping_top_k_jsds
             !! Number of values kept at each end of the bootstrap distribution (heap size)
-            !! DM_OUTPUT_FROM(n_top_k, calc_js_comp_test_n_top_k_jsds, tox_data_integration_stats_impl, AUTO)
+            !! DM_OUTPUT_FROM(n_top_k, calc_js_comp_test_n_top_k_jsds, tox_data_integration_stats, AUTO)
             !! DM_MIN(1_int32)
         integer(int32), intent(out) :: k_start
             !! The finally chosen candidate's `k_start`

@@ -808,7 +808,7 @@
     "description": "Import a function from # Jensen-Shannon-Divergence (JSD) Compatibility Test (gJCT) Permutation Test and Bootstrap",
     "body": [
       "from tensor_omics.tox_data_integration_stats import (",
-      "    ${1|gjct_permutation_test,bootstrap_histogram|},",
+      "    ${1|gjct_permutation_test,calc_js_comp_test_n_top_k_jsds,bootstrap_histogram|},",
       ")"
     ]
   },
@@ -827,6 +827,16 @@
       ")"
     ]
   },
+  "calc_js_comp_test_n_top_k_jsds (call)": {
+    "prefix": "tox:calc_js_comp_test_n_top_k_jsds",
+    "description": "Sizes the top-k/bottom-k heaps",
+    "body": [
+      "${1:result} = calc_js_comp_test_n_top_k_jsds(",
+      "    n_bootstraps=${2:n_bootstraps},",
+      "    two_sided_bootstrapping_significance_level=${3:2.5},",
+      ")"
+    ]
+  },
   "bootstrap_histogram (call)": {
     "prefix": "tox:bootstrap_histogram",
     "description": "In every bootstrap, each study's histogram at each reference point is drawn with replacement",
@@ -839,25 +849,6 @@
       "    confidence_interval=${5:confidence_interval},",
       "    two_sided_bootstrapping_significance_level=${6:2.5},",
       "    random_seed=${7:42},",
-      ")"
-    ]
-  },
-  "tox_data_integration_stats_impl (import)": {
-    "prefix": "tox:data_integration_stats_impl.setup",
-    "description": "Import a function from # Jensen-Shannon-Divergence (JSD) Compatibility Test (gJCT) Permutation Test and Bootstrap",
-    "body": [
-      "from tensor_omics.tox_data_integration_stats_impl import (",
-      "    ${1|calc_js_comp_test_n_top_k_jsds|},",
-      ")"
-    ]
-  },
-  "calc_js_comp_test_n_top_k_jsds (call)": {
-    "prefix": "tox:calc_js_comp_test_n_top_k_jsds",
-    "description": "Sizes the top-k/bottom-k heaps",
-    "body": [
-      "${1:result} = calc_js_comp_test_n_top_k_jsds(",
-      "    n_bootstraps=${2:n_bootstraps},",
-      "    two_sided_bootstrapping_significance_level=${3:2.5},",
       ")"
     ]
   },
