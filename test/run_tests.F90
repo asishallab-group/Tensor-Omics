@@ -32,6 +32,9 @@ program main
     use mod_test_tox_data_accessors, only: get_all_tests_tox_data_accessors
     use mod_test_tox_data_read_write, only: get_all_tests_tox_data_read_write
     use mod_test_f42_array_checks, only: get_all_tests_f42_array_checks
+    use mod_test_sorted_stats, only: get_all_tests_sorted_stats
+    use mod_test_random_gsl, only: get_all_tests_random_gsl
+    use mod_test_data_integration_js_comp_test, only: get_all_tests_data_integration_js_comp_test
     implicit none
 
     integer :: nargs
@@ -62,6 +65,7 @@ program main
     call add_suite("tox_clustering", get_all_tests_tox_clustering)
     call add_suite("data_integration", get_all_tests_data_integration)
     call add_suite("binary_search", get_all_tests_binary_search)
+    call add_suite("sorted_stats", get_all_tests_sorted_stats)
     call add_suite("tail_probability", get_all_tests_tail_probability)
     call add_suite("f42_bit_masks", get_all_tests_f42_bit_masks)
     call add_suite("f42_reductions", get_all_tests_f42_reductions)
@@ -69,6 +73,8 @@ program main
     call add_suite("tox_data_accessors", get_all_tests_tox_data_accessors)
     call add_suite("tox_data_read_write", get_all_tests_tox_data_read_write)
     call add_suite("f42_array_checks", get_all_tests_f42_array_checks)
+    call add_suite("random_gsl", get_all_tests_random_gsl)
+    call add_suite("data_integration_js_comp_test", get_all_tests_data_integration_js_comp_test)
 
     nargs = command_argument_count()
 
