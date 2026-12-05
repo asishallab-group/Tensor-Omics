@@ -44,9 +44,11 @@ contains
         call write_file_header(filename, unit, LOGICAL_TYPE_CODE, arr_shape, ierr)
         if (is_err(ierr)) return
 
-        ! Each flag as the byte 01 or 00, whatever byte the compiler holds a true in (ifx and
-        ! nvfortran FF), one chunk at a time. Tested with `if`, which takes both 01 (from C, numpy
-        ! and R) and FF as true on every compiler.
+        ! Each flag as the byte 01 or 00, whatever byte holds it (gfortran, C, numpy and R write a
+        ! true as 01, ifx and nvfortran as FF, other tools any nonzero byte), one chunk at a time.
+        ! The stored byte is tested, as the reader tests it: what `if` makes of a byte other than
+        ! 00 and 01 depends on the compiler (ifx and nvfortran test the low bit; gfortran -O2
+        ! copies the byte).
         io_status = 0
         n_chunks = n_elements/FLAGS_PER_CHUNK
         if (mod(n_elements, FLAGS_PER_CHUNK) > 0) n_chunks = n_chunks + 1
@@ -55,7 +57,7 @@ contains
             chunk_size = min(FLAGS_PER_CHUNK, n_elements - chunk_start)
             do i_flag = 1, chunk_size
                 chunk(i_flag) = 0_int8
-                if (arr(chunk_start + i_flag)) chunk(i_flag) = 1_int8
+                if (transfer(arr(chunk_start + i_flag), 0_int8) /= 0_int8) chunk(i_flag) = 1_int8
             end do
             write (unit, iostat=io_status) chunk(1:chunk_size)
             if (io_status /= 0) exit
