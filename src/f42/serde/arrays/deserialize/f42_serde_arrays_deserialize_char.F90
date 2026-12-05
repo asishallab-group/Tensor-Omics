@@ -44,6 +44,7 @@ contains
         call set_ok(ierr)
 
         call validate_in_range_int(n_strings, ierr, min=0_int32, arg_pos=2_int32)
+        call validate_in_range_int(strlen, ierr, min=0_int32, arg_pos=3_int32)
         call validate_array_shape(n_strings, arr_shape, 4_int32, ierr)
         if (is_err(ierr)) return
 
