@@ -153,18 +153,24 @@ contains
     !> A header that cannot describe the file it heads is refused before anything is sized by it:
     !| a negative extent, an unknown type code, 65536 x 65536 elements (more than an int32
     !| counts) in a file of 20 bytes, one trailing byte, and a logical file of the old four-byte
-    !| width are not this format; a file one element short is short of data.
+    !| width are not this format; a file one element short is short of data. Two that the file's
+    !| size alone would let through: extents -1 x -2 with the two elements their product claims,
+    !| and 65536^4 elements in a header-only file (2^64, which an int64 product wraps around to 0).
     subroutine test_get_array_metadata_corrupt_headers()
-        integer(int32), parameter :: N_CORRUPT = 6
+        integer(int32), parameter :: N_CORRUPT = 8
         integer(int32), parameter :: EXPECTED_CODES(N_CORRUPT) = [ERR_INVALID_FORMAT, ERR_INVALID_FORMAT, &
                                                                   ERR_INVALID_FORMAT, ERR_INVALID_FORMAT, &
-                                                                  ERR_INVALID_FORMAT, ERR_READ_DATA]
+                                                                  ERR_INVALID_FORMAT, ERR_READ_DATA, &
+                                                                  ERR_INVALID_FORMAT, ERR_INVALID_FORMAT]
         character(len=40), parameter :: NAMES(N_CORRUPT) = [character(len=40) :: "a negative extent", &
                                                             "type code -5", "65536 x 65536 logicals", &
                                                             "one trailing byte", "four-byte logicals", &
-                                                            "one element short"]
+                                                            "one element short", &
+                                                            "-1 x -2 with two elements", &
+                                                            "65536^4 in a header-only file"]
         integer(int32), parameter :: NEGATIVE(2) = [3, -1], ONE(1) = [1], HUGE_COUNT(2) = [65536, 65536]
         integer(int32), parameter :: TWO(1) = [2], THREE(1) = [3]
+        integer(int32), parameter :: BOTH_NEGATIVE(2) = [-1, -2], WRAPPING(4) = [65536, 65536, 65536, 65536]
         type(scratch_directory_type) :: scratch
         character(len=:), allocatable :: filename, content
         integer(int32) :: dims_out(15), ndims, type_code, ierr, i_corrupt
@@ -179,6 +185,8 @@ contains
             case (4); content = header_bytes(INTEGER_CODE, TWO)//int32_bytes(1)//int32_bytes(2)//achar(0)
             case (5); content = header_bytes(LOGICAL_CODE, TWO)//int32_bytes(1)//int32_bytes(0)
             case (6); content = header_bytes(INTEGER_CODE, THREE)//int32_bytes(1)//int32_bytes(2)
+            case (7); content = header_bytes(INTEGER_CODE, BOTH_NEGATIVE)//int32_bytes(1)//int32_bytes(2)
+            case (8); content = header_bytes(INTEGER_CODE, WRAPPING)
             end select
             call write_scratch_file(filename, content)
             call get_array_metadata(filename, dims_out, 15, ndims, type_code, ierr)

@@ -171,11 +171,11 @@ contains
 
     !> The extents must describe exactly the n elements, and none may be negative (argument 3), or
     !| the header would contradict the elements after it: 3x3 for two elements, -1x-2, whose
-    !| product is two, and 65536x65536, whose int32 product is zero, are refused before a file is
-    !| created; 2x0 for no elements is an empty array.
+    !| product is two, 65536x65536, whose int32 product is zero, and 65536^4, whose int64 product
+    !| is zero, are refused before a file is created; 2x0 for no elements is an empty array.
     subroutine test_serialize_int_shape_must_hold_n()
         integer(int32), parameter :: THREE_BY_THREE(2) = [3, 3], NEGATIVE(2) = [-1, -2], TWO_BY_ZERO(2) = [2, 0]
-        integer(int32), parameter :: WRAPPING(2) = [65536, 65536]
+        integer(int32), parameter :: WRAPPING(2) = [65536, 65536], WRAPPING_INT64(4) = [65536, 65536, 65536, 65536]
         integer(int32), parameter :: VALUES(2) = [1, 2]
         type(scratch_directory_type) :: scratch
         character(len=:), allocatable :: filename
@@ -193,6 +193,10 @@ contains
         call serialize_int_helper(VALUES, 0, WRAPPING, filename, ierr)
         call assert_err(ierr, ERR_SIZE_MISMATCH, "test_serialize_int_shape_must_hold_n: 65536x65536 for none", 3)
         call assert_no_file(filename, "test_serialize_int_shape_must_hold_n: 65536x65536 for none")
+        ! 65536^4 is 2^64 elements, which an int64 product wraps around to 0 too
+        call serialize_int_helper(VALUES, 0, WRAPPING_INT64, filename, ierr)
+        call assert_err(ierr, ERR_SIZE_MISMATCH, "test_serialize_int_shape_must_hold_n: 65536^4 for none", 3)
+        call assert_no_file(filename, "test_serialize_int_shape_must_hold_n: 65536^4 for none")
         call serialize_int_helper(VALUES, 0, TWO_BY_ZERO, filename, ierr)
         call assert_err(ierr, ERR_OK, "test_serialize_int_shape_must_hold_n: 2x0 for none")
         call assert_file_bytes(filename, header_bytes(INTEGER_CODE, TWO_BY_ZERO), "test_serialize_int_shape_must_hold_n: 2x0 for none")
