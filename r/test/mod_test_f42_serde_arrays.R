@@ -133,6 +133,15 @@ test_get_array_metadata_refuses_a_negative_capacity <- function() {
   assert_error(get_array_metadata(path, -1L), "a capacity of -1", argument = "dims_out_capacity")
 }
 
+test_get_array_metadata_refuses_a_capacity_below_ndims <- function() {
+  directory <- .scratch()
+  on.exit(unlink(directory, recursive = TRUE))
+  path <- file.path(directory, "metadata.bin")
+  serialize_int_helper(matrix(0L, 2L, 3L), path)
+  assert_error(get_array_metadata(path, 1L), "a capacity of 1 for 2 dimensions", ERR_DIM_MISMATCH,
+               argument = "dims_out_capacity")
+}
+
 test_missing_file <- function() {
   directory <- .scratch()
   on.exit(unlink(directory, recursive = TRUE))

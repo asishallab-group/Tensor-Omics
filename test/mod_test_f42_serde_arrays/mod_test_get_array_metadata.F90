@@ -7,7 +7,7 @@ module mod_test_get_array_metadata
     use test_suite, only: test_case
     use scratch_directory
     use tox_errors, only: ERR_OK, ERR_FILE_OPEN, ERR_READ_MAGIC, ERR_READ_TYPE, ERR_READ_NDIMS, ERR_READ_DIMS, &
-                          ERR_INVALID_FORMAT
+                          ERR_INVALID_FORMAT, ERR_DIM_MISMATCH
     use f42_serde_arrays_utils, only: get_array_metadata
     use mod_test_f42_serde_arrays_fixtures
     implicit none
@@ -20,11 +20,12 @@ contains
     function get_all_tests_get_array_metadata() result(all_tests)
         type(test_case), allocatable :: all_tests(:)
 
-        allocate (all_tests(4))
+        allocate (all_tests(5))
         all_tests(1) = test_case("test_get_array_metadata_values", test_get_array_metadata_values)
         all_tests(2) = test_case("test_get_array_metadata_rank_0", test_get_array_metadata_rank_0)
         all_tests(3) = test_case("test_get_array_metadata_broken_headers", test_get_array_metadata_broken_headers)
         all_tests(4) = test_case("test_get_array_metadata_missing_file", test_get_array_metadata_missing_file)
+        all_tests(5) = test_case("test_get_array_metadata_capacity", test_get_array_metadata_capacity)
     end function get_all_tests_get_array_metadata
 
     !> The number of dimensions, the extents and the type code of a 2x3 file of each type and of
@@ -129,4 +130,22 @@ contains
         call assert_err(ierr, ERR_FILE_OPEN, "test_get_array_metadata_missing_file")
         call remove_scratch_directory(scratch)
     end subroutine test_get_array_metadata_missing_file
+
+    !> A capacity of exactly ndims holds the extents; one less is refused, naming the capacity
+    !| (argument 3).
+    subroutine test_get_array_metadata_capacity()
+        type(scratch_directory_type) :: scratch
+        character(len=:), allocatable :: filename
+        integer(int32) :: dims_out(2), ndims, type_code, ierr
+
+        call create_scratch_directory(scratch, "get_array_metadata_capacity")
+        filename = scratch_file(scratch, "two_by_three.bin")
+        call write_scratch_file(filename, int_ranks_image(2))
+        call get_array_metadata(filename, dims_out, 2, ndims, type_code, ierr)
+        call assert_err(ierr, ERR_OK, "test_get_array_metadata_capacity: capacity 2 for 2 dimensions")
+        call assert_equal_array_int(dims_out, SHAPE_RANK_2, 2, "test_get_array_metadata_capacity: capacity 2 for 2 dimensions")
+        call get_array_metadata(filename, dims_out, 1, ndims, type_code, ierr)
+        call assert_err(ierr, ERR_DIM_MISMATCH, "test_get_array_metadata_capacity: capacity 1 for 2 dimensions", 3)
+        call remove_scratch_directory(scratch)
+    end subroutine test_get_array_metadata_capacity
 end module mod_test_get_array_metadata

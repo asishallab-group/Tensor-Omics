@@ -18,7 +18,7 @@ from tensor_omics import (serialize_int_helper, serialize_real_helper, serialize
                           serialize_logical_helper, serialize_char_helper,
                           deserialize_int_helper, deserialize_real_helper, deserialize_complex_helper,
                           deserialize_logical_helper, deserialize_char_helper, get_array_metadata)
-from tensor_omics.error_handling import ERR_FILE_OPEN, ERR_TYPE_MISMATCH, ERR_INVALID_FORMAT
+from tensor_omics.error_handling import ERR_FILE_OPEN, ERR_TYPE_MISMATCH, ERR_INVALID_FORMAT, ERR_DIM_MISMATCH
 from test_helpers import run_all_tests, assert_error
 
 #: The magic number every file starts with, and the type codes; a string's type code is its length
@@ -129,6 +129,14 @@ def test_get_array_metadata_refuses_a_negative_capacity():
         path = os.path.join(directory, "metadata.bin")
         serialize_int_helper(np.zeros(2, dtype=np.int32), path)
         assert_error(lambda: get_array_metadata(path, -1), "a capacity of -1", argument="dims_out_capacity")
+
+
+def test_get_array_metadata_refuses_a_capacity_below_ndims():
+    with tempfile.TemporaryDirectory() as directory:
+        path = os.path.join(directory, "metadata.bin")
+        serialize_int_helper(np.zeros((2, 3), dtype=np.int32), path)
+        assert_error(lambda: get_array_metadata(path, 1), "a capacity of 1 for 2 dimensions", ERR_DIM_MISMATCH,
+                     argument="dims_out_capacity")
 
 
 def test_missing_file():
