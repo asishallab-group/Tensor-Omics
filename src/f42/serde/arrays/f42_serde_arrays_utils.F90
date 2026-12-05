@@ -256,7 +256,7 @@ contains
         if (is_err(ierr)) return
 
         if (size(dims) > dims_out_capacity) then
-            call set_err_once(ierr, ERR_DIM_MISMATCH)
+            call set_err_once(ierr, ERR_DIM_MISMATCH, 3_int32)
             return
         end if
 
