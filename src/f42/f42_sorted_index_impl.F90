@@ -56,9 +56,9 @@ contains
             !! DM_MAX(n_values)
         real(real64), intent(in) :: lower_bound
             !! The smallest value to match, inclusive
-            !! DM_MAX(upper_bound)
         real(real64), intent(in) :: upper_bound
             !! The largest value to match, inclusive
+            !! DM_MIN(lower_bound)
         integer(int32), intent(out) :: output_indices(n_values)
             !! The 1-based positions in `values` of the values in [lower_bound, upper_bound], in
             !! ascending order of value; equal values come in an unspecified order.

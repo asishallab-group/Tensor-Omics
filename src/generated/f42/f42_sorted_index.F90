@@ -171,9 +171,9 @@ contains
             !! The values to search
         real(real64), intent(in) :: lower_bound
             !! The smallest value to match, inclusive
-            !! The maximum valid value is `upper_bound`.
         real(real64), intent(in) :: upper_bound
             !! The largest value to match, inclusive
+            !! The minimum valid value is `lower_bound`.
         integer(int32), dimension(n_values), intent(out) :: output_indices
             !! The 1-based positions in `values` of the values in [lower_bound, upper_bound], in
             !! ascending order of value; equal values come in an unspecified order.
@@ -187,8 +187,8 @@ contains
         call set_ok(ierr)
 #ifndef NO_INPUT_VALIDATION
         call validate_dimension_size(n_values, ierr, arg_pos=2_int32)
-        call validate_in_range_real(lower_bound, ierr, arg_pos=3_int32, max=upper_bound)
-        call validate_in_range_real(upper_bound, ierr, arg_pos=4_int32)
+        call validate_in_range_real(lower_bound, ierr, arg_pos=3_int32)
+        call validate_in_range_real(upper_bound, ierr, arg_pos=4_int32, min=lower_bound)
         call validate_all_in_range_real(values, n_values, ierr, arg_pos=1_int32)
         if (is_err(ierr)) return
 #endif
@@ -238,9 +238,9 @@ contains
             !! The maximum valid value is `n_values`.
         real(real64), intent(in) :: lower_bound
             !! The smallest value to match, inclusive
-            !! The maximum valid value is `upper_bound`.
         real(real64), intent(in) :: upper_bound
             !! The largest value to match, inclusive
+            !! The minimum valid value is `lower_bound`.
         integer(int32), dimension(n_values), intent(out) :: output_indices
             !! The 1-based positions in `values` of the values in [lower_bound, upper_bound], in
             !! ascending order of value; equal values come in an unspecified order.
@@ -253,8 +253,8 @@ contains
         call set_ok(ierr)
 #ifndef NO_INPUT_VALIDATION
         call validate_dimension_size(n_values, ierr, arg_pos=3_int32)
-        call validate_in_range_real(lower_bound, ierr, arg_pos=4_int32, max=upper_bound)
-        call validate_in_range_real(upper_bound, ierr, arg_pos=5_int32)
+        call validate_in_range_real(lower_bound, ierr, arg_pos=4_int32)
+        call validate_in_range_real(upper_bound, ierr, arg_pos=5_int32, min=lower_bound)
         call validate_all_in_range_real(values, n_values, ierr, arg_pos=1_int32)
         call validate_all_in_range_int(values_perm, n_values, ierr, arg_pos=2_int32, min=1_int32, max=n_values)
         if (is_err(ierr)) return

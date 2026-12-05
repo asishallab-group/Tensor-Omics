@@ -172,9 +172,9 @@ contains
             !! The values to search
         real(c_double), intent(in), target :: lower_bound
             !! The smallest value to match, inclusive
-            !! The maximum valid value is `upper_bound`.
         real(c_double), intent(in), target :: upper_bound
             !! The largest value to match, inclusive
+            !! The minimum valid value is `lower_bound`.
         integer(c_int), dimension(n_values), intent(out), target :: output_indices
             !! The 1-based positions in `values` of the values in [lower_bound, upper_bound], in
             !! ascending order of value; equal values come in an unspecified order.
@@ -236,9 +236,9 @@ contains
             !! The maximum valid value is `n_values`.
         real(c_double), intent(in), target :: lower_bound
             !! The smallest value to match, inclusive
-            !! The maximum valid value is `upper_bound`.
         real(c_double), intent(in), target :: upper_bound
             !! The largest value to match, inclusive
+            !! The minimum valid value is `lower_bound`.
         integer(c_int), dimension(n_values), intent(out), target :: output_indices
             !! The 1-based positions in `values` of the values in [lower_bound, upper_bound], in
             !! ascending order of value; equal values come in an unspecified order.

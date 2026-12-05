@@ -97,8 +97,8 @@ build_sorted_index <- function(values) {
 #'
 #' @param values a numeric vector. The values to search
 #' @param lower_bound a numeric scalar. The smallest value to match, inclusive
-#'   The maximum valid value is `upper_bound`.
 #' @param upper_bound a numeric scalar. The largest value to match, inclusive
+#'   The minimum valid value is `lower_bound`.
 #' @return a integer vector. The 1-based positions in `values` of the values in [lower_bound, upper_bound], in
 #'   ascending order of value; equal values come in an unspecified order.
 #'   The first `n_matches` elements will hold the results.
@@ -138,8 +138,8 @@ sorted_index_range_query <- function(values, lower_bound, upper_bound) {
 #'   The minimum valid value is `1`.
 #'   The maximum valid value is `n_values`.
 #' @param lower_bound a numeric scalar. The smallest value to match, inclusive
-#'   The maximum valid value is `upper_bound`.
 #' @param upper_bound a numeric scalar. The largest value to match, inclusive
+#'   The minimum valid value is `lower_bound`.
 #' @return a integer vector. The 1-based positions in `values` of the values in [lower_bound, upper_bound], in
 #'   ascending order of value; equal values come in an unspecified order.
 #'   The first `n_matches` elements will hold the results.

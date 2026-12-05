@@ -306,9 +306,9 @@ def sorted_index_range_query(
         The values to search
     lower_bound : float
         The smallest value to match, inclusive
-        The maximum valid value is `upper_bound`.
     upper_bound : float
         The largest value to match, inclusive
+        The minimum valid value is `lower_bound`.
 
     Returns
     -------
@@ -392,9 +392,9 @@ def sorted_index_range_query_expert(
         The maximum valid value is `n_values`.
     lower_bound : float
         The smallest value to match, inclusive
-        The maximum valid value is `upper_bound`.
     upper_bound : float
         The largest value to match, inclusive
+        The minimum valid value is `lower_bound`.
 
     Returns
     -------
