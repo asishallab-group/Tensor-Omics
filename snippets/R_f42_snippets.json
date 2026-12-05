@@ -1,36 +1,4 @@
 {
-  "build_bst_index (call)": {
-    "prefix": "f42:build_bst_index",
-    "description": "build_bst_index",
-    "body": [
-      "${1:result} <- build_bst_index(",
-      "  values = ${2:values}",
-      ")"
-    ]
-  },
-  "bst_range_query (call)": {
-    "prefix": "f42:bst_range_query",
-    "description": "bst_range_query",
-    "body": [
-      "${1:result} <- bst_range_query(",
-      "  values = ${2:values},",
-      "  lower_bound = ${3:lower_bound},",
-      "  upper_bound = ${4:upper_bound}",
-      ")"
-    ]
-  },
-  "bst_range_query_expert (call)": {
-    "prefix": "f42:bst_range_query_expert",
-    "description": "bst_range_query_expert",
-    "body": [
-      "${1:result} <- bst_range_query_expert(",
-      "  values = ${2:values},",
-      "  values_perm = ${3:values_perm},",
-      "  lower_bound = ${4:lower_bound},",
-      "  upper_bound = ${5:upper_bound}",
-      ")"
-    ]
-  },
   "bitmask_n_words (call)": {
     "prefix": "f42:bitmask_n_words",
     "description": "Inside Fortran, a bit-mask macro in `src/macros.h` gives the same number.",
@@ -265,6 +233,59 @@
       "${1:result} <- get_array_metadata(",
       "  filename = ${2:filename},",
       "  dims_out_capacity = ${3:dims_out_capacity}",
+      ")"
+    ]
+  },
+  "sorted_index_value_at (call)": {
+    "prefix": "f42:sorted_index_value_at",
+    "description": "sorted_index_value_at",
+    "body": [
+      "${1:result} <- sorted_index_value_at(",
+      "  values = ${2:values},",
+      "  position = ${3:position}",
+      ")"
+    ]
+  },
+  "sorted_index_value_at_expert (call)": {
+    "prefix": "f42:sorted_index_value_at_expert",
+    "description": "sorted_index_value_at_expert",
+    "body": [
+      "${1:result} <- sorted_index_value_at_expert(",
+      "  values = ${2:values},",
+      "  values_perm = ${3:values_perm},",
+      "  position = ${4:position}",
+      ")"
+    ]
+  },
+  "build_sorted_index (call)": {
+    "prefix": "f42:build_sorted_index",
+    "description": "build_sorted_index",
+    "body": [
+      "${1:result} <- build_sorted_index(",
+      "  values = ${2:values}",
+      ")"
+    ]
+  },
+  "sorted_index_range_query (call)": {
+    "prefix": "f42:sorted_index_range_query",
+    "description": "Finds the values between two inclusive bounds through the sorted index of `values`.",
+    "body": [
+      "${1:result} <- sorted_index_range_query(",
+      "  values = ${2:values},",
+      "  lower_bound = ${3:lower_bound},",
+      "  upper_bound = ${4:upper_bound}",
+      ")"
+    ]
+  },
+  "sorted_index_range_query_expert (call)": {
+    "prefix": "f42:sorted_index_range_query_expert",
+    "description": "Finds the values between two inclusive bounds through the sorted index of `values`.",
+    "body": [
+      "${1:result} <- sorted_index_range_query_expert(",
+      "  values = ${2:values},",
+      "  values_perm = ${3:values_perm},",
+      "  lower_bound = ${4:lower_bound},",
+      "  upper_bound = ${5:upper_bound}",
       ")"
     ]
   },

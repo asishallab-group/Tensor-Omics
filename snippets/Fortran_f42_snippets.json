@@ -1,94 +1,4 @@
 {
-  "f42_binary_search_tree (use)": {
-    "prefix": "f42:binary_search_tree.use",
-    "description": "use f42_binary_search_tree, only: ...",
-    "body": [
-      "use f42_binary_search_tree, only: ${1|build_bst_index,bst_range_query,bst_range_query_expert|}"
-    ]
-  },
-  "build_bst_index (call)": {
-    "prefix": "f42:build_bst_index",
-    "description": "build_bst_index",
-    "body": [
-      "call build_bst_index( &",
-      "    values=${1:values}, &",
-      "    n_values=${2:n_values}, &",
-      "    sorted_indices=${3:sorted_indices}, &",
-      "    ierr=${4:ierr})"
-    ]
-  },
-  "build_bst_index (call, checked)": {
-    "prefix": "f42:build_bst_index.checked",
-    "description": "build_bst_index (with error check)",
-    "body": [
-      "call build_bst_index( &",
-      "    values=${1:values}, &",
-      "    n_values=${2:n_values}, &",
-      "    sorted_indices=${3:sorted_indices}, &",
-      "    ierr=${4:ierr})",
-      "if (is_err(ierr)) return"
-    ]
-  },
-  "bst_range_query (call)": {
-    "prefix": "f42:bst_range_query",
-    "description": "bst_range_query",
-    "body": [
-      "call bst_range_query( &",
-      "    values=${1:values}, &",
-      "    n_values=${2:n_values}, &",
-      "    lower_bound=${3:lower_bound}, &",
-      "    upper_bound=${4:upper_bound}, &",
-      "    output_indices=${5:output_indices}, &",
-      "    n_matches=${6:n_matches}, &",
-      "    ierr=${7:ierr})"
-    ]
-  },
-  "bst_range_query (call, checked)": {
-    "prefix": "f42:bst_range_query.checked",
-    "description": "bst_range_query (with error check)",
-    "body": [
-      "call bst_range_query( &",
-      "    values=${1:values}, &",
-      "    n_values=${2:n_values}, &",
-      "    lower_bound=${3:lower_bound}, &",
-      "    upper_bound=${4:upper_bound}, &",
-      "    output_indices=${5:output_indices}, &",
-      "    n_matches=${6:n_matches}, &",
-      "    ierr=${7:ierr})",
-      "if (is_err(ierr)) return"
-    ]
-  },
-  "bst_range_query_expert (call)": {
-    "prefix": "f42:bst_range_query_expert",
-    "description": "bst_range_query_expert",
-    "body": [
-      "call bst_range_query_expert( &",
-      "    values=${1:values}, &",
-      "    values_perm=${2:values_perm}, &",
-      "    n_values=${3:n_values}, &",
-      "    lower_bound=${4:lower_bound}, &",
-      "    upper_bound=${5:upper_bound}, &",
-      "    output_indices=${6:output_indices}, &",
-      "    n_matches=${7:n_matches}, &",
-      "    ierr=${8:ierr})"
-    ]
-  },
-  "bst_range_query_expert (call, checked)": {
-    "prefix": "f42:bst_range_query_expert.checked",
-    "description": "bst_range_query_expert (with error check)",
-    "body": [
-      "call bst_range_query_expert( &",
-      "    values=${1:values}, &",
-      "    values_perm=${2:values_perm}, &",
-      "    n_values=${3:n_values}, &",
-      "    lower_bound=${4:lower_bound}, &",
-      "    upper_bound=${5:upper_bound}, &",
-      "    output_indices=${6:output_indices}, &",
-      "    n_matches=${7:n_matches}, &",
-      "    ierr=${8:ierr})",
-      "if (is_err(ierr)) return"
-    ]
-  },
   "f42_bit_masks (use)": {
     "prefix": "f42:bit_masks.use",
     "description": "use f42_bit_masks, only: ...",
@@ -798,6 +708,148 @@
       "    ndims=${4:ndims}, &",
       "    type_code=${5:type_code}, &",
       "    ierr=${6:ierr})",
+      "if (is_err(ierr)) return"
+    ]
+  },
+  "f42_sorted_index (use)": {
+    "prefix": "f42:sorted_index.use",
+    "description": "use f42_sorted_index, only: ...",
+    "body": [
+      "use f42_sorted_index, only: ${1|sorted_index_value_at,sorted_index_value_at_expert,build_sorted_index,sorted_index_range_query,sorted_index_range_query_expert|}"
+    ]
+  },
+  "sorted_index_value_at (call)": {
+    "prefix": "f42:sorted_index_value_at",
+    "description": "sorted_index_value_at",
+    "body": [
+      "call sorted_index_value_at( &",
+      "    values=${1:values}, &",
+      "    n_values=${2:n_values}, &",
+      "    position=${3:position}, &",
+      "    sorted_value=${4:sorted_value}, &",
+      "    ierr=${5:ierr})"
+    ]
+  },
+  "sorted_index_value_at (call, checked)": {
+    "prefix": "f42:sorted_index_value_at.checked",
+    "description": "sorted_index_value_at (with error check)",
+    "body": [
+      "call sorted_index_value_at( &",
+      "    values=${1:values}, &",
+      "    n_values=${2:n_values}, &",
+      "    position=${3:position}, &",
+      "    sorted_value=${4:sorted_value}, &",
+      "    ierr=${5:ierr})",
+      "if (is_err(ierr)) return"
+    ]
+  },
+  "sorted_index_value_at_expert (call)": {
+    "prefix": "f42:sorted_index_value_at_expert",
+    "description": "sorted_index_value_at_expert",
+    "body": [
+      "call sorted_index_value_at_expert( &",
+      "    values=${1:values}, &",
+      "    values_perm=${2:values_perm}, &",
+      "    n_values=${3:n_values}, &",
+      "    position=${4:position}, &",
+      "    sorted_value=${5:sorted_value}, &",
+      "    ierr=${6:ierr})"
+    ]
+  },
+  "sorted_index_value_at_expert (call, checked)": {
+    "prefix": "f42:sorted_index_value_at_expert.checked",
+    "description": "sorted_index_value_at_expert (with error check)",
+    "body": [
+      "call sorted_index_value_at_expert( &",
+      "    values=${1:values}, &",
+      "    values_perm=${2:values_perm}, &",
+      "    n_values=${3:n_values}, &",
+      "    position=${4:position}, &",
+      "    sorted_value=${5:sorted_value}, &",
+      "    ierr=${6:ierr})",
+      "if (is_err(ierr)) return"
+    ]
+  },
+  "build_sorted_index (call)": {
+    "prefix": "f42:build_sorted_index",
+    "description": "build_sorted_index",
+    "body": [
+      "call build_sorted_index( &",
+      "    values=${1:values}, &",
+      "    n_values=${2:n_values}, &",
+      "    sorted_indices=${3:sorted_indices}, &",
+      "    ierr=${4:ierr})"
+    ]
+  },
+  "build_sorted_index (call, checked)": {
+    "prefix": "f42:build_sorted_index.checked",
+    "description": "build_sorted_index (with error check)",
+    "body": [
+      "call build_sorted_index( &",
+      "    values=${1:values}, &",
+      "    n_values=${2:n_values}, &",
+      "    sorted_indices=${3:sorted_indices}, &",
+      "    ierr=${4:ierr})",
+      "if (is_err(ierr)) return"
+    ]
+  },
+  "sorted_index_range_query (call)": {
+    "prefix": "f42:sorted_index_range_query",
+    "description": "Finds the values between two inclusive bounds through the sorted index of `values`.",
+    "body": [
+      "call sorted_index_range_query( &",
+      "    values=${1:values}, &",
+      "    n_values=${2:n_values}, &",
+      "    lower_bound=${3:lower_bound}, &",
+      "    upper_bound=${4:upper_bound}, &",
+      "    output_indices=${5:output_indices}, &",
+      "    n_matches=${6:n_matches}, &",
+      "    ierr=${7:ierr})"
+    ]
+  },
+  "sorted_index_range_query (call, checked)": {
+    "prefix": "f42:sorted_index_range_query.checked",
+    "description": "Finds the values between two inclusive bounds through the sorted index of `values`. (with error check)",
+    "body": [
+      "call sorted_index_range_query( &",
+      "    values=${1:values}, &",
+      "    n_values=${2:n_values}, &",
+      "    lower_bound=${3:lower_bound}, &",
+      "    upper_bound=${4:upper_bound}, &",
+      "    output_indices=${5:output_indices}, &",
+      "    n_matches=${6:n_matches}, &",
+      "    ierr=${7:ierr})",
+      "if (is_err(ierr)) return"
+    ]
+  },
+  "sorted_index_range_query_expert (call)": {
+    "prefix": "f42:sorted_index_range_query_expert",
+    "description": "Finds the values between two inclusive bounds through the sorted index of `values`.",
+    "body": [
+      "call sorted_index_range_query_expert( &",
+      "    values=${1:values}, &",
+      "    values_perm=${2:values_perm}, &",
+      "    n_values=${3:n_values}, &",
+      "    lower_bound=${4:lower_bound}, &",
+      "    upper_bound=${5:upper_bound}, &",
+      "    output_indices=${6:output_indices}, &",
+      "    n_matches=${7:n_matches}, &",
+      "    ierr=${8:ierr})"
+    ]
+  },
+  "sorted_index_range_query_expert (call, checked)": {
+    "prefix": "f42:sorted_index_range_query_expert.checked",
+    "description": "Finds the values between two inclusive bounds through the sorted index of `values`. (with error check)",
+    "body": [
+      "call sorted_index_range_query_expert( &",
+      "    values=${1:values}, &",
+      "    values_perm=${2:values_perm}, &",
+      "    n_values=${3:n_values}, &",
+      "    lower_bound=${4:lower_bound}, &",
+      "    upper_bound=${5:upper_bound}, &",
+      "    output_indices=${6:output_indices}, &",
+      "    n_matches=${7:n_matches}, &",
+      "    ierr=${8:ierr})",
       "if (is_err(ierr)) return"
     ]
   },
