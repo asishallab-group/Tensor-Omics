@@ -3,7 +3,7 @@
 !| written as 01 whatever bytes the compiler holds it in.
 module mod_test_serialize_logical_helper
     use asserts
-    use, intrinsic :: iso_fortran_env, only: int32
+    use, intrinsic :: iso_fortran_env, only: int8, int32
     use, intrinsic :: iso_c_binding, only: c_bool
     use test_suite, only: test_case
     use scratch_directory
@@ -21,13 +21,77 @@ contains
     function get_all_tests_serialize_logical_helper() result(all_tests)
         type(test_case), allocatable :: all_tests(:)
 
-        allocate (all_tests(5))
-        all_tests(1) = test_case("test_serialize_logical_empty", test_serialize_logical_empty)
-        all_tests(2) = test_case("test_serialize_logical_unwritable_path", test_serialize_logical_unwritable_path)
-        all_tests(3) = test_case("test_serialize_logical_negative_n", test_serialize_logical_negative_n)
-        all_tests(4) = test_case("test_serialize_logical_shape_must_hold_n", test_serialize_logical_shape_must_hold_n)
-        all_tests(5) = test_case("test_serialize_logical_helper_rank_16_refused", test_serialize_logical_helper_rank_16_refused)
+        allocate (all_tests(9))
+        all_tests(1) = test_case("test_serialize_logical_ranks_1_to_5", test_serialize_logical_ranks_1_to_5)
+        all_tests(2) = test_case("test_serialize_logical_helper_rank_0", test_serialize_logical_helper_rank_0)
+        all_tests(3) = test_case("test_serialize_logical_helper_rank_15", test_serialize_logical_helper_rank_15)
+        all_tests(4) = test_case("test_serialize_logical_empty", test_serialize_logical_empty)
+        all_tests(5) = test_case("test_serialize_logical_flag_bytes", test_serialize_logical_flag_bytes)
+        all_tests(6) = test_case("test_serialize_logical_unwritable_path", test_serialize_logical_unwritable_path)
+        all_tests(7) = test_case("test_serialize_logical_negative_n", test_serialize_logical_negative_n)
+        all_tests(8) = test_case("test_serialize_logical_shape_must_hold_n", test_serialize_logical_shape_must_hold_n)
+        all_tests(9) = test_case("test_serialize_logical_helper_rank_16_refused", test_serialize_logical_helper_rank_16_refused)
     end function get_all_tests_serialize_logical_helper
+
+    !> Each wrapper writes the header and then the elements in column-major order.
+    subroutine test_serialize_logical_ranks_1_to_5()
+        type(scratch_directory_type) :: scratch
+        character(len=:), allocatable :: filename
+        integer(int32) :: ierr
+
+        call create_scratch_directory(scratch, "serialize_logical_ranks_1_to_5")
+        filename = scratch_file(scratch, "ranks.bin")
+
+        call serialize_logical_1d(LOGICAL_RANK_1, filename, ierr)
+        call assert_err(ierr, ERR_OK, "test_serialize_logical_ranks_1_to_5: rank 1")
+        call assert_file_bytes(filename, logical_ranks_image(1), "test_serialize_logical_ranks_1_to_5: rank 1")
+        call serialize_logical_2d(LOGICAL_RANK_2, filename, ierr)
+        call assert_err(ierr, ERR_OK, "test_serialize_logical_ranks_1_to_5: rank 2")
+        call assert_file_bytes(filename, logical_ranks_image(2), "test_serialize_logical_ranks_1_to_5: rank 2")
+        call serialize_logical_3d(LOGICAL_RANK_3, filename, ierr)
+        call assert_err(ierr, ERR_OK, "test_serialize_logical_ranks_1_to_5: rank 3")
+        call assert_file_bytes(filename, logical_ranks_image(3), "test_serialize_logical_ranks_1_to_5: rank 3")
+        call serialize_logical_4d(LOGICAL_RANK_4, filename, ierr)
+        call assert_err(ierr, ERR_OK, "test_serialize_logical_ranks_1_to_5: rank 4")
+        call assert_file_bytes(filename, logical_ranks_image(4), "test_serialize_logical_ranks_1_to_5: rank 4")
+        call serialize_logical_5d(LOGICAL_RANK_5, filename, ierr)
+        call assert_err(ierr, ERR_OK, "test_serialize_logical_ranks_1_to_5: rank 5")
+        call assert_file_bytes(filename, logical_ranks_image(5), "test_serialize_logical_ranks_1_to_5: rank 5")
+        call remove_scratch_directory(scratch)
+    end subroutine test_serialize_logical_ranks_1_to_5
+
+    !> No extents and one element: a scalar, with 0 dimensions in the header.
+    subroutine test_serialize_logical_helper_rank_0()
+        logical(c_bool), parameter :: SCALAR(1) = [.true._c_bool]
+        type(scratch_directory_type) :: scratch
+        character(len=:), allocatable :: filename
+        integer(int32) :: no_extents(0), ierr
+
+        call create_scratch_directory(scratch, "serialize_logical_helper_rank_0")
+        filename = scratch_file(scratch, "rank_0.bin")
+        call serialize_logical_helper(SCALAR, 1, no_extents, filename, ierr)
+        call assert_err(ierr, ERR_OK, "test_serialize_logical_helper_rank_0")
+        call assert_file_bytes(filename, header_bytes(LOGICAL_CODE, no_extents)//achar(1), &
+                               "test_serialize_logical_helper_rank_0")
+        call remove_scratch_directory(scratch)
+    end subroutine test_serialize_logical_helper_rank_0
+
+    !> Fortran's maximum rank, the most the format holds, is written like any other.
+    subroutine test_serialize_logical_helper_rank_15()
+        logical(c_bool), parameter :: VALUES(6) = [.true._c_bool, .false._c_bool, .false._c_bool, .true._c_bool, &
+                                                    .true._c_bool, .false._c_bool]
+        type(scratch_directory_type) :: scratch
+        character(len=:), allocatable :: filename
+        integer(int32) :: ierr
+
+        call create_scratch_directory(scratch, "serialize_logical_helper_rank_15")
+        filename = scratch_file(scratch, "rank_15.bin")
+        call serialize_logical_helper(VALUES, 6, SHAPE_RANK_15, filename, ierr)
+        call assert_err(ierr, ERR_OK, "test_serialize_logical_helper_rank_15")
+        call assert_file_bytes(filename, header_bytes(LOGICAL_CODE, SHAPE_RANK_15)//achar(1)//achar(0)//achar(0) &
+                               //achar(1)//achar(1)//achar(0), "test_serialize_logical_helper_rank_15")
+        call remove_scratch_directory(scratch)
+    end subroutine test_serialize_logical_helper_rank_15
 
     !> An empty array is a header with no elements: a 1-d one of length 0, and a 0x3 one.
     subroutine test_serialize_logical_empty()
@@ -47,6 +111,29 @@ contains
         call assert_file_bytes(filename, header_bytes(LOGICAL_CODE, SHAPE_EMPTY_2D), "test_serialize_logical_empty: 0x3")
         call remove_scratch_directory(scratch)
     end subroutine test_serialize_logical_empty
+
+    !> A true flag is written as 01 and a false one as 00: a computed true, the literal, and a flag
+    !| C wrote as 01, whatever bytes the compiler itself holds a true in (gfortran 01, ifx and
+    !| nvfortran FF).
+    subroutine test_serialize_logical_flag_bytes()
+        integer(int32), parameter :: SHAPE_FLAGS(1) = [4]
+        type(scratch_directory_type) :: scratch
+        character(len=:), allocatable :: filename
+        logical(c_bool) :: flags(4)
+        integer(int32) :: ierr
+
+        call create_scratch_directory(scratch, "serialize_logical_flag_bytes")
+        filename = scratch_file(scratch, "flags.bin")
+        flags(1) = size(flags) > 2
+        flags(2) = .true._c_bool
+        flags(3) = .false._c_bool
+        flags(4) = transfer(1_int8, flags(4))
+        call serialize_logical_1d(flags, filename, ierr)
+        call assert_err(ierr, ERR_OK, "test_serialize_logical_flag_bytes")
+        call assert_file_bytes(filename, header_bytes(LOGICAL_CODE, SHAPE_FLAGS)//achar(1)//achar(1)//achar(0)//achar(1), &
+                               "test_serialize_logical_flag_bytes")
+        call remove_scratch_directory(scratch)
+    end subroutine test_serialize_logical_flag_bytes
 
     !> A path in a missing directory is refused, creates nothing, and closes no unit it never opened.
     subroutine test_serialize_logical_unwritable_path()

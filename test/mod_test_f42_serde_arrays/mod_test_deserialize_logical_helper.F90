@@ -20,7 +20,7 @@ contains
     function get_all_tests_deserialize_logical_helper() result(all_tests)
         type(test_case), allocatable :: all_tests(:)
 
-        allocate (all_tests(10))
+        allocate (all_tests(11))
         all_tests(1) = test_case("test_deserialize_logical_ranks_1_to_5", test_deserialize_logical_ranks_1_to_5)
         all_tests(2) = test_case("test_deserialize_logical_helper_rank_0", test_deserialize_logical_helper_rank_0)
         all_tests(3) = test_case("test_deserialize_logical_helper_rank_15", test_deserialize_logical_helper_rank_15)
@@ -31,6 +31,7 @@ contains
         all_tests(8) = test_case("test_deserialize_logical_missing_file", test_deserialize_logical_missing_file)
         all_tests(9) = test_case("test_deserialize_logical_negative_n", test_deserialize_logical_negative_n)
         all_tests(10) = test_case("test_deserialize_logical_shape_must_hold_n", test_deserialize_logical_shape_must_hold_n)
+        all_tests(11) = test_case("test_deserialize_logical_nonzero_bytes", test_deserialize_logical_nonzero_bytes)
     end function get_all_tests_deserialize_logical_helper
 
     !> Each wrapper reads the elements of a file in column-major order.
@@ -230,4 +231,37 @@ contains
         call assert_err(ierr, ERR_OK, "test_deserialize_logical_shape_must_hold_n: 2x0 into none")
         call remove_scratch_directory(scratch)
     end subroutine test_deserialize_logical_shape_must_hold_n
+
+    !> Any nonzero byte is a true flag and 00 a false one, whoever wrote the file: a read flag is
+    !| this build's own true, so `if`, `.not.` and `.eqv.` agree on it (`.not.` of a stored 02 or
+    !| FF is true under gfortran, and ifx's `.eqv. .true.` of 02 is false, if the byte is kept).
+    subroutine test_deserialize_logical_nonzero_bytes()
+        integer(int32), parameter :: N_FLAGS = 6
+        integer(int32), parameter :: SHAPE_FLAGS(1) = [N_FLAGS]
+        integer(int32), parameter :: BYTES(N_FLAGS) = [0, 1, 2, 127, 128, 255]
+        type(scratch_directory_type) :: scratch
+        character(len=:), allocatable :: filename, image
+        logical(c_bool) :: flags(N_FLAGS)
+        integer(int32) :: ierr, i_flag
+        logical :: set
+
+        call create_scratch_directory(scratch, "deserialize_logical_nonzero_bytes")
+        filename = scratch_file(scratch, "bytes.bin")
+        image = header_bytes(LOGICAL_CODE, SHAPE_FLAGS)
+        do i_flag = 1, N_FLAGS
+            image = image//achar(BYTES(i_flag))
+        end do
+        call write_scratch_file(filename, image)
+        call deserialize_logical_1d(flags, filename, ierr)
+        call assert_err(ierr, ERR_OK, "test_deserialize_logical_nonzero_bytes")
+        do i_flag = 1, N_FLAGS
+            set = .false.
+            if (flags(i_flag)) set = .true.
+            call assert_true(set .eqv. BYTES(i_flag) /= 0, "test_deserialize_logical_nonzero_bytes: if, byte "//BYTES(i_flag))
+            call assert_true((.not. flags(i_flag)) .eqv. BYTES(i_flag) == 0, "test_deserialize_logical_nonzero_bytes: .not., byte "//BYTES(i_flag))
+            call assert_true((flags(i_flag) .eqv. .true._c_bool) .eqv. BYTES(i_flag) /= 0, &
+                             "test_deserialize_logical_nonzero_bytes: .eqv. .true., byte "//BYTES(i_flag))
+        end do
+        call remove_scratch_directory(scratch)
+    end subroutine test_deserialize_logical_nonzero_bytes
 end module mod_test_deserialize_logical_helper

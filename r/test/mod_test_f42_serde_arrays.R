@@ -130,6 +130,16 @@ test_logical_written_as_01 <- function() {
               paste("unexpected file:", toString(.read_bytes(path))))
 }
 
+test_logical_any_nonzero_byte_is_true <- function() {
+  directory <- .scratch()
+  on.exit(unlink(directory, recursive = TRUE))
+  path <- file.path(directory, "flags.bin")
+  writeBin(c(.header(LOGICAL_CODE, 4L), as.raw(c(0L, 1L, 2L, 255L))), path)
+  back <- deserialize_logical_helper(path)
+  assert_true(identical(back, array(c(FALSE, TRUE, TRUE, TRUE), dim = 4L)),
+              paste("unexpected flags:", toString(back)))
+}
+
 test_get_array_metadata <- function() {
   directory <- .scratch()
   on.exit(unlink(directory, recursive = TRUE))

@@ -131,6 +131,14 @@ def test_logical_written_as_01():
     assert content == header(LOGICAL_CODE, [2]) + bytes([1, 0]), f"unexpected file: {content.hex(' ')}"
 
 
+def test_logical_any_nonzero_byte_is_true():
+    with tempfile.TemporaryDirectory() as directory:
+        path = os.path.join(directory, "flags.bin")
+        write_bytes(path, header(LOGICAL_CODE, [4]) + bytes([0, 1, 2, 255]))
+        back = deserialize_logical_helper(path)
+    assert back.dtype == np.bool_ and back.tolist() == [False, True, True, True], f"unexpected flags: {back!r}"
+
+
 def test_get_array_metadata():
     with tempfile.TemporaryDirectory() as directory:
         path = os.path.join(directory, "metadata.bin")
