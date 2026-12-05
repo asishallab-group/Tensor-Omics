@@ -1,6 +1,6 @@
 !> The header procedures every typed procedure calls, which Fortran callers may call too:
 !| `write_file_header`, `read_file_header_helper` and `check_file_header`; and the published values
-!| of `ARRAY_FILE_MAGIC` and the four type codes.
+!| of `ARRAY_FILE_MAGIC`, the four type codes and `MAX_ARRAY_RANK`.
 module mod_test_file_header
     use asserts
     use, intrinsic :: iso_fortran_env, only: int32
@@ -9,7 +9,7 @@ module mod_test_file_header
     use file_contents, only: assert_no_file
     use tox_errors, only: ERR_OK, ERR_FILE_OPEN, ERR_TYPE_MISMATCH, ERR_DIM_MISMATCH
     use f42_serde_arrays_utils, only: write_file_header, read_file_header_helper, check_file_header, ARRAY_FILE_MAGIC, &
-                                      INTEGER_TYPE_CODE, REAL_TYPE_CODE, LOGICAL_TYPE_CODE, COMPLEX_TYPE_CODE
+                                      INTEGER_TYPE_CODE, REAL_TYPE_CODE, LOGICAL_TYPE_CODE, COMPLEX_TYPE_CODE, MAX_ARRAY_RANK
     use mod_test_f42_serde_arrays_fixtures
     implicit none
     private
@@ -142,12 +142,14 @@ contains
         call remove_scratch_directory(scratch)
     end subroutine test_check_file_header_unit
 
-    !> The values a file holds, published in the module: the magic number and the type codes.
+    !> The values a file holds, published in the module: the magic number, the type codes and the
+    !| most dimensions a file holds.
     subroutine test_published_constants()
         call assert_equal_int(ARRAY_FILE_MAGIC, 1178677808, "test_published_constants: ARRAY_FILE_MAGIC")
         call assert_equal_int(INTEGER_TYPE_CODE, -1, "test_published_constants: INTEGER_TYPE_CODE")
         call assert_equal_int(REAL_TYPE_CODE, -2, "test_published_constants: REAL_TYPE_CODE")
         call assert_equal_int(LOGICAL_TYPE_CODE, -3, "test_published_constants: LOGICAL_TYPE_CODE")
         call assert_equal_int(COMPLEX_TYPE_CODE, -4, "test_published_constants: COMPLEX_TYPE_CODE")
+        call assert_equal_int(MAX_ARRAY_RANK, 15, "test_published_constants: MAX_ARRAY_RANK")
     end subroutine test_published_constants
 end module mod_test_file_header
