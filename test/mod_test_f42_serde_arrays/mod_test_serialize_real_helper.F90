@@ -6,7 +6,7 @@ module mod_test_serialize_real_helper
     use test_suite, only: test_case
     use scratch_directory
     use file_contents, only: assert_no_file
-    use tox_errors, only: ERR_OK, ERR_FILE_OPEN
+    use tox_errors, only: ERR_OK, ERR_FILE_OPEN, ERR_INVALID_INPUT
     use f42_serde_arrays_serialize_real
     use mod_test_f42_serde_arrays_fixtures
     implicit none
@@ -19,13 +19,14 @@ contains
     function get_all_tests_serialize_real_helper() result(all_tests)
         type(test_case), allocatable :: all_tests(:)
 
-        allocate (all_tests(6))
+        allocate (all_tests(7))
         all_tests(1) = test_case("test_serialize_real_ranks_1_to_5", test_serialize_real_ranks_1_to_5)
         all_tests(2) = test_case("test_serialize_real_helper_rank_0", test_serialize_real_helper_rank_0)
         all_tests(3) = test_case("test_serialize_real_helper_rank_15", test_serialize_real_helper_rank_15)
         all_tests(4) = test_case("test_serialize_real_empty", test_serialize_real_empty)
         all_tests(5) = test_case("test_serialize_real_special_values", test_serialize_real_special_values)
         all_tests(6) = test_case("test_serialize_real_unwritable_path", test_serialize_real_unwritable_path)
+        all_tests(7) = test_case("test_serialize_real_negative_n", test_serialize_real_negative_n)
     end function get_all_tests_serialize_real_helper
 
     !> Each wrapper writes the header and then the elements in column-major order.
@@ -146,4 +147,21 @@ contains
         call assert_no_file(filename, "test_serialize_real_unwritable_path")
         call remove_scratch_directory(scratch)
     end subroutine test_serialize_real_unwritable_path
+
+    !> A negative number of elements is refused, naming it (argument 2), before a file is created.
+    subroutine test_serialize_real_negative_n()
+        integer(int32), parameter :: SHAPE_ONE(1) = [1]
+        type(scratch_directory_type) :: scratch
+        character(len=:), allocatable :: filename
+        real(real64) :: values(1)
+        integer(int32) :: ierr
+
+        call create_scratch_directory(scratch, "serialize_real_negative_n")
+        filename = scratch_file(scratch, "negative_n.bin")
+        values = 1.5_real64
+        call serialize_real_helper(values, -1, SHAPE_ONE, filename, ierr)
+        call assert_err(ierr, ERR_INVALID_INPUT, "test_serialize_real_negative_n", 2)
+        call assert_no_file(filename, "test_serialize_real_negative_n")
+        call remove_scratch_directory(scratch)
+    end subroutine test_serialize_real_negative_n
 end module mod_test_serialize_real_helper

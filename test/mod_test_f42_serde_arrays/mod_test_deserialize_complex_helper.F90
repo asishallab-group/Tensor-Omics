@@ -5,7 +5,8 @@ module mod_test_deserialize_complex_helper
     use, intrinsic :: iso_fortran_env, only: int32, real64
     use test_suite, only: test_case
     use scratch_directory
-    use tox_errors, only: ERR_OK, ERR_FILE_OPEN, ERR_TYPE_MISMATCH, ERR_DIM_MISMATCH, ERR_READ_DATA
+    use tox_errors, only: ERR_OK, ERR_FILE_OPEN, ERR_TYPE_MISMATCH, ERR_DIM_MISMATCH, ERR_READ_DATA, &
+                          ERR_INVALID_INPUT
     use f42_serde_arrays_deserialize_complex
     use mod_test_f42_serde_arrays_fixtures
     implicit none
@@ -18,7 +19,7 @@ contains
     function get_all_tests_deserialize_complex_helper() result(all_tests)
         type(test_case), allocatable :: all_tests(:)
 
-        allocate (all_tests(9))
+        allocate (all_tests(10))
         all_tests(1) = test_case("test_deserialize_complex_ranks_1_to_5", test_deserialize_complex_ranks_1_to_5)
         all_tests(2) = test_case("test_deserialize_complex_helper_rank_0", test_deserialize_complex_helper_rank_0)
         all_tests(3) = test_case("test_deserialize_complex_helper_rank_15", test_deserialize_complex_helper_rank_15)
@@ -28,6 +29,7 @@ contains
         all_tests(7) = test_case("test_deserialize_complex_short_payload", test_deserialize_complex_short_payload)
         all_tests(8) = test_case("test_deserialize_complex_missing_file", test_deserialize_complex_missing_file)
         all_tests(9) = test_case("test_deserialize_complex_special_values", test_deserialize_complex_special_values)
+        all_tests(10) = test_case("test_deserialize_complex_negative_n", test_deserialize_complex_negative_n)
     end function get_all_tests_deserialize_complex_helper
 
     !> Each wrapper reads the elements of a file in column-major order.
@@ -223,4 +225,20 @@ contains
         end do
         call remove_scratch_directory(scratch)
     end subroutine test_deserialize_complex_special_values
+
+    !> A negative number of elements is refused, naming it (argument 2).
+    subroutine test_deserialize_complex_negative_n()
+        integer(int32), parameter :: SHAPE_ONE(1) = [1]
+        type(scratch_directory_type) :: scratch
+        character(len=:), allocatable :: filename
+        complex(real64) :: values(1)
+        integer(int32) :: ierr
+
+        call create_scratch_directory(scratch, "deserialize_complex_negative_n")
+        filename = scratch_file(scratch, "one.bin")
+        call write_scratch_file(filename, header_bytes(COMPLEX_CODE, SHAPE_ONE)//complex_bytes((1.5_real64, -1.0_real64)))
+        call deserialize_complex_helper(values, -1, SHAPE_ONE, filename, ierr)
+        call assert_err(ierr, ERR_INVALID_INPUT, "test_deserialize_complex_negative_n", 2)
+        call remove_scratch_directory(scratch)
+    end subroutine test_deserialize_complex_negative_n
 end module mod_test_deserialize_complex_helper

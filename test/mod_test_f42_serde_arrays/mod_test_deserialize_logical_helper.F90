@@ -6,7 +6,8 @@ module mod_test_deserialize_logical_helper
     use, intrinsic :: iso_c_binding, only: c_bool
     use test_suite, only: test_case
     use scratch_directory
-    use tox_errors, only: ERR_OK, ERR_FILE_OPEN, ERR_TYPE_MISMATCH, ERR_DIM_MISMATCH, ERR_READ_DATA
+    use tox_errors, only: ERR_OK, ERR_FILE_OPEN, ERR_TYPE_MISMATCH, ERR_DIM_MISMATCH, ERR_READ_DATA, &
+                          ERR_INVALID_INPUT
     use f42_serde_arrays_deserialize_logical
     use mod_test_f42_serde_arrays_fixtures
     implicit none
@@ -19,7 +20,7 @@ contains
     function get_all_tests_deserialize_logical_helper() result(all_tests)
         type(test_case), allocatable :: all_tests(:)
 
-        allocate (all_tests(8))
+        allocate (all_tests(9))
         all_tests(1) = test_case("test_deserialize_logical_ranks_1_to_5", test_deserialize_logical_ranks_1_to_5)
         all_tests(2) = test_case("test_deserialize_logical_helper_rank_0", test_deserialize_logical_helper_rank_0)
         all_tests(3) = test_case("test_deserialize_logical_helper_rank_15", test_deserialize_logical_helper_rank_15)
@@ -28,6 +29,7 @@ contains
         all_tests(6) = test_case("test_deserialize_logical_shape_mismatch", test_deserialize_logical_shape_mismatch)
         all_tests(7) = test_case("test_deserialize_logical_short_payload", test_deserialize_logical_short_payload)
         all_tests(8) = test_case("test_deserialize_logical_missing_file", test_deserialize_logical_missing_file)
+        all_tests(9) = test_case("test_deserialize_logical_negative_n", test_deserialize_logical_negative_n)
     end function get_all_tests_deserialize_logical_helper
 
     !> Each wrapper reads the elements of a file in column-major order.
@@ -188,4 +190,20 @@ contains
         call assert_err(ierr, ERR_FILE_OPEN, "test_deserialize_logical_missing_file")
         call remove_scratch_directory(scratch)
     end subroutine test_deserialize_logical_missing_file
+
+    !> A negative number of elements is refused, naming it (argument 2).
+    subroutine test_deserialize_logical_negative_n()
+        integer(int32), parameter :: SHAPE_ONE(1) = [1]
+        type(scratch_directory_type) :: scratch
+        character(len=:), allocatable :: filename
+        logical(c_bool) :: values(1)
+        integer(int32) :: ierr
+
+        call create_scratch_directory(scratch, "deserialize_logical_negative_n")
+        filename = scratch_file(scratch, "one.bin")
+        call write_scratch_file(filename, header_bytes(LOGICAL_CODE, SHAPE_ONE)//achar(1))
+        call deserialize_logical_helper(values, -1, SHAPE_ONE, filename, ierr)
+        call assert_err(ierr, ERR_INVALID_INPUT, "test_deserialize_logical_negative_n", 2)
+        call remove_scratch_directory(scratch)
+    end subroutine test_deserialize_logical_negative_n
 end module mod_test_deserialize_logical_helper
