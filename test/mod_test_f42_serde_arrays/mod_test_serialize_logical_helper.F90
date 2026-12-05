@@ -125,7 +125,7 @@ contains
         logical(c_bool) :: flags(7)
         ! volatile: bytes the compiler cannot see, so it cannot fold them into its own true or false
         integer(int8), volatile :: stored(4)
-        integer(int32) :: ierr
+        integer(int32) :: ierr, i_stored
 
         call create_scratch_directory(scratch, "serialize_logical_flag_bytes")
         filename = scratch_file(scratch, "flags.bin")
@@ -136,7 +136,9 @@ contains
         stored(2) = 2_int8
         stored(3) = ibset(0_int8, 7)
         stored(4) = -1_int8
-        flags(4:7) = transfer(stored, flags(4:7))
+        do i_stored = 1, 4
+            flags(3 + i_stored) = transfer(stored(i_stored), flags(3 + i_stored))
+        end do
         call serialize_logical_1d(flags, filename, ierr)
         call assert_err(ierr, ERR_OK, "test_serialize_logical_flag_bytes")
         call assert_file_bytes(filename, header_bytes(LOGICAL_CODE, SHAPE_FLAGS)//achar(1)//achar(1)//achar(0)//achar(1) &

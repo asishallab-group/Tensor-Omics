@@ -39,7 +39,7 @@
 !| match their header, so they are refused rather than decoded to garbage.
 !|
 !| A reader needs a regular file: it compares the file's size with its header, and a pipe (FIFO)
-!| reports no usable size (0 under gfortran and ifx, 72 under nvfortran), so it is refused.
+!| reports no usable size, so it is refused.
 module f42_serde_arrays_utils_c
     use f42_safeguard
     use, intrinsic :: iso_c_binding, only: c_associated, c_char, c_f_pointer, c_int, c_loc

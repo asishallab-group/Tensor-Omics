@@ -38,7 +38,7 @@
 !| match their header, so they are refused rather than decoded to garbage.
 !|
 !| A reader needs a regular file: it compares the file's size with its header, and a pipe (FIFO)
-!| reports no usable size (0 under gfortran and ifx, 72 under nvfortran), so it is refused.
+!| reports no usable size, so it is refused.
 module f42_serde_arrays_utils
     use f42_safeguard
     use, intrinsic :: iso_fortran_env, only: int32, int64, real64
@@ -329,7 +329,7 @@ contains
     !| that names no type, a negative extent, more elements than an int32 counts, or bytes after
     !| the last element; ERR_READ_DATA for a file that ends before its last element; ERR_OK
     !| otherwise. The file's size comes from `inquire`, so the file must be a regular one: a pipe
-    !| reports 0 (gfortran, ifx) or 72 (nvfortran) and is refused. Where a processor reports the
+    !| (FIFO) reports no usable size, so it is refused. Where a processor reports the
     !| size as unknown (-1), only the header itself is checked, and a short file shows when its
     !| elements are read.
     function file_mismatch(unit, type_code, dims) result(error)

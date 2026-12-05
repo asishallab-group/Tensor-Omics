@@ -37,7 +37,7 @@ of builds before the one-byte `logical(c_bool)` held four bytes per flag; their 
 match their header, so they are refused rather than decoded to garbage.
 
 A reader needs a regular file: it compares the file's size with its header, and a pipe (FIFO)
-reports no usable size (0 under gfortran and ifx, 72 under nvfortran), so it is refused.
+reports no usable size, so it is refused.
 
 Python binding, generated from f42_serde_arrays_utils. Do not edit.
 """
