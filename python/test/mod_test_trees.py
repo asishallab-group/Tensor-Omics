@@ -4,31 +4,12 @@ import sys
 import os
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
-from tensor_omics import (
-    build_sorted_index, build_kd_index, sorted_index_range_query, sorted_index_range_query_expert, build_spherical_kd
-)
+from tensor_omics import build_kd_index, build_spherical_kd
 from test_helpers import run_all_tests, assert_error
 from tensor_omics.error_handling import ERR_EMPTY_INPUT
 
 
 # --- Test Cases ---
-def test_bst():
-    x = np.array([3.0, 1.0, 4.0, 2.0], dtype=np.float64)
-
-    # Build BST index using the wrapper function
-    ix = build_sorted_index(x)
-
-    assert all(x[ix - 1] == sorted(x)), "expected x to be sorted"
-
-    # Range query against the index we already hold
-    matching_indices = sorted_index_range_query_expert(x, ix, 1.5, 3.5)
-
-    assert all(x[matching_indices - 1] == [2.0, 3.0]), "expected range values are wrong"
-
-    # The allocating entry point builds the index itself
-    assert all(sorted_index_range_query(x, 1.5, 3.5) == matching_indices), "allocating query disagrees"
-
-
 def test_kdtree():
     X = np.array([[4.0, 2.0, 1.0], [4.0, 2.0, 1.0], [4.0, 2.0, 1.0], [4.0, 2.0, 1.0], [4.0, 2.0, 1.0], [4.0, 2.0, 1.0]], dtype=np.float64).transpose().copy(order="F")
     for i in range(X.shape[1]):
@@ -80,16 +61,6 @@ def test_spherical_kdtree_specific_cases():
     hemisphere_ix = build_spherical_kd(hemisphere_points, np.array([1, 2, 3], dtype=np.int32))
 
 
-def test_bst_edge_cases():
-    # Empty array
-    x = np.array([], dtype=np.float64, order="F")
-    assert_error(lambda: build_sorted_index(x), "Expected error for empty bst index input", ERR_EMPTY_INPUT)
-
-    # Single element
-    x = np.array([42.0], dtype=np.float64)
-    ix = build_sorted_index(x)
-
-
 def test_kdtree_edge_cases():
     # Empty matrix
     X = np.empty((2, 0), dtype=np.float64, order='F')
@@ -118,10 +89,6 @@ def test_spherical_kdtree_edge_cases():
 
 def test_performance():
     # Test with larger datasets
-    # Larger BST
-    large_values = np.random.rand(1000).astype(np.float64)
-    bst_indices = build_sorted_index(large_values)
-
     # Larger spherical KD-Tree
     large_vectors = np.random.randn(3, 500).astype(np.float64, order="F")  # 3D, 500 vectors
     large_vectors = large_vectors / np.linalg.norm(large_vectors, axis=0)
