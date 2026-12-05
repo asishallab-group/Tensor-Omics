@@ -88,7 +88,7 @@ contains
     !| success the unit is left open after the header, for the caller to write the elements and
     !| finish the file with [[f42_serde_arrays_utils(module):close_array_file(subroutine)]]; on
     !| failure `unit` is -1 and no file is left.
-    subroutine write_file_header(filename, unit, type_code, ndim, dims, ierr)
+    subroutine write_file_header(filename, unit, type_code, dims, ierr)
         character(len=*), intent(in) :: filename
             !! filename to write to
         integer(int32), intent(in) :: type_code
@@ -102,10 +102,8 @@ contains
             !! |  logical  |   M_LOGICAL_TYPE_CODE  |
             !! | character |      string length      |
             !!
-        integer(int32), intent(in) :: ndim
-            !! number of dimensions
-        integer(int32), intent(in) :: dims(ndim)
-            !! dimensions of the array
+        integer(int32), dimension(:), intent(in) :: dims
+            !! Extents of the array, one per dimension
         integer(int32), intent(inout) :: ierr
             !! error code
         integer(int32), intent(out) :: unit
@@ -132,7 +130,7 @@ contains
             call discard(ERR_WRITE_TYPE)
             return
         end if
-        write (unit, iostat=io_status) ndim
+        write (unit, iostat=io_status) size(dims, kind=int32)
         if (io_status /= 0) then
             call discard(ERR_WRITE_NDIMS)
             return

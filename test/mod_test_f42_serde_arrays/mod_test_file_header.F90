@@ -39,7 +39,7 @@ contains
 
         call create_scratch_directory(scratch, "write_file_header_layout")
         filename = scratch_file(scratch, "header.bin")
-        call write_file_header(filename, unit, REAL_CODE, 2, SHAPE_RANK_2, ierr)
+        call write_file_header(filename, unit, REAL_CODE, SHAPE_RANK_2, ierr)
         call assert_err(ierr, ERR_OK, "test_write_file_header_layout")
         inquire (unit=unit, opened=connected)
         call assert_true(connected, "test_write_file_header_layout: the unit is left open")
@@ -58,7 +58,7 @@ contains
         ! not recorded: neither the directory nor the file may come into being
         filename = scratch%path//"/no_such_directory/header.bin"
         call clear_stack()
-        call write_file_header(filename, unit, REAL_CODE, 2, SHAPE_RANK_2, ierr)
+        call write_file_header(filename, unit, REAL_CODE, SHAPE_RANK_2, ierr)
         call check_error_unit_connected("test_write_file_header_unwritable_path")
         call assert_err(ierr, ERR_FILE_OPEN, "test_write_file_header_unwritable_path")
         call assert_equal_int(unit, -1, "test_write_file_header_unwritable_path: no unit")

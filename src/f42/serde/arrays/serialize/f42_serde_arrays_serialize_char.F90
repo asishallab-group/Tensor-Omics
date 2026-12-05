@@ -35,7 +35,7 @@ contains
         call validate_array_shape(n_strings, arr_shape, 3_int32, ierr, max_rank=MAX_ARRAY_RANK)
         if (is_err(ierr)) return
 
-        call write_file_header(filename, unit, len(arr, kind=int32), size(arr_shape, kind=int32), arr_shape, ierr)
+        call write_file_header(filename, unit, len(arr, kind=int32), arr_shape, ierr)
         if (is_err(ierr)) return
 
         ! Write the entire array as a contiguous block

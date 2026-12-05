@@ -41,7 +41,7 @@ contains
         call validate_array_shape(n_elements, arr_shape, 3_int32, ierr, max_rank=MAX_ARRAY_RANK)
         if (is_err(ierr)) return
 
-        call write_file_header(filename, unit, LOGICAL_TYPE_CODE, size(arr_shape, kind=int32), arr_shape, ierr)
+        call write_file_header(filename, unit, LOGICAL_TYPE_CODE, arr_shape, ierr)
         if (is_err(ierr)) return
 
         ! Each flag as the byte 01 or 00, whatever bytes the compiler holds a true in (ifx and
