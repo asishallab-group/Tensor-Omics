@@ -31,7 +31,7 @@ contains
 
         call set_ok(ierr)
 
-        call validate_in_range_int(n_elements, ierr, min=0_int32, arg_pos=1_int32)
+        call validate_in_range_int(n_elements, ierr, min=0_int32, arg_pos=2_int32)
 
         if (is_err(ierr)) return
 
