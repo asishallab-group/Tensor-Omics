@@ -20,7 +20,7 @@ contains
     function get_all_tests_deserialize_char_helper() result(all_tests)
         type(test_case), allocatable :: all_tests(:)
 
-        allocate (all_tests(11))
+        allocate (all_tests(12))
         all_tests(1) = test_case("test_deserialize_char_ranks_1_to_5", test_deserialize_char_ranks_1_to_5)
         all_tests(2) = test_case("test_deserialize_char_helper_rank_0", test_deserialize_char_helper_rank_0)
         all_tests(3) = test_case("test_deserialize_char_helper_rank_15", test_deserialize_char_helper_rank_15)
@@ -32,6 +32,7 @@ contains
         all_tests(9) = test_case("test_deserialize_char_negative_n", test_deserialize_char_negative_n)
         all_tests(10) = test_case("test_deserialize_char_shape_must_hold_n", test_deserialize_char_shape_must_hold_n)
         all_tests(11) = test_case("test_deserialize_char_negative_strlen", test_deserialize_char_negative_strlen)
+        all_tests(12) = test_case("test_deserialize_char_length_0", test_deserialize_char_length_0)
     end function get_all_tests_deserialize_char_helper
 
     !> Each wrapper reads the strings of a file in column-major order, trailing blanks included:
@@ -252,4 +253,21 @@ contains
         call assert_err(ierr, ERR_INVALID_INPUT, "test_deserialize_char_negative_strlen: strings of length 0", 3)
         call remove_scratch_directory(scratch)
     end subroutine test_deserialize_char_negative_strlen
+
+    !> A file of strings of length 0 (type code 0, no payload) reads into strings of length 0,
+    !| under every compiler.
+    subroutine test_deserialize_char_length_0()
+        integer(int32), parameter :: SHAPE_TWO(1) = [2]
+        type(scratch_directory_type) :: scratch
+        character(len=:), allocatable :: filename
+        character(len=0) :: empty_strings(2)
+        integer(int32) :: ierr
+
+        call create_scratch_directory(scratch, "deserialize_char_length_0")
+        filename = scratch_file(scratch, "length_0.bin")
+        call write_scratch_file(filename, header_bytes(0, SHAPE_TWO))
+        call deserialize_char_1d(empty_strings, filename, ierr)
+        call assert_err(ierr, ERR_OK, "test_deserialize_char_length_0")
+        call remove_scratch_directory(scratch)
+    end subroutine test_deserialize_char_length_0
 end module mod_test_deserialize_char_helper
