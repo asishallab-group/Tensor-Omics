@@ -8,12 +8,13 @@ from tensor_omics import (
     bitmasks_from_logical_2D, bitmasks_to_logical_2D,
 )
 from test_helpers import run_all_tests, assert_error, assert_refused_by_name
-from tensor_omics.error_handling import ERR_INVALID_INPUT
+from tensor_omics.error_handling import ERR_EMPTY_INPUT, ERR_INVALID_INPUT
 
 # The values are tested in Fortran. These tests check that each procedure can be called, its
-# return type and shape, and its documented errors, plus one hand-derived value per procedure:
-# it proves the binding passes the layout through unchanged. Flag i is bit mod(i-1, 32) of word
-# (i-1)//32 + 1, least significant first, so the flags [T, T, F, T] are the word 0b1011 = 11.
+# return type and shape, and its documented errors with the argument each one names, plus one
+# hand-derived value per procedure: it proves the binding passes the layout through unchanged.
+# Flag i is bit mod(i-1, 32) of word (i-1)//32 + 1, least significant first, so the flags
+# [T, T, F, T] are the word 0b1011 = 11.
 FLAGS_1011 = np.array([True, True, False, True])
 WORD_1011 = 11
 
@@ -34,7 +35,7 @@ def test_bitmask_n_words():
     # an empty mask takes no words, as the paralog code's mask_chunk_count did
     assert bitmask_n_words(0) == 0, "0 flags take 0 words"
 
-    assert_error(lambda: bitmask_n_words(-1), "n_bits = -1 must be rejected", ERR_INVALID_INPUT)
+    assert_error(lambda: bitmask_n_words(-1), "n_bits = -1 must be rejected", ERR_INVALID_INPUT, "n_bits")
 
 
 def test_bitmask_from_logical():
@@ -50,11 +51,12 @@ def test_bitmask_from_logical():
     assert (bitmask_from_logical(2, flags) == [0, 1]).all(), "flag 33 must be bit 0 of word 2"
 
     assert_error(lambda: bitmask_from_logical(2, FLAGS_1011),
-                 "n_words = 2 for 4 flags must be rejected", ERR_INVALID_INPUT)
+                 "n_words = 2 for 4 flags must be rejected", ERR_INVALID_INPUT, "n_words")
     assert_error(lambda: bitmask_from_logical(0, FLAGS_1011),
-                 "n_words = 0 for 4 flags must be rejected", ERR_INVALID_INPUT)
+                 "n_words = 0 for 4 flags must be rejected", ERR_INVALID_INPUT, "n_words")
+    # n_bits is the length of flags, so a refused n_bits names flags
     assert_error(lambda: bitmask_from_logical(0, np.array([], dtype=bool)),
-                 "no flags (n_bits = 0) must be rejected", ERR_INVALID_INPUT)
+                 "no flags (n_bits = 0) must be rejected", ERR_INVALID_INPUT, "flags")
 
 
 def test_bitmask_to_logical():
@@ -65,11 +67,12 @@ def test_bitmask_to_logical():
     assert (flags == FLAGS_1011).all(), f"{WORD_1011} must unpack to [T, T, F, T], got {flags}"
 
     assert_error(lambda: bitmask_to_logical(0, np.array([0], dtype=np.int32)),
-                 "n_bits = 0 must be rejected", ERR_INVALID_INPUT)
+                 "n_bits = 0 must be rejected", ERR_INVALID_INPUT, "n_bits")
+    # n_words is the length of bitmask, so a refused n_words names bitmask
     assert_error(lambda: bitmask_to_logical(4, np.array([WORD_1011, 0], dtype=np.int32)),
-                 "2 words for 4 flags must be rejected", ERR_INVALID_INPUT)
+                 "2 words for 4 flags must be rejected", ERR_INVALID_INPUT, "bitmask")
     assert_error(lambda: bitmask_to_logical(33, np.array([WORD_1011], dtype=np.int32)),
-                 "1 word for 33 flags must be rejected", ERR_INVALID_INPUT)
+                 "1 word for 33 flags must be rejected", ERR_INVALID_INPUT, "bitmask")
 
 
 def test_bitmask_test():
@@ -79,12 +82,15 @@ def test_bitmask_test():
     assert is_set, "flag 4 of 11 is set"
     assert not bitmask_test(4, bitmask, 3), "flag 3 of 11 is clear"
 
-    assert_error(lambda: bitmask_test(4, bitmask, 0), "i_bit = 0 must be rejected", ERR_INVALID_INPUT)
+    assert_error(lambda: bitmask_test(4, bitmask, 0), "i_bit = 0 must be rejected", ERR_INVALID_INPUT,
+                 "i_bit")
     assert_error(lambda: bitmask_test(4, bitmask, 5), "i_bit = n_bits + 1 must be rejected",
-                 ERR_INVALID_INPUT)
-    assert_error(lambda: bitmask_test(0, bitmask, 1), "n_bits = 0 must be rejected", ERR_INVALID_INPUT)
+                 ERR_INVALID_INPUT, "i_bit")
+    assert_error(lambda: bitmask_test(0, bitmask, 1), "n_bits = 0 must be rejected", ERR_INVALID_INPUT,
+                 "n_bits")
+    # n_words is the length of bitmask, so a refused n_words names bitmask
     assert_error(lambda: bitmask_test(4, np.array([WORD_1011, 0], dtype=np.int32), 1),
-                 "2 words for 4 flags must be rejected", ERR_INVALID_INPUT)
+                 "2 words for 4 flags must be rejected", ERR_INVALID_INPUT, "bitmask")
 
 
 def test_bitmasks_from_logical_2D():
@@ -104,9 +110,10 @@ def test_bitmasks_from_logical_2D():
     assert (bitmasks[:, 1] == [1, 1]).all(), f"column 2 must be [1, 1], got {bitmasks[:, 1]}"
 
     assert_error(lambda: bitmasks_from_logical_2D(1, flags),
-                 "n_words = 1 for 33 flags must be rejected", ERR_INVALID_INPUT)
+                 "n_words = 1 for 33 flags must be rejected", ERR_INVALID_INPUT, "n_words")
+    # n_bits is the number of rows of flags, so a refused n_bits names flags
     assert_error(lambda: bitmasks_from_logical_2D(1, np.zeros((0, 2), dtype=bool, order="F")),
-                 "no flags (n_bits = 0) must be rejected", ERR_INVALID_INPUT)
+                 "no flags (n_bits = 0) must be rejected", ERR_INVALID_INPUT, "flags")
 
 
 def test_bitmasks_to_logical_2D():
@@ -128,9 +135,19 @@ def test_bitmasks_to_logical_2D():
     assert (round_trip == padded_flags).all(), "unpacking must undo packing"
 
     assert_error(lambda: bitmasks_to_logical_2D(0, bitmasks), "n_bits = 0 must be rejected",
-                 ERR_INVALID_INPUT)
+                 ERR_INVALID_INPUT, "n_bits")
+    # n_words is the number of rows of bitmasks, so a refused n_words names bitmasks
     assert_error(lambda: bitmasks_to_logical_2D(33, bitmasks),
-                 "1 word per mask for 33 flags must be rejected", ERR_INVALID_INPUT)
+                 "1 word per mask for 33 flags must be rejected", ERR_INVALID_INPUT, "bitmasks")
+
+
+def test_no_masks_are_refused():
+    # n_masks is the number of columns, so no columns are no masks, refused as empty input,
+    # naming the array they are counted in
+    assert_error(lambda: bitmasks_from_logical_2D(1, np.zeros((4, 0), dtype=bool, order="F")),
+                 "no columns of flags must be rejected", ERR_EMPTY_INPUT, "flags")
+    assert_error(lambda: bitmasks_to_logical_2D(4, np.zeros((1, 0), dtype=np.int32, order="F")),
+                 "no columns of bitmasks must be rejected", ERR_EMPTY_INPUT, "bitmasks")
 
 
 def test_layout_matches_numpy_unpackbits():
