@@ -250,7 +250,7 @@ contains
         filename = scratch_file(scratch, "bytes.bin")
         image = header_bytes(LOGICAL_CODE, SHAPE_FLAGS)
         do i_flag = 1, N_FLAGS
-            image = image//achar(BYTES(i_flag))
+            image = image//byte_char(BYTES(i_flag))
         end do
         call write_scratch_file(filename, image)
         call deserialize_logical_1d(flags, filename, ierr)

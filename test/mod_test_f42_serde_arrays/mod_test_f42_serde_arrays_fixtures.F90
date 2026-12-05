@@ -31,7 +31,7 @@ module mod_test_f42_serde_arrays_fixtures
     public :: LOGICAL_RANK_1, LOGICAL_RANK_2, LOGICAL_RANK_3, LOGICAL_RANK_4, LOGICAL_RANK_5
     public :: CHAR_RANK_1, CHAR_RANK_2, CHAR_RANK_3, CHAR_RANK_4, CHAR_RANK_5
     public :: N_SPECIAL_REALS, SPECIAL_REAL_BITS, SPECIAL_REAL_NAMES
-    public :: int32_bytes, int64_bytes, real64_bytes, complex_bytes, flag_byte, header_bytes, zero_bytes, hex
+    public :: int32_bytes, int64_bytes, real64_bytes, complex_bytes, flag_byte, byte_char, header_bytes, zero_bytes, hex
     public :: int_ranks_image, real_ranks_image, complex_ranks_image, logical_ranks_image, char_ranks_image
     public :: other_type_file, element_width, special_reals
     public :: assert_file_bytes, assert_same_bits_real, assert_same_bits_complex, assert_same_flags
@@ -175,6 +175,17 @@ contains
             text = achar(0)
         end if
     end function flag_byte
+
+    !> The byte of value `code`, 0 to 255. Not `achar(code)` or `char(code)`: nvfortran 26.9 makes
+    !| either, for a code not known at compile time, `code` characters long in a concatenation.
+    function byte_char(code) result(text)
+        integer(int32), intent(in) :: code
+        character(len=1) :: text
+        integer(int8) :: byte
+
+        byte = int(merge(code - 256, code, code > 127), int8)
+        text = transfer(byte, text)
+    end function byte_char
 
     !> `n_bytes` zero bytes.
     function zero_bytes(n_bytes) result(text)
