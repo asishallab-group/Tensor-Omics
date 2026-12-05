@@ -113,14 +113,18 @@ contains
         call remove_scratch_directory(scratch)
     end subroutine test_serialize_logical_empty
 
-    !> A true flag is written as 01 and a false one as 00: a computed true, the literal, and a flag
-    !| C wrote as 01, whatever bytes the compiler itself holds a true in (gfortran 01, ifx and
-    !| nvfortran FF).
+    !> A true flag is written as 01 and a false one as 00: a computed true, the literal, a flag C
+    !| wrote as 01, whatever byte the compiler itself holds a true in (gfortran 01, ifx and
+    !| nvfortran FF), and flags another tool stored as 02, 80 and FF. Those must not be copied
+    !| (gfortran -O2 copies the byte an `if` tests) nor taken as false (ifx and nvfortran test the
+    !| low bit).
     subroutine test_serialize_logical_flag_bytes()
-        integer(int32), parameter :: SHAPE_FLAGS(1) = [4]
+        integer(int32), parameter :: SHAPE_FLAGS(1) = [7]
         type(scratch_directory_type) :: scratch
         character(len=:), allocatable :: filename
-        logical(c_bool) :: flags(4)
+        logical(c_bool) :: flags(7)
+        ! volatile: bytes the compiler cannot see, so it cannot fold them into its own true or false
+        integer(int8), volatile :: stored(4)
         integer(int32) :: ierr
 
         call create_scratch_directory(scratch, "serialize_logical_flag_bytes")
@@ -128,11 +132,15 @@ contains
         flags(1) = size(flags) > 2
         flags(2) = .true._c_bool
         flags(3) = .false._c_bool
-        flags(4) = transfer(1_int8, flags(4))
+        stored(1) = 1_int8
+        stored(2) = 2_int8
+        stored(3) = ibset(0_int8, 7)
+        stored(4) = -1_int8
+        flags(4:7) = transfer(stored, flags(4:7))
         call serialize_logical_1d(flags, filename, ierr)
         call assert_err(ierr, ERR_OK, "test_serialize_logical_flag_bytes")
-        call assert_file_bytes(filename, header_bytes(LOGICAL_CODE, SHAPE_FLAGS)//achar(1)//achar(1)//achar(0)//achar(1), &
-                               "test_serialize_logical_flag_bytes")
+        call assert_file_bytes(filename, header_bytes(LOGICAL_CODE, SHAPE_FLAGS)//achar(1)//achar(1)//achar(0)//achar(1) &
+                               //achar(1)//achar(1)//achar(1), "test_serialize_logical_flag_bytes")
         call remove_scratch_directory(scratch)
     end subroutine test_serialize_logical_flag_bytes
 
