@@ -20,7 +20,7 @@ contains
     function get_all_tests_deserialize_logical_helper() result(all_tests)
         type(test_case), allocatable :: all_tests(:)
 
-        allocate (all_tests(11))
+        allocate (all_tests(12))
         all_tests(1) = test_case("test_deserialize_logical_ranks_1_to_5", test_deserialize_logical_ranks_1_to_5)
         all_tests(2) = test_case("test_deserialize_logical_helper_rank_0", test_deserialize_logical_helper_rank_0)
         all_tests(3) = test_case("test_deserialize_logical_helper_rank_15", test_deserialize_logical_helper_rank_15)
@@ -32,6 +32,7 @@ contains
         all_tests(9) = test_case("test_deserialize_logical_negative_n", test_deserialize_logical_negative_n)
         all_tests(10) = test_case("test_deserialize_logical_shape_must_hold_n", test_deserialize_logical_shape_must_hold_n)
         all_tests(11) = test_case("test_deserialize_logical_nonzero_bytes", test_deserialize_logical_nonzero_bytes)
+        all_tests(12) = test_case("test_deserialize_logical_chunk_boundaries", test_deserialize_logical_chunk_boundaries)
     end function get_all_tests_deserialize_logical_helper
 
     !> Each wrapper reads the elements of a file in column-major order.
@@ -264,4 +265,32 @@ contains
         end do
         call remove_scratch_directory(scratch)
     end subroutine test_deserialize_logical_nonzero_bytes
+
+    !> The bytes are converted 4096 at a time: 4096 flags fill one chunk, 4097 start a second, and
+    !| 8192 fill two; every third flag is true, so a flag dropped or repeated at a boundary shows.
+    subroutine test_deserialize_logical_chunk_boundaries()
+        integer(int32), parameter :: COUNTS(3) = [4096, 4097, 8192]
+        type(scratch_directory_type) :: scratch
+        character(len=:), allocatable :: filename, image
+        logical(c_bool) :: flags(8192), expected(8192)
+        integer(int32) :: extents(1), ierr, i_count, i_flag
+
+        call create_scratch_directory(scratch, "deserialize_logical_chunk_boundaries")
+        filename = scratch_file(scratch, "chunks.bin")
+        do i_flag = 1, size(expected, kind=int32)
+            expected(i_flag) = mod(i_flag, 3) == 0
+        end do
+        do i_count = 1, size(COUNTS, kind=int32)
+            extents(1) = COUNTS(i_count)
+            image = header_bytes(LOGICAL_CODE, extents)
+            do i_flag = 1, COUNTS(i_count)
+                image = image//flag_byte(expected(i_flag))
+            end do
+            call write_scratch_file(filename, image)
+            call deserialize_logical_helper(flags, COUNTS(i_count), extents, filename, ierr)
+            call assert_err(ierr, ERR_OK, "test_deserialize_logical_chunk_boundaries: "//COUNTS(i_count)//" flags")
+            call assert_same_flags(flags, expected, COUNTS(i_count), "test_deserialize_logical_chunk_boundaries: "//COUNTS(i_count)//" flags")
+        end do
+        call remove_scratch_directory(scratch)
+    end subroutine test_deserialize_logical_chunk_boundaries
 end module mod_test_deserialize_logical_helper

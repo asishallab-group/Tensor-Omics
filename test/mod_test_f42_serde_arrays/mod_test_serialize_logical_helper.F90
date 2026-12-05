@@ -21,7 +21,7 @@ contains
     function get_all_tests_serialize_logical_helper() result(all_tests)
         type(test_case), allocatable :: all_tests(:)
 
-        allocate (all_tests(9))
+        allocate (all_tests(10))
         all_tests(1) = test_case("test_serialize_logical_ranks_1_to_5", test_serialize_logical_ranks_1_to_5)
         all_tests(2) = test_case("test_serialize_logical_helper_rank_0", test_serialize_logical_helper_rank_0)
         all_tests(3) = test_case("test_serialize_logical_helper_rank_15", test_serialize_logical_helper_rank_15)
@@ -31,6 +31,7 @@ contains
         all_tests(7) = test_case("test_serialize_logical_negative_n", test_serialize_logical_negative_n)
         all_tests(8) = test_case("test_serialize_logical_shape_must_hold_n", test_serialize_logical_shape_must_hold_n)
         all_tests(9) = test_case("test_serialize_logical_helper_rank_16_refused", test_serialize_logical_helper_rank_16_refused)
+        all_tests(10) = test_case("test_serialize_logical_chunk_boundaries", test_serialize_logical_chunk_boundaries)
     end function get_all_tests_serialize_logical_helper
 
     !> Each wrapper writes the header and then the elements in column-major order.
@@ -208,4 +209,31 @@ contains
         call assert_no_file(filename, "test_serialize_logical_helper_rank_16_refused")
         call remove_scratch_directory(scratch)
     end subroutine test_serialize_logical_helper_rank_16_refused
+
+    !> The flags are converted 4096 at a time: 4096 flags fill one chunk, 4097 start a second, and
+    !| 8192 fill two; every third flag is true, so a flag dropped or repeated at a boundary shows.
+    subroutine test_serialize_logical_chunk_boundaries()
+        integer(int32), parameter :: COUNTS(3) = [4096, 4097, 8192]
+        type(scratch_directory_type) :: scratch
+        character(len=:), allocatable :: filename, expected
+        logical(c_bool) :: flags(8192)
+        integer(int32) :: extents(1), ierr, i_count, i_flag
+
+        call create_scratch_directory(scratch, "serialize_logical_chunk_boundaries")
+        filename = scratch_file(scratch, "chunks.bin")
+        do i_flag = 1, size(flags, kind=int32)
+            flags(i_flag) = mod(i_flag, 3) == 0
+        end do
+        do i_count = 1, size(COUNTS, kind=int32)
+            extents(1) = COUNTS(i_count)
+            call serialize_logical_helper(flags, COUNTS(i_count), extents, filename, ierr)
+            call assert_err(ierr, ERR_OK, "test_serialize_logical_chunk_boundaries: "//COUNTS(i_count)//" flags")
+            expected = header_bytes(LOGICAL_CODE, extents)
+            do i_flag = 1, COUNTS(i_count)
+                expected = expected//flag_byte(logical(mod(i_flag, 3) == 0, c_bool))
+            end do
+            call assert_file_bytes(filename, expected, "test_serialize_logical_chunk_boundaries: "//COUNTS(i_count)//" flags")
+        end do
+        call remove_scratch_directory(scratch)
+    end subroutine test_serialize_logical_chunk_boundaries
 end module mod_test_serialize_logical_helper
