@@ -131,10 +131,15 @@ contains
         logical(c_bool), dimension(n_bits), intent(out) :: flags
             !! `flags(i)` is `.true.` where flag `i` of the mask is set
 
-        integer(int32) :: i_bit
+        integer(int32) :: i_word, n_flags_before, i_flag
 
-        do concurrent(i_bit=1:n_bits) shared(bitmask, flags)
-            flags(i_bit) = M_BIT_MASK_TEST(bitmask, i_bit)
+        ! word by word, as bitmask_from_logical_impl packs, so no index runs past n_words or 32: a
+        ! loop over the flags up to n_bits = huge(0_int32) does not stop at huge in -O0 builds
+        do i_word = 1, n_words
+            n_flags_before = (i_word - 1_int32)*M_BIT_MASK_WORD_BITS
+            do i_flag = 1, min(M_BIT_MASK_WORD_BITS, n_bits - n_flags_before)
+                flags(n_flags_before + i_flag) = logical(btest(bitmask(i_word), i_flag - 1_int32), c_bool)
+            end do
         end do
     end subroutine bitmask_to_logical_impl
 
