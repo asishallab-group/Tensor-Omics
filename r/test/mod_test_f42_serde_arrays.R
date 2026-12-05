@@ -192,4 +192,23 @@ test_bad_magic <- function() {
   assert_error(deserialize_int_helper(path), "a wrong magic number", ERR_INVALID_FORMAT)
 }
 
+test_corrupt_headers_raise_a_tox_error <- function() {
+  # a header that cannot describe its file is refused by the library, before the binding sizes
+  # an array by it
+  directory <- .scratch()
+  on.exit(unlink(directory, recursive = TRUE))
+  path <- file.path(directory, "corrupt.bin")
+  cases <- list(list(.header(INTEGER_CODE, c(-1L, -2L)), deserialize_int_helper, "extents -1 x -2"),
+                list(.header(INTEGER_CODE, -1L), deserialize_int_helper, "extent -1"),
+                list(.header(LOGICAL_CODE, c(65536L, 65536L)), deserialize_logical_helper,
+                     "65536 x 65536 logicals in 20 bytes"),
+                list(c(.header(INTEGER_CODE, 2L), writeBin(c(5L, 6L), raw(), size = 4L), as.raw(0L)),
+                     deserialize_int_helper, "a trailing byte"))
+  for (case in cases) {
+    writeBin(case[[1]], path)
+    assert_error(case[[2]](path), case[[3]], ERR_INVALID_FORMAT)
+    assert_error(get_array_metadata(path, 15L), paste("get_array_metadata,", case[[3]]), ERR_INVALID_FORMAT)
+  }
+}
+
 run_all_tests()

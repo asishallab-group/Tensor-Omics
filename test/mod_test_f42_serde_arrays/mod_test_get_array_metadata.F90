@@ -7,7 +7,7 @@ module mod_test_get_array_metadata
     use test_suite, only: test_case
     use scratch_directory
     use tox_errors, only: ERR_OK, ERR_FILE_OPEN, ERR_READ_MAGIC, ERR_READ_TYPE, ERR_READ_NDIMS, ERR_READ_DIMS, &
-                          ERR_INVALID_FORMAT, ERR_DIM_MISMATCH
+                          ERR_INVALID_FORMAT, ERR_DIM_MISMATCH, ERR_READ_DATA
     use f42_serde_arrays_utils, only: get_array_metadata
     use mod_test_f42_serde_arrays_fixtures
     implicit none
@@ -20,12 +20,13 @@ contains
     function get_all_tests_get_array_metadata() result(all_tests)
         type(test_case), allocatable :: all_tests(:)
 
-        allocate (all_tests(5))
+        allocate (all_tests(6))
         all_tests(1) = test_case("test_get_array_metadata_values", test_get_array_metadata_values)
         all_tests(2) = test_case("test_get_array_metadata_rank_0", test_get_array_metadata_rank_0)
         all_tests(3) = test_case("test_get_array_metadata_broken_headers", test_get_array_metadata_broken_headers)
         all_tests(4) = test_case("test_get_array_metadata_missing_file", test_get_array_metadata_missing_file)
         all_tests(5) = test_case("test_get_array_metadata_capacity", test_get_array_metadata_capacity)
+        all_tests(6) = test_case("test_get_array_metadata_corrupt_headers", test_get_array_metadata_corrupt_headers)
     end function get_all_tests_get_array_metadata
 
     !> The number of dimensions, the extents and the type code of a 2x3 file of each type and of
@@ -148,4 +149,41 @@ contains
         call assert_err(ierr, ERR_DIM_MISMATCH, "test_get_array_metadata_capacity: capacity 1 for 2 dimensions", 3)
         call remove_scratch_directory(scratch)
     end subroutine test_get_array_metadata_capacity
+
+    !> A header that cannot describe the file it heads is refused before anything is sized by it:
+    !| a negative extent, an unknown type code, 65536 x 65536 elements (more than an int32
+    !| counts) in a file of 20 bytes, one trailing byte, and a logical file of the old four-byte
+    !| width are not this format; a file one element short is short of data.
+    subroutine test_get_array_metadata_corrupt_headers()
+        integer(int32), parameter :: N_CORRUPT = 6
+        integer(int32), parameter :: EXPECTED_CODES(N_CORRUPT) = [ERR_INVALID_FORMAT, ERR_INVALID_FORMAT, &
+                                                                  ERR_INVALID_FORMAT, ERR_INVALID_FORMAT, &
+                                                                  ERR_INVALID_FORMAT, ERR_READ_DATA]
+        character(len=40), parameter :: NAMES(N_CORRUPT) = [character(len=40) :: "a negative extent", &
+                                                            "type code -5", "65536 x 65536 logicals", &
+                                                            "one trailing byte", "four-byte logicals", &
+                                                            "one element short"]
+        integer(int32), parameter :: NEGATIVE(2) = [3, -1], ONE(1) = [1], HUGE_COUNT(2) = [65536, 65536]
+        integer(int32), parameter :: TWO(1) = [2], THREE(1) = [3]
+        type(scratch_directory_type) :: scratch
+        character(len=:), allocatable :: filename, content
+        integer(int32) :: dims_out(15), ndims, type_code, ierr, i_corrupt
+
+        call create_scratch_directory(scratch, "get_array_metadata_corrupt_headers")
+        filename = scratch_file(scratch, "corrupt.bin")
+        do i_corrupt = 1, N_CORRUPT
+            select case (i_corrupt)
+            case (1); content = header_bytes(INTEGER_CODE, NEGATIVE)
+            case (2); content = header_bytes(-5, ONE)//zero_bytes(4)
+            case (3); content = header_bytes(LOGICAL_CODE, HUGE_COUNT)
+            case (4); content = header_bytes(INTEGER_CODE, TWO)//int32_bytes(1)//int32_bytes(2)//achar(0)
+            case (5); content = header_bytes(LOGICAL_CODE, TWO)//int32_bytes(1)//int32_bytes(0)
+            case (6); content = header_bytes(INTEGER_CODE, THREE)//int32_bytes(1)//int32_bytes(2)
+            end select
+            call write_scratch_file(filename, content)
+            call get_array_metadata(filename, dims_out, 15, ndims, type_code, ierr)
+            call assert_err(ierr, EXPECTED_CODES(i_corrupt), "test_get_array_metadata_corrupt_headers: "//trim(NAMES(i_corrupt)))
+        end do
+        call remove_scratch_directory(scratch)
+    end subroutine test_get_array_metadata_corrupt_headers
 end module mod_test_get_array_metadata

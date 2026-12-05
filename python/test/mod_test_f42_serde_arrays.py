@@ -185,5 +185,21 @@ def test_bad_magic():
         assert_error(lambda: deserialize_int_helper(path), "a wrong magic number", ERR_INVALID_FORMAT)
 
 
+def test_corrupt_headers_raise_a_tox_error():
+    """A header that cannot describe its file is refused by the library before the binding sizes
+    an array by it: not a numpy ValueError, and not an array fabricated from a 20-byte file."""
+    with tempfile.TemporaryDirectory() as directory:
+        path = os.path.join(directory, "corrupt.bin")
+        for content, read, msg in (
+                (header(INTEGER_CODE, [-1, -2]), deserialize_int_helper, "extents -1 x -2"),
+                (header(INTEGER_CODE, [-1]), deserialize_int_helper, "extent -1"),
+                (header(LOGICAL_CODE, [65536, 65536]), deserialize_logical_helper, "65536 x 65536 logicals in 20 bytes"),
+                (header(INTEGER_CODE, [2]) + struct.pack("=2i", 5, 6) + b"\0", deserialize_int_helper,
+                 "a trailing byte")):
+            write_bytes(path, content)
+            assert_error(lambda: read(path), msg, ERR_INVALID_FORMAT)
+            assert_error(lambda: get_array_metadata(path, 15), f"get_array_metadata, {msg}", ERR_INVALID_FORMAT)
+
+
 if __name__ == "__main__":
     run_all_tests(globals().values())
