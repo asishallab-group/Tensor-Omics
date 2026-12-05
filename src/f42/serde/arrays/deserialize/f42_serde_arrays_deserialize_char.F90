@@ -3,7 +3,7 @@
 !> Module for deserializing character arrays from files
 module f42_serde_arrays_deserialize_char
     use, intrinsic :: iso_fortran_env, only: int32, real64
-    use f42_serde_arrays_utils, only: check_file_header
+    use f42_serde_arrays_utils, only: check_file_header, validate_array_shape
     use tox_errors, only: set_ok, is_err, validate_in_range_int, ERR_READ_DATA, set_err
     M_IMPLICIT_NONE
 
@@ -44,7 +44,7 @@ contains
         call set_ok(ierr)
 
         call validate_in_range_int(n_strings, ierr, min=0_int32, arg_pos=2_int32)
-
+        call validate_array_shape(n_strings, arr_shape, 4_int32, ierr)
         if (is_err(ierr)) return
 
         call check_file_header(filename, len(arr, kind=int32), arr_shape, unit, ierr)

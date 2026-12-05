@@ -21,17 +21,53 @@
 !| written here does the same there. No other type code has moved.
 module f42_serde_arrays_utils
     use f42_safeguard
-    use, intrinsic :: iso_fortran_env, only: int32, real64
+    use, intrinsic :: iso_fortran_env, only: int32, int64, real64
     use f42_serde_utils
     use f42_array_checks_impl, only: all_equal
     use tox_errors
     M_IMPLICIT_NONE
 
-    public :: get_array_metadata, read_file_header_helper, write_file_header
+    public :: get_array_metadata, read_file_header_helper, write_file_header, validate_array_shape
 
     integer(int32), parameter :: ARRAY_FILE_MAGIC = int(z'46413230', int32) ! 'FA20' in hex
         !! Magic number for array files
 contains
+
+    !> AUTHOR_FRANZ_ERIC_SILL
+    !| Refuses extents that do not describe exactly `n_elements` elements: a negative extent with
+    !| ERR_INVALID_INPUT, and extents whose product is not `n_elements` with ERR_SIZE_MISMATCH,
+    !| both naming `shape_position`, the caller's position of the extents. The product is counted
+    !| in int64, so extents whose int32 product would wrap around to `n_elements` are refused too.
+    !| Keeps an error `ierr` already holds.
+    pure subroutine validate_array_shape(n_elements, arr_shape, shape_position, ierr)
+        integer(int32), intent(in) :: n_elements
+            !! Number of elements the extents must describe
+        integer(int32), dimension(:), intent(in) :: arr_shape
+            !! Extents, one per dimension
+        integer(int32), intent(in) :: shape_position
+            !! Position of `arr_shape` in the caller's arguments
+        integer(int32), intent(inout) :: ierr
+            !! Error code
+
+        integer(int64) :: n_described
+        integer(int32) :: i_dim
+
+        do i_dim = 1, size(arr_shape, kind=int32)
+            if (arr_shape(i_dim) < 0) then
+                call set_err_once(ierr, ERR_INVALID_INPUT, shape_position)
+                return
+            end if
+        end do
+
+        n_described = 1
+        do i_dim = 1, size(arr_shape, kind=int32)
+            n_described = n_described*arr_shape(i_dim)
+            ! held just past any int32 count, so the next extent cannot overflow it; a later
+            ! extent of 0 still brings it down to 0
+            n_described = min(n_described, int(huge(n_elements), int64) + 1_int64)
+        end do
+        if (n_described /= n_elements) call set_err_once(ierr, ERR_SIZE_MISMATCH, shape_position)
+    end subroutine validate_array_shape
 
     !> AUTHOR_AARON_SCHROEDER
     !| Opens unit and writes fileheader with all metadata to the given filename

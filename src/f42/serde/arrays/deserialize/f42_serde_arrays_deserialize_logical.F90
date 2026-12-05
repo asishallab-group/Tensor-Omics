@@ -5,7 +5,7 @@ module f42_serde_arrays_deserialize_logical
     use f42_safeguard
     use, intrinsic :: iso_fortran_env, only: int32, real64
     use, intrinsic :: iso_c_binding, only: c_bool
-    use f42_serde_arrays_utils, only: check_file_header, LOGICAL_TYPE_CODE
+    use f42_serde_arrays_utils, only: check_file_header, LOGICAL_TYPE_CODE, validate_array_shape
     use tox_errors, only: set_ok, is_err, validate_in_range_int, ERR_READ_DATA, set_err
     M_IMPLICIT_NONE
 
@@ -40,7 +40,7 @@ contains
         call set_ok(ierr)
 
         call validate_in_range_int(n_elements, ierr, min=0_int32, arg_pos=2_int32)
-
+        call validate_array_shape(n_elements, arr_shape, 3_int32, ierr)
         if (is_err(ierr)) return
 
         call check_file_header(filename, LOGICAL_TYPE_CODE, arr_shape, unit, ierr)
