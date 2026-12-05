@@ -21,7 +21,7 @@ contains
     function get_all_tests_bitmask_positions() result(all_tests)
         type(test_case), allocatable :: all_tests(:)
 
-        allocate (all_tests(12))
+        allocate (all_tests(13))
         all_tests(1) = test_case("test_bitmask_first_last_empty", test_bitmask_first_last_empty)
         all_tests(2) = test_case("test_bitmask_first_last_flag_32", test_bitmask_first_last_flag_32)
         all_tests(3) = test_case("test_bitmask_first_last_several_words", test_bitmask_first_last_several_words)
@@ -34,6 +34,7 @@ contains
         all_tests(10) = test_case("test_bitmask_indices_first_n_set", test_bitmask_indices_first_n_set)
         all_tests(11) = test_case("test_bitmask_indices_larger_n_set", test_bitmask_indices_larger_n_set)
         all_tests(12) = test_case("test_bitmask_indices_n_set_zero", test_bitmask_indices_n_set_zero)
+        all_tests(13) = test_case("test_bitmask_indices_negative_n_set", test_bitmask_indices_negative_n_set)
     end function get_all_tests_bitmask_positions
 
     !> No flag set: first, last and next all give 0.
@@ -200,4 +201,19 @@ contains
 
         call assert_equal_array_int(buffer, expected, 4_int32, "test_bitmask_indices_n_set_zero: buffer")
     end subroutine test_bitmask_indices_n_set_zero
+
+    !> A negative n_set collects nothing, like 0: `indices` is the empty section buffer(2:1) of a
+    !| buffer of four, and the one word 5 sets flags 1 and 3, yet no element of the buffer is
+    !| written. (Two set flags, so a procedure that does write them stays inside the buffer.)
+    subroutine test_bitmask_indices_negative_n_set()
+        integer(int32) :: buffer(4), expected(4), bitmask(1)
+
+        buffer = UNWRITTEN_INDEX
+        expected = UNWRITTEN_INDEX
+        bitmask = 5_int32
+
+        call bitmask_indices(1_int32, -1_int32, bitmask, buffer(2:1))
+
+        call assert_equal_array_int(buffer, expected, 4_int32, "test_bitmask_indices_negative_n_set: buffer")
+    end subroutine test_bitmask_indices_negative_n_set
 end module mod_test_bitmask_positions
