@@ -525,12 +525,13 @@ contains
     !> AUTHOR_FRANZ_ERIC_SILL
     !| The indices of the set flags, in ascending order. With `n_set` from
     !| [[f42_bit_masks_impl(module):bitmask_count(function)]] that is all of them; a smaller
-    !| `n_set` gives the first `n_set`, and a larger one fills the rest of `indices` with 0.
+    !| `n_set` gives the first `n_set`, and a larger one fills the rest of `indices` with 0. An
+    !| `n_set` of 0 collects nothing, and so does a negative one.
     pure subroutine bitmask_indices(n_words, n_set, bitmask, indices)
         integer(int32), intent(in) :: n_words
             !! number of words of the mask
         integer(int32), intent(in) :: n_set
-            !! number of indices to collect
+            !! number of indices to collect; 0 or less collects none
         integer(int32), dimension(n_words), intent(in) :: bitmask
             !! the mask
         integer(int32), dimension(n_set), intent(out) :: indices
@@ -542,7 +543,7 @@ contains
         do i_word = 1, n_words
             word = bitmask(i_word)
             do while (word /= 0_int32)
-                if (i_index == n_set) return
+                if (i_index >= n_set) return
                 position = trailing_zeros(word)
                 i_index = i_index + 1_int32
                 indices(i_index) = (i_word - 1_int32)*M_BIT_MASK_WORD_BITS + position + 1_int32
