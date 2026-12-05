@@ -22,11 +22,11 @@ contains
     !| AUTHOR_AARON_SCHROEDER
     subroutine serialize_logical_helper(arr, n_elements, arr_shape, filename, ierr)
         integer(int32), intent(in) :: n_elements
-            !! Number of strings in `arr`
+            !! Number of elements in `arr`
         logical(c_bool), dimension(n_elements), intent(in) :: arr
             !! Array to be serialized
         integer(int32), dimension(:), intent(in) :: arr_shape
-            !! Extents of `arr`, one per dimension
+            !! Extents of `arr`, one per dimension, at most 15; their product is the number of elements
         character(len=*), intent(in) :: filename
             !! Name of the file to write to
         integer(int32), intent(out) :: ierr
@@ -44,8 +44,9 @@ contains
         call write_file_header(filename, unit, LOGICAL_TYPE_CODE, arr_shape, ierr)
         if (is_err(ierr)) return
 
-        ! Each flag as the byte 01 or 00, whatever bytes the compiler holds a true in (ifx and
-        ! nvfortran FF), one chunk at a time. Tested with `if` alone, which takes any true.
+        ! Each flag as the byte 01 or 00, whatever byte the compiler holds a true in (ifx and
+        ! nvfortran FF), one chunk at a time. Tested with `if`, which takes both 01 (from C, numpy
+        ! and R) and FF as true on every compiler.
         io_status = 0
         n_chunks = n_elements/FLAGS_PER_CHUNK
         if (mod(n_elements, FLAGS_PER_CHUNK) > 0) n_chunks = n_chunks + 1

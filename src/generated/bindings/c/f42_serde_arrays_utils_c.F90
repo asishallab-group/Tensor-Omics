@@ -2,24 +2,40 @@
 #include <src/macros.h>
 
 !> summary: C-wrappers for [[f42_serde_arrays_utils(module)]]
-!| Module for array utilities.
+!| The file format every typed serde array procedure writes and reads, and what they share:
+!| the header's writer and readers, and `get_array_metadata`.
 !|
-!| Defines the shared on-disk binary layout used by all typed array
-!| serialize/deserialize modules (int/real/complex/logical/char) and the
-!| header read/write/validate helpers that implement it. The file header is
-!| a fixed sequence of unformatted stream records, written and read in this
-!| order: magic number ([[f42_serde_arrays_utils(module):ARRAY_FILE_MAGIC(variable)]]),
-!| type code, number of dimensions `ndim`, then `ndim` dimension sizes. The
-!| raw array payload follows immediately after the header, written as one
-!| contiguous block by the type-specific serializers.
+!| A file is an unformatted stream, with no record markers: a header of int32 words, then the
+!| elements. The header holds, in this order, the magic number
+!| [[f42_serde_arrays_utils(module):ARRAY_FILE_MAGIC(variable)]] (1178677808, hex 46413230); the
+!| type code (-1 integer, -2 real, -3 logical, -4 complex, and for strings of length L the length
+!| L, 0 or more); the number of dimensions, 0 to
+!| [[f42_serde_arrays_utils(module):MAX_ARRAY_RANK(variable)]] (15, Fortran's maximum rank; 0 is
+!| a scalar, one element); and one extent per dimension, none negative. The elements follow in
+!| column-major order (the first index varies fastest), with nothing between them and nothing
+!| after the last. An integer is an int32 (4 bytes), a real a real64 (8), a logical one byte (01
+!| for true, 00 for false), a complex two real64 (16: the real part, then the imaginary part),
+!| and a string its L bytes.
 !|
-!| The header does NOT record the width of an element, so the payload is only
-!| readable by a build that agrees with the writer on the storage size of the
-!| type code. Logical arrays changed width once: they are now written as
-!| `logical(c_bool)`, one byte per element, where earlier builds wrote the
-!| default logical kind at four. A logical `.bin` file written before that
-!| change therefore decodes to garbage here rather than failing, and one
-!| written here does the same there. No other type code has moved.
+!| The header records no element width: the type code implies it. Words and elements are in the
+!| byte order of the machine that wrote them, so a file moves only between machines of the same
+!| byte order; on another, its magic number reads differently and the file is refused.
+!|
+!| Values are stored bit for bit, NaN with its payload, the infinities and -0.0 included: a file
+!| stores data, and the analyses that take the data refuse NaN and Inf themselves.
+!|
+!| A writer refuses extents that do not describe exactly its elements, and more than 15
+!| dimensions, before it creates the file; a write that fails leaves no partial file (where the
+!| compiler reports the failure: gfortran does not for a file small enough to stay in its buffer).
+!|
+!| A reader refuses a file its header cannot describe, before anything is sized by the header:
+!| a wrong magic number, an unknown type code, more than 15 dimensions, a negative extent, more
+!| elements than an int32 counts, and bytes after the last element are ERR_INVALID_FORMAT; a file
+!| that ends early is ERR_READ_MAGIC, ERR_READ_TYPE, ERR_READ_NDIMS, ERR_READ_DIMS or
+!| ERR_READ_DATA, by the part it lacks. A deserializer also refuses a file of another type
+!| (ERR_TYPE_MISMATCH; strings of another length are another type) or of other extents
+!| (ERR_DIM_MISMATCH). Any nonzero byte reads as a true logical, whoever wrote it. Logical files of builds before the one-byte `logical(c_bool)` held four bytes per flag;
+!| their size does not match their header, so they are refused rather than decoded to garbage.
 module f42_serde_arrays_utils_c
     use f42_safeguard
     use, intrinsic :: iso_c_binding, only: c_associated, c_char, c_f_pointer, c_int, c_loc
@@ -46,7 +62,7 @@ contains
         integer(c_int), intent(in), target :: filename_strlen
             !! length of the strings in `filename`
         integer(c_int), intent(in), target :: dims_out_capacity
-            !! Capacity of the dims_out array
+            !! Capacity of `dims_out`: at least the file's number of dimensions (15 holds any file)
         character(len=1, kind=c_char), dimension(filename_strlen), intent(in), target :: filename
             !! Name of the file
         integer(c_int), dimension(dims_out_capacity), intent(out), target :: dims_out

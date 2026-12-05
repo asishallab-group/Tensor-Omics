@@ -19,7 +19,7 @@ contains
         integer(int32), intent(in) :: n_strings
             !! Number of strings in `arr`
         integer(int32), intent(in) :: strlen
-            !! Length of each string in `arr`.
+            !! Length of each string in `arr`, 0 or more
             !! DM_OUTPUT_FROM(type_code, get_array_metadata, f42_serde_arrays_utils, AUTO)
             !!
             !! | Producer input    | Supplied by |
@@ -28,7 +28,7 @@ contains
         character(len=strlen), dimension(n_strings), intent(out) :: arr
             !! Pre-allocated array to read the data into
         integer(int32), dimension(:), intent(in) :: arr_shape
-            !! Extents of `arr`, one per dimension
+            !! Extents of `arr`, one per dimension; their product is the number of elements
             !! DM_OUTPUT_FROM(dims_out, get_array_metadata, f42_serde_arrays_utils, AUTO)
             !!
             !! | Producer input    | Supplied by |

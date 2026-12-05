@@ -17,11 +17,11 @@ contains
     !| AUTHOR_AARON_SCHROEDER
     subroutine serialize_complex_helper(arr, n_elements, arr_shape, filename, ierr)
         integer(int32), intent(in) :: n_elements
-            !! Number of strings in `arr`
+            !! Number of elements in `arr`
         complex(real64), dimension(n_elements), intent(in) :: arr
             !! Array to be serialized
         integer(int32), dimension(:), intent(in) :: arr_shape
-            !! Extents of `arr`, one per dimension
+            !! Extents of `arr`, one per dimension, at most 15; their product is the number of elements
         character(len=*), intent(in) :: filename
             !! Name of the file to write to
         integer(int32), intent(out) :: ierr

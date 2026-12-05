@@ -7,7 +7,7 @@
 #'
 #' @param filename a string. Name of the file
 #'   Trailing blanks are not part of the value, as in Fortran: they are dropped.
-#' @param dims_out_capacity a integer scalar. Capacity of the dims_out array
+#' @param dims_out_capacity a integer scalar. Capacity of `dims_out`: at least the file's number of dimensions (15 holds any file)
 #' @return a named list with elements:
 #'   \item{dims_out}{a integer vector. Array to store output dimensions
 #'     The first `ndims` elements will hold the results.}

@@ -21,7 +21,7 @@ contains
         character(len=*), dimension(n_strings), intent(in) :: arr
             !! Array to be serialized
         integer(int32), dimension(:), intent(in) :: arr_shape
-            !! Extents of `arr`, one per dimension
+            !! Extents of `arr`, one per dimension, at most 15; their product is the number of elements
         character(len=*), intent(in) :: filename
             !! Name of the file to write to
         integer(int32), intent(out) :: ierr
