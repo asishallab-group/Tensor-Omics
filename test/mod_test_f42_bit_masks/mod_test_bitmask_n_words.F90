@@ -1,8 +1,8 @@
 #include <src/macros.h>
 
 !> The `bitmask_n_words` cases, through the generated wrapper: 32 flags to a word, so a mask takes
-!| `n_bits/32` words, rounded up, and no flags take no words. Arguments are numbered as the
-!| wrapper's dummies: n_bits 1, n_words 2.
+!| one word per 32 flags, the last one possibly partial, and no flags take no words. Arguments are
+!| numbered as the wrapper's dummies: n_bits 1, n_words 2.
 module mod_test_bitmask_n_words
     use asserts
     use, intrinsic :: iso_fortran_env, only: int32
