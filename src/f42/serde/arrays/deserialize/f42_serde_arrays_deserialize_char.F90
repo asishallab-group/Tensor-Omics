@@ -51,8 +51,9 @@ contains
         call check_file_header(filename, len(arr, kind=int32), arr_shape, unit, ierr)
         if (is_err(ierr)) return
 
-        ! Read the entire array as a contiguous block
-        read (unit, iostat=ierr) arr
+        ! Read the entire array as a contiguous block; strings of length 0 have no bytes to read,
+        ! and ifx reports end of file for a read of them at the end of the file
+        if (strlen > 0) read (unit, iostat=ierr) arr
         if (is_err(ierr)) call set_err(ierr, ERR_READ_DATA)
 
         close (unit)
