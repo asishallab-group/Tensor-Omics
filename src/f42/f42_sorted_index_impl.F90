@@ -35,7 +35,10 @@ contains
     !> summary: The positions of the values in [lower_bound, upper_bound], in ascending order of value
     !| AUTHOR_AARON_SCHROEDER
     !| Finds the values between two inclusive bounds through the sorted index of `values`.
-    !| A binary search for `lower_bound`, then a scan along the index: O(log n_values + n_matches).
+    !| With the index in hand, the lookup is a binary search for `lower_bound` and a scan along the
+    !| index, O(log n_values + n_matches). Each entry point first validates every value (and the
+    !| expert one every index entry), O(n_values); the allocating one also builds the index, an
+    !| O(n_values log n_values) sort.
     pure subroutine sorted_index_range_query_impl(values, values_perm, n_values, lower_bound, upper_bound, &
                                                   output_indices, n_matches)
 
@@ -47,8 +50,8 @@ contains
             !! The sorted index of `values`, as [[f42_sorted_index(module):build_sorted_index]]
             !! returns it. The allocating entry point builds it for you; the expert one takes the
             !! index you supply, so a caller that already holds one can reuse it across queries.
-            !! An index that does not sort `values` gives an unspecified subset of the positions,
-            !! though every one stays within `values`.
+            !! Its entries are only checked to lie within `values`: an index that does not sort
+            !! `values` gives unspecified positions, possibly repeated, each within `values`.
             !! DM_MIN(1_int32)
             !! DM_MAX(n_values)
         real(real64), intent(in) :: lower_bound

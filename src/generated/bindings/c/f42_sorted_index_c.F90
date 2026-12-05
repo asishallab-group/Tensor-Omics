@@ -151,7 +151,10 @@ contains
 
     !> summary: C-wrapper for [[f42_sorted_index(module):sorted_index_range_query(subroutine)]]
     !| Finds the values between two inclusive bounds through the sorted index of `values`.
-    !| A binary search for `lower_bound`, then a scan along the index: O(log n_values + n_matches).
+    !| With the index in hand, the lookup is a binary search for `lower_bound` and a scan along the
+    !| index, O(log n_values + n_matches). Each entry point first validates every value (and the
+    !| expert one every index entry), O(n_values); the allocating one also builds the index, an
+    !| O(n_values log n_values) sort.
     subroutine sorted_index_range_query_c(&
             values,&
             n_values,&
@@ -203,7 +206,10 @@ contains
 
     !> summary: C-wrapper for [[f42_sorted_index(module):sorted_index_range_query_expert(subroutine)]]
     !| Finds the values between two inclusive bounds through the sorted index of `values`.
-    !| A binary search for `lower_bound`, then a scan along the index: O(log n_values + n_matches).
+    !| With the index in hand, the lookup is a binary search for `lower_bound` and a scan along the
+    !| index, O(log n_values + n_matches). Each entry point first validates every value (and the
+    !| expert one every index entry), O(n_values); the allocating one also builds the index, an
+    !| O(n_values log n_values) sort.
     subroutine sorted_index_range_query_expert_c(&
             values,&
             values_perm,&
@@ -224,8 +230,8 @@ contains
             !! The sorted index of `values`, as [[f42_sorted_index(module):build_sorted_index]]
             !! returns it. The allocating entry point builds it for you; the expert one takes the
             !! index you supply, so a caller that already holds one can reuse it across queries.
-            !! An index that does not sort `values` gives an unspecified subset of the positions,
-            !! though every one stays within `values`.
+            !! Its entries are only checked to lie within `values`: an index that does not sort
+            !! `values` gives unspecified positions, possibly repeated, each within `values`.
             !! The minimum valid value is `1_int32`.
             !! The maximum valid value is `n_values`.
         real(c_double), intent(in), target :: lower_bound
