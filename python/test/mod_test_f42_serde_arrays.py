@@ -18,7 +18,8 @@ from tensor_omics import (serialize_int_helper, serialize_real_helper, serialize
                           serialize_logical_helper, serialize_char_helper,
                           deserialize_int_helper, deserialize_real_helper, deserialize_complex_helper,
                           deserialize_logical_helper, deserialize_char_helper, get_array_metadata)
-from tensor_omics.error_handling import ERR_FILE_OPEN, ERR_TYPE_MISMATCH, ERR_INVALID_FORMAT, ERR_DIM_MISMATCH
+from tensor_omics.error_handling import (ERR_FILE_OPEN, ERR_TYPE_MISMATCH, ERR_INVALID_FORMAT, ERR_DIM_MISMATCH,
+                                         ERR_INVALID_INPUT)
 from test_helpers import run_all_tests, assert_error
 
 #: The magic number every file starts with, and the type codes; a string's type code is its length
@@ -85,6 +86,30 @@ def test_char_round_trip():
     for array in (np.array(["a", "bb", "ccc"]), np.array([["r1c1", "r1c2", "r1c3"], ["r2c1", "r2c2", "r2c3x"]]),
                   np.array("ab")):
         assert_round_trip(serialize_char_helper, deserialize_char_helper, array, array.dtype, f"char {array.shape}")
+
+
+def test_every_rank_the_format_holds():
+    """Ranks 6 and 15 come back in every type; 16, one more than Fortran's maximum, is refused."""
+    shape_6 = (2, 1, 1, 1, 1, 3)
+    shape_15 = (1,) * 14 + (2,)
+    for serialize, deserialize, make in ((serialize_int_helper, deserialize_int_helper,
+                                          lambda shape: np.arange(np.prod(shape), dtype=np.int32).reshape(shape)),
+                                         (serialize_real_helper, deserialize_real_helper,
+                                          lambda shape: np.arange(np.prod(shape), dtype=np.float64).reshape(shape)),
+                                         (serialize_complex_helper, deserialize_complex_helper,
+                                          lambda shape: (1j * np.arange(np.prod(shape))).reshape(shape)),
+                                         (serialize_logical_helper, deserialize_logical_helper,
+                                          lambda shape: (np.arange(np.prod(shape)) % 2 == 0).reshape(shape)),
+                                         (serialize_char_helper, deserialize_char_helper,
+                                          lambda shape: np.array([f"s{i}" for i in range(np.prod(shape))]).reshape(shape))):
+        for shape in (shape_6, shape_15):
+            array = make(shape)
+            assert_round_trip(serialize, deserialize, array, array.dtype, f"{serialize.__name__}, rank {len(shape)}")
+        with tempfile.TemporaryDirectory() as directory:
+            path = os.path.join(directory, "rank_16.bin")
+            assert_error(lambda: serialize(make((1,) * 16), path), f"{serialize.__name__}, rank 16",
+                         ERR_INVALID_INPUT, argument="arr")
+            assert not os.path.exists(path), f"{serialize.__name__}, rank 16: a file was written"
 
 
 def test_file_is_column_major():

@@ -21,11 +21,12 @@ contains
     function get_all_tests_serialize_logical_helper() result(all_tests)
         type(test_case), allocatable :: all_tests(:)
 
-        allocate (all_tests(4))
+        allocate (all_tests(5))
         all_tests(1) = test_case("test_serialize_logical_empty", test_serialize_logical_empty)
         all_tests(2) = test_case("test_serialize_logical_unwritable_path", test_serialize_logical_unwritable_path)
         all_tests(3) = test_case("test_serialize_logical_negative_n", test_serialize_logical_negative_n)
         all_tests(4) = test_case("test_serialize_logical_shape_must_hold_n", test_serialize_logical_shape_must_hold_n)
+        all_tests(5) = test_case("test_serialize_logical_helper_rank_16_refused", test_serialize_logical_helper_rank_16_refused)
     end function get_all_tests_serialize_logical_helper
 
     !> An empty array is a header with no elements: a 1-d one of length 0, and a 0x3 one.
@@ -104,4 +105,20 @@ contains
         call assert_file_bytes(filename, header_bytes(LOGICAL_CODE, TWO_BY_ZERO), "test_serialize_logical_shape_must_hold_n: 2x0 for none")
         call remove_scratch_directory(scratch)
     end subroutine test_serialize_logical_shape_must_hold_n
+
+    !> One dimension more than Fortran's maximum, which the format holds, is refused, naming the
+    !| extents (argument 3), before a file is created: no reader could read it back.
+    subroutine test_serialize_logical_helper_rank_16_refused()
+        logical(c_bool), parameter :: VALUES(1) = [.true._c_bool]
+        type(scratch_directory_type) :: scratch
+        character(len=:), allocatable :: filename
+        integer(int32) :: ierr
+
+        call create_scratch_directory(scratch, "serialize_logical_helper_rank_16_refused")
+        filename = scratch_file(scratch, "rank_16.bin")
+        call serialize_logical_helper(VALUES, 1, SHAPE_RANK_16, filename, ierr)
+        call assert_err(ierr, ERR_INVALID_INPUT, "test_serialize_logical_helper_rank_16_refused", 3)
+        call assert_no_file(filename, "test_serialize_logical_helper_rank_16_refused")
+        call remove_scratch_directory(scratch)
+    end subroutine test_serialize_logical_helper_rank_16_refused
 end module mod_test_serialize_logical_helper

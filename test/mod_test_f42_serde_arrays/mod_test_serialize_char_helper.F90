@@ -20,7 +20,7 @@ contains
     function get_all_tests_serialize_char_helper() result(all_tests)
         type(test_case), allocatable :: all_tests(:)
 
-        allocate (all_tests(8))
+        allocate (all_tests(9))
         all_tests(1) = test_case("test_serialize_char_ranks_1_to_5", test_serialize_char_ranks_1_to_5)
         all_tests(2) = test_case("test_serialize_char_helper_rank_0", test_serialize_char_helper_rank_0)
         all_tests(3) = test_case("test_serialize_char_helper_rank_15", test_serialize_char_helper_rank_15)
@@ -29,6 +29,7 @@ contains
         all_tests(6) = test_case("test_serialize_char_unwritable_path", test_serialize_char_unwritable_path)
         all_tests(7) = test_case("test_serialize_char_negative_n", test_serialize_char_negative_n)
         all_tests(8) = test_case("test_serialize_char_shape_must_hold_n", test_serialize_char_shape_must_hold_n)
+        all_tests(9) = test_case("test_serialize_char_helper_rank_16_refused", test_serialize_char_helper_rank_16_refused)
     end function get_all_tests_serialize_char_helper
 
     !> Each wrapper writes the header, the length as the type code, and then the strings in
@@ -181,4 +182,20 @@ contains
         call assert_file_bytes(filename, header_bytes(3, TWO_BY_ZERO), "test_serialize_char_shape_must_hold_n: 2x0 for none")
         call remove_scratch_directory(scratch)
     end subroutine test_serialize_char_shape_must_hold_n
+
+    !> One dimension more than Fortran's maximum, which the format holds, is refused, naming the
+    !| extents (argument 3), before a file is created: no reader could read it back.
+    subroutine test_serialize_char_helper_rank_16_refused()
+        character(len=2), parameter :: VALUES(1) = ["ab"]
+        type(scratch_directory_type) :: scratch
+        character(len=:), allocatable :: filename
+        integer(int32) :: ierr
+
+        call create_scratch_directory(scratch, "serialize_char_helper_rank_16_refused")
+        filename = scratch_file(scratch, "rank_16.bin")
+        call serialize_char_helper(VALUES, 1, SHAPE_RANK_16, filename, ierr)
+        call assert_err(ierr, ERR_INVALID_INPUT, "test_serialize_char_helper_rank_16_refused", 3)
+        call assert_no_file(filename, "test_serialize_char_helper_rank_16_refused")
+        call remove_scratch_directory(scratch)
+    end subroutine test_serialize_char_helper_rank_16_refused
 end module mod_test_serialize_char_helper

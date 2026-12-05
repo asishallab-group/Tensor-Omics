@@ -85,6 +85,30 @@ test_char_round_trip <- function() {
                      matrix(c("r1c1", "r2c1", "r1c2", "r2c2", "r1c3", "r2c3x"), nrow = 2L), "char, 2x3")
 }
 
+test_every_rank_the_format_holds <- function() {
+  # ranks 6 and 15 come back in every type; 16, one more than Fortran's maximum, is refused
+  dims_6 <- c(2L, 1L, 1L, 1L, 1L, 3L)
+  dims_15 <- c(rep(1L, 14L), 2L)
+  cases <- list(list("int", serialize_int_helper, deserialize_int_helper, function(n) seq_len(n)),
+                list("real", serialize_real_helper, deserialize_real_helper, function(n) seq_len(n) + 0.5),
+                list("complex", serialize_complex_helper, deserialize_complex_helper,
+                     function(n) complex(real = seq_len(n), imaginary = -seq_len(n))),
+                list("logical", serialize_logical_helper, deserialize_logical_helper, function(n) seq_len(n) %% 2L == 0L),
+                list("char", serialize_char_helper, deserialize_char_helper, function(n) paste0("s", seq_len(n))))
+  for (case in cases) {
+    for (dims in list(dims_6, dims_15)) {
+      .assert_round_trip(case[[2]], case[[3]], array(case[[4]](prod(dims)), dim = dims),
+                         paste0(case[[1]], ", rank ", length(dims)))
+    }
+    directory <- .scratch()
+    path <- file.path(directory, "rank_16.bin")
+    assert_error(case[[2]](array(case[[4]](1L), dim = rep(1L, 16L)), path), paste0(case[[1]], ", rank 16"),
+                 ERR_INVALID_INPUT, argument = "arr")
+    assert_false(file.exists(path), paste0(case[[1]], ", rank 16: a file was written"))
+    unlink(directory, recursive = TRUE)
+  }
+}
+
 test_file_is_column_major <- function() {
   directory <- .scratch()
   on.exit(unlink(directory, recursive = TRUE))
