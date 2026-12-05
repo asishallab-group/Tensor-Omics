@@ -3,7 +3,7 @@
 !> Module for serializing logical arrays into files
 module f42_serde_arrays_serialize_logical
     use f42_safeguard
-    use, intrinsic :: iso_fortran_env, only: int32, real64
+    use, intrinsic :: iso_fortran_env, only: int8, int32, real64
     use, intrinsic :: iso_c_binding, only: c_bool
     use f42_serde_arrays_utils, only: write_file_header, LOGICAL_TYPE_CODE, validate_array_shape, MAX_ARRAY_RANK
     use tox_errors, only: set_ok, is_err, validate_in_range_int, ERR_WRITE_DATA, set_err
@@ -12,6 +12,9 @@ module f42_serde_arrays_serialize_logical
     private
     public :: serialize_logical_1d, serialize_logical_2d, serialize_logical_3d, &
               serialize_logical_4d, serialize_logical_5d, serialize_logical_helper
+
+    integer(int32), parameter :: FLAGS_PER_CHUNK = 4096
+        !! Flags converted to bytes per write
 
 contains
     !> M_EXPORT_C
@@ -29,7 +32,8 @@ contains
         integer(int32), intent(out) :: ierr
             !! Error code
 
-        integer(int32) :: unit
+        integer(int32) :: unit, n_chunks, i_chunk, chunk_start, chunk_size, i_flag
+        integer(int8) :: chunk(FLAGS_PER_CHUNK)
 
         call set_ok(ierr)
 
@@ -40,8 +44,20 @@ contains
         call write_file_header(filename, unit, LOGICAL_TYPE_CODE, size(arr_shape, kind=int32), arr_shape, ierr)
         if (is_err(ierr)) return
 
-        ! Write the entire array as a contiguous block
-        write (unit, iostat=ierr) arr
+        ! Each flag as the byte 01 or 00, whatever bytes the compiler holds a true in (ifx and
+        ! nvfortran FF), one chunk at a time. Tested with `if` alone, which takes any true.
+        n_chunks = n_elements/FLAGS_PER_CHUNK
+        if (mod(n_elements, FLAGS_PER_CHUNK) > 0) n_chunks = n_chunks + 1
+        do i_chunk = 1, n_chunks
+            chunk_start = (i_chunk - 1)*FLAGS_PER_CHUNK
+            chunk_size = min(FLAGS_PER_CHUNK, n_elements - chunk_start)
+            do i_flag = 1, chunk_size
+                chunk(i_flag) = 0_int8
+                if (arr(chunk_start + i_flag)) chunk(i_flag) = 1_int8
+            end do
+            write (unit, iostat=ierr) chunk(1:chunk_size)
+            if (ierr /= 0) exit
+        end do
         if (is_err(ierr)) call set_err(ierr, ERR_WRITE_DATA)
 
         close (unit)
