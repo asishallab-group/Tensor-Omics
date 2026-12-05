@@ -4,9 +4,9 @@
 !| This module provides routines to build a BST index (via sorting), access sorted values,
 !| and perform range queries over a real-valued array using the sorted index.
 !|
-!| Generated from [[f42_binary_search_tree_impl(module)]]; do not edit -- regenerate instead.
-module f42_binary_search_tree
-    use f42_binary_search_tree_impl, only: bst_range_query_impl, build_bst_index_impl
+!| Generated from [[f42_sorted_index_impl(module)]]; do not edit -- regenerate instead.
+module f42_sorted_index
+    use f42_sorted_index_impl, only: build_sorted_index_impl, sorted_index_range_query_impl
     use, intrinsic :: iso_fortran_env, only: int32, real64
     use f42_sort_impl, only: init_perm, sort_array_heapsort
     use tox_errors, only: set_ok, is_err, ERR_ALLOC_FAIL, set_err
@@ -14,14 +14,14 @@ module f42_binary_search_tree
     M_IMPLICIT_NONE
     private
 
-    public :: build_bst_index
-    public :: bst_range_query
-    public :: bst_range_query_expert
+    public :: build_sorted_index
+    public :: sorted_index_range_query
+    public :: sorted_index_range_query_expert
 
 contains
 
-    !> summary: Validates its inputs, then calls [[f42_binary_search_tree_impl(module):build_bst_index_impl]].
-    pure subroutine build_bst_index(&
+    !> summary: Validates its inputs, then calls [[f42_sorted_index_impl(module):build_sorted_index_impl]].
+    pure subroutine build_sorted_index(&
             values,&
             n_values,&
             sorted_indices,&
@@ -43,15 +43,15 @@ contains
         if (is_err(ierr)) return
 #endif
 
-        call build_bst_index_impl(&
+        call build_sorted_index_impl(&
             values = values,&
             n_values = n_values,&
             sorted_indices = sorted_indices&
         )
-    end subroutine build_bst_index
+    end subroutine build_sorted_index
 
-    !> summary: Validates its inputs, prepares what [[f42_binary_search_tree_impl(module):bst_range_query_impl]] needs, then calls it. The entry point to reach for first; see [[f42_binary_search_tree(module):bst_range_query_expert]] to prepare it yourself.
-    pure subroutine bst_range_query(&
+    !> summary: Validates its inputs, prepares what [[f42_sorted_index_impl(module):sorted_index_range_query_impl]] needs, then calls it. The entry point to reach for first; see [[f42_sorted_index(module):sorted_index_range_query_expert]] to prepare it yourself.
+    pure subroutine sorted_index_range_query(&
             values,&
             n_values,&
             lower_bound,&
@@ -91,7 +91,7 @@ contains
         call init_perm(values_perm)
         call sort_array_heapsort(values, values_perm)
 
-        call bst_range_query_impl(&
+        call sorted_index_range_query_impl(&
             values = values,&
             values_perm = values_perm,&
             n_values = n_values,&
@@ -100,10 +100,10 @@ contains
             output_indices = output_indices,&
             n_matches = n_matches&
         )
-    end subroutine bst_range_query
+    end subroutine sorted_index_range_query
 
-    !> summary: Validates its inputs, then calls [[f42_binary_search_tree_impl(module):bst_range_query_impl]] with what you supply. The expert entry point: it allocates nothing and prepares nothing; [[f42_binary_search_tree(module):bst_range_query]] does both.
-    pure subroutine bst_range_query_expert(&
+    !> summary: Validates its inputs, then calls [[f42_sorted_index_impl(module):sorted_index_range_query_impl]] with what you supply. The expert entry point: it allocates nothing and prepares nothing; [[f42_sorted_index(module):sorted_index_range_query]] does both.
+    pure subroutine sorted_index_range_query_expert(&
             values,&
             values_perm,&
             n_values,&
@@ -121,7 +121,7 @@ contains
             !! Permutation of `values` in ascending order -- the BST index. The allocating entry
             !! point builds and heapsorts it for you; the expert one takes whatever order you
             !! supply, so a caller that already holds one from
-            !! [[f42_binary_search_tree(module):build_bst_index]] can reuse it across queries.
+            !! [[f42_sorted_index(module):build_sorted_index]] can reuse it across queries.
             !! The minimum valid value is `1_int32`.
             !! The maximum valid value is `n_values`.
         real(real64), intent(in) :: lower_bound
@@ -147,7 +147,7 @@ contains
         if (is_err(ierr)) return
 #endif
 
-        call bst_range_query_impl(&
+        call sorted_index_range_query_impl(&
             values = values,&
             values_perm = values_perm,&
             n_values = n_values,&
@@ -156,6 +156,6 @@ contains
             output_indices = output_indices,&
             n_matches = n_matches&
         )
-    end subroutine bst_range_query_expert
+    end subroutine sorted_index_range_query_expert
 
-end module f42_binary_search_tree
+end module f42_sorted_index

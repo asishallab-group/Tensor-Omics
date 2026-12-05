@@ -455,7 +455,7 @@ def check_doc_links(project: Project, diagnostics: DiagnosticBag) -> None:
     downstream will ever report it.
 
     Resolved against the whole project, generated modules included -- a link into
-    `[[f42_binary_search_tree(module):build_bst_index]]` is *correct*: it names the wrapper a
+    `[[f42_sorted_index(module):build_sorted_index]]` is *correct*: it names the wrapper a
     reader can call, and `doc_links` turns it into that binding's name.
 
     What it cannot see: documentation attached to something the IR does not model -- a derived

@@ -6,11 +6,11 @@
 // tox_marshal.h 217910824620d3a1 -- its hash, so that fpm, which only hashes this file, recompiles it when the header changes
 
 // the Fortran C-ABI symbols this module calls
-void build_bst_index_c(const double*, const int*, int*, int*);
-void bst_range_query_c(const double*, const int*, const double*, const double*, int*, int*, int*);
-void bst_range_query_expert_c(const double*, const int*, const int*, const double*, const double*, int*, int*, int*);
+void build_sorted_index_c(const double*, const int*, int*, int*);
+void sorted_index_range_query_c(const double*, const int*, const double*, const double*, int*, int*, int*);
+void sorted_index_range_query_expert_c(const double*, const int*, const int*, const double*, const double*, int*, int*, int*);
 
-SEXP build_bst_index_call(SEXP values) {
+SEXP build_sorted_index_call(SEXP values) {
     int _nprot = 0;
     // derived from the inputs, not asked of the caller
     int n_values = (int) Rf_length(values);
@@ -20,7 +20,7 @@ SEXP build_bst_index_call(SEXP values) {
     SEXP sorted_indices = PROTECT(Rf_allocVector(INTSXP, _n_sorted_indices)); _nprot++;
     int ierr = 0;
 
-    build_bst_index_c(
+    build_sorted_index_c(
         REAL(values),
         &n_values,
         INTEGER(sorted_indices),
@@ -38,7 +38,7 @@ SEXP build_bst_index_call(SEXP values) {
     return _out;
 }
 
-SEXP bst_range_query_call(SEXP values, SEXP lower_bound, SEXP upper_bound) {
+SEXP sorted_index_range_query_call(SEXP values, SEXP lower_bound, SEXP upper_bound) {
     int _nprot = 0;
     // derived from the inputs, not asked of the caller
     int n_values = (int) Rf_length(values);
@@ -53,7 +53,7 @@ SEXP bst_range_query_call(SEXP values, SEXP lower_bound, SEXP upper_bound) {
     int n_matches = 0;
     int ierr = 0;
 
-    bst_range_query_c(
+    sorted_index_range_query_c(
         REAL(values),
         &n_values,
         &_v_lower_bound,
@@ -76,7 +76,7 @@ SEXP bst_range_query_call(SEXP values, SEXP lower_bound, SEXP upper_bound) {
     return _out;
 }
 
-SEXP bst_range_query_expert_call(SEXP values, SEXP values_perm, SEXP lower_bound, SEXP upper_bound) {
+SEXP sorted_index_range_query_expert_call(SEXP values, SEXP values_perm, SEXP lower_bound, SEXP upper_bound) {
     int _nprot = 0;
     // derived from the inputs, not asked of the caller
     int n_values = (int) Rf_length(values);
@@ -94,7 +94,7 @@ SEXP bst_range_query_expert_call(SEXP values, SEXP values_perm, SEXP lower_bound
     int n_matches = 0;
     int ierr = 0;
 
-    bst_range_query_expert_c(
+    sorted_index_range_query_expert_c(
         REAL(values),
         _c_values_perm,
         &n_values,

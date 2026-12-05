@@ -1,7 +1,7 @@
 !> Unit test suite for binary_search_tree module.
 module mod_test_bst
-    use f42_binary_search_tree
-    use f42_binary_search_tree_impl, only: get_sorted_value
+    use f42_sorted_index
+    use f42_sorted_index_impl, only: sorted_index_value_at
     use tox_errors
     use asserts
     use, intrinsic :: iso_fortran_env, only: real64, int32
@@ -142,7 +142,7 @@ contains
 
         expected_ix = [ 23, 25, 18, 34, 62, 35, 41, 69, 15, 30, 6, 19, 42, 10, 63, 43, 5, 40, 98, 16, 12, 28, 90, 58, 75, 96, 94, 36, 22, 2, 76, 11, 92, 44, 14, 61, 4, 20, 65, 60, 84, 54, 82, 100, 29, 39, 50, 56, 57, 64, 45, 7, 51, 71, 99, 38, 55, 97, 17, 95, 93, 73, 59, 1, 80, 78, 87, 68, 72, 9, 74, 85, 13, 21, 3, 83, 86, 47, 67, 37, 66, 33, 89, 31, 91, 70, 88, 8, 77, 32, 49, 79, 46, 27, 81, 52, 53, 26, 48, 24 ]
         
-        call build_bst_index(x, n, ix, ierr)
+        call build_sorted_index(x, n, ix, ierr)
         call assert_equal_int(get_err_code(ierr), ERR_OK, "bst construction failed")
         call assert_permutation(ix, n, "ix not permutation")
 
@@ -159,7 +159,7 @@ contains
         call assert_true(is_sorted, "BST index test FAILED: x(ix) is not monotonic.")
     end subroutine test_bst_index_construction
 
-    !> Test get_sorted_value function.
+    !> Test sorted_index_value_at function.
     subroutine test_bst_sorted_values()
         integer(int32), parameter :: n = 10
         real(real64) :: x(n) = [3.0d0, 1.0d0, 4.0d0, 2.0d0, 5.0d0, 7.0d0, 6.0d0, 9.0d0, 8.0d0, 10.0d0]
@@ -169,12 +169,12 @@ contains
 
         call set_ok(ierr)
 
-        call build_bst_index(x, n, ix, ierr)
+        call build_sorted_index(x, n, ix, ierr)
         call assert_equal_int(get_err_code(ierr), ERR_OK, 'Build bst index failed for sorted values')
-        val = get_sorted_value(x, ix, 3, ierr)
+        val = sorted_index_value_at(x, ix, 3, ierr)
         call assert_equal_int(get_err_code(ierr), ERR_OK, 'Get sorted value failed')
 
-        call assert_equal_real(val, 3.0d0, 1d-12, "get_sorted_value returned incorrect value")
+        call assert_equal_real(val, 3.0d0, 1d-12, "sorted_index_value_at returned incorrect value")
     end subroutine test_bst_sorted_values
 
     !> Test BST range query functionality.
@@ -187,15 +187,15 @@ contains
 
         call set_ok(ierr)
 
-        call build_bst_index(x, n, ix, ierr)
+        call build_sorted_index(x, n, ix, ierr)
         call assert_equal_int(get_err_code(ierr), ERR_OK, 'Build bst index failed')
-        call bst_range_query_expert(x, ix, n, 2.5d0, 7.5d0, res_ix, res_n, ierr)
+        call sorted_index_range_query_expert(x, ix, n, 2.5d0, 7.5d0, res_ix, res_n, ierr)
         call assert_equal_int(get_err_code(ierr), ERR_OK, 'Bst range query failed')
 
         call assert_true(res_n == 5, "BST range query returned incorrect count")
 
         ! the allocating entry point builds the same index for itself
-        call bst_range_query(x, n, 2.5d0, 7.5d0, own_ix, own_n, ierr)
+        call sorted_index_range_query(x, n, 2.5d0, 7.5d0, own_ix, own_n, ierr)
         call assert_equal_int(get_err_code(ierr), ERR_OK, 'Allocating bst range query failed')
         call assert_true(own_n == res_n, "Allocating BST range query returned a different count")
         call assert_true(all(own_ix(1:own_n) == res_ix(1:res_n)), &
@@ -210,7 +210,7 @@ contains
 
         call set_ok(ierr)
 
-        call build_bst_index(x, n, ix, ierr)
+        call build_sorted_index(x, n, ix, ierr)
         call assert_equal_int(ierr, create_err_code(ERR_EMPTY_INPUT, arg_pos=2_int32), 'Expected error for emtpy input')
         call assert_true(.true., "BST empty array handling")
     end subroutine test_bst_empty_array
@@ -221,7 +221,7 @@ contains
         real(real64) :: x(n) = [42.0d0]
         integer(int32) :: ix(n), ierr
 
-        call build_bst_index(x, n, ix, ierr)
+        call build_sorted_index(x, n, ix, ierr)
         call assert_equal_int(get_err_code(ierr), ERR_OK, 'Build bst index failed for single element')
         call assert_equal_int(ix(1), 1, "BST single element index incorrect")
         call assert_equal_real(x(ix(1)), 42.0d0, 1d-12, "BST single element value incorrect")
@@ -236,7 +236,7 @@ contains
 
         call set_ok(ierr)
 
-        call build_bst_index(x, n, ix, ierr)
+        call build_sorted_index(x, n, ix, ierr)
         call assert_equal_int(get_err_code(ierr), ERR_OK, 'Build bst index failed for identical values')
         ! Should still be a valid permutation
         do i = 1, n
@@ -254,7 +254,7 @@ contains
 
         call set_ok(ierr)
         call random_array(x, n)
-        call build_bst_index(x, n, ix, ierr)
+        call build_sorted_index(x, n, ix, ierr)
         call assert_equal_int(get_err_code(ierr), ERR_OK, 'Build bst index failed for large random values')
         ! Check monotonicity of x(ix)
         is_sorted = .true.

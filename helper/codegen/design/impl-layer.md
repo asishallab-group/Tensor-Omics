@@ -393,15 +393,15 @@ contracts. Both contracts were tightened together later: the RDI is an analysis 
 analysis inputs refuse NaN and Inf, so the markers left these arrays, `identify_outliers_impl`'s
 and every other outlier input at once.
 
-`f42_binary_search_tree` followed, and it is the clearest instance of the same test.
-`bst_range_query` demanded a `sorted_indices` that its callers got from `build_bst_index`, so
-every test in three languages opened by building an index it then used once. Renamed to
-`values_perm`, that index is what the allocating tier exists to produce: `bst_range_query(values,
-lower, upper)` is now the whole call, and `bst_range_query_expert` keeps the argument for a caller
-holding an index it wants to reuse across queries — which is the case `build_bst_index` still
-serves, so it stays published.
+`f42_sorted_index` (then `f42_binary_search_tree`) followed, and it is the clearest instance of the
+same test. `sorted_index_range_query` demanded a `sorted_indices` that its callers got from
+`build_sorted_index`, so every test in three languages opened by building an index it then used
+once. Renamed to `values_perm`, that index is what the allocating tier exists to produce:
+`sorted_index_range_query(values, lower, upper)` is now the whole call, and
+`sorted_index_range_query_expert` keeps the argument for a caller holding an index it wants to
+reuse across queries — which is the case `build_sorted_index` still serves, so it stays published.
 
-`build_bst_index` is worth a note of its own, because its body after conversion is `init_perm`
+`build_sorted_index` is worth a note of its own, because its body after conversion is `init_perm`
 followed by `sort_array_heapsort` — exactly what the emitter writes into an allocating wrapper. An
 implementation that *is* a prologue looks like a mistake and is not one: what the convention
 automates for an argument is still a published operation in its own right, and the only thing the

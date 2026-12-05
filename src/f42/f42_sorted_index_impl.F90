@@ -3,17 +3,17 @@
 !> Flat-index-based Binary Search Tree (BST) utilities for 1D range queries.
 !| This module provides routines to build a BST index (via sorting), access sorted values,
 !| and perform range queries over a real-valued array using the sorted index.
-module f42_binary_search_tree_impl
+module f42_sorted_index_impl
     use f42_sort_impl, only: sort_array_heapsort, init_perm, binary_search_insertion
     use, intrinsic :: iso_fortran_env, only: int32, real64
     use tox_errors, only: is_err, set_ok, validate_in_range_int
     M_IMPLICIT_NONE
-    public :: build_bst_index_impl, get_sorted_value, bst_range_query_impl
+    public :: build_sorted_index_impl, sorted_index_value_at, sorted_index_range_query_impl
 contains
 
     !> summary: Build the BST index by sorting indices using values in x
     !| AUTHOR_AARON_SCHROEDER
-    pure subroutine build_bst_index_impl(values, n_values, sorted_indices)
+    pure subroutine build_sorted_index_impl(values, n_values, sorted_indices)
         integer(int32), intent(in) :: n_values
             !! Number of elements in values array
         real(real64), intent(in) :: values(n_values)
@@ -23,11 +23,11 @@ contains
 
         call init_perm(sorted_indices)
         call sort_array_heapsort(values, sorted_indices)
-    end subroutine build_bst_index_impl
+    end subroutine build_sorted_index_impl
 
     !> AUTHOR_AARON_SCHROEDER
     !| Get the value at the sorted position.
-    function get_sorted_value(values, sorted_indices, position, ierr) result(sorted_value)
+    function sorted_index_value_at(values, sorted_indices, position, ierr) result(sorted_value)
         real(real64), intent(in) :: values(:)
             !! Input real array
         integer(int32), intent(in) :: sorted_indices(:)
@@ -45,12 +45,12 @@ contains
         if (is_err(ierr)) return
 
         sorted_value = values(sorted_indices(position))
-    end function get_sorted_value
+    end function sorted_index_value_at
 
     !> summary: Perform a 1D range query over the sorted index
     !| AUTHOR_AARON_SCHROEDER
-    pure subroutine bst_range_query_impl(values, values_perm, n_values, lower_bound, upper_bound, &
-                                         output_indices, n_matches)
+    pure subroutine sorted_index_range_query_impl(values, values_perm, n_values, lower_bound, upper_bound, &
+                                                  output_indices, n_matches)
 
         integer(int32), intent(in) :: n_values
             !! Number of elements
@@ -60,7 +60,7 @@ contains
             !! Permutation of `values` in ascending order -- the BST index. The allocating entry
             !! point builds and heapsorts it for you; the expert one takes whatever order you
             !! supply, so a caller that already holds one from
-            !! [[f42_binary_search_tree(module):build_bst_index]] can reuse it across queries.
+            !! [[f42_sorted_index(module):build_sorted_index]] can reuse it across queries.
             !! DM_MIN(1_int32)
             !! DM_MAX(n_values)
         real(real64), intent(in) :: lower_bound
@@ -89,6 +89,6 @@ contains
                 exit
             end if
         end do
-    end subroutine bst_range_query_impl
+    end subroutine sorted_index_range_query_impl
 
-end module f42_binary_search_tree_impl
+end module f42_sorted_index_impl

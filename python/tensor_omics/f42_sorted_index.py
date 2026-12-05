@@ -1,10 +1,10 @@
-r"""f42_binary_search_tree
+r"""f42_sorted_index
 
 Flat-index-based Binary Search Tree (BST) utilities for 1D range queries.
 This module provides routines to build a BST index (via sorting), access sorted values,
 and perform range queries over a real-valued array using the sorted index.
 
-Python binding, generated from f42_binary_search_tree. Do not edit.
+Python binding, generated from f42_sorted_index. Do not edit.
 """
 
 import ctypes as _ctypes
@@ -18,8 +18,8 @@ from .library import load_library as _load_library, nullable as _nullable
 
 _lib = _load_library()
 
-_lib.build_bst_index_c.restype = None
-_lib.build_bst_index_c.argtypes = (
+_lib.build_sorted_index_c.restype = None
+_lib.build_sorted_index_c.argtypes = (
     _np.ctypeslib.ndpointer(dtype=_np.float64, ndim=1, flags='C_CONTIGUOUS'),
     _ctypes.POINTER(_ctypes.c_int),
     _np.ctypeslib.ndpointer(dtype=_np.int32, ndim=1, flags='C_CONTIGUOUS'),
@@ -27,30 +27,13 @@ _lib.build_bst_index_c.argtypes = (
 )
 
 #: The wrapped procedure's arguments, so an error can name one
-_BUILD_BST_INDEX_ARGUMENTS = ("values", "n_values", "sorted_indices", "ierr",)
+_BUILD_SORTED_INDEX_ARGUMENTS = ("values", "n_values", "sorted_indices", "ierr",)
 #: For a derived argument, the one the caller passed it in
-_BUILD_BST_INDEX_ARGUMENT_SOURCES = (None, "values", None, None,)
+_BUILD_SORTED_INDEX_ARGUMENT_SOURCES = (None, "values", None, None,)
 
-_lib.bst_range_query_c.restype = None
-_lib.bst_range_query_c.argtypes = (
+_lib.sorted_index_range_query_c.restype = None
+_lib.sorted_index_range_query_c.argtypes = (
     _np.ctypeslib.ndpointer(dtype=_np.float64, ndim=1, flags='C_CONTIGUOUS'),
-    _ctypes.POINTER(_ctypes.c_int),
-    _ctypes.POINTER(_ctypes.c_double),
-    _ctypes.POINTER(_ctypes.c_double),
-    _np.ctypeslib.ndpointer(dtype=_np.int32, ndim=1, flags='C_CONTIGUOUS'),
-    _ctypes.POINTER(_ctypes.c_int),
-    _ctypes.POINTER(_ctypes.c_int),
-)
-
-#: The wrapped procedure's arguments, so an error can name one
-_BST_RANGE_QUERY_ARGUMENTS = ("values", "n_values", "lower_bound", "upper_bound", "output_indices", "n_matches", "ierr",)
-#: For a derived argument, the one the caller passed it in
-_BST_RANGE_QUERY_ARGUMENT_SOURCES = (None, "values", None, None, None, None, None,)
-
-_lib.bst_range_query_expert_c.restype = None
-_lib.bst_range_query_expert_c.argtypes = (
-    _np.ctypeslib.ndpointer(dtype=_np.float64, ndim=1, flags='C_CONTIGUOUS'),
-    _np.ctypeslib.ndpointer(dtype=_np.int32, ndim=1, flags='C_CONTIGUOUS'),
     _ctypes.POINTER(_ctypes.c_int),
     _ctypes.POINTER(_ctypes.c_double),
     _ctypes.POINTER(_ctypes.c_double),
@@ -60,11 +43,28 @@ _lib.bst_range_query_expert_c.argtypes = (
 )
 
 #: The wrapped procedure's arguments, so an error can name one
-_BST_RANGE_QUERY_EXPERT_ARGUMENTS = ("values", "values_perm", "n_values", "lower_bound", "upper_bound", "output_indices", "n_matches", "ierr",)
+_SORTED_INDEX_RANGE_QUERY_ARGUMENTS = ("values", "n_values", "lower_bound", "upper_bound", "output_indices", "n_matches", "ierr",)
 #: For a derived argument, the one the caller passed it in
-_BST_RANGE_QUERY_EXPERT_ARGUMENT_SOURCES = (None, None, "values", None, None, None, None, None,)
+_SORTED_INDEX_RANGE_QUERY_ARGUMENT_SOURCES = (None, "values", None, None, None, None, None,)
 
-def build_bst_index(
+_lib.sorted_index_range_query_expert_c.restype = None
+_lib.sorted_index_range_query_expert_c.argtypes = (
+    _np.ctypeslib.ndpointer(dtype=_np.float64, ndim=1, flags='C_CONTIGUOUS'),
+    _np.ctypeslib.ndpointer(dtype=_np.int32, ndim=1, flags='C_CONTIGUOUS'),
+    _ctypes.POINTER(_ctypes.c_int),
+    _ctypes.POINTER(_ctypes.c_double),
+    _ctypes.POINTER(_ctypes.c_double),
+    _np.ctypeslib.ndpointer(dtype=_np.int32, ndim=1, flags='C_CONTIGUOUS'),
+    _ctypes.POINTER(_ctypes.c_int),
+    _ctypes.POINTER(_ctypes.c_int),
+)
+
+#: The wrapped procedure's arguments, so an error can name one
+_SORTED_INDEX_RANGE_QUERY_EXPERT_ARGUMENTS = ("values", "values_perm", "n_values", "lower_bound", "upper_bound", "output_indices", "n_matches", "ierr",)
+#: For a derived argument, the one the caller passed it in
+_SORTED_INDEX_RANGE_QUERY_EXPERT_ARGUMENT_SOURCES = (None, None, "values", None, None, None, None, None,)
+
+def build_sorted_index(
         values,
 ):
     r"""Build the BST index by sorting indices using values in x
@@ -90,7 +90,7 @@ def build_bst_index(
 
     Notes
     -----
-    Generated from the Fortran procedure `f42_binary_search_tree::build_bst_index`, whose argument names are
+    Generated from the Fortran procedure `f42_sorted_index::build_sorted_index`, whose argument names are
     the ones an error message reports.
     """
     # check every input by the input contract, converting only when C needs it
@@ -103,21 +103,21 @@ def build_bst_index(
     sorted_indices = _np.empty((n_values,), dtype=_np.int32, order='C')
     ierr = _ctypes.c_int(0)
 
-    _lib.build_bst_index_c(
+    _lib.build_sorted_index_c(
         values,
         _ctypes.byref(_ctypes.c_int(n_values)),
         sorted_indices,
         _ctypes.byref(ierr),
     )
 
-    _check_err_code(ierr.value, _BUILD_BST_INDEX_ARGUMENTS, _BUILD_BST_INDEX_ARGUMENT_SOURCES)
+    _check_err_code(ierr.value, _BUILD_SORTED_INDEX_ARGUMENTS, _BUILD_SORTED_INDEX_ARGUMENT_SOURCES)
 
     # a result is a value: modify a copy, not this
     sorted_indices.flags.writeable = False
 
     return sorted_indices
 
-def bst_range_query(
+def sorted_index_range_query(
         values,
         lower_bound,
         upper_bound,
@@ -151,11 +151,11 @@ def bst_range_query(
 
     Notes
     -----
-    Generated from the Fortran procedure `f42_binary_search_tree::bst_range_query`, whose argument names are
+    Generated from the Fortran procedure `f42_sorted_index::sorted_index_range_query`, whose argument names are
     the ones an error message reports.
 
     This entry point seeds `values_perm` and sorts it by `values`.
-    Call `bst_range_query_expert` to do that yourself.
+    Call `sorted_index_range_query_expert` to do that yourself.
     """
     # check every input by the input contract, converting only when C needs it
     values = _contract.reals(values, "values", ndim=1)
@@ -170,7 +170,7 @@ def bst_range_query(
     n_matches = _ctypes.c_int(0)
     ierr = _ctypes.c_int(0)
 
-    _lib.bst_range_query_c(
+    _lib.sorted_index_range_query_c(
         values,
         _ctypes.byref(_ctypes.c_int(n_values)),
         _ctypes.byref(_ctypes.c_double(lower_bound)),
@@ -180,14 +180,14 @@ def bst_range_query(
         _ctypes.byref(ierr),
     )
 
-    _check_err_code(ierr.value, _BST_RANGE_QUERY_ARGUMENTS, _BST_RANGE_QUERY_ARGUMENT_SOURCES)
+    _check_err_code(ierr.value, _SORTED_INDEX_RANGE_QUERY_ARGUMENTS, _SORTED_INDEX_RANGE_QUERY_ARGUMENT_SOURCES)
 
     # a result is a value: modify a copy, not this
     output_indices.flags.writeable = False
 
     return output_indices[..., :n_matches.value]
 
-def bst_range_query_expert(
+def sorted_index_range_query_expert(
         values,
         values_perm,
         lower_bound,
@@ -203,7 +203,7 @@ def bst_range_query_expert(
         Permutation of `values` in ascending order -- the BST index. The allocating entry
         point builds and heapsorts it for you; the expert one takes whatever order you
         supply, so a caller that already holds one from
-        :func:`tensor_omics.build_bst_index` can reuse it across queries.
+        :func:`tensor_omics.build_sorted_index` can reuse it across queries.
         The minimum valid value is `1`.
         The maximum valid value is `n_values`.
     lower_bound : float
@@ -229,11 +229,11 @@ def bst_range_query_expert(
 
     Notes
     -----
-    Generated from the Fortran procedure `f42_binary_search_tree::bst_range_query_expert`, whose argument names are
+    Generated from the Fortran procedure `f42_sorted_index::sorted_index_range_query_expert`, whose argument names are
     the ones an error message reports.
 
     The expert entry point: you supply `values_perm` yourself.
-    `bst_range_query` seeds `values_perm` and sorts it by `values`.
+    `sorted_index_range_query` seeds `values_perm` and sorts it by `values`.
     """
     # check every input by the input contract, converting only when C needs it
     values = _contract.reals(values, "values", ndim=1)
@@ -253,7 +253,7 @@ def bst_range_query_expert(
     n_matches = _ctypes.c_int(0)
     ierr = _ctypes.c_int(0)
 
-    _lib.bst_range_query_expert_c(
+    _lib.sorted_index_range_query_expert_c(
         values,
         values_perm,
         _ctypes.byref(_ctypes.c_int(n_values)),
@@ -264,7 +264,7 @@ def bst_range_query_expert(
         _ctypes.byref(ierr),
     )
 
-    _check_err_code(ierr.value, _BST_RANGE_QUERY_EXPERT_ARGUMENTS, _BST_RANGE_QUERY_EXPERT_ARGUMENT_SOURCES)
+    _check_err_code(ierr.value, _SORTED_INDEX_RANGE_QUERY_EXPERT_ARGUMENTS, _SORTED_INDEX_RANGE_QUERY_EXPERT_ARGUMENT_SOURCES)
 
     # a result is a value: modify a copy, not this
     output_indices.flags.writeable = False
