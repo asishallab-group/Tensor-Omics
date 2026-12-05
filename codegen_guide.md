@@ -1364,8 +1364,9 @@ the parent's `interface`, once in the implementation) for encapsulation this alr
 
 **When** the implementation computes one value and is naturally a function.
 
-**Write** it as one, with a `result(...)` clause and a `!!` on the result as on any argument. No
-implementation in `src/` is a function yet; the worked case is `fx_total_impl` in
+**Write** it as one, with a `result(...)` clause and a `!!` on the result as on any argument. The
+one function in `src/` is `sorted_index_value_at_impl` in `src/f42/f42_sorted_index_impl.F90`; the
+smallest worked case is `fx_total_impl` in
 [`helper/codegen/tests/fixtures/impl/fx_functions_impl.F90`](helper/codegen/tests/fixtures/impl/fx_functions_impl.F90):
 
 ```fortran

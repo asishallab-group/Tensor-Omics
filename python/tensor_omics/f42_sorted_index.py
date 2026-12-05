@@ -18,6 +18,35 @@ from .library import load_library as _load_library, nullable as _nullable
 
 _lib = _load_library()
 
+_lib.sorted_index_value_at_c.restype = None
+_lib.sorted_index_value_at_c.argtypes = (
+    _np.ctypeslib.ndpointer(dtype=_np.float64, ndim=1, flags='C_CONTIGUOUS'),
+    _ctypes.POINTER(_ctypes.c_int),
+    _ctypes.POINTER(_ctypes.c_int),
+    _ctypes.POINTER(_ctypes.c_double),
+    _ctypes.POINTER(_ctypes.c_int),
+)
+
+#: The wrapped procedure's arguments, so an error can name one
+_SORTED_INDEX_VALUE_AT_ARGUMENTS = ("values", "n_values", "position", "sorted_value", "ierr",)
+#: For a derived argument, the one the caller passed it in
+_SORTED_INDEX_VALUE_AT_ARGUMENT_SOURCES = (None, "values", None, None, None,)
+
+_lib.sorted_index_value_at_expert_c.restype = None
+_lib.sorted_index_value_at_expert_c.argtypes = (
+    _np.ctypeslib.ndpointer(dtype=_np.float64, ndim=1, flags='C_CONTIGUOUS'),
+    _np.ctypeslib.ndpointer(dtype=_np.int32, ndim=1, flags='C_CONTIGUOUS'),
+    _ctypes.POINTER(_ctypes.c_int),
+    _ctypes.POINTER(_ctypes.c_int),
+    _ctypes.POINTER(_ctypes.c_double),
+    _ctypes.POINTER(_ctypes.c_int),
+)
+
+#: The wrapped procedure's arguments, so an error can name one
+_SORTED_INDEX_VALUE_AT_EXPERT_ARGUMENTS = ("values", "values_perm", "n_values", "position", "sorted_value", "ierr",)
+#: For a derived argument, the one the caller passed it in
+_SORTED_INDEX_VALUE_AT_EXPERT_ARGUMENT_SOURCES = (None, None, "values", None, None, None,)
+
 _lib.build_sorted_index_c.restype = None
 _lib.build_sorted_index_c.argtypes = (
     _np.ctypeslib.ndpointer(dtype=_np.float64, ndim=1, flags='C_CONTIGUOUS'),
@@ -63,6 +92,139 @@ _lib.sorted_index_range_query_expert_c.argtypes = (
 _SORTED_INDEX_RANGE_QUERY_EXPERT_ARGUMENTS = ("values", "values_perm", "n_values", "lower_bound", "upper_bound", "output_indices", "n_matches", "ierr",)
 #: For a derived argument, the one the caller passed it in
 _SORTED_INDEX_RANGE_QUERY_EXPERT_ARGUMENT_SOURCES = (None, None, "values", None, None, None, None, None,)
+
+def sorted_index_value_at(
+        values,
+        position,
+):
+    r"""The value at a rank of the sorted index: the position-th smallest of `values`
+
+    Parameters
+    ----------
+    values : np.ndarray[np.float64] of shape (n_values,)
+        Input real array
+    position : int
+        The rank to look up, 1-based: 1 is the smallest value, `n_values` the largest
+        The minimum valid value is `1`.
+        The maximum valid value is `n_values`.
+
+    Returns
+    -------
+    sorted_value : float
+        The value at that rank: the position-th smallest of `values`
+
+    Raises
+    ------
+    ToxArgumentError
+        If an argument is refused before the library is called: its shape, type
+        or value. A ToxInputError without a code, and a TypeError and a ValueError.
+    ToxError
+        If the underlying Fortran reports an error.
+
+    Notes
+    -----
+    Generated from the Fortran procedure `f42_sorted_index::sorted_index_value_at`, whose argument names are
+    the ones an error message reports.
+
+    This entry point seeds `values_perm` and sorts it by `values`.
+    Call `sorted_index_value_at_expert` to do that yourself.
+    """
+    # check every input by the input contract, converting only when C needs it
+    values = _contract.reals(values, "values", ndim=1)
+    position = _contract.integer(position, "position")
+
+    # what the inputs already say, rather than asking for it again
+    n_values = values.shape[0]
+
+    # outputs and work arrays, which the caller never sees
+    sorted_value = _ctypes.c_double(0)
+    ierr = _ctypes.c_int(0)
+
+    _lib.sorted_index_value_at_c(
+        values,
+        _ctypes.byref(_ctypes.c_int(n_values)),
+        _ctypes.byref(_ctypes.c_int(position)),
+        _ctypes.byref(sorted_value),
+        _ctypes.byref(ierr),
+    )
+
+    _check_err_code(ierr.value, _SORTED_INDEX_VALUE_AT_ARGUMENTS, _SORTED_INDEX_VALUE_AT_ARGUMENT_SOURCES)
+
+    return sorted_value.value
+
+def sorted_index_value_at_expert(
+        values,
+        values_perm,
+        position,
+):
+    r"""The value at a rank of the sorted index: the position-th smallest of `values`
+
+    Parameters
+    ----------
+    values : np.ndarray[np.float64] of shape (n_values,)
+        Input real array
+    values_perm : np.ndarray[np.int32] of shape (n_values,)
+        Permutation of `values` in ascending order, as
+        :func:`tensor_omics.build_sorted_index` returns it. The allocating entry point
+        builds it for you; the expert one takes the index you supply as it is, so a caller
+        that already holds one can reuse it: the result is the value its `position`-th entry
+        points to.
+        The minimum valid value is `1`.
+        The maximum valid value is `n_values`.
+    position : int
+        The rank to look up, 1-based: 1 is the smallest value, `n_values` the largest
+        The minimum valid value is `1`.
+        The maximum valid value is `n_values`.
+
+    Returns
+    -------
+    sorted_value : float
+        The value at that rank: the position-th smallest of `values`
+
+    Raises
+    ------
+    ToxArgumentError
+        If an argument is refused before the library is called: its shape, type
+        or value. A ToxInputError without a code, and a TypeError and a ValueError.
+    ToxError
+        If the underlying Fortran reports an error.
+
+    Notes
+    -----
+    Generated from the Fortran procedure `f42_sorted_index::sorted_index_value_at_expert`, whose argument names are
+    the ones an error message reports.
+
+    The expert entry point: you supply `values_perm` yourself.
+    `sorted_index_value_at` seeds `values_perm` and sorts it by `values`.
+    """
+    # check every input by the input contract, converting only when C needs it
+    values = _contract.reals(values, "values", ndim=1)
+    values_perm = _contract.integers(values_perm, "values_perm", ndim=1)
+    position = _contract.integer(position, "position")
+
+    # what the inputs already say, rather than asking for it again
+    n_values = values.shape[0]
+
+    # Fortran cannot check that an array has the shape it is declared with; this can
+    if values_perm.shape[0] != n_values:
+        raise _ToxArgumentError(f"'values_perm' has {values_perm.shape[0]} along axis 0, but 'values' implies n_values == {n_values}; 'values_perm' is declared with shape (n_values)", argument="values_perm")
+
+    # outputs and work arrays, which the caller never sees
+    sorted_value = _ctypes.c_double(0)
+    ierr = _ctypes.c_int(0)
+
+    _lib.sorted_index_value_at_expert_c(
+        values,
+        values_perm,
+        _ctypes.byref(_ctypes.c_int(n_values)),
+        _ctypes.byref(_ctypes.c_int(position)),
+        _ctypes.byref(sorted_value),
+        _ctypes.byref(ierr),
+    )
+
+    _check_err_code(ierr.value, _SORTED_INDEX_VALUE_AT_EXPERT_ARGUMENTS, _SORTED_INDEX_VALUE_AT_EXPERT_ARGUMENT_SOURCES)
+
+    return sorted_value.value
 
 def build_sorted_index(
         values,

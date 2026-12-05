@@ -397,7 +397,12 @@ class TestTheAllocatingSignatureAndItsBodyAgree:
 
     def test_every_exposed_argument_still_reaches_the_impl(self, real_project):
         for spec, text in self.wrappers(real_project):
-            call = text[text.index(f"call {spec.impl.name}(") :]
+            # a function implementation is not called but assigned to its published result
+            # (`sorted_value = sorted_index_value_at_impl(...)`, Section 5.16 of the guide)
+            if spec.impl.is_function:
+                call = text[text.index(f"{spec.impl.result.name} = {spec.impl.name}(") :]
+            else:
+                call = text[text.index(f"call {spec.impl.name}(") :]
             for argument in self.exposed(spec):
                 assert f"{argument.name} = " in call, (
                     f"{spec.allocating.name}: '{argument.name}' is not passed to the implementation"
@@ -412,6 +417,9 @@ class TestTheAllocatingSignatureAndItsBodyAgree:
 
         for spec, _ in self.wrappers(real_project):
             allowed = {a.name.lower() for a in spec.impl.arguments}
+            if spec.impl.is_function:
+                # the result is published as an intent(out) argument of every tier
+                allowed.add(spec.impl.result.name.lower())
             allowed |= {
                 a.name.lower()
                 for a in prologue_only_arguments(

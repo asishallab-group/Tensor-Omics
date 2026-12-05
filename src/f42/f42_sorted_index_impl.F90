@@ -6,9 +6,8 @@
 module f42_sorted_index_impl
     use f42_sort_impl, only: sort_array_heapsort, init_perm, binary_search_insertion
     use, intrinsic :: iso_fortran_env, only: int32, real64
-    use tox_errors, only: is_err, set_ok, validate_in_range_int
     M_IMPLICIT_NONE
-    public :: build_sorted_index_impl, sorted_index_value_at, sorted_index_range_query_impl
+    public :: build_sorted_index_impl, sorted_index_range_query_impl, sorted_index_value_at_impl
 contains
 
     !> summary: Build the BST index by sorting indices using values in x
@@ -24,28 +23,6 @@ contains
         call init_perm(sorted_indices)
         call sort_array_heapsort(values, sorted_indices)
     end subroutine build_sorted_index_impl
-
-    !> AUTHOR_AARON_SCHROEDER
-    !| Get the value at the sorted position.
-    function sorted_index_value_at(values, sorted_indices, position, ierr) result(sorted_value)
-        real(real64), intent(in) :: values(:)
-            !! Input real array
-        integer(int32), intent(in) :: sorted_indices(:)
-            !! Permutation index array
-        integer(int32), intent(in) :: position
-            !! Sorted position (1-based)
-        integer(int32), intent(out) :: ierr
-            !! Error code
-        real(real64) :: sorted_value
-
-        call set_ok(ierr)
-        call validate_in_range_int(position, ierr, min=1_int32, max=size(sorted_indices, kind=int32), arg_pos=3_int32)
-        if (is_err(ierr)) return
-        call validate_in_range_int(sorted_indices(position), ierr, min=1_int32, max=size(values, kind=int32), arg_pos=2_int32)
-        if (is_err(ierr)) return
-
-        sorted_value = values(sorted_indices(position))
-    end function sorted_index_value_at
 
     !> summary: Perform a 1D range query over the sorted index
     !| AUTHOR_AARON_SCHROEDER
@@ -90,5 +67,30 @@ contains
             end if
         end do
     end subroutine sorted_index_range_query_impl
+
+    !> summary: The value at a rank of the sorted index: the position-th smallest of `values`
+    !| AUTHOR_AARON_SCHROEDER
+    pure function sorted_index_value_at_impl(values, values_perm, n_values, position) result(sorted_value)
+        integer(int32), intent(in) :: n_values
+            !! Number of elements
+        real(real64), intent(in) :: values(n_values)
+            !! Input real array
+        integer(int32), intent(in) :: values_perm(n_values)
+            !! Permutation of `values` in ascending order, as
+            !! [[f42_sorted_index(module):build_sorted_index]] returns it. The allocating entry point
+            !! builds it for you; the expert one takes the index you supply as it is, so a caller
+            !! that already holds one can reuse it: the result is the value its `position`-th entry
+            !! points to.
+            !! DM_MIN(1_int32)
+            !! DM_MAX(n_values)
+        integer(int32), intent(in) :: position
+            !! The rank to look up, 1-based: 1 is the smallest value, `n_values` the largest
+            !! DM_MIN(1_int32)
+            !! DM_MAX(n_values)
+        real(real64) :: sorted_value
+            !! The value at that rank: the position-th smallest of `values`
+
+        sorted_value = values(values_perm(position))
+    end function sorted_index_value_at_impl
 
 end module f42_sorted_index_impl

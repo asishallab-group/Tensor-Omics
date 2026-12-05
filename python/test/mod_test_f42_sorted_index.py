@@ -1,11 +1,11 @@
 """
-The `f42_sorted_index` suite: `build_sorted_index` and `sorted_index_range_query`, with its expert
-tier, can be called from Python, return the documented types and shapes, and raise the documented
-errors, naming the argument. Whether the indices are right is the Fortran suite's job
-(test/mod_test_f42_sorted_index/), as the coding guide's "Where to Test What" asks; the one result
-each entry point is checked for here, all of distinct values, is there to show that the binding
-hands the arrays over in order, that indices are 1-based, that the bounds arrive, and that a query
-result is cut to its matches.
+The `f42_sorted_index` suite: `build_sorted_index`, `sorted_index_range_query` and
+`sorted_index_value_at`, each with its expert tier where it has one, can be called from Python,
+return the documented types and shapes, and raise the documented errors, naming the argument.
+Whether the results are right is the Fortran suite's job (test/mod_test_f42_sorted_index/), as the
+coding guide's "Where to Test What" asks; the one result each entry point is checked for here, all
+of distinct values, is there to show that the binding hands the arrays over in order, that indices
+and ranks are 1-based, that the bounds arrive, and that a query result is cut to its matches.
 """
 
 import os
@@ -14,7 +14,8 @@ import sys
 import numpy as np
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
-from tensor_omics import build_sorted_index, sorted_index_range_query, sorted_index_range_query_expert
+from tensor_omics import (build_sorted_index, sorted_index_range_query, sorted_index_range_query_expert,
+                          sorted_index_value_at, sorted_index_value_at_expert)
 from test_helpers import run_all_tests, assert_error
 from tensor_omics.error_handling import ERR_EMPTY_INPUT, ERR_INVALID_INPUT, ERR_NAN_INF
 
@@ -63,6 +64,27 @@ def test_sorted_index_range_query_no_match():
                               "output_indices (expert)", (0,))
 
 
+def test_sorted_index_value_at():
+    # rank 2 of 1, 2, 3, 4 is 2, which sits at position 4: neither VALUES[1] nor VALUES[2]
+    value = sorted_index_value_at(VALUES, 2)
+    assert type(value) is float, f"expected a float, got {type(value).__name__}"
+    assert value == 2.0, f"got {value}"
+
+
+def test_sorted_index_value_at_expert():
+    value = sorted_index_value_at_expert(VALUES, VALUES_PERM, 4)
+    assert type(value) is float, f"expected a float, got {type(value).__name__}"
+    assert value == 4.0, f"got {value}"
+
+
+def test_sorted_index_value_at_rejects_a_position_out_of_range():
+    for position in (0, 5):
+        assert_error(lambda: sorted_index_value_at(VALUES, position), f"rank {position} of 4 values",
+                     ERR_INVALID_INPUT, argument="position")
+        assert_error(lambda: sorted_index_value_at_expert(VALUES, VALUES_PERM, position),
+                     f"rank {position} of 4 values (expert)", ERR_INVALID_INPUT, argument="position")
+
+
 def test_sorted_index_rejects_empty_values():
     # n_values is read off values
     empty = np.empty(0)
@@ -71,6 +93,9 @@ def test_sorted_index_rejects_empty_values():
                  argument="values")
     assert_error(lambda: sorted_index_range_query_expert(empty, np.empty(0, dtype=np.int32), 1.0, 2.0),
                  "no values (query, expert)", ERR_EMPTY_INPUT, argument="values")
+    assert_error(lambda: sorted_index_value_at(empty, 1), "no values (value_at)", ERR_EMPTY_INPUT, argument="values")
+    assert_error(lambda: sorted_index_value_at_expert(empty, np.empty(0, dtype=np.int32), 1),
+                 "no values (value_at, expert)", ERR_EMPTY_INPUT, argument="values")
 
 
 def test_sorted_index_rejects_nan_and_inf():
@@ -80,6 +105,10 @@ def test_sorted_index_rejects_nan_and_inf():
                  argument="values")
     assert_error(lambda: sorted_index_range_query_expert(with_nan, VALUES_PERM, 1.0, 2.0),
                  "a NaN value (query, expert)", ERR_NAN_INF, argument="values")
+    assert_error(lambda: sorted_index_value_at(with_nan, 1), "a NaN value (value_at)", ERR_NAN_INF,
+                 argument="values")
+    assert_error(lambda: sorted_index_value_at_expert(with_nan, VALUES_PERM, 1), "a NaN value (value_at, expert)",
+                 ERR_NAN_INF, argument="values")
     assert_error(lambda: sorted_index_range_query(VALUES, -np.inf, 2.0), "an infinite lower_bound", ERR_NAN_INF,
                  argument="lower_bound")
     assert_error(lambda: sorted_index_range_query_expert(VALUES, VALUES_PERM, 1.0, np.nan),
@@ -93,16 +122,22 @@ def test_sorted_index_range_query_rejects_lower_above_upper():
                  ERR_INVALID_INPUT, argument="lower_bound")
 
 
-def test_sorted_index_range_query_expert_rejects_a_permutation_entry_out_of_range():
+def test_sorted_index_expert_rejects_a_permutation_entry_out_of_range():
     for entry in (0, 5):
-        assert_error(lambda: sorted_index_range_query_expert(VALUES, _with(VALUES_PERM, 0, entry), 1.0, 2.0),
-                     f"values_perm entry {entry} for 4 values", ERR_INVALID_INPUT, argument="values_perm")
+        values_perm = _with(VALUES_PERM, 0, entry)
+        assert_error(lambda: sorted_index_range_query_expert(VALUES, values_perm, 1.0, 2.0),
+                     f"values_perm entry {entry} for 4 values (query)", ERR_INVALID_INPUT, argument="values_perm")
+        assert_error(lambda: sorted_index_value_at_expert(VALUES, values_perm, 2),
+                     f"values_perm entry {entry} for 4 values (value_at)", ERR_INVALID_INPUT, argument="values_perm")
 
 
-def test_sorted_index_range_query_expert_rejects_a_permutation_of_another_length():
+def test_sorted_index_expert_rejects_a_permutation_of_another_length():
     # the binding's own shape check, before the library is called: no code
-    assert_error(lambda: sorted_index_range_query_expert(VALUES, VALUES_PERM[:3].copy(), 1.0, 2.0),
-                 "values_perm of 3 for 4 values", argument="values_perm")
+    short = VALUES_PERM[:3].copy()
+    assert_error(lambda: sorted_index_range_query_expert(VALUES, short, 1.0, 2.0),
+                 "values_perm of 3 for 4 values (query)", argument="values_perm")
+    assert_error(lambda: sorted_index_value_at_expert(VALUES, short, 1),
+                 "values_perm of 3 for 4 values (value_at)", argument="values_perm")
 
 
 if __name__ == '__main__':

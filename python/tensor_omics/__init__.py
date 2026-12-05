@@ -97,6 +97,8 @@ from .f42_serde_arrays_utils import (
     get_array_metadata,
 )
 from .f42_sorted_index import (
+    sorted_index_value_at,
+    sorted_index_value_at_expert,
     build_sorted_index,
     sorted_index_range_query,
     sorted_index_range_query_expert,
@@ -389,6 +391,8 @@ __all__ = [
     "serialize_real_helper",
     "sorted_index_range_query",
     "sorted_index_range_query_expert",
+    "sorted_index_value_at",
+    "sorted_index_value_at_expert",
     "tox_loess_required_workspace",
     "validate_all_data",
     "validate_data_structure",

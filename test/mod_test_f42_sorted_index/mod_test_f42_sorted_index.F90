@@ -7,6 +7,7 @@ module mod_test_f42_sorted_index
     use test_suite, only: test_case
     use mod_test_build_sorted_index, only: get_all_tests_build_sorted_index
     use mod_test_sorted_index_range_query, only: get_all_tests_sorted_index_range_query
+    use mod_test_sorted_index_value_at, only: get_all_tests_sorted_index_value_at
     implicit none
     private
     public :: get_all_tests_f42_sorted_index
@@ -18,6 +19,7 @@ contains
         type(test_case), allocatable :: all_tests(:)
 
         all_tests = [get_all_tests_build_sorted_index(), &
-                     get_all_tests_sorted_index_range_query()]
+                     get_all_tests_sorted_index_range_query(), &
+                     get_all_tests_sorted_index_value_at()]
     end function get_all_tests_f42_sorted_index
 end module mod_test_f42_sorted_index

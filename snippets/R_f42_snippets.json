@@ -236,6 +236,27 @@
       ")"
     ]
   },
+  "sorted_index_value_at (call)": {
+    "prefix": "f42:sorted_index_value_at",
+    "description": "sorted_index_value_at",
+    "body": [
+      "${1:result} <- sorted_index_value_at(",
+      "  values = ${2:values},",
+      "  position = ${3:position}",
+      ")"
+    ]
+  },
+  "sorted_index_value_at_expert (call)": {
+    "prefix": "f42:sorted_index_value_at_expert",
+    "description": "sorted_index_value_at_expert",
+    "body": [
+      "${1:result} <- sorted_index_value_at_expert(",
+      "  values = ${2:values},",
+      "  values_perm = ${3:values_perm},",
+      "  position = ${4:position}",
+      ")"
+    ]
+  },
   "build_sorted_index (call)": {
     "prefix": "f42:build_sorted_index",
     "description": "build_sorted_index",

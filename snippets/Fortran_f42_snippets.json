@@ -715,7 +715,59 @@
     "prefix": "f42:sorted_index.use",
     "description": "use f42_sorted_index, only: ...",
     "body": [
-      "use f42_sorted_index, only: ${1|build_sorted_index,sorted_index_range_query,sorted_index_range_query_expert|}"
+      "use f42_sorted_index, only: ${1|sorted_index_value_at,sorted_index_value_at_expert,build_sorted_index,sorted_index_range_query,sorted_index_range_query_expert|}"
+    ]
+  },
+  "sorted_index_value_at (call)": {
+    "prefix": "f42:sorted_index_value_at",
+    "description": "sorted_index_value_at",
+    "body": [
+      "call sorted_index_value_at( &",
+      "    values=${1:values}, &",
+      "    n_values=${2:n_values}, &",
+      "    position=${3:position}, &",
+      "    sorted_value=${4:sorted_value}, &",
+      "    ierr=${5:ierr})"
+    ]
+  },
+  "sorted_index_value_at (call, checked)": {
+    "prefix": "f42:sorted_index_value_at.checked",
+    "description": "sorted_index_value_at (with error check)",
+    "body": [
+      "call sorted_index_value_at( &",
+      "    values=${1:values}, &",
+      "    n_values=${2:n_values}, &",
+      "    position=${3:position}, &",
+      "    sorted_value=${4:sorted_value}, &",
+      "    ierr=${5:ierr})",
+      "if (is_err(ierr)) return"
+    ]
+  },
+  "sorted_index_value_at_expert (call)": {
+    "prefix": "f42:sorted_index_value_at_expert",
+    "description": "sorted_index_value_at_expert",
+    "body": [
+      "call sorted_index_value_at_expert( &",
+      "    values=${1:values}, &",
+      "    values_perm=${2:values_perm}, &",
+      "    n_values=${3:n_values}, &",
+      "    position=${4:position}, &",
+      "    sorted_value=${5:sorted_value}, &",
+      "    ierr=${6:ierr})"
+    ]
+  },
+  "sorted_index_value_at_expert (call, checked)": {
+    "prefix": "f42:sorted_index_value_at_expert.checked",
+    "description": "sorted_index_value_at_expert (with error check)",
+    "body": [
+      "call sorted_index_value_at_expert( &",
+      "    values=${1:values}, &",
+      "    values_perm=${2:values_perm}, &",
+      "    n_values=${3:n_values}, &",
+      "    position=${4:position}, &",
+      "    sorted_value=${5:sorted_value}, &",
+      "    ierr=${6:ierr})",
+      "if (is_err(ierr)) return"
     ]
   },
   "build_sorted_index (call)": {

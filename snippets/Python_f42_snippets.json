@@ -358,7 +358,28 @@
     "description": "Import a function from Flat-index-based Binary Search Tree (BST) utilities for 1D range queries.",
     "body": [
       "from tensor_omics.f42_sorted_index import (",
-      "    ${1|build_sorted_index,sorted_index_range_query,sorted_index_range_query_expert|},",
+      "    ${1|sorted_index_value_at,sorted_index_value_at_expert,build_sorted_index,sorted_index_range_query,sorted_index_range_query_expert|},",
+      ")"
+    ]
+  },
+  "sorted_index_value_at (call)": {
+    "prefix": "f42:sorted_index_value_at",
+    "description": "sorted_index_value_at",
+    "body": [
+      "${1:result} = sorted_index_value_at(",
+      "    values=${2:values},",
+      "    position=${3:position},",
+      ")"
+    ]
+  },
+  "sorted_index_value_at_expert (call)": {
+    "prefix": "f42:sorted_index_value_at_expert",
+    "description": "sorted_index_value_at_expert",
+    "body": [
+      "${1:result} = sorted_index_value_at_expert(",
+      "    values=${2:values},",
+      "    values_perm=${3:values_perm},",
+      "    position=${4:position},",
       ")"
     ]
   },

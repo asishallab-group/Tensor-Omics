@@ -1,5 +1,66 @@
 # Generated. Do not edit.
 
+#' The value at a rank of the sorted index: the position-th smallest of `values`
+#'
+#' Generated from the Fortran procedure \code{f42_sorted_index::sorted_index_value_at}, whose argument names
+#' are the ones an error message reports.
+#'
+#' This entry point seeds \code{values_perm} and sorts it by \code{values}.
+#' Call \code{sorted_index_value_at_expert} to do that yourself.
+#'
+#' @param values a numeric vector. Input real array
+#' @param position a integer scalar. The rank to look up, 1-based: 1 is the smallest value, `n_values` the largest
+#'   The minimum valid value is `1`.
+#'   The maximum valid value is `n_values`.
+#' @return a numeric scalar. The value at that rank: the position-th smallest of `values`
+#' @export
+sorted_index_value_at <- function(values, position) {
+    values <- .tox_as_double_vector(values, "values")
+    position <- .tox_as_integer_scalar(position, "position")
+    .result <- .Call("sorted_index_value_at_call", values, position)
+    .arguments <- c("values", "n_values", "position", "sorted_value", "ierr")
+    .sources <- c(NA_character_, "values", NA_character_, NA_character_, NA_character_)
+    .status <- check_err_code(.result$ierr, .arguments, .sources)
+
+    .result$sorted_value
+}
+
+#' The value at a rank of the sorted index: the position-th smallest of `values`
+#'
+#' Generated from the Fortran procedure \code{f42_sorted_index::sorted_index_value_at_expert}, whose argument names
+#' are the ones an error message reports.
+#'
+#' The expert entry point: you supply \code{values_perm} yourself.
+#' \code{sorted_index_value_at} seeds \code{values_perm} and sorts it by \code{values}.
+#'
+#' @param values a numeric vector. Input real array
+#' @param values_perm a integer vector. Permutation of `values` in ascending order, as
+#'   \code{\link{build_sorted_index}} returns it. The allocating entry point
+#'   builds it for you; the expert one takes the index you supply as it is, so a caller
+#'   that already holds one can reuse it: the result is the value its `position`-th entry
+#'   points to.
+#'   The minimum valid value is `1`.
+#'   The maximum valid value is `n_values`.
+#' @param position a integer scalar. The rank to look up, 1-based: 1 is the smallest value, `n_values` the largest
+#'   The minimum valid value is `1`.
+#'   The maximum valid value is `n_values`.
+#' @return a numeric scalar. The value at that rank: the position-th smallest of `values`
+#' @export
+sorted_index_value_at_expert <- function(values, values_perm, position) {
+    values <- .tox_as_double_vector(values, "values")
+    values_perm <- .tox_as_integer_vector(values_perm, "values_perm")
+    position <- .tox_as_integer_scalar(position, "position")
+    if (length(values_perm) != length(values))
+        .tox_shape_error("values_perm", 1L, length(values_perm), "'values' implies n_values == ", length(values), "n_values")
+
+    .result <- .Call("sorted_index_value_at_expert_call", values, values_perm, position)
+    .arguments <- c("values", "values_perm", "n_values", "position", "sorted_value", "ierr")
+    .sources <- c(NA_character_, NA_character_, "values", NA_character_, NA_character_, NA_character_)
+    .status <- check_err_code(.result$ierr, .arguments, .sources)
+
+    .result$sorted_value
+}
+
 #' Build the BST index by sorting indices using values in x
 #'
 #' Generated from the Fortran procedure \code{f42_sorted_index::build_sorted_index}, whose argument names

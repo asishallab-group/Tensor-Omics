@@ -83,6 +83,8 @@ SEXP serialize_int_helper_call(SEXP, SEXP);
 SEXP serialize_logical_helper_call(SEXP, SEXP);
 SEXP serialize_real_helper_call(SEXP, SEXP);
 SEXP get_array_metadata_call(SEXP, SEXP);
+SEXP sorted_index_value_at_call(SEXP, SEXP);
+SEXP sorted_index_value_at_expert_call(SEXP, SEXP, SEXP);
 SEXP build_sorted_index_call(SEXP);
 SEXP sorted_index_range_query_call(SEXP, SEXP, SEXP);
 SEXP sorted_index_range_query_expert_call(SEXP, SEXP, SEXP, SEXP);
@@ -203,6 +205,8 @@ static const R_CallMethodDef CallEntries[] = {
     {"serialize_logical_helper_call", (DL_FUNC) &serialize_logical_helper_call, 2},
     {"serialize_real_helper_call", (DL_FUNC) &serialize_real_helper_call, 2},
     {"get_array_metadata_call", (DL_FUNC) &get_array_metadata_call, 2},
+    {"sorted_index_value_at_call", (DL_FUNC) &sorted_index_value_at_call, 2},
+    {"sorted_index_value_at_expert_call", (DL_FUNC) &sorted_index_value_at_expert_call, 3},
     {"build_sorted_index_call", (DL_FUNC) &build_sorted_index_call, 1},
     {"sorted_index_range_query_call", (DL_FUNC) &sorted_index_range_query_call, 3},
     {"sorted_index_range_query_expert_call", (DL_FUNC) &sorted_index_range_query_expert_call, 4},
