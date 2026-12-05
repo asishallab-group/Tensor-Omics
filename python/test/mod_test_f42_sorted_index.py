@@ -113,13 +113,18 @@ def test_sorted_index_rejects_nan_and_inf():
                  argument="lower_bound")
     assert_error(lambda: sorted_index_range_query_expert(VALUES, VALUES_PERM, 1.0, np.nan),
                  "a NaN upper_bound (expert)", ERR_NAN_INF, argument="upper_bound")
+    assert_error(lambda: sorted_index_range_query(VALUES, 1.0, -np.inf), "a -Inf upper_bound", ERR_NAN_INF,
+                 argument="upper_bound")
+    assert_error(lambda: sorted_index_range_query_expert(VALUES, VALUES_PERM, 1.0, -np.inf),
+                 "a -Inf upper_bound (expert)", ERR_NAN_INF, argument="upper_bound")
 
 
 def test_sorted_index_range_query_rejects_lower_above_upper():
+    # upper_bound carries the bound, so a crossed pair names it
     assert_error(lambda: sorted_index_range_query(VALUES, 3.0, 2.0), "[3, 2]", ERR_INVALID_INPUT,
-                 argument="lower_bound")
+                 argument="upper_bound")
     assert_error(lambda: sorted_index_range_query_expert(VALUES, VALUES_PERM, 3.0, 2.0), "[3, 2] (expert)",
-                 ERR_INVALID_INPUT, argument="lower_bound")
+                 ERR_INVALID_INPUT, argument="upper_bound")
 
 
 def test_sorted_index_expert_rejects_a_permutation_entry_out_of_range():

@@ -98,12 +98,17 @@ test_sorted_index_rejects_nan_and_inf <- function() {
                argument = "lower_bound")
   assert_error(sorted_index_range_query_expert(VALUES, VALUES_PERM, 1, NaN), "a NaN upper_bound (expert)",
                ERR_NAN_INF, argument = "upper_bound")
+  assert_error(sorted_index_range_query(VALUES, 1, -Inf), "a -Inf upper_bound", ERR_NAN_INF,
+               argument = "upper_bound")
+  assert_error(sorted_index_range_query_expert(VALUES, VALUES_PERM, 1, -Inf), "a -Inf upper_bound (expert)",
+               ERR_NAN_INF, argument = "upper_bound")
 }
 
 test_sorted_index_range_query_rejects_lower_above_upper <- function() {
-  assert_error(sorted_index_range_query(VALUES, 3, 2), "[3, 2]", ERR_INVALID_INPUT, argument = "lower_bound")
+  # upper_bound carries the bound, so a crossed pair names it
+  assert_error(sorted_index_range_query(VALUES, 3, 2), "[3, 2]", ERR_INVALID_INPUT, argument = "upper_bound")
   assert_error(sorted_index_range_query_expert(VALUES, VALUES_PERM, 3, 2), "[3, 2] (expert)", ERR_INVALID_INPUT,
-               argument = "lower_bound")
+               argument = "upper_bound")
 }
 
 test_sorted_index_expert_rejects_a_permutation_entry_out_of_range <- function() {

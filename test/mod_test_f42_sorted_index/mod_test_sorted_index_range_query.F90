@@ -8,8 +8,12 @@
 !|
 !| Not pinned: `output_indices` past `n_matches`, and both outputs after a refusal (undocumented);
 !| the order of equal values; and what the expert tier returns for a `values_perm` that does not
-!| sort `values`. An upper_bound of -Inf is left out: it is refused today, but blamed on
-!| lower_bound, and the generator rule that validates a bound's argument first will change that.
+!| sort `values`.
+!|
+!| The "lower_bound <= upper_bound" bound sits on upper_bound, so every fault names its own
+!| argument: a non-finite bound names that bound (-Inf as upper_bound included, whose comparison
+!| with a finite lower_bound would otherwise blame lower_bound), and a crossed pair names
+!| upper_bound.
 module mod_test_sorted_index_range_query
     use asserts
     use, intrinsic :: iso_fortran_env, only: real64, int32
@@ -309,8 +313,9 @@ contains
                          "test_sorted_index_range_query_extremes: [-tiny, tiny]")
     end subroutine test_sorted_index_range_query_extremes
 
-    !> lower_bound may equal upper_bound: [2, 2] gives the 2, at position 4. One ulp above it,
-    !| [nearest(2, +1), 2] is refused by both tiers as ERR_INVALID_INPUT, naming lower_bound.
+    !> upper_bound may equal lower_bound: [2, 2] gives the 2, at position 4. With lower_bound one ulp
+    !| above it, [nearest(2, +1), 2] is refused by both tiers as ERR_INVALID_INPUT, naming
+    !| upper_bound, which carries the bound.
     subroutine test_sorted_index_range_query_bound_order()
         real(real64) :: values(N_TEN)
         integer(int32) :: values_perm(N_TEN), expected(1)
@@ -321,7 +326,7 @@ contains
         call check_query(values, values_perm, 2.0_real64, 2.0_real64, expected, 1_int32, &
                          "test_sorted_index_range_query_bound_order: [2, 2]")
         call check_refused(values, N_TEN, nearest(2.0_real64, 1.0_real64), 2.0_real64, ERR_INVALID_INPUT, &
-                           ARG_LOWER_PLAIN, ARG_LOWER_EXPERT, "test_sorted_index_range_query_bound_order: lower above upper")
+                           ARG_UPPER_PLAIN, ARG_UPPER_EXPERT, "test_sorted_index_range_query_bound_order: lower above upper")
     end subroutine test_sorted_index_range_query_bound_order
 
     !> n_values is refused at 0 (ERR_EMPTY_INPUT) and -1 (ERR_INVALID_INPUT) by both tiers, naming
@@ -337,8 +342,9 @@ contains
     end subroutine test_sorted_index_range_query_dimensions
 
     !> Both tiers refuse a non-finite value as ERR_NAN_INF, naming the argument that holds it: NaN,
-    !| +Inf and -Inf in values (the first and the last element), and as lower_bound; NaN and +Inf as
-    !| upper_bound. (-Inf as upper_bound is left out; see the module's doc.)
+    !| +Inf and -Inf in values (the first and the last element), as lower_bound and as upper_bound.
+    !| (A regression case for -Inf as upper_bound: with lower_bound 1, the check lower <= upper ran
+    !| first and refused lower_bound as ERR_INVALID_INPUT.)
     subroutine test_sorted_index_range_query_rejects_nan_and_inf()
         real(real64) :: values(3)
         integer(int32) :: i_value, position
@@ -359,7 +365,7 @@ contains
                                ARG_LOWER_EXPERT, "test_sorted_index_range_query_rejects_nan_and_inf: lower_bound "// &
                                trim(NON_FINITE_NAMES(i_value)))
         end do
-        do i_value = 1, 2
+        do i_value = 1, N_NON_FINITE
             call check_refused(values, 3_int32, 1.0_real64, non_finite_value(i_value), ERR_NAN_INF, ARG_UPPER_PLAIN, &
                                ARG_UPPER_EXPERT, "test_sorted_index_range_query_rejects_nan_and_inf: upper_bound "// &
                                trim(NON_FINITE_NAMES(i_value)))
