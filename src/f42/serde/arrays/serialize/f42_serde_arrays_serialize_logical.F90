@@ -5,8 +5,8 @@ module f42_serde_arrays_serialize_logical
     use f42_safeguard
     use, intrinsic :: iso_fortran_env, only: int8, int32, real64
     use, intrinsic :: iso_c_binding, only: c_bool
-    use f42_serde_arrays_utils, only: write_file_header, LOGICAL_TYPE_CODE, validate_array_shape, MAX_ARRAY_RANK
-    use tox_errors, only: set_ok, is_err, validate_in_range_int, ERR_WRITE_DATA, set_err
+    use f42_serde_arrays_utils, only: write_file_header, close_array_file, LOGICAL_TYPE_CODE, validate_array_shape, MAX_ARRAY_RANK
+    use tox_errors, only: set_ok, is_err, validate_in_range_int
     M_IMPLICIT_NONE
 
     private
@@ -32,7 +32,7 @@ contains
         integer(int32), intent(out) :: ierr
             !! Error code
 
-        integer(int32) :: unit, n_chunks, i_chunk, chunk_start, chunk_size, i_flag
+        integer(int32) :: unit, io_status, n_chunks, i_chunk, chunk_start, chunk_size, i_flag
         integer(int8) :: chunk(FLAGS_PER_CHUNK)
 
         call set_ok(ierr)
@@ -46,6 +46,7 @@ contains
 
         ! Each flag as the byte 01 or 00, whatever bytes the compiler holds a true in (ifx and
         ! nvfortran FF), one chunk at a time. Tested with `if` alone, which takes any true.
+        io_status = 0
         n_chunks = n_elements/FLAGS_PER_CHUNK
         if (mod(n_elements, FLAGS_PER_CHUNK) > 0) n_chunks = n_chunks + 1
         do i_chunk = 1, n_chunks
@@ -55,12 +56,10 @@ contains
                 chunk(i_flag) = 0_int8
                 if (arr(chunk_start + i_flag)) chunk(i_flag) = 1_int8
             end do
-            write (unit, iostat=ierr) chunk(1:chunk_size)
-            if (ierr /= 0) exit
+            write (unit, iostat=io_status) chunk(1:chunk_size)
+            if (io_status /= 0) exit
         end do
-        if (is_err(ierr)) call set_err(ierr, ERR_WRITE_DATA)
-
-        close (unit)
+        call close_array_file(filename, unit, io_status, ierr)
     end subroutine serialize_logical_helper
 
     !> AUTHOR_AARON_SCHROEDER

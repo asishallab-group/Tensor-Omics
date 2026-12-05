@@ -38,7 +38,7 @@ contains
         integer(int32), intent(out) :: ierr
             !! Error code
 
-        integer(int32) :: unit, n_chunks, i_chunk, chunk_start, chunk_size, i_flag
+        integer(int32) :: unit, io_status, n_chunks, i_chunk, chunk_start, chunk_size, i_flag
         integer(int8) :: chunk(FLAGS_PER_CHUNK)
 
         call set_ok(ierr)
@@ -53,20 +53,22 @@ contains
         ! Any nonzero byte is true, whoever wrote it: each flag becomes this build's own true or
         ! false, so `.not.` and `.eqv.` work on it too (kept as read, a 02 is `.not.`-true under
         ! gfortran and false under ifx), one chunk at a time.
+        io_status = 0
         n_chunks = n_elements/FLAGS_PER_CHUNK
         if (mod(n_elements, FLAGS_PER_CHUNK) > 0) n_chunks = n_chunks + 1
         do i_chunk = 1, n_chunks
             chunk_start = (i_chunk - 1)*FLAGS_PER_CHUNK
             chunk_size = min(FLAGS_PER_CHUNK, n_elements - chunk_start)
-            read (unit, iostat=ierr) chunk(1:chunk_size)
-            if (ierr /= 0) exit
+            read (unit, iostat=io_status) chunk(1:chunk_size)
+            if (io_status /= 0) exit
             do i_flag = 1, chunk_size
                 arr(chunk_start + i_flag) = chunk(i_flag) /= 0_int8
             end do
         end do
-        if (is_err(ierr)) call set_err(ierr, ERR_READ_DATA)
+        if (io_status /= 0) call set_err(ierr, ERR_READ_DATA)
 
-        close (unit)
+        ! the elements are read, or the error is set: a failing close has nothing to add
+        close (unit, iostat=io_status)
     end subroutine deserialize_logical_helper
 
     !> AUTHOR_AARON_SCHROEDER

@@ -33,7 +33,7 @@ contains
         integer(int32), intent(out) :: ierr
             !! Error code
 
-        integer(int32) :: unit
+        integer(int32) :: unit, io_status
 
         call set_ok(ierr)
 
@@ -45,10 +45,11 @@ contains
         if (is_err(ierr)) return
 
         ! Read the entire array as a contiguous block
-        read (unit, iostat=ierr) arr
-        if (is_err(ierr)) call set_err(ierr, ERR_READ_DATA)
+        read (unit, iostat=io_status) arr
+        if (io_status /= 0) call set_err(ierr, ERR_READ_DATA)
 
-        close (unit)
+        ! the elements are read, or the error is set: a failing close has nothing to add
+        close (unit, iostat=io_status)
     end subroutine deserialize_int_helper
 
     !> AUTHOR_AARON_SCHROEDER

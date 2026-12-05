@@ -28,7 +28,7 @@ module f42_serde_arrays_utils
     use tox_errors
     M_IMPLICIT_NONE
 
-    public :: get_array_metadata, read_file_header_helper, write_file_header, validate_array_shape
+    public :: get_array_metadata, read_file_header_helper, write_file_header, close_array_file, validate_array_shape
     private :: file_mismatch
 
     integer(int32), parameter :: ARRAY_FILE_MAGIC = int(z'46413230', int32) ! 'FA20' in hex
@@ -84,7 +84,10 @@ contains
     end subroutine validate_array_shape
 
     !> AUTHOR_AARON_SCHROEDER
-    !| Opens unit and writes fileheader with all metadata to the given filename
+    !| Opens `filename`, replacing what was there, and writes the header of an array file. On
+    !| success the unit is left open after the header, for the caller to write the elements and
+    !| finish the file with [[f42_serde_arrays_utils(module):close_array_file(subroutine)]]; on
+    !| failure `unit` is -1 and no file is left.
     subroutine write_file_header(filename, unit, type_code, ndim, dims, ierr)
         character(len=*), intent(in) :: filename
             !! filename to write to
@@ -108,24 +111,87 @@ contains
         integer(int32), intent(out) :: unit
             !! Fortran unit number for the file
 
+        integer(int32) :: io_status
+
         call set_ok(ierr)
 
-        unit = -1  ! see M_CHECK_IO_ERR
-        open (newunit=unit, file=filename, form='unformatted', access='stream', status='replace', iostat=ierr)
-        M_CHECK_IO_ERR(ERR_FILE_OPEN)
+        open (newunit=unit, file=filename, form='unformatted', access='stream', status='replace', iostat=io_status)
+        if (io_status /= 0) then
+            call set_err(ierr, ERR_FILE_OPEN)
+            unit = -1
+            return
+        end if
 
-        write (unit, iostat=ierr) ARRAY_FILE_MAGIC
-        M_CHECK_IO_ERR(ERR_WRITE_MAGIC)
+        write (unit, iostat=io_status) ARRAY_FILE_MAGIC
+        if (io_status /= 0) then
+            call discard(ERR_WRITE_MAGIC)
+            return
+        end if
+        write (unit, iostat=io_status) type_code
+        if (io_status /= 0) then
+            call discard(ERR_WRITE_TYPE)
+            return
+        end if
+        write (unit, iostat=io_status) ndim
+        if (io_status /= 0) then
+            call discard(ERR_WRITE_NDIMS)
+            return
+        end if
+        write (unit, iostat=io_status) dims
+        if (io_status /= 0) call discard(ERR_WRITE_DIMS)
 
-        write (unit, iostat=ierr) type_code
-        M_CHECK_IO_ERR(ERR_WRITE_TYPE)
+    contains
 
-        write (unit, iostat=ierr) ndim
-        M_CHECK_IO_ERR(ERR_WRITE_NDIMS)
+        !> Sets `error` and deletes the file begun.
+        subroutine discard(error)
+            integer(int32), intent(in) :: error
 
-        write (unit, iostat=ierr) dims
-        M_CHECK_IO_ERR(ERR_WRITE_DIMS)
+            call set_err(ierr, error)
+            close (unit, status='delete', iostat=io_status)
+            unit = -1
+        end subroutine discard
     end subroutine write_file_header
+
+    !> AUTHOR_FRANZ_ERIC_SILL
+    !| Finishes an array file that [[f42_serde_arrays_utils(module):write_file_header(subroutine)]]
+    !| began: `write_status` is the `iostat` of writing its elements. Flushes and closes the unit.
+    !| If the elements' write, the flush or the close failed, the file is deleted and `ierr` is
+    !| ERR_WRITE_DATA, so no partial file is left. A compiler reports a failed write only once it
+    !| tries to write: gfortran 16 even reports none for elements that fit its buffer, at the
+    !| flush or the close.
+    subroutine close_array_file(filename, unit, write_status, ierr)
+        character(len=*), intent(in) :: filename
+            !! The file `unit` writes
+        integer(int32), intent(in) :: unit
+            !! Its unit, which this closes
+        integer(int32), intent(in) :: write_status
+            !! The `iostat` of writing the elements
+        integer(int32), intent(inout) :: ierr
+            !! Error code
+
+        integer(int32) :: io_status, other_unit
+        logical :: connected
+
+        io_status = write_status
+        if (io_status == 0) flush (unit, iostat=io_status)
+        if (io_status /= 0) then
+            call set_err(ierr, ERR_WRITE_DATA)
+            close (unit, status='delete', iostat=io_status)
+            return
+        end if
+
+        close (unit, iostat=io_status)
+        if (io_status == 0) return
+        call set_err(ierr, ERR_WRITE_DATA)
+        ! after a failed close the unit may still be connected or not
+        inquire (unit=unit, opened=connected)
+        if (connected) then
+            close (unit, status='delete', iostat=io_status)
+        else
+            open (newunit=other_unit, file=filename, status='old', iostat=io_status)
+            if (io_status == 0) close (other_unit, status='delete', iostat=io_status)
+        end if
+    end subroutine close_array_file
 
     !> AUTHOR_FRANZ_ERIC_SILL
     !| Opens `filename`, reads its header via [[f42_serde_arrays_utils(module):read_file_header_helper(subroutine)]],

@@ -39,7 +39,7 @@ contains
         integer(int32), intent(out) :: ierr
             !! Error code
 
-        integer(int32) :: unit
+        integer(int32) :: unit, io_status
 
         call set_ok(ierr)
 
@@ -53,10 +53,12 @@ contains
 
         ! Read the entire array as a contiguous block; strings of length 0 have no bytes to read,
         ! and ifx reports end of file for a read of them at the end of the file
-        if (strlen > 0) read (unit, iostat=ierr) arr
-        if (is_err(ierr)) call set_err(ierr, ERR_READ_DATA)
+        io_status = 0
+        if (strlen > 0) read (unit, iostat=io_status) arr
+        if (io_status /= 0) call set_err(ierr, ERR_READ_DATA)
 
-        close (unit)
+        ! the elements are read, or the error is set: a failing close has nothing to add
+        close (unit, iostat=io_status)
     end subroutine deserialize_char_helper
 
     !> AUTHOR_AARON_SCHROEDER

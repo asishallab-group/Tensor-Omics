@@ -3,8 +3,8 @@
 !> Module for serializing real arrays into files
 module f42_serde_arrays_serialize_real
     use, intrinsic :: iso_fortran_env, only: int32, real64
-    use f42_serde_arrays_utils, only: write_file_header, REAL_TYPE_CODE, validate_array_shape, MAX_ARRAY_RANK
-    use tox_errors, only: set_ok, is_err, validate_in_range_int, ERR_WRITE_DATA, set_err
+    use f42_serde_arrays_utils, only: write_file_header, close_array_file, REAL_TYPE_CODE, validate_array_shape, MAX_ARRAY_RANK
+    use tox_errors, only: set_ok, is_err, validate_in_range_int
     M_IMPLICIT_NONE
 
     private
@@ -27,7 +27,7 @@ contains
         integer(int32), intent(out) :: ierr
             !! Error code
 
-        integer(int32) :: unit
+        integer(int32) :: unit, io_status
 
         call set_ok(ierr)
 
@@ -39,10 +39,8 @@ contains
         if (is_err(ierr)) return
 
         ! Write the entire array as a contiguous block
-        write (unit, iostat=ierr) arr
-        if (is_err(ierr)) call set_err(ierr, ERR_WRITE_DATA)
-
-        close (unit)
+        write (unit, iostat=io_status) arr
+        call close_array_file(filename, unit, io_status, ierr)
     end subroutine serialize_real_helper
 
     !> AUTHOR_AARON_SCHROEDER
