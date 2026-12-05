@@ -22,12 +22,14 @@
 module f42_serde_arrays_utils
     use f42_safeguard
     use, intrinsic :: iso_fortran_env, only: int32, int64, real64
+    use, intrinsic :: iso_c_binding, only: c_bool
     use f42_serde_utils
     use f42_array_checks_impl, only: all_equal
     use tox_errors
     M_IMPLICIT_NONE
 
     public :: get_array_metadata, read_file_header_helper, write_file_header, validate_array_shape
+    private :: file_mismatch
 
     integer(int32), parameter :: ARRAY_FILE_MAGIC = int(z'46413230', int32) ! 'FA20' in hex
         !! Magic number for array files
@@ -193,7 +195,7 @@ contains
         integer(int32), allocatable, intent(out) :: dims(:)
             !! dimensions of the array
 
-        integer(int32) :: magic
+        integer(int32) :: magic, header_error
 
         call set_ok(ierr)
 
@@ -228,7 +230,68 @@ contains
         M_ALLOCATE(dims(ndims))
         read (unit, iostat=ierr) dims
         M_CHECK_IO_ERR(ERR_READ_DIMS)
+
+        ! refused before any caller sizes an array by the header
+        header_error = file_mismatch(unit, type_code, dims)
+        if (header_error /= ERR_OK) then
+            call set_err(ierr, header_error)
+            close (unit)
+            unit = -1
+        end if
     end subroutine read_file_header_helper
+
+    !> AUTHOR_FRANZ_ERIC_SILL
+    !| Whether the header just read describes the file it heads: ERR_INVALID_FORMAT for a type code
+    !| that names no type, a negative extent, more elements than an int32 counts, or bytes after
+    !| the last element; ERR_READ_DATA for a file that ends before its last element; ERR_OK
+    !| otherwise. The file's size comes from `inquire`; where it cannot be known (-1, a pipe) only
+    !| the header itself is checked, and a short file shows when its elements are read.
+    function file_mismatch(unit, type_code, dims) result(error)
+        integer(int32), intent(in) :: unit
+            !! Unit the header was read from
+        integer(int32), intent(in) :: type_code
+            !! Type code of the header
+        integer(int32), dimension(:), intent(in) :: dims
+            !! Extents of the header
+        integer(int32) :: error
+            !! The error code, without an argument
+
+        integer(int64) :: element_size, n_elements, file_size
+        integer(int32) :: i_dim
+
+        error = ERR_INVALID_FORMAT
+        select case (type_code)
+        case (INTEGER_TYPE_CODE)
+            element_size = storage_size(0_int32)/8
+        case (REAL_TYPE_CODE)
+            element_size = storage_size(0.0_real64)/8
+        case (LOGICAL_TYPE_CODE)
+            element_size = storage_size(.false._c_bool)/8
+        case (COMPLEX_TYPE_CODE)
+            element_size = storage_size((0.0_real64, 0.0_real64))/8
+        case (0:)
+            element_size = type_code
+        case default
+            return
+        end select
+
+        n_elements = 1
+        do i_dim = 1, size(dims, kind=int32)
+            if (dims(i_dim) < 0) return
+            ! held just past any int32 count, so the next extent cannot overflow it; a later
+            ! extent of 0 still brings it down to 0
+            n_elements = min(n_elements*dims(i_dim), int(huge(i_dim), int64) + 1_int64)
+        end do
+        if (n_elements > huge(i_dim)) return
+
+        error = ERR_OK
+        inquire (unit=unit, size=file_size)
+        if (file_size < 0) return
+        ! the header is 3 + ndims int32 words
+        file_size = file_size - storage_size(0_int32)/8*(3 + size(dims, kind=int64))
+        if (file_size > n_elements*element_size) error = ERR_INVALID_FORMAT
+        if (file_size < n_elements*element_size) error = ERR_READ_DATA
+    end function file_mismatch
 
     !> M_EXPORT_C
     !| summary: Get the metadata of an array file
