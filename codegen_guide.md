@@ -1561,11 +1561,12 @@ own dummy list:
 subroutine serialize_int_helper(arr, n_elements, arr_shape, filename, ierr)
     ...
     call set_ok(ierr)
-    call validate_in_range_int(n_elements, ierr, min=0_int32, arg_pos=1_int32)
+    call validate_in_range_int(n_elements, ierr, min=0_int32, arg_pos=2_int32)
     if (is_err(ierr)) return
 ```
 
-Because you own the numbering, `arg_pos` here is *correct* and stays — no generated wrapper stands
+`n_elements` is the second dummy argument, so it is position 2. Because you own the numbering,
+`arg_pos` here is *correct* and stays — no generated wrapper stands
 between it and the caller to translate it (contrast Section 5.14). Use `set_err_once` so the first failure is the one reported, and end validation with
 `if (is_err(ierr)) return` before touching the data.
 
