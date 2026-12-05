@@ -24,7 +24,7 @@ contains
             !!
             !! | Producer input    | Supplied by |
             !! |-------------------|-------------|
-            !! | dims_out_capacity | 5_int32     |
+            !! | dims_out_capacity | 15_int32    |
         character(len=strlen), dimension(n_strings), intent(out) :: arr
             !! Pre-allocated array to read the data into
         integer(int32), dimension(:), intent(in) :: arr_shape
@@ -33,7 +33,7 @@ contains
             !!
             !! | Producer input    | Supplied by |
             !! |-------------------|-------------|
-            !! | dims_out_capacity | 5_int32     |
+            !! | dims_out_capacity | 15_int32    |
         character(len=*), intent(in) :: filename
             !! Name of the file
         integer(int32), intent(out) :: ierr

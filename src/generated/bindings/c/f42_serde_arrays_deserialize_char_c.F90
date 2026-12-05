@@ -35,7 +35,7 @@ contains
             !!
             !! | Producer input    | Supplied by |
             !! |-------------------|-------------|
-            !! | dims_out_capacity | 5_int32     |
+            !! | dims_out_capacity | 15_int32    |
         integer(c_int), intent(in), target :: n_arr_shape_elements
             !! number of elements in `arr_shape`
         integer(c_int), intent(in), target :: filename_strlen
@@ -50,7 +50,7 @@ contains
             !!
             !! | Producer input    | Supplied by |
             !! |-------------------|-------------|
-            !! | dims_out_capacity | 5_int32     |
+            !! | dims_out_capacity | 15_int32    |
         character(len=1, kind=c_char), dimension(filename_strlen), intent(in), target :: filename
             !! Name of the file
         integer(c_int), intent(out), target :: ierr

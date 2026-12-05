@@ -14,7 +14,7 @@ deserialize_complex_helper <- function(filename) {
     .arguments <- c("arr", "n_elements", "arr_shape", "filename", "ierr")
     .sources <- c(NA_character_, "arr", "arr", NA_character_, NA_character_)
     .shapes <- c("n_elements", NA_character_, NA_character_, NA_character_, NA_character_)
-    .get_array_metadata_result <- tryCatch(get_array_metadata(filename = filename, dims_out_capacity = 5L), tox_error = function(e) .tox_consumer_error(e, c(filename = 4L), .arguments, .sources))
+    .get_array_metadata_result <- tryCatch(get_array_metadata(filename = filename, dims_out_capacity = 15L), tox_error = function(e) .tox_consumer_error(e, c(filename = 4L), .arguments, .sources))
     arr_shape <- .get_array_metadata_result$dims_out
 
     .result <- .Call("deserialize_complex_helper_call", arr_shape, filename)

@@ -31,6 +31,8 @@ module f42_serde_arrays_utils
 
     integer(int32), parameter :: ARRAY_FILE_MAGIC = int(z'46413230', int32) ! 'FA20' in hex
         !! Magic number for array files
+    integer(int32), parameter :: MAX_ARRAY_RANK = 15
+        !! The most dimensions a file holds: Fortran's maximum rank
 contains
 
     !> AUTHOR_FRANZ_ERIC_SILL
@@ -38,8 +40,9 @@ contains
     !| ERR_INVALID_INPUT, and extents whose product is not `n_elements` with ERR_SIZE_MISMATCH,
     !| both naming `shape_position`, the caller's position of the extents. The product is counted
     !| in int64, so extents whose int32 product would wrap around to `n_elements` are refused too.
-    !| Keeps an error `ierr` already holds.
-    pure subroutine validate_array_shape(n_elements, arr_shape, shape_position, ierr)
+    !| With `max_rank`, more extents than that are refused with ERR_INVALID_INPUT as well. Keeps an
+    !| error `ierr` already holds.
+    pure subroutine validate_array_shape(n_elements, arr_shape, shape_position, ierr, max_rank)
         integer(int32), intent(in) :: n_elements
             !! Number of elements the extents must describe
         integer(int32), dimension(:), intent(in) :: arr_shape
@@ -48,9 +51,18 @@ contains
             !! Position of `arr_shape` in the caller's arguments
         integer(int32), intent(inout) :: ierr
             !! Error code
+        integer(int32), intent(in), optional :: max_rank
+            !! The most extents allowed
 
         integer(int64) :: n_described
         integer(int32) :: i_dim
+
+        if (present(max_rank)) then
+            if (size(arr_shape) > max_rank) then
+                call set_err_once(ierr, ERR_INVALID_INPUT, shape_position)
+                return
+            end if
+        end if
 
         do i_dim = 1, size(arr_shape, kind=int32)
             if (arr_shape(i_dim) < 0) then
@@ -204,10 +216,9 @@ contains
         read (unit, iostat=ierr) ndims
         M_CHECK_IO_ERR(ERR_READ_NDIMS)
 
-        ! Sanity-cap ndims before allocating dims(ndims): a corrupt or non-array file could yield an
-        ! arbitrary/negative value here, so reject anything outside a generous but bounded range
-        ! rather than risking a huge or invalid allocation request.
-        if (ndims < 0 .or. ndims > 15) then
+        ! no writer writes more than MAX_ARRAY_RANK dimensions; a corrupt or foreign file could hold
+        ! any number here, so it is refused before dims(ndims) is allocated
+        if (ndims < 0 .or. ndims > MAX_ARRAY_RANK) then
             call set_err(ierr, ERR_INVALID_FORMAT)
             close (unit)
             unit = -1

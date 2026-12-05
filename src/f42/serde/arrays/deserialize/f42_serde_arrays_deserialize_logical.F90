@@ -29,7 +29,7 @@ contains
             !!
             !! | Producer input    | Supplied by |
             !! |-------------------|-------------|
-            !! | dims_out_capacity | 5_int32     |
+            !! | dims_out_capacity | 15_int32    |
         character(len=*), intent(in) :: filename
             !! Name of the file
         integer(int32), intent(out) :: ierr

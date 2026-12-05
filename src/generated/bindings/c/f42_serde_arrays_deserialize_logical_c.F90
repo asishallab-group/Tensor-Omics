@@ -40,7 +40,7 @@ contains
             !!
             !! | Producer input    | Supplied by |
             !! |-------------------|-------------|
-            !! | dims_out_capacity | 5_int32     |
+            !! | dims_out_capacity | 15_int32    |
         character(len=1, kind=c_char), dimension(filename_strlen), intent(in), target :: filename
             !! Name of the file
         integer(c_int), intent(out), target :: ierr
