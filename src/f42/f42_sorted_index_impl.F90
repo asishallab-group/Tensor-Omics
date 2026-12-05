@@ -1,8 +1,14 @@
 #include <src/macros.h>
 
-!> Flat-index-based Binary Search Tree (BST) utilities for 1D range queries.
-!| This module provides routines to build a BST index (via sorting), access sorted values,
-!| and perform range queries over a real-valued array using the sorted index.
+!> A sorted index of a real array, and lookups through it.
+!|
+!| The sorted index of `values` is an argsort: the 1-based positions of the values, ordered so
+!| that the values they point to ascend. Equal values (and -0.0 beside 0.0, which compare equal)
+!| come in an unspecified order. [[f42_sorted_index(module):build_sorted_index]] returns it;
+!| [[f42_sorted_index(module):sorted_index_range_query]] finds the values in a range, and
+!| [[f42_sorted_index(module):sorted_index_value_at]] the value at a rank. Each lookup builds the
+!| index for itself; its expert tier takes one you already hold, so a single index can serve many
+!| lookups.
 module f42_sorted_index_impl
     use f42_sort_impl, only: sort_array_heapsort, init_perm, binary_search_insertion
     use, intrinsic :: iso_fortran_env, only: int32, real64
@@ -10,46 +16,52 @@ module f42_sorted_index_impl
     public :: build_sorted_index_impl, sorted_index_range_query_impl, sorted_index_value_at_impl
 contains
 
-    !> summary: Build the BST index by sorting indices using values in x
+    !> summary: The sorted index of `values`: the positions that put it in ascending order
     !| AUTHOR_AARON_SCHROEDER
     pure subroutine build_sorted_index_impl(values, n_values, sorted_indices)
         integer(int32), intent(in) :: n_values
-            !! Number of elements in values array
+            !! Number of values
         real(real64), intent(in) :: values(n_values)
-            !! Input real array to be indexed
+            !! The values to index
         integer(int32), intent(out) :: sorted_indices(n_values)
-            !! Output permutation index
+            !! The 1-based positions of the values in ascending order of value: the first points
+            !! to the smallest value, the last to the largest. Equal values come in an unspecified
+            !! order.
 
         call init_perm(sorted_indices)
         call sort_array_heapsort(values, sorted_indices)
     end subroutine build_sorted_index_impl
 
-    !> summary: Perform a 1D range query over the sorted index
+    !> summary: The positions of the values in [lower_bound, upper_bound], in ascending order of value
     !| AUTHOR_AARON_SCHROEDER
+    !| Finds the values between two inclusive bounds through the sorted index of `values`.
+    !| A binary search for `lower_bound`, then a scan along the index: O(log n_values + n_matches).
     pure subroutine sorted_index_range_query_impl(values, values_perm, n_values, lower_bound, upper_bound, &
                                                   output_indices, n_matches)
 
         integer(int32), intent(in) :: n_values
-            !! Number of elements
+            !! Number of values
         real(real64), intent(in) :: values(n_values)
-            !! Input real array
+            !! The values to search
         integer(int32), intent(in) :: values_perm(n_values)
-            !! Permutation of `values` in ascending order -- the BST index. The allocating entry
-            !! point builds and heapsorts it for you; the expert one takes whatever order you
-            !! supply, so a caller that already holds one from
-            !! [[f42_sorted_index(module):build_sorted_index]] can reuse it across queries.
+            !! The sorted index of `values`, as [[f42_sorted_index(module):build_sorted_index]]
+            !! returns it. The allocating entry point builds it for you; the expert one takes the
+            !! index you supply, so a caller that already holds one can reuse it across queries.
+            !! An index that does not sort `values` gives an unspecified subset of the positions,
+            !! though every one stays within `values`.
             !! DM_MIN(1_int32)
             !! DM_MAX(n_values)
         real(real64), intent(in) :: lower_bound
-            !! Lower bound of range (inclusive)
+            !! The smallest value to match, inclusive
             !! DM_MAX(upper_bound)
         real(real64), intent(in) :: upper_bound
-            !! Upper bound of range (inclusive)
+            !! The largest value to match, inclusive
         integer(int32), intent(out) :: output_indices(n_values)
-            !! Output array of matching indices.
+            !! The 1-based positions in `values` of the values in [lower_bound, upper_bound], in
+            !! ascending order of value; equal values come in an unspecified order.
             !! DM_RESULT_SIZE_IS(n_matches)
         integer(int32), intent(out) :: n_matches
-            !! Number of matches found
+            !! How many values lie in [lower_bound, upper_bound]; 0 if none
         integer(int32) :: i_value
 
         n_matches = 0
@@ -72,11 +84,11 @@ contains
     !| AUTHOR_AARON_SCHROEDER
     pure function sorted_index_value_at_impl(values, values_perm, n_values, position) result(sorted_value)
         integer(int32), intent(in) :: n_values
-            !! Number of elements
+            !! Number of values
         real(real64), intent(in) :: values(n_values)
-            !! Input real array
+            !! The values to look up
         integer(int32), intent(in) :: values_perm(n_values)
-            !! Permutation of `values` in ascending order, as
+            !! The sorted index of `values`, as
             !! [[f42_sorted_index(module):build_sorted_index]] returns it. The allocating entry point
             !! builds it for you; the expert one takes the index you supply as it is, so a caller
             !! that already holds one can reuse it: the result is the value its `position`-th entry

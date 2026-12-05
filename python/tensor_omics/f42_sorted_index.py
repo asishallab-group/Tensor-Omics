@@ -1,8 +1,14 @@
 r"""f42_sorted_index
 
-Flat-index-based Binary Search Tree (BST) utilities for 1D range queries.
-This module provides routines to build a BST index (via sorting), access sorted values,
-and perform range queries over a real-valued array using the sorted index.
+A sorted index of a real array, and lookups through it.
+
+The sorted index of `values` is an argsort: the 1-based positions of the values, ordered so
+that the values they point to ascend. Equal values (and -0.0 beside 0.0, which compare equal)
+come in an unspecified order. :func:`tensor_omics.build_sorted_index` returns it;
+:func:`tensor_omics.sorted_index_range_query` finds the values in a range, and
+:func:`tensor_omics.sorted_index_value_at` the value at a rank. Each lookup builds the
+index for itself; its expert tier takes one you already hold, so a single index can serve many
+lookups.
 
 Python binding, generated from f42_sorted_index. Do not edit.
 """
@@ -102,7 +108,7 @@ def sorted_index_value_at(
     Parameters
     ----------
     values : np.ndarray[np.float64] of shape (n_values,)
-        Input real array
+        The values to look up
     position : int
         The rank to look up, 1-based: 1 is the smallest value, `n_values` the largest
         The minimum valid value is `1`.
@@ -162,9 +168,9 @@ def sorted_index_value_at_expert(
     Parameters
     ----------
     values : np.ndarray[np.float64] of shape (n_values,)
-        Input real array
+        The values to look up
     values_perm : np.ndarray[np.int32] of shape (n_values,)
-        Permutation of `values` in ascending order, as
+        The sorted index of `values`, as
         :func:`tensor_omics.build_sorted_index` returns it. The allocating entry point
         builds it for you; the expert one takes the index you supply as it is, so a caller
         that already holds one can reuse it: the result is the value its `position`-th entry
@@ -229,17 +235,19 @@ def sorted_index_value_at_expert(
 def build_sorted_index(
         values,
 ):
-    r"""Build the BST index by sorting indices using values in x
+    r"""The sorted index of `values`: the positions that put it in ascending order
 
     Parameters
     ----------
     values : np.ndarray[np.float64] of shape (n_values,)
-        Input real array to be indexed
+        The values to index
 
     Returns
     -------
     sorted_indices : np.ndarray[np.int32] of shape (n_values,), read-only
-        Output permutation index
+        The 1-based positions of the values in ascending order of value: the first points
+        to the smallest value, the last to the largest. Equal values come in an unspecified
+        order.
         A result is a value; call `.copy()` to obtain a modifiable array.
 
     Raises
@@ -284,22 +292,26 @@ def sorted_index_range_query(
         lower_bound,
         upper_bound,
 ):
-    r"""Perform a 1D range query over the sorted index
+    r"""The positions of the values in [lower_bound, upper_bound], in ascending order of value
+
+    Finds the values between two inclusive bounds through the sorted index of `values`.
+    A binary search for `lower_bound`, then a scan along the index: O(log n_values + n_matches).
 
     Parameters
     ----------
     values : np.ndarray[np.float64] of shape (n_values,)
-        Input real array
+        The values to search
     lower_bound : float
-        Lower bound of range (inclusive)
+        The smallest value to match, inclusive
         The maximum valid value is `upper_bound`.
     upper_bound : float
-        Upper bound of range (inclusive)
+        The largest value to match, inclusive
 
     Returns
     -------
     output_indices : np.ndarray[np.int32] of shape (n_values,), read-only
-        Output array of matching indices.
+        The 1-based positions in `values` of the values in [lower_bound, upper_bound], in
+        ascending order of value; equal values come in an unspecified order.
         The first `n_matches` elements will hold the results.
         A result is a value; call `.copy()` to obtain a modifiable array.
 
@@ -355,29 +367,34 @@ def sorted_index_range_query_expert(
         lower_bound,
         upper_bound,
 ):
-    r"""Perform a 1D range query over the sorted index
+    r"""The positions of the values in [lower_bound, upper_bound], in ascending order of value
+
+    Finds the values between two inclusive bounds through the sorted index of `values`.
+    A binary search for `lower_bound`, then a scan along the index: O(log n_values + n_matches).
 
     Parameters
     ----------
     values : np.ndarray[np.float64] of shape (n_values,)
-        Input real array
+        The values to search
     values_perm : np.ndarray[np.int32] of shape (n_values,)
-        Permutation of `values` in ascending order -- the BST index. The allocating entry
-        point builds and heapsorts it for you; the expert one takes whatever order you
-        supply, so a caller that already holds one from
-        :func:`tensor_omics.build_sorted_index` can reuse it across queries.
+        The sorted index of `values`, as :func:`tensor_omics.build_sorted_index`
+        returns it. The allocating entry point builds it for you; the expert one takes the
+        index you supply, so a caller that already holds one can reuse it across queries.
+        An index that does not sort `values` gives an unspecified subset of the positions,
+        though every one stays within `values`.
         The minimum valid value is `1`.
         The maximum valid value is `n_values`.
     lower_bound : float
-        Lower bound of range (inclusive)
+        The smallest value to match, inclusive
         The maximum valid value is `upper_bound`.
     upper_bound : float
-        Upper bound of range (inclusive)
+        The largest value to match, inclusive
 
     Returns
     -------
     output_indices : np.ndarray[np.int32] of shape (n_values,), read-only
-        Output array of matching indices.
+        The 1-based positions in `values` of the values in [lower_bound, upper_bound], in
+        ascending order of value; equal values come in an unspecified order.
         The first `n_matches` elements will hold the results.
         A result is a value; call `.copy()` to obtain a modifiable array.
 

@@ -268,7 +268,7 @@
   },
   "sorted_index_range_query (call)": {
     "prefix": "f42:sorted_index_range_query",
-    "description": "sorted_index_range_query",
+    "description": "Finds the values between two inclusive bounds through the sorted index of `values`.",
     "body": [
       "${1:result} <- sorted_index_range_query(",
       "  values = ${2:values},",
@@ -279,7 +279,7 @@
   },
   "sorted_index_range_query_expert (call)": {
     "prefix": "f42:sorted_index_range_query_expert",
-    "description": "sorted_index_range_query_expert",
+    "description": "Finds the values between two inclusive bounds through the sorted index of `values`.",
     "body": [
       "${1:result} <- sorted_index_range_query_expert(",
       "  values = ${2:values},",

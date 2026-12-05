@@ -795,7 +795,7 @@
   },
   "sorted_index_range_query (call)": {
     "prefix": "f42:sorted_index_range_query",
-    "description": "sorted_index_range_query",
+    "description": "Finds the values between two inclusive bounds through the sorted index of `values`.",
     "body": [
       "call sorted_index_range_query( &",
       "    values=${1:values}, &",
@@ -809,7 +809,7 @@
   },
   "sorted_index_range_query (call, checked)": {
     "prefix": "f42:sorted_index_range_query.checked",
-    "description": "sorted_index_range_query (with error check)",
+    "description": "Finds the values between two inclusive bounds through the sorted index of `values`. (with error check)",
     "body": [
       "call sorted_index_range_query( &",
       "    values=${1:values}, &",
@@ -824,7 +824,7 @@
   },
   "sorted_index_range_query_expert (call)": {
     "prefix": "f42:sorted_index_range_query_expert",
-    "description": "sorted_index_range_query_expert",
+    "description": "Finds the values between two inclusive bounds through the sorted index of `values`.",
     "body": [
       "call sorted_index_range_query_expert( &",
       "    values=${1:values}, &",
@@ -839,7 +839,7 @@
   },
   "sorted_index_range_query_expert (call, checked)": {
     "prefix": "f42:sorted_index_range_query_expert.checked",
-    "description": "sorted_index_range_query_expert (with error check)",
+    "description": "Finds the values between two inclusive bounds through the sorted index of `values`. (with error check)",
     "body": [
       "call sorted_index_range_query_expert( &",
       "    values=${1:values}, &",

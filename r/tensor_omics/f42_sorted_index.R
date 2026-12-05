@@ -8,7 +8,7 @@
 #' This entry point seeds \code{values_perm} and sorts it by \code{values}.
 #' Call \code{sorted_index_value_at_expert} to do that yourself.
 #'
-#' @param values a numeric vector. Input real array
+#' @param values a numeric vector. The values to look up
 #' @param position a integer scalar. The rank to look up, 1-based: 1 is the smallest value, `n_values` the largest
 #'   The minimum valid value is `1`.
 #'   The maximum valid value is `n_values`.
@@ -33,8 +33,8 @@ sorted_index_value_at <- function(values, position) {
 #' The expert entry point: you supply \code{values_perm} yourself.
 #' \code{sorted_index_value_at} seeds \code{values_perm} and sorts it by \code{values}.
 #'
-#' @param values a numeric vector. Input real array
-#' @param values_perm a integer vector. Permutation of `values` in ascending order, as
+#' @param values a numeric vector. The values to look up
+#' @param values_perm a integer vector. The sorted index of `values`, as
 #'   \code{\link{build_sorted_index}} returns it. The allocating entry point
 #'   builds it for you; the expert one takes the index you supply as it is, so a caller
 #'   that already holds one can reuse it: the result is the value its `position`-th entry
@@ -61,13 +61,15 @@ sorted_index_value_at_expert <- function(values, values_perm, position) {
     .result$sorted_value
 }
 
-#' Build the BST index by sorting indices using values in x
+#' The sorted index of `values`: the positions that put it in ascending order
 #'
 #' Generated from the Fortran procedure \code{f42_sorted_index::build_sorted_index}, whose argument names
 #' are the ones an error message reports.
 #'
-#' @param values a numeric vector. Input real array to be indexed
-#' @return a integer vector. Output permutation index
+#' @param values a numeric vector. The values to index
+#' @return a integer vector. The 1-based positions of the values in ascending order of value: the first points
+#'   to the smallest value, the last to the largest. Equal values come in an unspecified
+#'   order.
 #' @export
 build_sorted_index <- function(values) {
     values <- .tox_as_double_vector(values, "values")
@@ -79,7 +81,10 @@ build_sorted_index <- function(values) {
     .result$sorted_indices
 }
 
-#' Perform a 1D range query over the sorted index
+#' The positions of the values in [lower_bound, upper_bound], in ascending order of value
+#'
+#' Finds the values between two inclusive bounds through the sorted index of `values`.
+#' A binary search for `lower_bound`, then a scan along the index: O(log n_values + n_matches).
 #'
 #' Generated from the Fortran procedure \code{f42_sorted_index::sorted_index_range_query}, whose argument names
 #' are the ones an error message reports.
@@ -87,11 +92,12 @@ build_sorted_index <- function(values) {
 #' This entry point seeds \code{values_perm} and sorts it by \code{values}.
 #' Call \code{sorted_index_range_query_expert} to do that yourself.
 #'
-#' @param values a numeric vector. Input real array
-#' @param lower_bound a numeric scalar. Lower bound of range (inclusive)
+#' @param values a numeric vector. The values to search
+#' @param lower_bound a numeric scalar. The smallest value to match, inclusive
 #'   The maximum valid value is `upper_bound`.
-#' @param upper_bound a numeric scalar. Upper bound of range (inclusive)
-#' @return a integer vector. Output array of matching indices.
+#' @param upper_bound a numeric scalar. The largest value to match, inclusive
+#' @return a integer vector. The 1-based positions in `values` of the values in [lower_bound, upper_bound], in
+#'   ascending order of value; equal values come in an unspecified order.
 #'   The first `n_matches` elements will hold the results.
 #' @export
 sorted_index_range_query <- function(values, lower_bound, upper_bound) {
@@ -106,7 +112,10 @@ sorted_index_range_query <- function(values, lower_bound, upper_bound) {
     utils::head(.result$output_indices, .result$n_matches)
 }
 
-#' Perform a 1D range query over the sorted index
+#' The positions of the values in [lower_bound, upper_bound], in ascending order of value
+#'
+#' Finds the values between two inclusive bounds through the sorted index of `values`.
+#' A binary search for `lower_bound`, then a scan along the index: O(log n_values + n_matches).
 #'
 #' Generated from the Fortran procedure \code{f42_sorted_index::sorted_index_range_query_expert}, whose argument names
 #' are the ones an error message reports.
@@ -114,17 +123,19 @@ sorted_index_range_query <- function(values, lower_bound, upper_bound) {
 #' The expert entry point: you supply \code{values_perm} yourself.
 #' \code{sorted_index_range_query} seeds \code{values_perm} and sorts it by \code{values}.
 #'
-#' @param values a numeric vector. Input real array
-#' @param values_perm a integer vector. Permutation of `values` in ascending order -- the BST index. The allocating entry
-#'   point builds and heapsorts it for you; the expert one takes whatever order you
-#'   supply, so a caller that already holds one from
-#'   \code{\link{build_sorted_index}} can reuse it across queries.
+#' @param values a numeric vector. The values to search
+#' @param values_perm a integer vector. The sorted index of `values`, as \code{\link{build_sorted_index}}
+#'   returns it. The allocating entry point builds it for you; the expert one takes the
+#'   index you supply, so a caller that already holds one can reuse it across queries.
+#'   An index that does not sort `values` gives an unspecified subset of the positions,
+#'   though every one stays within `values`.
 #'   The minimum valid value is `1`.
 #'   The maximum valid value is `n_values`.
-#' @param lower_bound a numeric scalar. Lower bound of range (inclusive)
+#' @param lower_bound a numeric scalar. The smallest value to match, inclusive
 #'   The maximum valid value is `upper_bound`.
-#' @param upper_bound a numeric scalar. Upper bound of range (inclusive)
-#' @return a integer vector. Output array of matching indices.
+#' @param upper_bound a numeric scalar. The largest value to match, inclusive
+#' @return a integer vector. The 1-based positions in `values` of the values in [lower_bound, upper_bound], in
+#'   ascending order of value; equal values come in an unspecified order.
 #'   The first `n_matches` elements will hold the results.
 #' @export
 sorted_index_range_query_expert <- function(values, values_perm, lower_bound, upper_bound) {
