@@ -18,7 +18,7 @@ program main
     use mod_test_tox_shift_vectors, only: get_all_tests_tox_shift_vectors
     use mod_test_tox_gene_centroids, only: get_all_tests_tox_gene_centroids
     use mod_test_conversions, only: get_all_tests_conversions
-    use mod_test_arrays, only: get_all_tests_arrays
+    use mod_test_f42_serde_arrays, only: get_all_tests_f42_serde_arrays
     use mod_test_tox_paralog_analysis, only: get_all_tests_tox_paralog_analysis
     use mod_test_tox_trajectory_contribution_analysis, only: get_all_tests_tox_trajectory_contribution_analysis
     use mod_test_tox_trajectory_normalization, only: get_all_tests_tox_trajectory_normalization
@@ -55,7 +55,7 @@ program main
     call add_suite("tox_tissue_versatility", get_all_tests_tox_tissue_versatility)
     call add_suite("tox_data", get_all_tests_tox_data)
     call add_suite("tox_shift_vectors", get_all_tests_tox_shift_vectors)
-    call add_suite("arrays", get_all_tests_arrays)
+    call add_suite("f42_serde_arrays", get_all_tests_f42_serde_arrays)
     call add_suite("tox_gene_centroids", get_all_tests_tox_gene_centroids)
     call add_suite("tox_paralog_analysis", get_all_tests_tox_paralog_analysis)
     call add_suite("tox_trajectory_contribution_analysis", get_all_tests_tox_trajectory_contribution_analysis)

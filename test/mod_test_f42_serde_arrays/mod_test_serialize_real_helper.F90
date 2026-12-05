@@ -1,0 +1,149 @@
+!> The `serialize_real_helper` cases, and through them its five `serialize_real_<n>d` wrappers:
+!| each file compared byte for byte with the image the fixtures spell out.
+module mod_test_serialize_real_helper
+    use asserts
+    use, intrinsic :: iso_fortran_env, only: int32, real64
+    use test_suite, only: test_case
+    use scratch_directory
+    use file_contents, only: assert_no_file
+    use tox_errors, only: ERR_OK, ERR_FILE_OPEN
+    use f42_serde_arrays_serialize_real
+    use mod_test_f42_serde_arrays_fixtures
+    implicit none
+    private
+    public :: get_all_tests_serialize_real_helper
+
+contains
+
+    !> Every case of `serialize_real_helper`.
+    function get_all_tests_serialize_real_helper() result(all_tests)
+        type(test_case), allocatable :: all_tests(:)
+
+        allocate (all_tests(6))
+        all_tests(1) = test_case("test_serialize_real_ranks_1_to_5", test_serialize_real_ranks_1_to_5)
+        all_tests(2) = test_case("test_serialize_real_helper_rank_0", test_serialize_real_helper_rank_0)
+        all_tests(3) = test_case("test_serialize_real_helper_rank_15", test_serialize_real_helper_rank_15)
+        all_tests(4) = test_case("test_serialize_real_empty", test_serialize_real_empty)
+        all_tests(5) = test_case("test_serialize_real_special_values", test_serialize_real_special_values)
+        all_tests(6) = test_case("test_serialize_real_unwritable_path", test_serialize_real_unwritable_path)
+    end function get_all_tests_serialize_real_helper
+
+    !> Each wrapper writes the header and then the elements in column-major order.
+    subroutine test_serialize_real_ranks_1_to_5()
+        type(scratch_directory_type) :: scratch
+        character(len=:), allocatable :: filename
+        integer(int32) :: ierr
+
+        call create_scratch_directory(scratch, "serialize_real_ranks_1_to_5")
+        filename = scratch_file(scratch, "ranks.bin")
+
+        call serialize_real_1d(REAL_RANK_1, filename, ierr)
+        call assert_err(ierr, ERR_OK, "test_serialize_real_ranks_1_to_5: rank 1")
+        call assert_file_bytes(filename, real_ranks_image(1), "test_serialize_real_ranks_1_to_5: rank 1")
+        call serialize_real_2d(REAL_RANK_2, filename, ierr)
+        call assert_err(ierr, ERR_OK, "test_serialize_real_ranks_1_to_5: rank 2")
+        call assert_file_bytes(filename, real_ranks_image(2), "test_serialize_real_ranks_1_to_5: rank 2")
+        call serialize_real_3d(REAL_RANK_3, filename, ierr)
+        call assert_err(ierr, ERR_OK, "test_serialize_real_ranks_1_to_5: rank 3")
+        call assert_file_bytes(filename, real_ranks_image(3), "test_serialize_real_ranks_1_to_5: rank 3")
+        call serialize_real_4d(REAL_RANK_4, filename, ierr)
+        call assert_err(ierr, ERR_OK, "test_serialize_real_ranks_1_to_5: rank 4")
+        call assert_file_bytes(filename, real_ranks_image(4), "test_serialize_real_ranks_1_to_5: rank 4")
+        call serialize_real_5d(REAL_RANK_5, filename, ierr)
+        call assert_err(ierr, ERR_OK, "test_serialize_real_ranks_1_to_5: rank 5")
+        call assert_file_bytes(filename, real_ranks_image(5), "test_serialize_real_ranks_1_to_5: rank 5")
+        call remove_scratch_directory(scratch)
+    end subroutine test_serialize_real_ranks_1_to_5
+
+    !> No extents and one element: a scalar, with 0 dimensions in the header.
+    subroutine test_serialize_real_helper_rank_0()
+        real(real64), parameter :: SCALAR(1) = [0.25_real64]
+        type(scratch_directory_type) :: scratch
+        character(len=:), allocatable :: filename
+        integer(int32) :: no_extents(0), ierr
+
+        call create_scratch_directory(scratch, "serialize_real_helper_rank_0")
+        filename = scratch_file(scratch, "rank_0.bin")
+        call serialize_real_helper(SCALAR, 1, no_extents, filename, ierr)
+        call assert_err(ierr, ERR_OK, "test_serialize_real_helper_rank_0")
+        call assert_file_bytes(filename, header_bytes(REAL_CODE, no_extents)//real64_bytes(0.25_real64), &
+                               "test_serialize_real_helper_rank_0")
+        call remove_scratch_directory(scratch)
+    end subroutine test_serialize_real_helper_rank_0
+
+    !> Fortran's maximum rank, the most the format holds, is written like any other.
+    subroutine test_serialize_real_helper_rank_15()
+        real(real64), parameter :: VALUES(6) = [1.5_real64, 2.5_real64, 3.5_real64, 4.5_real64, 5.5_real64, 6.5_real64]
+        type(scratch_directory_type) :: scratch
+        character(len=:), allocatable :: filename
+        integer(int32) :: ierr
+
+        call create_scratch_directory(scratch, "serialize_real_helper_rank_15")
+        filename = scratch_file(scratch, "rank_15.bin")
+        call serialize_real_helper(VALUES, 6, SHAPE_RANK_15, filename, ierr)
+        call assert_err(ierr, ERR_OK, "test_serialize_real_helper_rank_15")
+        call assert_file_bytes(filename, header_bytes(REAL_CODE, SHAPE_RANK_15)//real64_bytes(1.5_real64) &
+                               //real64_bytes(2.5_real64)//real64_bytes(3.5_real64)//real64_bytes(4.5_real64) &
+                               //real64_bytes(5.5_real64)//real64_bytes(6.5_real64), "test_serialize_real_helper_rank_15")
+        call remove_scratch_directory(scratch)
+    end subroutine test_serialize_real_helper_rank_15
+
+    !> An empty array is a header with no elements: a 1-d one of length 0, and a 0x3 one.
+    subroutine test_serialize_real_empty()
+        integer(int32), parameter :: SHAPE_EMPTY_1D(1) = [0], SHAPE_EMPTY_2D(2) = [0, 3]
+        type(scratch_directory_type) :: scratch
+        character(len=:), allocatable :: filename
+        real(real64) :: empty_1d(0), empty_2d(0, 3)
+        integer(int32) :: ierr
+
+        call create_scratch_directory(scratch, "serialize_real_empty")
+        filename = scratch_file(scratch, "empty.bin")
+        call serialize_real_1d(empty_1d, filename, ierr)
+        call assert_err(ierr, ERR_OK, "test_serialize_real_empty: length 0")
+        call assert_file_bytes(filename, header_bytes(REAL_CODE, SHAPE_EMPTY_1D), "test_serialize_real_empty: length 0")
+        call serialize_real_2d(empty_2d, filename, ierr)
+        call assert_err(ierr, ERR_OK, "test_serialize_real_empty: 0x3")
+        call assert_file_bytes(filename, header_bytes(REAL_CODE, SHAPE_EMPTY_2D), "test_serialize_real_empty: 0x3")
+        call remove_scratch_directory(scratch)
+    end subroutine test_serialize_real_empty
+
+    !> A file stores values, it does not judge them: NaN with its payload, -0.0, both infinities,
+    !| huge, tiny and a subnormal are written bit for bit (the analyses refuse NaN and Inf, not
+    !| the storage).
+    subroutine test_serialize_real_special_values()
+        integer(int32), parameter :: SHAPE_SPECIAL(1) = [N_SPECIAL_REALS]
+        type(scratch_directory_type) :: scratch
+        character(len=:), allocatable :: filename, expected
+        real(real64) :: values(N_SPECIAL_REALS)
+        integer(int32) :: ierr, i_value
+
+        call create_scratch_directory(scratch, "serialize_real_special_values")
+        filename = scratch_file(scratch, "special.bin")
+        call special_reals(values)
+        call serialize_real_1d(values, filename, ierr)
+        call assert_err(ierr, ERR_OK, "test_serialize_real_special_values")
+        expected = header_bytes(REAL_CODE, SHAPE_SPECIAL)
+        do i_value = 1, N_SPECIAL_REALS
+            expected = expected//int64_bytes(SPECIAL_REAL_BITS(i_value))
+        end do
+        call assert_file_bytes(filename, expected, "test_serialize_real_special_values")
+        call remove_scratch_directory(scratch)
+    end subroutine test_serialize_real_special_values
+
+    !> A path in a missing directory is refused, creates nothing, and closes no unit it never opened.
+    subroutine test_serialize_real_unwritable_path()
+        type(scratch_directory_type) :: scratch
+        character(len=:), allocatable :: filename
+        integer(int32) :: ierr
+
+        call create_scratch_directory(scratch, "serialize_real_unwritable_path")
+        ! not recorded: neither the directory nor the file may come into being
+        filename = scratch%path//"/no_such_directory/out.bin"
+        call clear_stack()
+        call serialize_real_1d(REAL_RANK_1, filename, ierr)
+        call check_error_unit_connected("test_serialize_real_unwritable_path")
+        call assert_err(ierr, ERR_FILE_OPEN, "test_serialize_real_unwritable_path")
+        call assert_no_file(filename, "test_serialize_real_unwritable_path")
+        call remove_scratch_directory(scratch)
+    end subroutine test_serialize_real_unwritable_path
+end module mod_test_serialize_real_helper

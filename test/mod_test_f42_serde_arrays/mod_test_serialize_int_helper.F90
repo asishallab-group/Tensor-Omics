@@ -1,0 +1,151 @@
+!> The `serialize_int_helper` cases, and through them its five `serialize_int_<n>d` wrappers: each
+!| file compared byte for byte with the image the fixtures spell out.
+module mod_test_serialize_int_helper
+    use asserts
+    use, intrinsic :: iso_fortran_env, only: int32
+    use test_suite, only: test_case
+    use scratch_directory
+    use file_contents, only: assert_no_file
+    use tox_errors, only: ERR_OK, ERR_FILE_OPEN
+    use f42_serde_arrays_serialize_int
+    use mod_test_f42_serde_arrays_fixtures
+    implicit none
+    private
+    public :: get_all_tests_serialize_int_helper
+
+contains
+
+    !> Every case of `serialize_int_helper`.
+    function get_all_tests_serialize_int_helper() result(all_tests)
+        type(test_case), allocatable :: all_tests(:)
+
+        allocate (all_tests(6))
+        all_tests(1) = test_case("test_serialize_int_ranks_1_to_5", test_serialize_int_ranks_1_to_5)
+        all_tests(2) = test_case("test_serialize_int_helper_rank_0", test_serialize_int_helper_rank_0)
+        all_tests(3) = test_case("test_serialize_int_helper_rank_15", test_serialize_int_helper_rank_15)
+        all_tests(4) = test_case("test_serialize_int_empty", test_serialize_int_empty)
+        all_tests(5) = test_case("test_serialize_int_extremes", test_serialize_int_extremes)
+        all_tests(6) = test_case("test_serialize_int_unwritable_path", test_serialize_int_unwritable_path)
+    end function get_all_tests_serialize_int_helper
+
+    !> Each wrapper writes the header and then the elements in column-major order; a 1x1 array too.
+    subroutine test_serialize_int_ranks_1_to_5()
+        integer(int32), parameter :: ONE_BY_ONE(1, 1) = reshape([7], [1, 1])
+        integer(int32), parameter :: SHAPE_ONE_BY_ONE(2) = [1, 1]
+        type(scratch_directory_type) :: scratch
+        character(len=:), allocatable :: filename
+        integer(int32) :: ierr
+
+        call create_scratch_directory(scratch, "serialize_int_ranks_1_to_5")
+        filename = scratch_file(scratch, "ranks.bin")
+
+        call serialize_int_1d(INT_RANK_1, filename, ierr)
+        call assert_err(ierr, ERR_OK, "test_serialize_int_ranks_1_to_5: rank 1")
+        call assert_file_bytes(filename, int_ranks_image(1), "test_serialize_int_ranks_1_to_5: rank 1")
+        call serialize_int_2d(INT_RANK_2, filename, ierr)
+        call assert_err(ierr, ERR_OK, "test_serialize_int_ranks_1_to_5: rank 2")
+        call assert_file_bytes(filename, int_ranks_image(2), "test_serialize_int_ranks_1_to_5: rank 2")
+        call serialize_int_3d(INT_RANK_3, filename, ierr)
+        call assert_err(ierr, ERR_OK, "test_serialize_int_ranks_1_to_5: rank 3")
+        call assert_file_bytes(filename, int_ranks_image(3), "test_serialize_int_ranks_1_to_5: rank 3")
+        call serialize_int_4d(INT_RANK_4, filename, ierr)
+        call assert_err(ierr, ERR_OK, "test_serialize_int_ranks_1_to_5: rank 4")
+        call assert_file_bytes(filename, int_ranks_image(4), "test_serialize_int_ranks_1_to_5: rank 4")
+        call serialize_int_5d(INT_RANK_5, filename, ierr)
+        call assert_err(ierr, ERR_OK, "test_serialize_int_ranks_1_to_5: rank 5")
+        call assert_file_bytes(filename, int_ranks_image(5), "test_serialize_int_ranks_1_to_5: rank 5")
+
+        call serialize_int_2d(ONE_BY_ONE, filename, ierr)
+        call assert_err(ierr, ERR_OK, "test_serialize_int_ranks_1_to_5: 1x1")
+        call assert_file_bytes(filename, header_bytes(INTEGER_CODE, SHAPE_ONE_BY_ONE)//int32_bytes(7), &
+                               "test_serialize_int_ranks_1_to_5: 1x1")
+        call remove_scratch_directory(scratch)
+    end subroutine test_serialize_int_ranks_1_to_5
+
+    !> No extents and one element: a scalar, with 0 dimensions in the header.
+    subroutine test_serialize_int_helper_rank_0()
+        type(scratch_directory_type) :: scratch
+        character(len=:), allocatable :: filename
+        integer(int32) :: no_extents(0), ierr
+        integer(int32), parameter :: SCALAR(1) = [42]
+
+        call create_scratch_directory(scratch, "serialize_int_helper_rank_0")
+        filename = scratch_file(scratch, "rank_0.bin")
+        call serialize_int_helper(SCALAR, 1, no_extents, filename, ierr)
+        call assert_err(ierr, ERR_OK, "test_serialize_int_helper_rank_0")
+        call assert_file_bytes(filename, header_bytes(INTEGER_CODE, no_extents)//int32_bytes(42), &
+                               "test_serialize_int_helper_rank_0")
+        call remove_scratch_directory(scratch)
+    end subroutine test_serialize_int_helper_rank_0
+
+    !> Fortran's maximum rank, the most the format holds, is written like any other.
+    subroutine test_serialize_int_helper_rank_15()
+        integer(int32), parameter :: VALUES(6) = [1, 2, 3, 4, 5, 6]
+        type(scratch_directory_type) :: scratch
+        character(len=:), allocatable :: filename
+        integer(int32) :: ierr
+
+        call create_scratch_directory(scratch, "serialize_int_helper_rank_15")
+        filename = scratch_file(scratch, "rank_15.bin")
+        call serialize_int_helper(VALUES, 6, SHAPE_RANK_15, filename, ierr)
+        call assert_err(ierr, ERR_OK, "test_serialize_int_helper_rank_15")
+        call assert_file_bytes(filename, header_bytes(INTEGER_CODE, SHAPE_RANK_15)//int32_bytes(1)//int32_bytes(2) &
+                               //int32_bytes(3)//int32_bytes(4)//int32_bytes(5)//int32_bytes(6), &
+                               "test_serialize_int_helper_rank_15")
+        call remove_scratch_directory(scratch)
+    end subroutine test_serialize_int_helper_rank_15
+
+    !> An empty array is a header with no elements: a 1-d one of length 0, and a 0x3 one.
+    subroutine test_serialize_int_empty()
+        integer(int32), parameter :: SHAPE_EMPTY_1D(1) = [0], SHAPE_EMPTY_2D(2) = [0, 3]
+        type(scratch_directory_type) :: scratch
+        character(len=:), allocatable :: filename
+        integer(int32) :: empty_1d(0), empty_2d(0, 3), ierr
+
+        call create_scratch_directory(scratch, "serialize_int_empty")
+        filename = scratch_file(scratch, "empty.bin")
+        call serialize_int_1d(empty_1d, filename, ierr)
+        call assert_err(ierr, ERR_OK, "test_serialize_int_empty: length 0")
+        call assert_file_bytes(filename, header_bytes(INTEGER_CODE, SHAPE_EMPTY_1D), "test_serialize_int_empty: length 0")
+        call serialize_int_2d(empty_2d, filename, ierr)
+        call assert_err(ierr, ERR_OK, "test_serialize_int_empty: 0x3")
+        call assert_file_bytes(filename, header_bytes(INTEGER_CODE, SHAPE_EMPTY_2D), "test_serialize_int_empty: 0x3")
+        call remove_scratch_directory(scratch)
+    end subroutine test_serialize_int_empty
+
+    !> The smallest and the largest int32 are written as they are.
+    subroutine test_serialize_int_extremes()
+        integer(int32), parameter :: EXTREMES(2) = [MOST_NEGATIVE_INT32, huge(1_int32)]
+        integer(int32), parameter :: SHAPE_EXTREMES(1) = [2]
+        type(scratch_directory_type) :: scratch
+        character(len=:), allocatable :: filename
+        integer(int32) :: ierr
+
+        call create_scratch_directory(scratch, "serialize_int_extremes")
+        filename = scratch_file(scratch, "extremes.bin")
+        call serialize_int_1d(EXTREMES, filename, ierr)
+        call assert_err(ierr, ERR_OK, "test_serialize_int_extremes")
+        ! -2^31 is 80000000 and 2^31 - 1 is 7FFFFFFF; native byte order like every word
+        call assert_file_bytes(filename, header_bytes(INTEGER_CODE, SHAPE_EXTREMES) &
+                               //int32_bytes(MOST_NEGATIVE_INT32)//int32_bytes(huge(1_int32)), &
+                               "test_serialize_int_extremes")
+        call remove_scratch_directory(scratch)
+    end subroutine test_serialize_int_extremes
+
+    !> A path in a missing directory is refused, creates nothing, and closes no unit it never opened.
+    subroutine test_serialize_int_unwritable_path()
+        type(scratch_directory_type) :: scratch
+        character(len=:), allocatable :: filename
+        integer(int32) :: ierr
+
+        call create_scratch_directory(scratch, "serialize_int_unwritable_path")
+        ! not recorded: neither the directory nor the file may come into being
+        filename = scratch%path//"/no_such_directory/out.bin"
+        call clear_stack()
+        call serialize_int_1d(INT_RANK_1, filename, ierr)
+        call check_error_unit_connected("test_serialize_int_unwritable_path")
+        call assert_err(ierr, ERR_FILE_OPEN, "test_serialize_int_unwritable_path")
+        call assert_no_file(filename, "test_serialize_int_unwritable_path")
+        call remove_scratch_directory(scratch)
+    end subroutine test_serialize_int_unwritable_path
+end module mod_test_serialize_int_helper

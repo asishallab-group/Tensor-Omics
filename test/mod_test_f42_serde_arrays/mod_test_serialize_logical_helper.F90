@@ -1,0 +1,64 @@
+!> The `serialize_logical_helper` cases, and through them its five `serialize_logical_<n>d` wrappers:
+!| each file compared byte for byte with the image the fixtures spell out, so a true flag must be
+!| written as 01 whatever bytes the compiler holds it in.
+module mod_test_serialize_logical_helper
+    use asserts
+    use, intrinsic :: iso_fortran_env, only: int32
+    use, intrinsic :: iso_c_binding, only: c_bool
+    use test_suite, only: test_case
+    use scratch_directory
+    use file_contents, only: assert_no_file
+    use tox_errors, only: ERR_OK, ERR_FILE_OPEN
+    use f42_serde_arrays_serialize_logical
+    use mod_test_f42_serde_arrays_fixtures
+    implicit none
+    private
+    public :: get_all_tests_serialize_logical_helper
+
+contains
+
+    !> Every case of `serialize_logical_helper`.
+    function get_all_tests_serialize_logical_helper() result(all_tests)
+        type(test_case), allocatable :: all_tests(:)
+
+        allocate (all_tests(2))
+        all_tests(1) = test_case("test_serialize_logical_empty", test_serialize_logical_empty)
+        all_tests(2) = test_case("test_serialize_logical_unwritable_path", test_serialize_logical_unwritable_path)
+    end function get_all_tests_serialize_logical_helper
+
+    !> An empty array is a header with no elements: a 1-d one of length 0, and a 0x3 one.
+    subroutine test_serialize_logical_empty()
+        integer(int32), parameter :: SHAPE_EMPTY_1D(1) = [0], SHAPE_EMPTY_2D(2) = [0, 3]
+        type(scratch_directory_type) :: scratch
+        character(len=:), allocatable :: filename
+        logical(c_bool) :: empty_1d(0), empty_2d(0, 3)
+        integer(int32) :: ierr
+
+        call create_scratch_directory(scratch, "serialize_logical_empty")
+        filename = scratch_file(scratch, "empty.bin")
+        call serialize_logical_1d(empty_1d, filename, ierr)
+        call assert_err(ierr, ERR_OK, "test_serialize_logical_empty: length 0")
+        call assert_file_bytes(filename, header_bytes(LOGICAL_CODE, SHAPE_EMPTY_1D), "test_serialize_logical_empty: length 0")
+        call serialize_logical_2d(empty_2d, filename, ierr)
+        call assert_err(ierr, ERR_OK, "test_serialize_logical_empty: 0x3")
+        call assert_file_bytes(filename, header_bytes(LOGICAL_CODE, SHAPE_EMPTY_2D), "test_serialize_logical_empty: 0x3")
+        call remove_scratch_directory(scratch)
+    end subroutine test_serialize_logical_empty
+
+    !> A path in a missing directory is refused, creates nothing, and closes no unit it never opened.
+    subroutine test_serialize_logical_unwritable_path()
+        type(scratch_directory_type) :: scratch
+        character(len=:), allocatable :: filename
+        integer(int32) :: ierr
+
+        call create_scratch_directory(scratch, "serialize_logical_unwritable_path")
+        ! not recorded: neither the directory nor the file may come into being
+        filename = scratch%path//"/no_such_directory/out.bin"
+        call clear_stack()
+        call serialize_logical_1d(LOGICAL_RANK_1, filename, ierr)
+        call check_error_unit_connected("test_serialize_logical_unwritable_path")
+        call assert_err(ierr, ERR_FILE_OPEN, "test_serialize_logical_unwritable_path")
+        call assert_no_file(filename, "test_serialize_logical_unwritable_path")
+        call remove_scratch_directory(scratch)
+    end subroutine test_serialize_logical_unwritable_path
+end module mod_test_serialize_logical_helper
