@@ -7,7 +7,7 @@ module mod_test_deserialize_logical_helper
     use test_suite, only: test_case
     use scratch_directory
     use tox_errors, only: ERR_OK, ERR_FILE_OPEN, ERR_TYPE_MISMATCH, ERR_DIM_MISMATCH, ERR_READ_DATA, &
-                          ERR_INVALID_INPUT
+                          ERR_INVALID_INPUT, ERR_SIZE_MISMATCH
     use f42_serde_arrays_deserialize_logical
     use mod_test_f42_serde_arrays_fixtures
     implicit none
@@ -20,7 +20,7 @@ contains
     function get_all_tests_deserialize_logical_helper() result(all_tests)
         type(test_case), allocatable :: all_tests(:)
 
-        allocate (all_tests(9))
+        allocate (all_tests(10))
         all_tests(1) = test_case("test_deserialize_logical_ranks_1_to_5", test_deserialize_logical_ranks_1_to_5)
         all_tests(2) = test_case("test_deserialize_logical_helper_rank_0", test_deserialize_logical_helper_rank_0)
         all_tests(3) = test_case("test_deserialize_logical_helper_rank_15", test_deserialize_logical_helper_rank_15)
@@ -30,6 +30,7 @@ contains
         all_tests(7) = test_case("test_deserialize_logical_short_payload", test_deserialize_logical_short_payload)
         all_tests(8) = test_case("test_deserialize_logical_missing_file", test_deserialize_logical_missing_file)
         all_tests(9) = test_case("test_deserialize_logical_negative_n", test_deserialize_logical_negative_n)
+        all_tests(10) = test_case("test_deserialize_logical_shape_must_hold_n", test_deserialize_logical_shape_must_hold_n)
     end function get_all_tests_deserialize_logical_helper
 
     !> Each wrapper reads the elements of a file in column-major order.
@@ -206,4 +207,27 @@ contains
         call assert_err(ierr, ERR_INVALID_INPUT, "test_deserialize_logical_negative_n", 2)
         call remove_scratch_directory(scratch)
     end subroutine test_deserialize_logical_negative_n
+
+    !> The extents must describe exactly the n elements, and none may be negative (argument
+    !| 3): asked for 3x3 with room for two, a 3x3 file is refused instead of read in part;
+    !| -1x-2, whose product is two, is refused too; 2x0 with room for none reads a 2x0 file.
+    subroutine test_deserialize_logical_shape_must_hold_n()
+        integer(int32), parameter :: THREE_BY_THREE(2) = [3, 3], NEGATIVE(2) = [-1, -2], TWO_BY_ZERO(2) = [2, 0]
+        type(scratch_directory_type) :: scratch
+        character(len=:), allocatable :: filename
+        logical(c_bool) :: values(2)
+        integer(int32) :: ierr
+
+        call create_scratch_directory(scratch, "deserialize_logical_shape_must_hold_n")
+        filename = scratch_file(scratch, "shape.bin")
+        call write_scratch_file(filename, header_bytes(LOGICAL_CODE, THREE_BY_THREE)//zero_bytes(9*1))
+        call deserialize_logical_helper(values, 2, THREE_BY_THREE, filename, ierr)
+        call assert_err(ierr, ERR_SIZE_MISMATCH, "test_deserialize_logical_shape_must_hold_n: 3x3 into two", 3)
+        call deserialize_logical_helper(values, 2, NEGATIVE, filename, ierr)
+        call assert_err(ierr, ERR_INVALID_INPUT, "test_deserialize_logical_shape_must_hold_n: -1x-2", 3)
+        call write_scratch_file(filename, header_bytes(LOGICAL_CODE, TWO_BY_ZERO))
+        call deserialize_logical_helper(values, 0, TWO_BY_ZERO, filename, ierr)
+        call assert_err(ierr, ERR_OK, "test_deserialize_logical_shape_must_hold_n: 2x0 into none")
+        call remove_scratch_directory(scratch)
+    end subroutine test_deserialize_logical_shape_must_hold_n
 end module mod_test_deserialize_logical_helper

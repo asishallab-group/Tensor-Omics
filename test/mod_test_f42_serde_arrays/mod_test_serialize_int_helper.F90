@@ -6,7 +6,7 @@ module mod_test_serialize_int_helper
     use test_suite, only: test_case
     use scratch_directory
     use file_contents, only: assert_no_file
-    use tox_errors, only: ERR_OK, ERR_FILE_OPEN, ERR_INVALID_INPUT
+    use tox_errors, only: ERR_OK, ERR_FILE_OPEN, ERR_INVALID_INPUT, ERR_SIZE_MISMATCH
     use f42_serde_arrays_serialize_int
     use mod_test_f42_serde_arrays_fixtures
     implicit none
@@ -19,7 +19,7 @@ contains
     function get_all_tests_serialize_int_helper() result(all_tests)
         type(test_case), allocatable :: all_tests(:)
 
-        allocate (all_tests(7))
+        allocate (all_tests(8))
         all_tests(1) = test_case("test_serialize_int_ranks_1_to_5", test_serialize_int_ranks_1_to_5)
         all_tests(2) = test_case("test_serialize_int_helper_rank_0", test_serialize_int_helper_rank_0)
         all_tests(3) = test_case("test_serialize_int_helper_rank_15", test_serialize_int_helper_rank_15)
@@ -27,6 +27,7 @@ contains
         all_tests(5) = test_case("test_serialize_int_extremes", test_serialize_int_extremes)
         all_tests(6) = test_case("test_serialize_int_unwritable_path", test_serialize_int_unwritable_path)
         all_tests(7) = test_case("test_serialize_int_negative_n", test_serialize_int_negative_n)
+        all_tests(8) = test_case("test_serialize_int_shape_must_hold_n", test_serialize_int_shape_must_hold_n)
     end function get_all_tests_serialize_int_helper
 
     !> Each wrapper writes the header and then the elements in column-major order; a 1x1 array too.
@@ -166,4 +167,28 @@ contains
         call assert_no_file(filename, "test_serialize_int_negative_n")
         call remove_scratch_directory(scratch)
     end subroutine test_serialize_int_negative_n
+
+    !> The extents must describe exactly the n elements, and none may be negative (argument 3), or
+    !| the header would contradict the elements after it: 3x3 for two elements, and -1x-2, whose
+    !| product is two, are refused before a file is created; 2x0 for no elements is an empty array.
+    subroutine test_serialize_int_shape_must_hold_n()
+        integer(int32), parameter :: THREE_BY_THREE(2) = [3, 3], NEGATIVE(2) = [-1, -2], TWO_BY_ZERO(2) = [2, 0]
+        integer(int32), parameter :: VALUES(2) = [1, 2]
+        type(scratch_directory_type) :: scratch
+        character(len=:), allocatable :: filename
+        integer(int32) :: ierr
+
+        call create_scratch_directory(scratch, "serialize_int_shape_must_hold_n")
+        filename = scratch_file(scratch, "shape.bin")
+        call serialize_int_helper(VALUES, 2, THREE_BY_THREE, filename, ierr)
+        call assert_err(ierr, ERR_SIZE_MISMATCH, "test_serialize_int_shape_must_hold_n: 3x3 for two", 3)
+        call assert_no_file(filename, "test_serialize_int_shape_must_hold_n: 3x3 for two")
+        call serialize_int_helper(VALUES, 2, NEGATIVE, filename, ierr)
+        call assert_err(ierr, ERR_INVALID_INPUT, "test_serialize_int_shape_must_hold_n: -1x-2", 3)
+        call assert_no_file(filename, "test_serialize_int_shape_must_hold_n: -1x-2")
+        call serialize_int_helper(VALUES, 0, TWO_BY_ZERO, filename, ierr)
+        call assert_err(ierr, ERR_OK, "test_serialize_int_shape_must_hold_n: 2x0 for none")
+        call assert_file_bytes(filename, header_bytes(INTEGER_CODE, TWO_BY_ZERO), "test_serialize_int_shape_must_hold_n: 2x0 for none")
+        call remove_scratch_directory(scratch)
+    end subroutine test_serialize_int_shape_must_hold_n
 end module mod_test_serialize_int_helper
