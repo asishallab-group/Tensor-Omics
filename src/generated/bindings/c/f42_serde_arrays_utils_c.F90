@@ -34,8 +34,12 @@
 !| that ends early is ERR_READ_MAGIC, ERR_READ_TYPE, ERR_READ_NDIMS, ERR_READ_DIMS or
 !| ERR_READ_DATA, by the part it lacks. A deserializer also refuses a file of another type
 !| (ERR_TYPE_MISMATCH; strings of another length are another type) or of other extents
-!| (ERR_DIM_MISMATCH). Any nonzero byte reads as a true logical, whoever wrote it. Logical files of builds before the one-byte `logical(c_bool)` held four bytes per flag;
-!| their size does not match their header, so they are refused rather than decoded to garbage.
+!| (ERR_DIM_MISMATCH). Any nonzero byte reads as a true logical, whoever wrote it. Logical files
+!| of builds before the one-byte `logical(c_bool)` held four bytes per flag; their size does not
+!| match their header, so they are refused rather than decoded to garbage.
+!|
+!| A reader needs a regular file: it compares the file's size with its header, and a pipe (FIFO)
+!| reports no usable size (0 under gfortran and ifx, 72 under nvfortran), so it is refused.
 module f42_serde_arrays_utils_c
     use f42_safeguard
     use, intrinsic :: iso_c_binding, only: c_associated, c_char, c_f_pointer, c_int, c_loc

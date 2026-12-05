@@ -33,8 +33,12 @@
 !| that ends early is ERR_READ_MAGIC, ERR_READ_TYPE, ERR_READ_NDIMS, ERR_READ_DIMS or
 !| ERR_READ_DATA, by the part it lacks. A deserializer also refuses a file of another type
 !| (ERR_TYPE_MISMATCH; strings of another length are another type) or of other extents
-!| (ERR_DIM_MISMATCH). Any nonzero byte reads as a true logical, whoever wrote it. Logical files of builds before the one-byte `logical(c_bool)` held four bytes per flag;
-!| their size does not match their header, so they are refused rather than decoded to garbage.
+!| (ERR_DIM_MISMATCH). Any nonzero byte reads as a true logical, whoever wrote it. Logical files
+!| of builds before the one-byte `logical(c_bool)` held four bytes per flag; their size does not
+!| match their header, so they are refused rather than decoded to garbage.
+!|
+!| A reader needs a regular file: it compares the file's size with its header, and a pipe (FIFO)
+!| reports no usable size (0 under gfortran and ifx, 72 under nvfortran), so it is refused.
 module f42_serde_arrays_utils
     use f42_safeguard
     use, intrinsic :: iso_fortran_env, only: int32, int64, real64
@@ -324,8 +328,10 @@ contains
     !| Whether the header just read describes the file it heads: ERR_INVALID_FORMAT for a type code
     !| that names no type, a negative extent, more elements than an int32 counts, or bytes after
     !| the last element; ERR_READ_DATA for a file that ends before its last element; ERR_OK
-    !| otherwise. The file's size comes from `inquire`; where it cannot be known (-1, a pipe) only
-    !| the header itself is checked, and a short file shows when its elements are read.
+    !| otherwise. The file's size comes from `inquire`, so the file must be a regular one: a pipe
+    !| reports 0 (gfortran, ifx) or 72 (nvfortran) and is refused. Where a processor reports the
+    !| size as unknown (-1), only the header itself is checked, and a short file shows when its
+    !| elements are read.
     function file_mismatch(unit, type_code, dims) result(error)
         integer(int32), intent(in) :: unit
             !! Unit the header was read from
@@ -366,6 +372,7 @@ contains
 
         error = ERR_OK
         inquire (unit=unit, size=file_size)
+        ! -1: the processor cannot tell the size
         if (file_size < 0) return
         ! the header is 3 + ndims int32 words
         file_size = file_size - storage_size(0_int32)/8*(3 + size(dims, kind=int64))
