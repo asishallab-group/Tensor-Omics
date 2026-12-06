@@ -11,13 +11,10 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 
 from test_helpers import run_all_tests, assert_error
 from tensor_omics import (
-    determine_shared_residual_range,
-    determine_study_shared_residual_range,
-    determine_shared_residual_range_expert,
-    build_residual_histograms,
-    compute_divergence_per_reference_point,
-    compute_weighted_global_divergence,
-    calc_pmf,
+    determine_shared_residual_range, determine_study_shared_residual_range,
+    determine_shared_residual_range_expert, build_residual_histograms,
+    compute_divergence_per_reference_point, compute_weighted_global_divergence, calc_pmf, ToxError,
+    create_mean_pmf,
 )
 from tensor_omics.error_handling import ERR_INVALID_INPUT
 
@@ -601,6 +598,92 @@ def test_a_mask_smaller_than_its_neighbourhoods_is_refused():
 
     assert_error(lambda: build_residual_histograms(E, R_low, R_high, 4, n_bins_per_point, neighbor_mask=small),
                  "a 1x1 mask for 2x4 neighbourhoods must be refused")
+
+
+def test_create_mean_pmf():
+    # ============================================================
+    # Test 1 -- two studies, hand-computed (test_create_mean_pmf_two_studies_hand_computed):
+    # S1 pmf=[0.3,0.7] counts=[3,7] included=10; S2 pmf=[0.5,0.5] counts=[5,5] included=10.
+    # mean_pmf = ([0.3,0.7]+[0.5,0.5])/2 = [0.4,0.6], mean_pmf_counts=[8,12], included=20.
+    # ============================================================
+    pmfs = np.zeros((1, 2, 2), dtype=np.float64, order='F')
+    pmfs[0, :, 0] = [0.3, 0.7]
+    pmfs[0, :, 1] = [0.5, 0.5]
+    counts = np.zeros((1, 2, 2), dtype=np.int32, order='F')
+    counts[0, :, 0] = [3, 7]
+    counts[0, :, 1] = [5, 5]
+    included_n_reps = np.array([[10, 10]], dtype=np.int32, order='F')
+
+    result = create_mean_pmf(pmfs, counts, included_n_reps)
+    np.testing.assert_array_almost_equal(result["mean_pmf"][0, :], [0.4, 0.6], decimal=12)
+    assert list(result["mean_pmf_counts"][0, :]) == [8, 12], "Test 1 failed: mean_pmf_counts mismatch"
+    assert result["mean_pmf_included_n_reps"][0] == 20, "Test 1 failed: mean_pmf_included_n_reps mismatch"
+
+    # ============================================================
+    # Test 2 -- three studies, DOCUMENTS THE KNOWN LIMITATION: averages over ALL studies
+    # including self, not a true leave-one-out background (test_create_mean_pmf_three_studies_includes_self).
+    # S1 pmf=[0.2,0.8], S2 pmf=[0.4,0.6], S3 pmf=[0.9,0.1] -> mean_pmf=[0.5,0.5] over all three.
+    # ============================================================
+    pmfs3 = np.zeros((1, 2, 3), dtype=np.float64, order='F')
+    pmfs3[0, :, 0] = [0.2, 0.8]
+    pmfs3[0, :, 1] = [0.4, 0.6]
+    pmfs3[0, :, 2] = [0.9, 0.1]
+    counts3 = np.zeros((1, 2, 3), dtype=np.int32, order='F')
+    counts3[0, :, 0] = [2, 8]
+    counts3[0, :, 1] = [4, 6]
+    counts3[0, :, 2] = [9, 1]
+    included_n_reps3 = np.array([[10, 10, 10]], dtype=np.int32, order='F')
+
+    result3 = create_mean_pmf(pmfs3, counts3, included_n_reps3)
+    np.testing.assert_array_almost_equal(result3["mean_pmf"][0, :], [0.5, 0.5], decimal=12)
+    assert list(result3["mean_pmf_counts"][0, :]) == [15, 15], "Test 2 failed: mean_pmf_counts mismatch"
+    assert result3["mean_pmf_included_n_reps"][0] == 30, "Test 2 failed: mean_pmf_included_n_reps mismatch"
+
+    # What a true leave-one-out background for study 1 would be, for contrast -- NOT what
+    # mean_pmf above equals, and not asserted against it.
+    leave_one_out_study1 = (np.array([0.4, 0.6]) + np.array([0.9, 0.1])) / 2.0
+    assert abs(result3["mean_pmf"][0, 0] - leave_one_out_study1[0]) > TOL, \
+        "Test 2 failed: mean_pmf must differ from the leave-one-out background -- known limitation was fixed " \
+        "without updating this test"
+
+    # ============================================================
+    # Test 3 -- validation: pmfs must be in [0,1], counts must be non-negative
+    # (test_create_mean_pmf_validation)
+    # ============================================================
+    pmfs_bad = np.array([[[1.5]]], dtype=np.float64, order='F')
+    counts_bad = np.array([[[1]]], dtype=np.int32, order='F')
+    included_n_reps_bad = np.array([[1]], dtype=np.int32, order='F')
+    assert_error(lambda: create_mean_pmf(pmfs_bad, counts_bad, included_n_reps_bad),
+                 "Test 3 failed: expected ERR_INVALID_INPUT for pmf above 1.0", ERR_INVALID_INPUT)
+
+    pmfs_ok = np.array([[[0.5]]], dtype=np.float64, order='F')
+    counts_neg = np.array([[[-1]]], dtype=np.int32, order='F')
+    assert_error(lambda: create_mean_pmf(pmfs_ok, counts_neg, included_n_reps_bad),
+                 "Test 3 failed: expected ERR_INVALID_INPUT for negative count", ERR_INVALID_INPUT)
+
+
+def test_create_mean_pmf_rejects_zero_included_n_reps():
+    # Every study needs at least one included residual at every reference point, so a single 0 in
+    # included_n_reps is rejected on that argument
+    # (test_create_mean_pmf_rejects_zero_included_n_reps in the Fortran suite).
+    pmfs = np.zeros((2, 2, 2), dtype=np.float64, order='F')
+    pmfs[0, :, 0] = [0.5, 0.5]
+    pmfs[1, :, 0] = [0.25, 0.75]
+    pmfs[0, :, 1] = [1.0, 0.0]
+    counts = np.zeros((2, 2, 2), dtype=np.int32, order='F')
+    counts[0, :, 0] = [1, 1]
+    counts[1, :, 0] = [1, 3]
+    counts[0, :, 1] = [2, 0]
+    included_n_reps = np.array([[2, 2], [4, 0]], dtype=np.int32, order='F')
+
+    def call():
+        create_mean_pmf(pmfs, counts, included_n_reps)
+
+    assert_error(call, "expected ERR_INVALID_INPUT for a study without a residual at a point", ERR_INVALID_INPUT)
+    try:
+        call()
+    except ToxError as error:
+        assert error.argument == "included_n_reps", f"expected the error on included_n_reps, got {error.argument!r}"
 
 
 if __name__ == "__main__":

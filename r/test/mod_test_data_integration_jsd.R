@@ -515,4 +515,86 @@ test_a_mask_smaller_than_its_neighbourhoods_is_refused <- function() {
                "a 1x1 mask for 2x4 neighbourhoods must be refused")
 }
 
+test_create_mean_pmf <- function() {
+  # ============================================================
+  # Test 1 -- two studies, hand-computed (test_create_mean_pmf_two_studies_hand_computed):
+  # mean_pmf = ([0.3,0.7]+[0.5,0.5])/2 = [0.4,0.6], mean_pmf_counts=[8,12], included=20.
+  # ============================================================
+  pmfs <- array(0, dim = c(1, 2, 2))
+  pmfs[1, , 1] <- c(0.3, 0.7)
+  pmfs[1, , 2] <- c(0.5, 0.5)
+  counts <- array(0L, dim = c(1, 2, 2))
+  counts[1, , 1] <- c(3L, 7L)
+  counts[1, , 2] <- c(5L, 5L)
+  included_n_reps <- matrix(c(10L, 10L), nrow = 1)
+
+  result <- create_mean_pmf(pmfs, counts, included_n_reps)
+  assert_equal_numeric(result$mean_pmf[1, ], c(0.4, 0.6), TOL, "Test 1 failed: mean_pmf mismatch")
+  assert_equal_int(as.integer(result$mean_pmf_counts[1, ]), c(8L, 12L), "Test 1 failed: mean_pmf_counts mismatch")
+  assert_equal_int(as.integer(result$mean_pmf_included_n_reps[1]), 20L,
+                    "Test 1 failed: mean_pmf_included_n_reps mismatch")
+
+  # ============================================================
+  # Test 2 -- three studies, DOCUMENTS THE KNOWN LIMITATION: averages over ALL studies including
+  # self, not a true leave-one-out background (test_create_mean_pmf_three_studies_includes_self).
+  # ============================================================
+  pmfs3 <- array(0, dim = c(1, 2, 3))
+  pmfs3[1, , 1] <- c(0.2, 0.8)
+  pmfs3[1, , 2] <- c(0.4, 0.6)
+  pmfs3[1, , 3] <- c(0.9, 0.1)
+  counts3 <- array(0L, dim = c(1, 2, 3))
+  counts3[1, , 1] <- c(2L, 8L)
+  counts3[1, , 2] <- c(4L, 6L)
+  counts3[1, , 3] <- c(9L, 1L)
+  included_n_reps3 <- matrix(c(10L, 10L, 10L), nrow = 1)
+
+  result3 <- create_mean_pmf(pmfs3, counts3, included_n_reps3)
+  assert_equal_numeric(result3$mean_pmf[1, ], c(0.5, 0.5), TOL, "Test 2 failed: mean_pmf mismatch")
+  assert_equal_int(as.integer(result3$mean_pmf_counts[1, ]), c(15L, 15L), "Test 2 failed: mean_pmf_counts mismatch")
+  assert_equal_int(as.integer(result3$mean_pmf_included_n_reps[1]), 30L,
+                    "Test 2 failed: mean_pmf_included_n_reps mismatch")
+
+  leave_one_out_study1 <- (c(0.4, 0.6) + c(0.9, 0.1)) / 2.0
+  assert_true(abs(result3$mean_pmf[1, 1] - leave_one_out_study1[1]) > TOL,
+              "Test 2 failed: mean_pmf must differ from the leave-one-out background -- known limitation was fixed "
+              %+% "without updating this test")
+
+  # ============================================================
+  # Test 3 -- validation: pmfs must be in [0,1], counts must be non-negative
+  # (test_create_mean_pmf_validation)
+  # ============================================================
+  pmfs_bad <- array(1.5, dim = c(1, 1, 1))
+  counts_bad <- array(1L, dim = c(1, 1, 1))
+  included_n_reps_bad <- matrix(1L, nrow = 1)
+  assert_error(create_mean_pmf(pmfs_bad, counts_bad, included_n_reps_bad),
+               "Test 3 failed: expected ERR_INVALID_INPUT for pmf above 1.0", ERR_INVALID_INPUT)
+
+  pmfs_ok <- array(0.5, dim = c(1, 1, 1))
+  counts_neg <- array(-1L, dim = c(1, 1, 1))
+  assert_error(create_mean_pmf(pmfs_ok, counts_neg, included_n_reps_bad),
+               "Test 3 failed: expected ERR_INVALID_INPUT for negative count", ERR_INVALID_INPUT)
+}
+
+test_create_mean_pmf_rejects_zero_included_n_reps <- function() {
+  # Every study needs at least one included residual at every reference point, so a single 0 in
+  # included_n_reps is rejected on that argument
+  # (test_create_mean_pmf_rejects_zero_included_n_reps in the Fortran suite).
+  pmfs <- array(0.0, dim = c(2, 2, 2))
+  pmfs[1, , 1] <- c(0.5, 0.5)
+  pmfs[2, , 1] <- c(0.25, 0.75)
+  pmfs[1, , 2] <- c(1.0, 0.0)
+  counts <- array(0L, dim = c(2, 2, 2))
+  counts[1, , 1] <- c(1L, 1L)
+  counts[2, , 1] <- c(1L, 3L)
+  counts[1, , 2] <- c(2L, 0L)
+  included_n_reps <- matrix(c(2L, 4L, 2L, 0L), nrow = 2)
+
+  call <- function() {
+    create_mean_pmf(pmfs, counts, included_n_reps)
+  }
+  assert_error(call(), "expected ERR_INVALID_INPUT for a study without a residual at a point", ERR_INVALID_INPUT)
+  err <- tryCatch({ call(); NULL }, error = function(e) e)
+  assert_true(identical(err$argument, "included_n_reps"), "expected the error on included_n_reps")
+}
+
 run_all_tests()
