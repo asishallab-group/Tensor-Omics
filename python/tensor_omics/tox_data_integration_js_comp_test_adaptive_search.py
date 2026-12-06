@@ -6,11 +6,11 @@ The data-driven choice of the JS-Comp-Test's adaptive neighborhoods, each grown 
 pooled entries in rounds of `k_step` up to `k_max` while the residual dispersion stays stable.
 :func:`tensor_omics.run_js_comp_test_adaptive_parameter_search`
 walks the `(k_start, k_step, k_max)` candidates of
-:func:`tensor_omics.generate_adaptive_js_comp_test_candidates`
+``generate_adaptive_js_comp_test_candidates``
 and stops at the first admissible candidate whose bootstrapped JSDs have reached a plateau, by
 the criteria of
-:func:`tensor_omics.check_plateau_condition` and
-:func:`tensor_omics.check_effect_size_plateau_condition`;
+``check_plateau_condition`` and
+``check_effect_size_plateau_condition``;
 every candidate it tries is logged with a `STAT_ADAPTIVE_CANDIDATE_*` status of ``tox_errors``, or
 `ERR_OK` when it was evaluated.
 :func:`tensor_omics.construct_adaptive_neighborhoods`
@@ -41,18 +41,6 @@ _lib.calc_adaptive_js_comp_test_bounds_c.argtypes = (
 
 #: The wrapped procedure's arguments, so an error can name one
 _CALC_ADAPTIVE_JS_COMP_TEST_BOUNDS_ARGUMENTS = ("max_n_genes_all_studies", "n_studies", "max_n_points_candidate", "ierr",)
-
-_lib.generate_adaptive_js_comp_test_candidates_c.restype = None
-_lib.generate_adaptive_js_comp_test_candidates_c.argtypes = (
-    _ctypes.POINTER(_ctypes.c_int),
-    _ctypes.POINTER(_ctypes.c_int),
-    _np.ctypeslib.ndpointer(dtype=_np.int32, ndim=2, flags='F_CONTIGUOUS'),
-    _ctypes.POINTER(_ctypes.c_int),
-    _ctypes.POINTER(_ctypes.c_int),
-)
-
-#: The wrapped procedure's arguments, so an error can name one
-_GENERATE_ADAPTIVE_JS_COMP_TEST_CANDIDATES_ARGUMENTS = ("max_n_genes_all_studies", "n_studies", "candidates_k_start_k_step_k_max", "n_candidates", "ierr",)
 
 _lib.run_js_comp_test_adaptive_parameter_search_c.restype = None
 _lib.run_js_comp_test_adaptive_parameter_search_c.argtypes = (
@@ -136,7 +124,7 @@ def calc_adaptive_js_comp_test_bounds(
     r"""Recommend a reference-point capacity for the adaptive js-comp-test candidate sequence
 
     Sizes the per-point work arrays of the adaptive parameter search over the candidates of
-    :func:`tensor_omics.generate_adaptive_js_comp_test_candidates`.
+    ``generate_adaptive_js_comp_test_candidates``.
     A candidate's reference-point count is only known after its neighborhoods are grown, so this
     is a **practical capacity, not a proven bound**:
     `max_n_points_candidate = min(N, ceiling(2 * N / k_start_last) + 1)`, with the factor 2 being
@@ -197,96 +185,6 @@ def calc_adaptive_js_comp_test_bounds(
 
     return max_n_points_candidate.value
 
-def generate_adaptive_js_comp_test_candidates(
-        max_n_genes_all_studies,
-        n_studies,
-):
-    r"""Generate the ascending adaptive (k_start, k_step, k_max) candidate sequence
-
-    The adaptive counterpart of
-    :func:`tensor_omics.generate_js_comp_test_candidates`.
-    An adaptive candidate fixes only its growth knobs (each neighborhood grows from `k_start`
-    pooled entries in rounds of `k_step` up to `k_max`); its number of reference points emerges.
-    `k_start` shrinks from one candidate to the next, so the candidates **ascend** in the number
-    of reference points they are expected to produce.
-
-    With `N = max_n_genes_all_studies * n_studies` (the padded pool size) and
-    `floor_k = max(10, 2*n_studies)`:
-
-    - `k_start_1 = max(floor_k, ceiling(0.02 * N))`
-    - `k_start_t = floor(k_start_1 * 0.8**(t-1))`
-    - stop once `k_start_t < floor_k`, or once 16 candidates are accepted
-    - `k_step_t = ceiling(0.25 * k_start_t)`
-    - `k_max_t = ceiling(4 * k_start_t)`
-
-    The constants are ``ADAPTIVE_START_FRACTION`` (0.02),
-    ``ADAPTIVE_GAMMA`` (0.8),
-    ``ADAPTIVE_K_STEP_FRACTION`` (0.25),
-    ``ADAPTIVE_K_MAX_FACTOR`` (4),
-    ``ADAPTIVE_K_START_MIN_ABS`` (10) and
-    ``MAX_CANDIDATE_PAIRS`` (16).
-    The values strictly descend without deduplication. At least one candidate is always
-    returned, even for data smaller than `k_start_1`, whose construction then fails with a
-    too-few-means status in the search.
-
-    Not checked here: the values fit 32-bit integers only while
-    `k_start_1 <= floor(huge(1)/ADAPTIVE_K_MAX_FACTOR)` (``ADAPTIVE_K_MAX_FACTOR``);
-    :func:`tensor_omics.calc_adaptive_js_comp_test_bounds`
-    rejects inputs beyond that.
-
-    Parameters
-    ----------
-    max_n_genes_all_studies : int
-        Maximum number of genes across all studies
-        The minimum valid value is `1`.
-    n_studies : int
-        Number of studies
-        The minimum valid value is `1`.
-
-    Returns
-    -------
-    candidates_k_start_k_step_k_max : np.ndarray[np.int32] of shape (3, 16,), column-major (order='F'), read-only
-        Candidate `[k_start, k_step, k_max]` triples, `k_start` strictly descending
-        The first `n_candidates` elements will hold the results.
-        A result is a value; call `.copy()` to obtain a modifiable array.
-
-    Raises
-    ------
-    ToxArgumentError
-        If an argument is refused before the library is called: its shape, type
-        or value. A ToxInputError without a code, and a TypeError and a ValueError.
-    ToxError
-        If the underlying Fortran reports an error.
-
-    Notes
-    -----
-    Generated from the Fortran procedure `tox_data_integration_js_comp_test_adaptive_search::generate_adaptive_js_comp_test_candidates`, whose argument names are
-    the ones an error message reports.
-    """
-    # check every input by the input contract, converting only when C needs it
-    max_n_genes_all_studies = _contract.integer(max_n_genes_all_studies, "max_n_genes_all_studies")
-    n_studies = _contract.integer(n_studies, "n_studies")
-
-    # outputs and work arrays, which the caller never sees
-    candidates_k_start_k_step_k_max = _np.empty((3, 16,), dtype=_np.int32, order='F')
-    n_candidates = _ctypes.c_int(0)
-    ierr = _ctypes.c_int(0)
-
-    _lib.generate_adaptive_js_comp_test_candidates_c(
-        _ctypes.byref(_ctypes.c_int(max_n_genes_all_studies)),
-        _ctypes.byref(_ctypes.c_int(n_studies)),
-        candidates_k_start_k_step_k_max,
-        _ctypes.byref(n_candidates),
-        _ctypes.byref(ierr),
-    )
-
-    _check_err_code(ierr.value, _GENERATE_ADAPTIVE_JS_COMP_TEST_CANDIDATES_ARGUMENTS)
-
-    # a result is a value: modify a copy, not this
-    candidates_k_start_k_step_k_max.flags.writeable = False
-
-    return candidates_k_start_k_step_k_max[..., :n_candidates.value]
-
 def run_js_comp_test_adaptive_parameter_search(
         gene_means,
         residuals,
@@ -319,7 +217,7 @@ def run_js_comp_test_adaptive_parameter_search(
     The adaptive-neighborhood counterpart of
     :func:`tensor_omics.run_js_comp_test_parameter_search`.
     Instead of a fixed `(n_points, n_neighbors)` grid, it walks the growth-knob candidates of
-    :func:`tensor_omics.generate_adaptive_js_comp_test_candidates`
+    ``generate_adaptive_js_comp_test_candidates``
     in order. Their `k_start` shrinks, so the number of reference points that emerges ascends.
     The plateau criteria, `plateau_mode` and the fallbacks are exactly the fixed-k search's.
 
@@ -332,14 +230,14 @@ def run_js_comp_test_adaptive_parameter_search(
     2. Reject it if the construction status is not ok, or if more than `max_n_points_candidate`
     reference points emerged.
     3. Gate 1:
-    :func:`tensor_omics.check_neighborhood_overlaps`
+    ``check_neighborhood_overlaps``
     on the pooled ranges.
     4. The pipeline of
     :func:`tensor_omics.run_js_comp_test_adaptive`
     up to the consensus pmf, then gate 2: every study has a non-NaN residual at every point
     (otherwise logged as an empty-study candidate), and every consensus bin reaches the minimum
     count
-    (:func:`tensor_omics.check_mean_pmf_min_counts`).
+    (``check_mean_pmf_min_counts``).
     5. As in the fixed-k search: traces, bootstrap, both plateau criteria, and the stop at the
     first plateau `plateau_mode` selects.
 

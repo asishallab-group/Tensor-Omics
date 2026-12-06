@@ -8,7 +8,7 @@
 !| figure for the pair of studies. For K studies, each study is compared against the consensus pmf
 !| of all of them, built by
 !| [[tox_data_integration_jsd_impl(module):create_mean_pmf_impl(interface)]] (with its pooled
-!| counts) or [[tox_data_integration_jsd_impl(module):create_mean_pmf_only_impl(interface)]].
+!| counts) or [[tox_data_integration_jsd_impl(module):create_mean_pmf_only(subroutine)]].
 module tox_data_integration_jsd_impl
     use f42_safeguard
     use, intrinsic :: iso_fortran_env, only: int32, int64, real64
@@ -22,7 +22,7 @@ module tox_data_integration_jsd_impl
     public :: determine_shared_residual_range_impl, determine_study_shared_residual_range_impl, &
              build_residual_histograms_impl, calc_pmf_impl, &
              compute_divergence_per_reference_point_impl, compute_weighted_global_divergence_impl, &
-             jct_compute_jsd_pipeline_impl, create_mean_pmf_impl, create_mean_pmf_only_impl, &
+             jct_compute_jsd_pipeline, create_mean_pmf_impl, create_mean_pmf_only, &
              compute_consensus_divergences, has_study_without_residuals
 
     ! `residual_range_quantile_level`'s default, shared by DM_DEFAULT and M_DEFAULT_VAL of both
@@ -475,7 +475,7 @@ contains
     !| and [[tox_data_integration_jsd_impl(module):compute_weighted_global_divergence_impl(interface)]],
     !| with one bin count `n_bins` and one symmetric range `[-shared_residual_range, shared_residual_range]`
     !| for every reference point.
-    pure subroutine jct_compute_jsd_pipeline_impl(neighborhood_residuals_S1, neighborhood_residuals_S2, n_reps_S1, n_reps_S2, n_neighbors, n_points, n_bins, shared_residual_range, js_divergences, included_n_reps_S1, included_n_reps_S2, global_js_divergence, weights, pmf_S1, pmf_S2, tmp_counts, tmp_n_bins_per_point, tmp_shared_residual_range_low, tmp_shared_residual_range_high, neighbor_mask_S1, neighbor_mask_S2)
+    pure subroutine jct_compute_jsd_pipeline(neighborhood_residuals_S1, neighborhood_residuals_S2, n_reps_S1, n_reps_S2, n_neighbors, n_points, n_bins, shared_residual_range, js_divergences, included_n_reps_S1, included_n_reps_S2, global_js_divergence, weights, pmf_S1, pmf_S2, tmp_counts, tmp_n_bins_per_point, tmp_shared_residual_range_low, tmp_shared_residual_range_high, neighbor_mask_S1, neighbor_mask_S2)
         integer(int32), intent(in) :: n_reps_S1
             !! Number of replicates in study 1
         integer(int32), intent(in) :: n_reps_S2
@@ -540,7 +540,7 @@ contains
         call build_residual_histograms_impl(neighborhood_residuals_S2, n_reps_S2, n_neighbors, n_points, tmp_shared_residual_range_low, tmp_shared_residual_range_high, n_bins, tmp_n_bins_per_point, tmp_counts, pmf_S2, included_n_reps_S2, neighbor_mask_S2)
         call compute_divergence_per_reference_point_impl(pmf_S1, pmf_S2, n_points, n_bins, js_divergences)
         call compute_weighted_global_divergence_impl(js_divergences, n_points, included_n_reps_S1, included_n_reps_S2, global_js_divergence, weights)
-    end subroutine jct_compute_jsd_pipeline_impl
+    end subroutine jct_compute_jsd_pipeline
 
     !> summary: Build the consensus pmf and its histogram counts from all studies' pmfs
     !| AUTHOR_LASZLO_LANG
@@ -603,7 +603,7 @@ contains
     !| As [[tox_data_integration_jsd_impl(module):create_mean_pmf_impl(interface)]], for
     !| callers that need no counts (the bootstrap and the permutation test). Same known limitation: the consensus includes
     !| the study compared against it.
-    pure subroutine create_mean_pmf_only_impl(pmfs, n_bins, n_points, n_studies, mean_pmf)
+    pure subroutine create_mean_pmf_only(pmfs, n_bins, n_points, n_studies, mean_pmf)
         integer(int32), intent(in) :: n_bins
             !! Second extent of the bin-sized arrays: the widest bin count of any reference point.
             !! All studies must share each point's bin count, so their zero padding coincides
@@ -632,6 +632,6 @@ contains
             end do
         end do
         mean_pmf = mean_pmf/real(n_studies, real64)
-    end subroutine create_mean_pmf_only_impl
+    end subroutine create_mean_pmf_only
 
 end module tox_data_integration_jsd_impl

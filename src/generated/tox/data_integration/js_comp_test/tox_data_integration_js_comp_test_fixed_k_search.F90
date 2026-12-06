@@ -6,18 +6,18 @@
 !| points of `n_neighbors` genes each.
 !| [[tox_data_integration_js_comp_test_fixed_k_search_impl(module):run_js_comp_test_parameter_search_impl(interface)]]
 !| walks the `(n_points, n_neighbors)` candidate grid of
-!| [[tox_data_integration_js_comp_test_fixed_k_search_impl(module):generate_js_comp_test_candidates_impl(interface)]]
+!| [[tox_data_integration_js_comp_test_fixed_k_search_impl(module):generate_js_comp_test_candidates(subroutine)]]
 !| from finest to coarsest and stops at the first admissible candidate whose bootstrapped JSDs
 !| have reached a plateau, by the criteria of
-!| [[tox_data_integration_js_comp_test_search_impl(module):check_plateau_condition_impl(interface)]] and
-!| [[tox_data_integration_js_comp_test_search_impl(module):check_effect_size_plateau_condition_impl(interface)]].
+!| [[tox_data_integration_js_comp_test_search_impl(module):check_plateau_condition(subroutine)]] and
+!| [[tox_data_integration_js_comp_test_search_impl(module):check_effect_size_plateau_condition(subroutine)]].
 !| `calc_js_comp_test_candidate_bounds` sizes the work arrays for a caller that allocates its own.
 !|
 !| Generated from [[tox_data_integration_js_comp_test_fixed_k_search_impl(module)]]; do not edit -- regenerate instead.
 module tox_data_integration_js_comp_test_fixed_k_search
     use f42_safeguard
     use tox_data_integration_js_comp_test_fixed_k_search_impl, only: KX_FACTORS, MAX_POINTS, MIN_POINTS, N_POINTS_HIGH_FACTOR
-    use tox_data_integration_js_comp_test_fixed_k_search_impl, only: N_POINTS_LOW_FRACTION, calc_js_comp_test_candidate_bounds_impl, generate_js_comp_test_candidates_impl, run_js_comp_test_parameter_search_impl
+    use tox_data_integration_js_comp_test_fixed_k_search_impl, only: N_POINTS_LOW_FRACTION, calc_js_comp_test_candidate_bounds_impl, run_js_comp_test_parameter_search_impl
     use, intrinsic :: iso_c_binding, only: c_bool
     use, intrinsic :: iso_fortran_env, only: int32, real64
     use f42_math_impl, only: above
@@ -33,7 +33,6 @@ module tox_data_integration_js_comp_test_fixed_k_search
     private
 
     public :: calc_js_comp_test_candidate_bounds
-    public :: generate_js_comp_test_candidates
     public :: run_js_comp_test_parameter_search
     public :: run_js_comp_test_parameter_search_expert
 
@@ -41,7 +40,7 @@ contains
 
     !> summary: Validates its inputs, then calls [[tox_data_integration_js_comp_test_fixed_k_search_impl(module):calc_js_comp_test_candidate_bounds_impl]].
     !| For the candidate grid of
-    !| [[tox_data_integration_js_comp_test_fixed_k_search_impl(module):generate_js_comp_test_candidates_impl(interface)]]:
+    !| [[tox_data_integration_js_comp_test_fixed_k_search_impl(module):generate_js_comp_test_candidates(subroutine)]]:
     !| `max_n_points_candidate` is exactly its largest `n_points` candidate, and
     !| `max_n_neighbors_candidate` a safe (not necessarily tight) bound on its largest `n_neighbors`.
     pure subroutine calc_js_comp_test_candidate_bounds(&
@@ -73,64 +72,27 @@ contains
         )
     end subroutine calc_js_comp_test_candidate_bounds
 
-    !> summary: Validates its inputs, then calls [[tox_data_integration_js_comp_test_fixed_k_search_impl(module):generate_js_comp_test_candidates_impl]].
-    !| Starting from `n_points_high = clamp(ceiling(N_POINTS_HIGH_FACTOR*sqrt(G)), MIN_POINTS, MAX_POINTS)`
-    !| (`G` = `max_n_genes_all_studies`), multiplies it by GAMMA until it drops below
-    !| `n_points_low = max(MIN_POINTS, ceiling(N_POINTS_LOW_FRACTION*n_points_high))`, and pairs each distinct
-    !| `n_points` with up to `size(KX_FACTORS)` distinct `n_neighbors = max(1, floor(G/(f*n_points_high)))`.
-    !| Duplicate values from clamping or rounding collapse, so a small enough `G` yields a single
-    !| candidate. Bin counts are not part of a candidate; they are chosen per reference point later.
-    pure subroutine generate_js_comp_test_candidates(&
-            max_n_genes_all_studies,&
-            candidates_n_points_n_neighbors,&
-            n_candidates,&
-            ierr&
-        )
-        integer(int32), intent(in) :: max_n_genes_all_studies
-            !! Maximum number of genes across all studies
-            !! The minimum valid value is `1_int32`.
-        integer(int32), dimension(2, 16), intent(out) :: candidates_n_points_n_neighbors
-            !! Candidate `[n_points, n_neighbors]` pairs, `n_points` descending
-            !! The first `n_candidates` elements will hold the results.
-        integer(int32), intent(out) :: n_candidates
-            !! Number of candidate pairs actually filled (at most 16)
-        integer(int32), intent(out) :: ierr
-            !! Error code; zero on success, non-zero on failure.
-
-        call set_ok(ierr)
-#ifndef NO_INPUT_VALIDATION
-        call validate_in_range_int(max_n_genes_all_studies, ierr, arg_pos=1_int32, min=1_int32)
-        if (is_err(ierr)) return
-#endif
-
-        call generate_js_comp_test_candidates_impl(&
-            max_n_genes_all_studies = max_n_genes_all_studies,&
-            candidates_n_points_n_neighbors = candidates_n_points_n_neighbors,&
-            n_candidates = n_candidates&
-        )
-    end subroutine generate_js_comp_test_candidates
-
     !> summary: Validates its inputs, prepares what [[tox_data_integration_js_comp_test_fixed_k_search_impl(module):run_js_comp_test_parameter_search_impl]] needs, then calls it. The entry point to reach for first; see [[tox_data_integration_js_comp_test_fixed_k_search(module):run_js_comp_test_parameter_search_expert]] to prepare it yourself.
     !| Walks the candidates of
-    !| [[tox_data_integration_js_comp_test_fixed_k_search_impl(module):generate_js_comp_test_candidates_impl(interface)]]
+    !| [[tox_data_integration_js_comp_test_fixed_k_search_impl(module):generate_js_comp_test_candidates(subroutine)]]
     !| from finest to coarsest resolution. For each candidate:
     !|
     !| 1. Reference points from the pooled gene means
     !| ([[tox_data_integration_preprocessing_impl(module):pool_means_impl(interface)]]) and every
     !| study's neighborhoods; gate 1: consecutive neighborhoods overlap enough
-    !| ([[tox_data_integration_js_comp_test_search_impl(module):check_neighborhood_overlaps_impl(interface)]]).
+    !| ([[tox_data_integration_js_comp_test_search_impl(module):check_neighborhood_overlaps(subroutine)]]).
     !| 2. Per reference point, the bin-count search `bin_count_mode` names on all studies' pooled
     !| residuals, then every study's histograms.
     !| 3. Gate 2: every study has a non-NaN residual at every point, and every consensus bin reaches
     !| `min_residuals_per_bin`
-    !| ([[tox_data_integration_js_comp_test_search_impl(module):check_mean_pmf_min_counts_impl(interface)]]).
+    !| ([[tox_data_integration_js_comp_test_search_impl(module):check_mean_pmf_min_counts(subroutine)]]).
     !| A candidate that passes both gates is *admissible*.
     !| 4. The observed global JSD per study, its bootstrap confidence interval
     !| ([[tox_data_integration_stats_impl(module):bootstrap_histogram_impl(interface)]]),
     !| and both plateau criteria: CI overlap with the best candidate so far
-    !| ([[tox_data_integration_js_comp_test_search_impl(module):check_plateau_condition_impl(interface)]])
+    !| ([[tox_data_integration_js_comp_test_search_impl(module):check_plateau_condition(subroutine)]])
     !| and relative effect-size stability
-    !| ([[tox_data_integration_js_comp_test_search_impl(module):check_effect_size_plateau_condition_impl(interface)]]).
+    !| ([[tox_data_integration_js_comp_test_search_impl(module):check_effect_size_plateau_condition(subroutine)]]).
     !| Both are always computed and traced; `plateau_mode` decides which one stops the search. A
     !| stop by the effect-size criterion returns the candidate that triggered it.
     !|
@@ -780,25 +742,25 @@ contains
 
     !> summary: Validates its inputs, then calls [[tox_data_integration_js_comp_test_fixed_k_search_impl(module):run_js_comp_test_parameter_search_impl]] with what you supply. The expert entry point: it allocates nothing and prepares nothing; [[tox_data_integration_js_comp_test_fixed_k_search(module):run_js_comp_test_parameter_search]] does both.
     !| Walks the candidates of
-    !| [[tox_data_integration_js_comp_test_fixed_k_search_impl(module):generate_js_comp_test_candidates_impl(interface)]]
+    !| [[tox_data_integration_js_comp_test_fixed_k_search_impl(module):generate_js_comp_test_candidates(subroutine)]]
     !| from finest to coarsest resolution. For each candidate:
     !|
     !| 1. Reference points from the pooled gene means
     !| ([[tox_data_integration_preprocessing_impl(module):pool_means_impl(interface)]]) and every
     !| study's neighborhoods; gate 1: consecutive neighborhoods overlap enough
-    !| ([[tox_data_integration_js_comp_test_search_impl(module):check_neighborhood_overlaps_impl(interface)]]).
+    !| ([[tox_data_integration_js_comp_test_search_impl(module):check_neighborhood_overlaps(subroutine)]]).
     !| 2. Per reference point, the bin-count search `bin_count_mode` names on all studies' pooled
     !| residuals, then every study's histograms.
     !| 3. Gate 2: every study has a non-NaN residual at every point, and every consensus bin reaches
     !| `min_residuals_per_bin`
-    !| ([[tox_data_integration_js_comp_test_search_impl(module):check_mean_pmf_min_counts_impl(interface)]]).
+    !| ([[tox_data_integration_js_comp_test_search_impl(module):check_mean_pmf_min_counts(subroutine)]]).
     !| A candidate that passes both gates is *admissible*.
     !| 4. The observed global JSD per study, its bootstrap confidence interval
     !| ([[tox_data_integration_stats_impl(module):bootstrap_histogram_impl(interface)]]),
     !| and both plateau criteria: CI overlap with the best candidate so far
-    !| ([[tox_data_integration_js_comp_test_search_impl(module):check_plateau_condition_impl(interface)]])
+    !| ([[tox_data_integration_js_comp_test_search_impl(module):check_plateau_condition(subroutine)]])
     !| and relative effect-size stability
-    !| ([[tox_data_integration_js_comp_test_search_impl(module):check_effect_size_plateau_condition_impl(interface)]]).
+    !| ([[tox_data_integration_js_comp_test_search_impl(module):check_effect_size_plateau_condition(subroutine)]]).
     !| Both are always computed and traced; `plateau_mode` decides which one stops the search. A
     !| stop by the effect-size criterion returns the candidate that triggered it.
     !|

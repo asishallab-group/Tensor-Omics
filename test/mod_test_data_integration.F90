@@ -4,6 +4,7 @@ module mod_test_data_integration
     use, intrinsic :: iso_fortran_env, only: real64, int32
     use, intrinsic :: ieee_arithmetic, only: ieee_value, ieee_quiet_nan
     use tox_data_integration
+    use tox_data_integration_jsd_impl, only: jct_compute_jsd_pipeline
     use tox_errors
     use f42_math_impl, only: above, below
     use test_suite, only: test_case
@@ -17,7 +18,7 @@ contains
     !> Get array of all available tests.
     function get_all_tests_data_integration() result(all_tests)
         type(test_case), allocatable :: all_tests(:)
-        allocate (all_tests(26))
+        allocate (all_tests(25))
         all_tests(1) = test_case("test_determine_shared_residual_range", test_determine_shared_residual_range)
         all_tests(2) = test_case("test_build_residual_histograms", test_build_residual_histograms)
         all_tests(3) = test_case("test_compute_divergence_per_reference_point", test_compute_divergence_per_reference_point)
@@ -55,8 +56,6 @@ contains
                                   test_pool_means_expert_rejects_out_of_range_perm)
         all_tests(25) = test_case("test_jct_compute_jsd_pipeline_matches_its_steps", &
                                   test_jct_compute_jsd_pipeline_matches_its_steps)
-        all_tests(26) = test_case("test_jct_compute_jsd_pipeline_rejects_negative_range", &
-                                  test_jct_compute_jsd_pipeline_rejects_negative_range)
     end function get_all_tests_data_integration
 
     !> Test the fjct_compute_jsd function.
@@ -1403,7 +1402,6 @@ contains
                                     "test_construct_neighborhoods_nan_means: NaN mean handling incorrect")
     end subroutine test_construct_neighborhoods_nan_means
 
-
     !> jct_compute_jsd_pipeline gives bit-identical results to calling its three steps one by one
     !| (build_residual_histograms per study with one bin count and the range [-R, R], then
     !| compute_divergence_per_reference_point and compute_weighted_global_divergence), both
@@ -1420,6 +1418,8 @@ contains
         real(real64) :: ref_jsd(n_points), ref_w(n_points), ref_pmf1(n_points, n_bins), ref_pmf2(n_points, n_bins)
         real(real64) :: ref_global_jsd, r_low(n_points), r_high(n_points)
         integer(int32) :: ref_inc1(n_points), ref_inc2(n_points), counts(n_points, n_bins), bins_per_point(n_points)
+        integer(int32) :: tmp_counts(n_points, n_bins), tmp_bins(n_points)
+        real(real64) :: tmp_low(n_points), tmp_high(n_points)
         integer(int32) :: ierr, i_rep, i_neighbor, i_point, i_case
 
         do i_point = 1, n_points
@@ -1444,8 +1444,7 @@ contains
         do i_case = 1, 2
             if (i_case == 1) then
                 call jct_compute_jsd_pipeline(E1, E2, n_reps_S1, n_reps_S2, n_neighbors, n_points, n_bins, R, jsd, &
-                                              inc1, inc2, global_jsd, w, pmf1, pmf2, ierr=ierr)
-                call assert_equal_int(get_err_code(ierr), ERR_OK, "pipeline without masks should succeed")
+                                              inc1, inc2, global_jsd, w, pmf1, pmf2, tmp_counts, tmp_bins, tmp_low, tmp_high)
                 call build_residual_histograms(E1, n_reps_S1, n_neighbors, n_points, r_low, r_high, n_bins, &
                                                bins_per_point, counts, ref_pmf1, ref_inc1, ierr=ierr)
                 call assert_equal_int(get_err_code(ierr), ERR_OK, "reference histograms of study 1 should succeed")
@@ -1454,8 +1453,8 @@ contains
                 call assert_equal_int(get_err_code(ierr), ERR_OK, "reference histograms of study 2 should succeed")
             else
                 call jct_compute_jsd_pipeline(E1, E2, n_reps_S1, n_reps_S2, n_neighbors, n_points, n_bins, R, jsd, &
-                                              inc1, inc2, global_jsd, w, pmf1, pmf2, mask1, mask2, ierr=ierr)
-                call assert_equal_int(get_err_code(ierr), ERR_OK, "pipeline with masks should succeed")
+                                              inc1, inc2, global_jsd, w, pmf1, pmf2, tmp_counts, tmp_bins, tmp_low, tmp_high, &
+                                              mask1, mask2)
                 call build_residual_histograms(E1, n_reps_S1, n_neighbors, n_points, r_low, r_high, n_bins, &
                                                bins_per_point, counts, ref_pmf1, ref_inc1, mask1, ierr=ierr)
                 call assert_equal_int(get_err_code(ierr), ERR_OK, "masked reference histograms of study 1 should succeed")
@@ -1482,18 +1481,4 @@ contains
         call assert_equal_int(inc1(1), n_reps_S1*(n_neighbors - 1_int32), "masked neighbor is not counted")
     end subroutine test_jct_compute_jsd_pipeline_matches_its_steps
 
-    !> jct_compute_jsd_pipeline rejects a negative shared_residual_range (DM_MIN(0.0_real64)) at
-    !| its argument position 8.
-    subroutine test_jct_compute_jsd_pipeline_rejects_negative_range()
-        integer(int32), parameter :: n_reps = 2, n_neighbors = 2, n_points = 1, n_bins = 2
-        real(real64) :: E1(n_reps, n_neighbors, n_points), E2(n_reps, n_neighbors, n_points)
-        real(real64) :: jsd(n_points), w(n_points), pmf1(n_points, n_bins), pmf2(n_points, n_bins), global_jsd
-        integer(int32) :: inc1(n_points), inc2(n_points), ierr
-
-        E1 = 0.5_real64
-        E2 = -0.5_real64
-        call jct_compute_jsd_pipeline(E1, E2, n_reps, n_reps, n_neighbors, n_points, n_bins, -1.0_real64, jsd, &
-                                      inc1, inc2, global_jsd, w, pmf1, pmf2, ierr=ierr)
-        call assert_err(ierr, ERR_INVALID_INPUT, "negative shared_residual_range is rejected", arg_pos=8_int32)
-    end subroutine test_jct_compute_jsd_pipeline_rejects_negative_range
 end module mod_test_data_integration

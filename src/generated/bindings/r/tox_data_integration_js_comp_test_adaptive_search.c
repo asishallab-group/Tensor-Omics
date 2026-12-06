@@ -7,7 +7,6 @@
 
 // the Fortran C-ABI symbols this module calls
 void calc_adaptive_js_comp_test_bounds_c(const int*, const int*, int*, int*);
-void generate_adaptive_js_comp_test_candidates_c(const int*, const int*, int*, int*, int*);
 void run_js_comp_test_adaptive_parameter_search_c(const int*, const int*, const int*, const double*, const double*, const int*, const char*, const int*, int*, int*, int*, int*, int*, double*, double*, double*, unsigned char*, int*, int*, int*, int*, int*, double*, double*, double*, double*, double*, double*, double*, double*, double*, int*, unsigned char*, int*, int*, double*, int*, int*, int*, double*, double*, int*, int*, int*, int*, const int*, const double*, const double*, const char*, const double*, const double*, const double*, const int*, const int*, const int*, const double*, const double*, const double*, const double*, const int*, const double*, const double*, const int*, const int*, const char*, int*);
 
 SEXP calc_adaptive_js_comp_test_bounds_call(SEXP max_n_genes_all_studies, SEXP n_studies) {
@@ -33,40 +32,6 @@ SEXP calc_adaptive_js_comp_test_bounds_call(SEXP max_n_genes_all_studies, SEXP n
     SEXP _nms = PROTECT(Rf_allocVector(STRSXP, 2)); _nprot++;
     SET_STRING_ELT(_nms, 0, Rf_mkChar("max_n_points_candidate"));
     SET_STRING_ELT(_nms, 1, Rf_mkChar("ierr"));
-    Rf_setAttrib(_out, R_NamesSymbol, _nms);
-    UNPROTECT(_nprot);
-    return _out;
-}
-
-SEXP generate_adaptive_js_comp_test_candidates_call(SEXP max_n_genes_all_studies, SEXP n_studies) {
-    int _nprot = 0;
-    // scalar inputs, pulled from their length-1 vectors
-    int _v_max_n_genes_all_studies = Rf_asInteger(max_n_genes_all_studies);
-    int _v_n_studies = Rf_asInteger(n_studies);
-
-    // outputs and work space
-    R_xlen_t _n_candidates_k_start_k_step_k_max = tox_count("candidates_k_start_k_step_k_max", 3.0 * 16.0);
-    SEXP candidates_k_start_k_step_k_max = PROTECT(Rf_allocVector(INTSXP, _n_candidates_k_start_k_step_k_max)); _nprot++;
-    { SEXP _dim_candidates_k_start_k_step_k_max = PROTECT(Rf_allocVector(INTSXP, 2)); INTEGER(_dim_candidates_k_start_k_step_k_max)[0] = 3; INTEGER(_dim_candidates_k_start_k_step_k_max)[1] = 16; Rf_setAttrib(candidates_k_start_k_step_k_max, R_DimSymbol, _dim_candidates_k_start_k_step_k_max); UNPROTECT(1); }
-    int n_candidates = 0;
-    int ierr = 0;
-
-    generate_adaptive_js_comp_test_candidates_c(
-        &_v_max_n_genes_all_studies,
-        &_v_n_studies,
-        INTEGER(candidates_k_start_k_step_k_max),
-        &n_candidates,
-        &ierr
-    );
-
-    SEXP _out = PROTECT(Rf_allocVector(VECSXP, 3)); _nprot++;
-    SET_VECTOR_ELT(_out, 0, candidates_k_start_k_step_k_max);
-    SET_VECTOR_ELT(_out, 1, Rf_ScalarInteger(n_candidates));
-    SET_VECTOR_ELT(_out, 2, Rf_ScalarInteger(ierr));
-    SEXP _nms = PROTECT(Rf_allocVector(STRSXP, 3)); _nprot++;
-    SET_STRING_ELT(_nms, 0, Rf_mkChar("candidates_k_start_k_step_k_max"));
-    SET_STRING_ELT(_nms, 1, Rf_mkChar("n_candidates"));
-    SET_STRING_ELT(_nms, 2, Rf_mkChar("ierr"));
     Rf_setAttrib(_out, R_NamesSymbol, _nms);
     UNPROTECT(_nprot);
     return _out;

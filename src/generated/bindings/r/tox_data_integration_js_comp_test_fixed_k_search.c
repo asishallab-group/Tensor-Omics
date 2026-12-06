@@ -7,7 +7,6 @@
 
 // the Fortran C-ABI symbols this module calls
 void calc_js_comp_test_candidate_bounds_c(const int*, int*, int*, int*);
-void generate_js_comp_test_candidates_c(const int*, int*, int*, int*);
 void run_js_comp_test_parameter_search_c(const int*, const int*, const int*, const double*, const double*, const int*, const char*, const int*, const int*, int*, int*, int*, double*, double*, double*, unsigned char*, int*, int*, int*, double*, double*, double*, double*, double*, double*, double*, double*, double*, int*, unsigned char*, int*, int*, double*, int*, int*, int*, double*, double*, const int*, const double*, const double*, const char*, const double*, const double*, const double*, const int*, const int*, const int*, const double*, const double*, const double*, const double*, const int*, const char*, int*);
 
 SEXP calc_js_comp_test_candidate_bounds_call(SEXP max_n_genes_all_studies) {
@@ -34,38 +33,6 @@ SEXP calc_js_comp_test_candidate_bounds_call(SEXP max_n_genes_all_studies) {
     SEXP _nms = PROTECT(Rf_allocVector(STRSXP, 3)); _nprot++;
     SET_STRING_ELT(_nms, 0, Rf_mkChar("max_n_points_candidate"));
     SET_STRING_ELT(_nms, 1, Rf_mkChar("max_n_neighbors_candidate"));
-    SET_STRING_ELT(_nms, 2, Rf_mkChar("ierr"));
-    Rf_setAttrib(_out, R_NamesSymbol, _nms);
-    UNPROTECT(_nprot);
-    return _out;
-}
-
-SEXP generate_js_comp_test_candidates_call(SEXP max_n_genes_all_studies) {
-    int _nprot = 0;
-    // scalar inputs, pulled from their length-1 vectors
-    int _v_max_n_genes_all_studies = Rf_asInteger(max_n_genes_all_studies);
-
-    // outputs and work space
-    R_xlen_t _n_candidates_n_points_n_neighbors = tox_count("candidates_n_points_n_neighbors", 2.0 * 16.0);
-    SEXP candidates_n_points_n_neighbors = PROTECT(Rf_allocVector(INTSXP, _n_candidates_n_points_n_neighbors)); _nprot++;
-    { SEXP _dim_candidates_n_points_n_neighbors = PROTECT(Rf_allocVector(INTSXP, 2)); INTEGER(_dim_candidates_n_points_n_neighbors)[0] = 2; INTEGER(_dim_candidates_n_points_n_neighbors)[1] = 16; Rf_setAttrib(candidates_n_points_n_neighbors, R_DimSymbol, _dim_candidates_n_points_n_neighbors); UNPROTECT(1); }
-    int n_candidates = 0;
-    int ierr = 0;
-
-    generate_js_comp_test_candidates_c(
-        &_v_max_n_genes_all_studies,
-        INTEGER(candidates_n_points_n_neighbors),
-        &n_candidates,
-        &ierr
-    );
-
-    SEXP _out = PROTECT(Rf_allocVector(VECSXP, 3)); _nprot++;
-    SET_VECTOR_ELT(_out, 0, candidates_n_points_n_neighbors);
-    SET_VECTOR_ELT(_out, 1, Rf_ScalarInteger(n_candidates));
-    SET_VECTOR_ELT(_out, 2, Rf_ScalarInteger(ierr));
-    SEXP _nms = PROTECT(Rf_allocVector(STRSXP, 3)); _nprot++;
-    SET_STRING_ELT(_nms, 0, Rf_mkChar("candidates_n_points_n_neighbors"));
-    SET_STRING_ELT(_nms, 1, Rf_mkChar("n_candidates"));
     SET_STRING_ELT(_nms, 2, Rf_mkChar("ierr"));
     Rf_setAttrib(_out, R_NamesSymbol, _nms);
     UNPROTECT(_nprot);

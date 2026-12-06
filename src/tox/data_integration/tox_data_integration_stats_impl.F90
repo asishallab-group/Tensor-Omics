@@ -21,7 +21,7 @@ module tox_data_integration_stats_impl
     use, intrinsic :: ieee_arithmetic, only: ieee_value, ieee_quiet_nan
     use f42_random_gsl, only: rng_t, create_rng, destroy_rng, random_multiv_hypergeom, random_multinomial
     use f42_sort_impl, only: top_k_heap_push, bottom_k_heap_push
-    use tox_data_integration_jsd_impl, only: compute_consensus_divergences, calc_pmf_impl, create_mean_pmf_only_impl
+    use tox_data_integration_jsd_impl, only: compute_consensus_divergences, calc_pmf_impl, create_mean_pmf_only
     use tox_errors, only: set_ok, set_err_once, is_err, ERR_INVALID_INPUT
     M_IMPLICIT_NONE
     private
@@ -175,7 +175,7 @@ contains
             end do
 
             ! The observed consensus's arithmetic, so the two match bit for bit.
-            call create_mean_pmf_only_impl(tmp_pmfs, n_bins, n_points, n_studies, tmp_permuted_mean_pmf)
+            call create_mean_pmf_only(tmp_pmfs, n_bins, n_points, n_studies, tmp_permuted_mean_pmf)
 
             call compute_consensus_divergences(tmp_pmfs, tmp_permuted_mean_pmf, n_points, n_bins, n_bins, n_studies, &
                                                included_n_reps, mean_pmf_included_n_reps, tmp_js_divergences, &
@@ -367,7 +367,7 @@ contains
             end do
 
             ! Drawn with replacement, so the consensus changes too.
-            call create_mean_pmf_only_impl(tmp_pmfs, n_bins, n_points, n_studies, tmp_mean_pmf)
+            call create_mean_pmf_only(tmp_pmfs, n_bins, n_points, n_studies, tmp_mean_pmf)
 
             call compute_consensus_divergences(tmp_pmfs, tmp_mean_pmf, n_points, n_bins, n_bins, n_studies, &
                                                included_n_reps, mean_pmf_included_n_reps, tmp_js_divergences, &

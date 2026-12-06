@@ -7,11 +7,11 @@
 !| points of `n_neighbors` genes each.
 !| [[tox_data_integration_js_comp_test_fixed_k_search_impl(module):run_js_comp_test_parameter_search_impl(interface)]]
 !| walks the `(n_points, n_neighbors)` candidate grid of
-!| [[tox_data_integration_js_comp_test_fixed_k_search_impl(module):generate_js_comp_test_candidates_impl(interface)]]
+!| [[tox_data_integration_js_comp_test_fixed_k_search_impl(module):generate_js_comp_test_candidates(subroutine)]]
 !| from finest to coarsest and stops at the first admissible candidate whose bootstrapped JSDs
 !| have reached a plateau, by the criteria of
-!| [[tox_data_integration_js_comp_test_search_impl(module):check_plateau_condition_impl(interface)]] and
-!| [[tox_data_integration_js_comp_test_search_impl(module):check_effect_size_plateau_condition_impl(interface)]].
+!| [[tox_data_integration_js_comp_test_search_impl(module):check_plateau_condition(subroutine)]] and
+!| [[tox_data_integration_js_comp_test_search_impl(module):check_effect_size_plateau_condition(subroutine)]].
 !| `calc_js_comp_test_candidate_bounds` sizes the work arrays for a caller that allocates its own.
 module tox_data_integration_js_comp_test_fixed_k_search_impl
     use f42_safeguard
@@ -23,16 +23,16 @@ module tox_data_integration_js_comp_test_fixed_k_search_impl
                                                        sort_gene_means_per_study, sort_pooled_gene_means
     use tox_data_integration_js_comp_test_binning_impl, only: determine_fixed_k_point_bin_counts
     use tox_data_integration_js_comp_test_histograms_impl, only: build_fixed_k_histograms
-    use tox_data_integration_js_comp_test_search_impl, only: check_neighborhood_overlaps_impl, score_candidate_histograms, &
+    use tox_data_integration_js_comp_test_search_impl, only: check_neighborhood_overlaps, score_candidate_histograms, &
                                                              evaluate_admissible_candidate, select_final_candidate, &
                                                              MAX_CANDIDATE_PAIRS, NOT_COMPUTED
     M_IMPLICIT_NONE
     private
-    public :: calc_js_comp_test_candidate_bounds_impl, generate_js_comp_test_candidates_impl, &
+    public :: calc_js_comp_test_candidate_bounds_impl, generate_js_comp_test_candidates, &
              run_js_comp_test_parameter_search_impl, calc_fixed_k_n_points_range, KX_FACTORS, MAX_POINTS, MIN_POINTS, &
              GAMMA, N_POINTS_HIGH_FACTOR, N_POINTS_LOW_FRACTION, MAX_POINT_CANDIDATES
 
-    ! Tuning constants of the fixed-k candidate grid (generate_js_comp_test_candidates_impl,
+    ! Tuning constants of the fixed-k candidate grid (generate_js_comp_test_candidates,
     ! calc_fixed_k_n_points_range).
     real(real64), parameter :: KX_FACTORS(2) = [0.25_real64, 0.5_real64]
         !! Neighbor-count factors, ascending: the first gives the larger `n_neighbors` candidate
@@ -54,7 +54,7 @@ contains
     !> summary: Recommend upper bounds for the js-comp-test candidate-grid work arrays
     !| AUTHOR_LASZLO_LANG
     !| For the candidate grid of
-    !| [[tox_data_integration_js_comp_test_fixed_k_search_impl(module):generate_js_comp_test_candidates_impl(interface)]]:
+    !| [[tox_data_integration_js_comp_test_fixed_k_search_impl(module):generate_js_comp_test_candidates(subroutine)]]:
     !| `max_n_points_candidate` is exactly its largest `n_points` candidate, and
     !| `max_n_neighbors_candidate` a safe (not necessarily tight) bound on its largest `n_neighbors`.
     pure subroutine calc_js_comp_test_candidate_bounds_impl(max_n_genes_all_studies, max_n_points_candidate, &
@@ -81,7 +81,7 @@ contains
     !| the one place the code computes them (the lower bounds of the parameter search's
     !| `max_n_points_candidate` and `max_n_neighbors_candidate` write the same formula with the same
     !| constants, as a range expression cannot call a procedure; a test keeps the two in step). Internal helper, not published; public because the tests call it
-    !| directly. `generate_js_comp_test_candidates_impl` starts its GAMMA decay from these
+    !| directly. `generate_js_comp_test_candidates` starts its GAMMA decay from these
     !| values and `calc_js_comp_test_candidate_bounds_impl` sizes its bounds from them.
     pure subroutine calc_fixed_k_n_points_range(max_n_genes_all_studies, n_points_high, n_points_low)
         integer(int32), intent(in) :: max_n_genes_all_studies
@@ -104,7 +104,7 @@ contains
     !| `n_points` with up to `size(KX_FACTORS)` distinct `n_neighbors = max(1, floor(G/(f*n_points_high)))`.
     !| Duplicate values from clamping or rounding collapse, so a small enough `G` yields a single
     !| candidate. Bin counts are not part of a candidate; they are chosen per reference point later.
-    pure subroutine generate_js_comp_test_candidates_impl(max_n_genes_all_studies, candidates_n_points_n_neighbors, &
+    pure subroutine generate_js_comp_test_candidates(max_n_genes_all_studies, candidates_n_points_n_neighbors, &
                                                           n_candidates)
         integer(int32), intent(in) :: max_n_genes_all_studies
             !! Maximum number of genes across all studies
@@ -151,13 +151,13 @@ contains
             end if
             n_points_high = n_points_high*GAMMA
         end do
-    end subroutine generate_js_comp_test_candidates_impl
+    end subroutine generate_js_comp_test_candidates
 
     !> summary: Build one fixed-k candidate's neighborhoods for every study and check the first admissibility gate
     !| AUTHOR_LASZLO_LANG
     !| Pass A of the fixed-k parameter search for one candidate: builds every study's
     !| neighborhoods into `neighborhood_indices` and checks the first admissibility gate
-    !| ([[tox_data_integration_js_comp_test_search_impl(module):check_neighborhood_overlaps_impl(interface)]])
+    !| ([[tox_data_integration_js_comp_test_search_impl(module):check_neighborhood_overlaps(subroutine)]])
     !| study by study, stopping at the first study that fails it. Private helper; its
     !| explicit-shape dummies take the search's upper-bound-sized buffers whole and view their
     !| leading elements packed at the candidate's own sizes (see the parameter search).
@@ -180,7 +180,7 @@ contains
         integer(int32), intent(in) :: gene_means_perms(max_n_genes_all_studies, n_studies)
             !! Each study's sorting permutation for `gene_means`
         real(real64), intent(in) :: min_neighbor_overlap
-            !! Forwarded to check_neighborhood_overlaps_impl
+            !! Forwarded to check_neighborhood_overlaps
         integer(int32), intent(out) :: neighborhood_indices(n_neighbors, n_points, n_studies)
             !! Every study's neighbor gene indices; only the studies up to the first failing one
             !! are filled
@@ -196,7 +196,7 @@ contains
             call construct_neighborhoods_ranged_impl(n_points, x_star, max_n_genes_all_studies, gene_means(:, i_study), &
                                                      gene_means_perms(:, i_study), n_neighbors, &
                                                      neighborhood_indices(:, :, i_study), neighborhood_range)
-            call check_neighborhood_overlaps_impl(neighborhood_range, n_points, min_neighbor_overlap, &
+            call check_neighborhood_overlaps(neighborhood_range, n_points, min_neighbor_overlap, &
                                                    all_have_min_neighbor_overlap)
             if (.not. all_have_min_neighbor_overlap) exit
         end do
@@ -205,25 +205,25 @@ contains
     !> summary: Search a GAMMA-decay (n_points, n_neighbors) candidate grid for a stable JSD parameter setting
     !| AUTHOR_LASZLO_LANG
     !| Walks the candidates of
-    !| [[tox_data_integration_js_comp_test_fixed_k_search_impl(module):generate_js_comp_test_candidates_impl(interface)]]
+    !| [[tox_data_integration_js_comp_test_fixed_k_search_impl(module):generate_js_comp_test_candidates(subroutine)]]
     !| from finest to coarsest resolution. For each candidate:
     !|
     !| 1. Reference points from the pooled gene means
     !|    ([[tox_data_integration_preprocessing_impl(module):pool_means_impl(interface)]]) and every
     !|    study's neighborhoods; gate 1: consecutive neighborhoods overlap enough
-    !|    ([[tox_data_integration_js_comp_test_search_impl(module):check_neighborhood_overlaps_impl(interface)]]).
+    !|    ([[tox_data_integration_js_comp_test_search_impl(module):check_neighborhood_overlaps(subroutine)]]).
     !| 2. Per reference point, the bin-count search `bin_count_mode` names on all studies' pooled
     !|    residuals, then every study's histograms.
     !| 3. Gate 2: every study has a non-NaN residual at every point, and every consensus bin reaches
     !|    `min_residuals_per_bin`
-    !|    ([[tox_data_integration_js_comp_test_search_impl(module):check_mean_pmf_min_counts_impl(interface)]]).
+    !|    ([[tox_data_integration_js_comp_test_search_impl(module):check_mean_pmf_min_counts(subroutine)]]).
     !|    A candidate that passes both gates is *admissible*.
     !| 4. The observed global JSD per study, its bootstrap confidence interval
     !|    ([[tox_data_integration_stats_impl(module):bootstrap_histogram_impl(interface)]]),
     !|    and both plateau criteria: CI overlap with the best candidate so far
-    !|    ([[tox_data_integration_js_comp_test_search_impl(module):check_plateau_condition_impl(interface)]])
+    !|    ([[tox_data_integration_js_comp_test_search_impl(module):check_plateau_condition(subroutine)]])
     !|    and relative effect-size stability
-    !|    ([[tox_data_integration_js_comp_test_search_impl(module):check_effect_size_plateau_condition_impl(interface)]]).
+    !|    ([[tox_data_integration_js_comp_test_search_impl(module):check_effect_size_plateau_condition(subroutine)]]).
     !|    Both are always computed and traced; `plateau_mode` decides which one stops the search. A
     !|    stop by the effect-size criterion returns the candidate that triggered it.
     !|
@@ -643,7 +643,7 @@ contains
 
         pool_size = max_n_genes_all_studies*n_studies
 
-        call generate_js_comp_test_candidates_impl(max_n_genes_all_studies, candidates_n_points_n_neighbors, n_candidates)
+        call generate_js_comp_test_candidates(max_n_genes_all_studies, candidates_n_points_n_neighbors, n_candidates)
 
         ! Sort each study's own gene means (for construct_neighborhoods_ranged_impl) and the
         ! flattened, all-studies-pooled gene means (for pool_means_impl's x_star).

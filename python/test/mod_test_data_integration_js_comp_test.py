@@ -19,19 +19,10 @@ from tensor_omics import (
     estimate_bin_count_expert,
     determine_bin_count_occupancy,
     determine_bin_count_occupancy_expert,
-    determine_bin_count_occupancy_exhaustive,
-    determine_bin_count_occupancy_exhaustive_expert,
     determine_bin_count_stone,
     determine_bin_count_stone_expert,
-    generate_js_comp_test_candidates,
-    generate_adaptive_js_comp_test_candidates,
     construct_adaptive_neighborhoods,
-    check_neighborhood_overlaps,
-    check_mean_pmf_min_counts,
-    check_plateau_condition,
-    check_effect_size_plateau_condition,
     create_mean_pmf,
-    create_mean_pmf_only,
     bootstrap_histogram,
     calc_js_comp_test_candidate_bounds,
     calc_adaptive_js_comp_test_bounds,
@@ -170,48 +161,6 @@ def test_determine_bin_count_occupancy():
     assert result_nan["shared_residual_range_high"] == 0.0
 
 
-def test_determine_bin_count_occupancy_exhaustive():
-    # Call-ability and return type/shape only, per this project's testing philosophy
-    # (Fortran_Coding_Guides.pdf Sec 17.1) -- numerical correctness (including the adversarial
-    # fixture proving this routine's own reason for existing) is the Fortran suite's job
-    # (mod_test_data_integration_js_comp_test.F90's own test_occupancy_exhaustive_* tests).
-    # Unlike determine_bin_count_occupancy, this routine takes shared_residual_range_low/high and
-    # n_pooled_residuals as direct inputs rather than deriving them, so literal values are enough.
-    residuals = np.arange(-60, 60, dtype=np.float64)  # 120 values, matches a Fortran fixture
-
-    result = determine_bin_count_occupancy_exhaustive(residuals, n_pooled_residuals=120,
-                                                        shared_residual_range_low=-60.0,
-                                                        shared_residual_range_high=60.0)
-    assert isinstance(result, dict), f"expected a dict, got {type(result)}"
-    for key in ("selected_n_bins", "occupancy_failed", "min_bin_occupancy", "mean_bin_occupancy",
-                "max_bin_occupancy"):
-        assert key in result, f"missing expected output key '{key}'"
-    assert isinstance(result["occupancy_failed"], (bool, np.bool_)), \
-        f"expected occupancy_failed to be a bool, got {type(result['occupancy_failed'])}"
-    assert isinstance(result["selected_n_bins"], (int, np.integer)), \
-        f"expected selected_n_bins to be an int, got {type(result['selected_n_bins'])}"
-    assert result["selected_n_bins"] > 0, "selected_n_bins must be positive"
-    assert not result["occupancy_failed"]
-
-    # The expert entry point, given the same sorting permutation, must agree.
-    residuals_perm = (np.argsort(residuals, kind="mergesort") + 1).astype(np.int32)
-    result_expert = determine_bin_count_occupancy_exhaustive_expert(residuals, residuals_perm,
-                                                                      n_pooled_residuals=120,
-                                                                      shared_residual_range_low=-60.0,
-                                                                      shared_residual_range_high=60.0)
-    assert result_expert["selected_n_bins"] == result["selected_n_bins"], \
-        "expert entry point should agree with the plain one given the same sorted permutation"
-
-    # All-NaN pool: occupancy_failed must be True (n_pooled_residuals=0, default min_residuals_per_bin=10).
-    residuals_nan = np.full(4, np.nan, dtype=np.float64)
-    result_nan = determine_bin_count_occupancy_exhaustive(residuals_nan, n_pooled_residuals=0,
-                                                            shared_residual_range_low=0.0,
-                                                            shared_residual_range_high=0.0)
-    assert result_nan["occupancy_failed"]
-    assert result_nan["min_bin_occupancy"] == 0
-    assert result_nan["max_bin_occupancy"] == 0
-
-
 def test_determine_bin_count_stone():
     # Call-ability and return type/shape only, per this project's testing philosophy
     # (Fortran_Coding_Guides.pdf Sec 17.1) -- the numerics of Stone's rule (Theorem 2 by hand,
@@ -270,255 +219,6 @@ def test_determine_bin_count_stone():
     result_nan = determine_bin_count_stone(np.full(4, np.nan), np.array([1, 2, 1, 2], dtype=np.int32), n_studies=2,
                                            max_n_reps_all_studies=1, n_neighbors=1)
     assert result_nan["stone_failed"], "all-NaN pool must fail"
-
-
-def test_generate_js_comp_test_candidates():
-    # ============================================================
-    # Test 1 -- small-N candidate-grid collapse at its exact threshold
-    # (test_generate_js_comp_test_candidates_collapses_at_8742): with
-    # max_n_genes_all_studies=8742, n_points_high = clamp(ceil(4*sqrt(8742)), 300, 1500) = 374
-    # and n_points_low = max(300, ceil(0.2*374)) = 300; after one grid iteration n_points_high
-    # becomes 374*0.8=299.2 < 300, so every candidate the grid returns shares n_points=374.
-    # ============================================================
-    # Issue #187, Step 2.7: candidates_n_points_n_neighbors is now the routine's only
-    # DM_RESULT_SIZE_IS output, so the generated Python wrapper returns the already-trimmed
-    # array directly rather than a dict.
-    candidates = generate_js_comp_test_candidates(8742)
-    n_candidates = candidates.shape[1]
-    assert n_candidates >= 1, "Test 1 failed: expected at least one candidate"
-    assert np.all(candidates[0, :] == candidates[0, 0]), \
-        "Test 1 failed: every candidate must share the same n_points"
-    assert candidates[0, 0] == 374, f"Test 1 failed: n_points should be 374, got {candidates[0, 0]}"
-
-    # ============================================================
-    # Test 2 -- the other side of the bracket (test_generate_js_comp_test_candidates_has_two_distinct_at_8743):
-    # with max_n_genes_all_studies=8743, n_points_high=ceil(4*sqrt(8743))=375 and
-    # n_points_low=300; after one iteration n_points_high becomes 375*0.8=300.0, which is NOT
-    # less than n_points_low=300, so a second, distinct n_points=300 candidate appears.
-    # ============================================================
-    candidates2 = generate_js_comp_test_candidates(8743)
-    n_candidates2 = candidates2.shape[1]
-    n_distinct = len(set(candidates2[0, :].tolist()))
-    assert n_distinct >= 2, "Test 2 failed: expected at least two distinct n_points values"
-    assert candidates2[0, 0] == 375, f"Test 2 failed: first n_points should be 375, got {candidates2[0, 0]}"
-    assert candidates2[0, n_candidates2 - 1] == 300, \
-        f"Test 2 failed: last n_points should collapse to 300, got {candidates2[0, n_candidates2 - 1]}"
-
-    # ============================================================
-    # Test 3 -- validation (test_generate_js_comp_test_candidates_validation):
-    # max_n_genes_all_studies must be positive. Issue #187, Step 2.7: this routine's `_expert`
-    # tier no longer exists (no tmp_/work-array/permutation left in its signature once the
-    # bin-estimate side effect was removed), so this test no longer exercises it.
-    # ============================================================
-    assert_error(lambda: generate_js_comp_test_candidates(0),
-                 "Test 3 failed: expected ERR_INVALID_INPUT for max_n_genes_all_studies=0", ERR_INVALID_INPUT)
-
-
-def test_check_neighborhood_overlaps():
-    # ============================================================
-    # Test 1 -- identical ranges always pass, even at the strictest threshold
-    # (test_neighborhood_overlaps_all_pass)
-    # ============================================================
-    neighborhood_range = np.array([[1, 1, 1], [10, 10, 10]], dtype=np.int32, order='F')
-    all_pass = check_neighborhood_overlaps(neighborhood_range, min_neighbor_overlap=1.0)
-    assert all_pass, "Test 1 failed: identical ranges should always pass"
-
-    # ============================================================
-    # Test 2 -- overlap exactly at threshold passes (test_neighborhood_overlaps_exactly_at_threshold_passes):
-    # inclusive position ranges [1,10] and [6,10] share the 5 positions 6..10 of the first
-    # range's 10, so overlap = 5/10 = 0.5. The gate is overlap >= min_neighbor_overlap, so setting
-    # the threshold to that exact fraction must still pass.
-    # ============================================================
-    neighborhood_range_2 = np.array([[1, 6], [10, 10]], dtype=np.int32, order='F')
-    all_pass_2 = check_neighborhood_overlaps(neighborhood_range_2, min_neighbor_overlap=0.5)
-    assert all_pass_2, "Test 2 failed: overlap exactly at threshold must pass"
-
-    # ============================================================
-    # Test 3 -- same 5/10 overlap, threshold 0.51 > 0.5, must fail
-    # (test_neighborhood_overlaps_below_threshold_fails)
-    # ============================================================
-    all_fail = check_neighborhood_overlaps(neighborhood_range_2, min_neighbor_overlap=0.51)
-    assert not all_fail, "Test 3 failed: overlap below threshold must fail"
-
-    # ============================================================
-    # Test 4 -- the overlap counts shared positions of inclusive ranges
-    # (test_neighborhood_overlaps_counts_inclusive_positions): [5,6] and [6,7] share 1 of 2
-    # positions (0.5), [1,100] and [91,190] share 10 of 100 (exactly 0.1); both pass at those
-    # exact thresholds, and the second still fails just above, at 0.11.
-    # ============================================================
-    neighborhood_range_3 = np.array([[5, 6], [6, 7]], dtype=np.int32, order='F')
-    assert check_neighborhood_overlaps(neighborhood_range_3, min_neighbor_overlap=0.5), \
-        "Test 4 failed: [5,6]/[6,7] share 1 of 2 positions, must pass at 0.5"
-    neighborhood_range_4 = np.array([[1, 91], [100, 190]], dtype=np.int32, order='F')
-    assert check_neighborhood_overlaps(neighborhood_range_4, min_neighbor_overlap=0.1), \
-        "Test 4 failed: [1,100]/[91,190] share 10 of 100 positions, must pass at 0.1"
-    assert not check_neighborhood_overlaps(neighborhood_range_4, min_neighbor_overlap=0.11), \
-        "Test 4 failed: [1,100]/[91,190] share only 10 of 100 positions, must fail at 0.11"
-
-
-def test_check_mean_pmf_min_counts():
-    # ============================================================
-    # Test 1 -- every bin comfortably above the minimum (test_mean_pmf_min_counts_all_pass)
-    # n_bins_per_point uniformly equals n_bins (call-ability/shape only, per this file's convention)
-    # ============================================================
-    mean_pmf_counts = np.array([[10, 10], [10, 10]], dtype=np.int32, order='F')
-    n_bins_per_point = np.array([2, 2], dtype=np.int32)
-    assert check_mean_pmf_min_counts(mean_pmf_counts, n_bins_per_point, min_count=5), \
-        "Test 1 failed: all bins above minimum should pass"
-
-    # ============================================================
-    # Test 2 -- every bin equals the minimum exactly: gate is >=, must pass
-    # (test_mean_pmf_min_counts_exactly_at_threshold_passes)
-    # ============================================================
-    mean_pmf_counts_2 = np.array([[3, 3], [3, 3]], dtype=np.int32, order='F')
-    n_bins_per_point_2 = np.array([2, 2], dtype=np.int32)
-    assert check_mean_pmf_min_counts(mean_pmf_counts_2, n_bins_per_point_2, min_count=3), \
-        "Test 2 failed: count exactly at minimum must pass"
-
-    # ============================================================
-    # Test 3 -- one bin one below the minimum: gate must fail
-    # (test_mean_pmf_min_counts_below_threshold_fails)
-    # ============================================================
-    mean_pmf_counts_3 = np.array([[3, 3], [3, 2]], dtype=np.int32, order='F')
-    n_bins_per_point_3 = np.array([2, 2], dtype=np.int32)
-    assert not check_mean_pmf_min_counts(mean_pmf_counts_3, n_bins_per_point_3, min_count=3), \
-        "Test 3 failed: one bin below minimum must fail the whole gate"
-
-
-def test_check_plateau_condition():
-    # ============================================================
-    # Test 1 -- METHOD_JOIN_MIN requires every study to pass (test_check_plateau_condition_join_min_requires_all).
-    # 2-of-3 studies passing must fail; 3-of-3 must succeed.
-    # ============================================================
-    confidence_interval = np.array([[0.4, 0.4, -2.0], [0.6, 0.6, -1.0]], dtype=np.float64, order='F')
-    best_ci = np.array([[0.0, 0.0, 0.0], [1.0, 1.0, 1.0]], dtype=np.float64, order='F')
-
-    result = check_plateau_condition(confidence_interval, best_ci, best_candidate_index=0,
-                                      best_exceeded_ci_overlap_count=0, candidate_index=1,
-                                      join_method='join_min', succeeding_ci_overlap=0.9)
-    assert not result["plateau_found"], "Test 1 failed: 2-of-3 studies must not plateau"
-    # Studies 1,2 sit inside the best interval (overlap 1.0), study 3 is far outside (0.0).
-    np.testing.assert_array_almost_equal(result["ci_overlap"], [1.0, 1.0, 0.0], decimal=12)
-
-    confidence_interval[:, 2] = [0.4, 0.6]
-    best_ci_2 = np.array([[0.0, 0.0, 0.0], [1.0, 1.0, 1.0]], dtype=np.float64, order='F')
-    result2 = check_plateau_condition(confidence_interval, best_ci_2, best_candidate_index=0,
-                                       best_exceeded_ci_overlap_count=0, candidate_index=1,
-                                       join_method='join_min', succeeding_ci_overlap=0.9)
-    assert result2["plateau_found"], "Test 1 failed: 3-of-3 studies must plateau"
-    np.testing.assert_array_almost_equal(result2["ci_overlap"], [1.0, 1.0, 1.0], decimal=12)
-
-    # ============================================================
-    # Test 2 -- METHOD_JOIN_MAX succeeds once any one study passes
-    # (test_check_plateau_condition_join_max_requires_any). 0-of-3 must fail, 1-of-3 must succeed.
-    # ============================================================
-    confidence_interval_max = np.array([[-2.0, -2.0, -2.0], [-1.0, -1.0, -1.0]], dtype=np.float64, order='F')
-    best_ci_max = np.array([[0.0, 0.0, 0.0], [1.0, 1.0, 1.0]], dtype=np.float64, order='F')
-    result_max_0 = check_plateau_condition(confidence_interval_max, best_ci_max, best_candidate_index=0,
-                                            best_exceeded_ci_overlap_count=0, candidate_index=1,
-                                            join_method='join_max', succeeding_ci_overlap=0.9)
-    assert not result_max_0["plateau_found"], "Test 2 failed: 0-of-3 studies must not plateau"
-    np.testing.assert_array_almost_equal(result_max_0["ci_overlap"], [0.0, 0.0, 0.0], decimal=12)
-
-    confidence_interval_max[:, 0] = [0.4, 0.6]
-    best_ci_max_2 = np.array([[0.0, 0.0, 0.0], [1.0, 1.0, 1.0]], dtype=np.float64, order='F')
-    result_max_1 = check_plateau_condition(confidence_interval_max, best_ci_max_2, best_candidate_index=0,
-                                            best_exceeded_ci_overlap_count=0, candidate_index=1,
-                                            join_method='join_max', succeeding_ci_overlap=0.9)
-    assert result_max_1["plateau_found"], "Test 2 failed: 1-of-3 studies must plateau"
-    np.testing.assert_array_almost_equal(result_max_1["ci_overlap"], [1.0, 0.0, 0.0], decimal=12)
-
-    # ============================================================
-    # Test 3 -- METHOD_JOIN_MEDIAN succeeds once a majority pass (n_studies=3 -> threshold 2)
-    # (test_check_plateau_condition_join_median_requires_majority). 1-of-3 must fail, 2-of-3 must succeed.
-    # ============================================================
-    confidence_interval_med = np.array([[0.4, -2.0, -2.0], [0.6, -1.0, -1.0]], dtype=np.float64, order='F')
-    best_ci_med = np.array([[0.0, 0.0, 0.0], [1.0, 1.0, 1.0]], dtype=np.float64, order='F')
-    result_med_1 = check_plateau_condition(confidence_interval_med, best_ci_med, best_candidate_index=0,
-                                            best_exceeded_ci_overlap_count=0, candidate_index=1,
-                                            join_method='join_median', succeeding_ci_overlap=0.9)
-    assert not result_med_1["plateau_found"], "Test 3 failed: 1-of-3 must not plateau"
-    np.testing.assert_array_almost_equal(result_med_1["ci_overlap"], [1.0, 0.0, 0.0], decimal=12)
-
-    confidence_interval_med[:, 1] = [0.4, 0.6]
-    best_ci_med_2 = np.array([[0.0, 0.0, 0.0], [1.0, 1.0, 1.0]], dtype=np.float64, order='F')
-    result_med_2 = check_plateau_condition(confidence_interval_med, best_ci_med_2, best_candidate_index=0,
-                                            best_exceeded_ci_overlap_count=0, candidate_index=1,
-                                            join_method='join_median', succeeding_ci_overlap=0.9)
-    assert result_med_2["plateau_found"], "Test 3 failed: 2-of-3 must plateau"
-    np.testing.assert_array_almost_equal(result_med_2["ci_overlap"], [1.0, 1.0, 0.0], decimal=12)
-
-    # ============================================================
-    # Test 4 -- a candidate worse than the previous best plateaus immediately, regardless of
-    # join_method, and none of the best_* state is overwritten
-    # (test_check_plateau_condition_worse_than_previous_short_circuits).
-    # ============================================================
-    confidence_interval_worse = np.array([[-5.0, -5.0], [-4.0, -4.0]], dtype=np.float64, order='F')
-    best_ci_worse = np.array([[0.1, 0.3], [0.2, 0.4]], dtype=np.float64, order='F')
-    expected_best_ci_worse = best_ci_worse.copy()
-
-    result_worse = check_plateau_condition(confidence_interval_worse, best_ci_worse, best_candidate_index=5,
-                                            best_exceeded_ci_overlap_count=2, candidate_index=9,
-                                            join_method='join_min', succeeding_ci_overlap=0.5)
-    assert result_worse["plateau_found"], "Test 4 failed: a worse candidate must plateau immediately"
-    assert result_worse["best_candidate_index"] == 5, "Test 4 failed: best_candidate_index must not be overwritten"
-    assert result_worse["best_exceeded_ci_overlap_count"] == 2, \
-        "Test 4 failed: best_exceeded_ci_overlap_count must not be overwritten"
-    np.testing.assert_array_almost_equal(best_ci_worse, expected_best_ci_worse, decimal=12)
-    # The overlaps are still reported on the worse-than-best shortcut.
-    np.testing.assert_array_almost_equal(result_worse["ci_overlap"], [0.0, 0.0], decimal=12)
-
-    # ============================================================
-    # Test 5 -- fractional overlaps (test_check_plateau_condition_ci_overlap_fractional_values):
-    # against the best interval [0, 1], [0.4, 0.6] lies inside (1.0), [-0.5, 0.5] shares half of
-    # its width (0.5), [-2, -1] shares nothing (0.0), and [0, 2] is twice as wide as the best
-    # interval, so only half of the candidate is covered (0.5: the candidate's width is the denominator).
-    # ============================================================
-    confidence_interval_frac = np.array([[0.4, -0.5, -2.0, 0.0], [0.6, 0.5, -1.0, 2.0]], dtype=np.float64, order='F')
-    best_ci_frac = np.array([[0.0] * 4, [1.0] * 4], dtype=np.float64, order='F')
-    result_frac = check_plateau_condition(confidence_interval_frac, best_ci_frac, best_candidate_index=0,
-                                           best_exceeded_ci_overlap_count=0, candidate_index=1,
-                                           join_method='join_min', succeeding_ci_overlap=0.9)
-    np.testing.assert_array_almost_equal(result_frac["ci_overlap"], [1.0, 0.5, 0.0, 0.5], decimal=12)
-
-
-def test_check_effect_size_plateau_condition():
-    # Call-ability and return type/shape (Fortran_Coding_Guides.pdf Sec 17.1); the counting rules
-    # themselves are the Fortran suite's test_effect_size_plateau_* tests.
-    # ============================================================
-    # Test 1 -- first admissible candidate (test_effect_size_plateau_first_candidate_no_delta):
-    # no transition, so delta/delta_median/delta_max are the documented -1.0 and the count resets.
-    # ============================================================
-    result = check_effect_size_plateau_condition(np.array([0.1, 0.2]), np.array([0.0, 0.0]), has_previous=False,
-                                                 delta_median_threshold=0.05, delta_max_threshold=0.10,
-                                                 delta_epsilon=1.0e-10, delta_min_consecutive_transitions=2,
-                                                 n_consecutive_ok=5)
-    assert isinstance(result, dict), f"expected a dict, got {type(result)}"
-    assert isinstance(result["delta"], np.ndarray), f"expected an ndarray, got {type(result['delta'])}"
-    assert result["delta"].dtype == np.float64, f"expected float64, got {result['delta'].dtype}"
-    assert result["delta"].shape == (2,), f"expected shape (2,), got {result['delta'].shape}"
-    np.testing.assert_array_equal(result["delta"], [-1.0, -1.0])
-    assert result["delta_median"] == -1.0 and result["delta_max"] == -1.0, "Test 1 failed: expected the -1.0 sentinel"
-    assert result["n_consecutive_ok"] == 0, "Test 1 failed: n_consecutive_ok must reset to 0"
-    assert not result["plateau_found"], "Test 1 failed: no plateau on the first admissible candidate"
-
-    # ============================================================
-    # Test 2 -- a qualifying transition (|0.101 - 0.100| / 0.100 = 0.01 for both studies): one alone
-    # is not enough (test_effect_size_plateau_single_transition_insufficient), the second in a row
-    # is (test_effect_size_plateau_two_consecutive_transitions).
-    # ============================================================
-    for n_ok_before, plateau_expected in ((0, False), (1, True)):
-        result = check_effect_size_plateau_condition(np.array([0.101, 0.101]), np.array([0.100, 0.100]),
-                                                     has_previous=True, delta_median_threshold=0.05,
-                                                     delta_max_threshold=0.10, delta_epsilon=1.0e-10,
-                                                     delta_min_consecutive_transitions=2,
-                                                     n_consecutive_ok=n_ok_before)
-        assert result["n_consecutive_ok"] == n_ok_before + 1, \
-            f"Test 2 failed: expected n_consecutive_ok={n_ok_before + 1}, got {result['n_consecutive_ok']}"
-        assert bool(result["plateau_found"]) == plateau_expected, \
-            f"Test 2 failed: plateau_found should be {plateau_expected} after {n_ok_before + 1} transition(s)"
-        assert isinstance(result["delta_median"], float) and isinstance(result["delta_max"], float), \
-            "Test 2 failed: delta_median and delta_max must be floats"
 
 
 def test_create_mean_pmf():
@@ -581,23 +281,6 @@ def test_create_mean_pmf():
     counts_neg = np.array([[[-1]]], dtype=np.int32, order='F')
     assert_error(lambda: create_mean_pmf(pmfs_ok, counts_neg, included_n_reps_bad),
                  "Test 3 failed: expected ERR_INVALID_INPUT for negative count", ERR_INVALID_INPUT)
-
-
-def test_create_mean_pmf_only():
-    # `create_mean_pmf_only` must produce exactly the same mean_pmf as `create_mean_pmf`
-    # (test_create_mean_pmf_only_matches_create_mean_pmf).
-    pmfs = np.zeros((1, 2, 2), dtype=np.float64, order='F')
-    pmfs[0, :, 0] = [0.3, 0.7]
-    pmfs[0, :, 1] = [0.5, 0.5]
-    counts = np.zeros((1, 2, 2), dtype=np.int32, order='F')
-    counts[0, :, 0] = [3, 7]
-    counts[0, :, 1] = [5, 5]
-    included_n_reps = np.array([[10, 10]], dtype=np.int32, order='F')
-
-    full = create_mean_pmf(pmfs, counts, included_n_reps)
-    only = create_mean_pmf_only(pmfs)
-
-    np.testing.assert_array_almost_equal(only, full["mean_pmf"], decimal=12)
 
 
 def test_bootstrap_histogram():
@@ -700,15 +383,11 @@ def test_bootstrap_histogram_rejects_zero_included_n_reps():
 def test_calc_js_comp_test_candidate_bounds():
     # Cross-check against the already-verified candidate-grid collapse fixture: with
     # max_n_genes_all_studies=8742 the grid's first (largest) n_points candidate is 374
-    # (see test_generate_js_comp_test_candidates), and `max_n_points_candidate` is documented
-    # as being exactly that value.
+    # (see test_generate_js_comp_test_candidates in the Fortran suite), and `max_n_points_candidate`
+    # is documented as being exactly that value.
     bounds = calc_js_comp_test_candidate_bounds(8742)
     assert bounds["max_n_points_candidate"] == 374, \
         f"expected max_n_points_candidate=374, got {bounds['max_n_points_candidate']}"
-
-    candidates = generate_js_comp_test_candidates(8742)
-    assert bounds["max_n_neighbors_candidate"] >= int(np.max(candidates[1, :])), \
-        "max_n_neighbors_candidate must be a safe upper bound on the grid's n_neighbors"
 
     assert_error(lambda: calc_js_comp_test_candidate_bounds(0),
                  "expected ERR_INVALID_INPUT for max_n_genes_all_studies=0", ERR_INVALID_INPUT)
@@ -1181,22 +860,6 @@ def test_run_js_comp_test_rejects_empty_study():
         call()
     except ToxError as error:
         assert error.argument is None, f"expected no argument named, got {error.argument!r}"
-
-
-def test_generate_adaptive_js_comp_test_candidates():
-    # Call-ability, return type/shape and non-error only -- the hand-derived sequences are the
-    # Fortran suite's job (test_adaptive_candidates_*). G=2000, S=2 must not collapse to a single
-    # candidate the way the fixed-k grid does at this size.
-    candidates = generate_adaptive_js_comp_test_candidates(2000, 2)
-    assert isinstance(candidates, np.ndarray), f"expected an ndarray, got {type(candidates)}"
-    assert candidates.dtype == np.int32, f"expected int32, got {candidates.dtype}"
-    assert candidates.ndim == 2 and candidates.shape[0] == 3, f"expected shape (3, n), got {candidates.shape}"
-    assert 8 <= candidates.shape[1] <= 16, f"expected 8..16 candidates, got {candidates.shape[1]}"
-
-    assert_error(lambda: generate_adaptive_js_comp_test_candidates(0, 2),
-                 "expected ERR_INVALID_INPUT for max_n_genes_all_studies=0", ERR_INVALID_INPUT)
-    assert_error(lambda: generate_adaptive_js_comp_test_candidates(2000, 0),
-                 "expected ERR_INVALID_INPUT for n_studies=0", ERR_INVALID_INPUT)
 
 
 def test_calc_adaptive_js_comp_test_bounds():

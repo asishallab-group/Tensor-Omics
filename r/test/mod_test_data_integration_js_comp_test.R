@@ -112,46 +112,6 @@ test_determine_bin_count_occupancy <- function() {
   assert_equal_numeric(out_nan$shared_residual_range_high, 0.0, msg = "expected shared_residual_range_high=0")
 }
 
-test_determine_bin_count_occupancy_exhaustive <- function() {
-  # Call-ability and return type/shape only, per this project's testing philosophy
-  # (Fortran_Coding_Guides.pdf Sec 17.1) -- numerical correctness (including the adversarial
-  # fixture proving this routine's own reason for existing) is the Fortran suite's job
-  # (mod_test_data_integration_js_comp_test.F90's own test_occupancy_exhaustive_* tests).
-  # Unlike determine_bin_count_occupancy, this routine takes shared_residual_range_low/high and
-  # n_pooled_residuals as direct inputs rather than deriving them, so literal values are enough.
-  residuals <- seq(-60, 59, by = 1) # 120 values, matches a Fortran fixture
-
-  out <- determine_bin_count_occupancy_exhaustive(residuals, n_pooled_residuals = 120L,
-                                                    shared_residual_range_low = -60.0,
-                                                    shared_residual_range_high = 60.0)
-  for (key in c("selected_n_bins", "occupancy_failed", "min_bin_occupancy", "mean_bin_occupancy",
-                "max_bin_occupancy")) {
-    assert_true(key %in% names(out), paste0("missing expected output key '", key, "'"))
-  }
-  assert_true(is.logical(out$occupancy_failed), "occupancy_failed should be logical")
-  assert_true(is.numeric(out$selected_n_bins), "selected_n_bins should be numeric")
-  assert_true(as.integer(out$selected_n_bins) > 0L, "selected_n_bins must be positive")
-  assert_true(!out$occupancy_failed, "occupancy should not fail on this dense fixture")
-
-  # The expert entry point, given the same sorting permutation, must agree.
-  residuals_perm <- order(residuals)
-  out_expert <- determine_bin_count_occupancy_exhaustive_expert(residuals, residuals_perm,
-                                                                  n_pooled_residuals = 120L,
-                                                                  shared_residual_range_low = -60.0,
-                                                                  shared_residual_range_high = 60.0)
-  assert_equal_int(as.integer(out_expert$selected_n_bins), as.integer(out$selected_n_bins),
-                    "expert entry point should agree with the plain one given the same sorted permutation")
-
-  # All-NaN pool: occupancy_failed must be TRUE (n_pooled_residuals=0, default min_residuals_per_bin=10).
-  residuals_nan <- rep(NaN, 4)
-  out_nan <- determine_bin_count_occupancy_exhaustive(residuals_nan, n_pooled_residuals = 0L,
-                                                        shared_residual_range_low = 0.0,
-                                                        shared_residual_range_high = 0.0)
-  assert_true(out_nan$occupancy_failed, "all-NaN pool must FAIL")
-  assert_equal_int(as.integer(out_nan$min_bin_occupancy), 0L, "expected min_bin_occupancy=0")
-  assert_equal_int(as.integer(out_nan$max_bin_occupancy), 0L, "expected max_bin_occupancy=0")
-}
-
 test_determine_bin_count_stone <- function() {
   # Call-ability and return type/shape only, per this project's testing philosophy
   # (Fortran_Coding_Guides.pdf Sec 17.1) -- the numerics of Stone's rule are the Fortran suite's
@@ -205,244 +165,6 @@ test_determine_bin_count_stone <- function() {
   out_nan <- determine_bin_count_stone(rep(NaN, 4), c(1L, 2L, 1L, 2L), n_studies = 2L,
                                        max_n_reps_all_studies = 1L, n_neighbors = 1L)
   assert_true(out_nan$stone_failed, "all-NaN pool must fail")
-}
-
-test_generate_js_comp_test_candidates <- function() {
-  # ============================================================
-  # Test 1 -- small-N candidate-grid collapse at its exact threshold
-  # (test_generate_js_comp_test_candidates_collapses_at_8742): every candidate shares n_points=374.
-  # ============================================================
-  candidates <- generate_js_comp_test_candidates(8742L)
-  # Issue #187, Step 2.7: `candidates_n_points_n_neighbors` is now the routine's only
-  # DM_RESULT_SIZE_IS output, so the generated R wrapper's own bracket slice
-  # (`[, seq_len(n_candidates), drop = FALSE]`) already returns it correctly trimmed by column --
-  # no manual re-slicing needed (contrast the old n_bins_candidates-vs-head() workaround this test
-  # used to need, now gone along with n_bins_candidates itself).
-  n_candidates <- ncol(candidates)
-  assert_true(n_candidates >= 1, "Test 1 failed: expected at least one candidate")
-  assert_true(all(candidates[1, ] == candidates[1, 1]),
-              "Test 1 failed: every candidate must share the same n_points")
-  assert_equal_int(as.integer(candidates[1, 1]), 374L, "Test 1 failed: n_points should be 374")
-
-  # ============================================================
-  # Test 2 -- the other side of the bracket (test_generate_js_comp_test_candidates_has_two_distinct_at_8743):
-  # at least two distinct n_points values, first=375, last=300.
-  # ============================================================
-  candidates2 <- generate_js_comp_test_candidates(8743L)
-  n_candidates2 <- ncol(candidates2)
-  n_distinct <- length(unique(candidates2[1, ]))
-  assert_true(n_distinct >= 2, "Test 2 failed: expected at least two distinct n_points values")
-  assert_equal_int(as.integer(candidates2[1, 1]), 375L, "Test 2 failed: first n_points should be 375")
-  assert_equal_int(as.integer(candidates2[1, n_candidates2]), 300L,
-                    "Test 2 failed: last n_points should collapse to 300")
-
-  # ============================================================
-  # Test 3 -- validation (test_generate_js_comp_test_candidates_validation). Issue #187, Step 2.7:
-  # this routine's `_expert` tier no longer exists (no tmp_/work-array/permutation left in its
-  # signature once the bin-estimate side effect was removed), so this test no longer exercises it.
-  # ============================================================
-  assert_error(
-    generate_js_comp_test_candidates(0L),
-    "Test 3 failed: expected ERR_INVALID_INPUT for max_n_genes_all_studies=0", ERR_INVALID_INPUT
-  )
-}
-
-test_check_neighborhood_overlaps <- function() {
-  # ============================================================
-  # Test 1 -- identical ranges always pass (test_neighborhood_overlaps_all_pass)
-  # ============================================================
-  neighborhood_range <- matrix(c(1, 10, 1, 10, 1, 10), nrow = 2)
-  assert_true(check_neighborhood_overlaps(neighborhood_range, min_neighbor_overlap = 1.0),
-              "Test 1 failed: identical ranges should always pass")
-
-  # ============================================================
-  # Test 2 -- overlap exactly at threshold passes (test_neighborhood_overlaps_exactly_at_threshold_passes):
-  # inclusive position ranges [1,10] and [6,10] share the 5 positions 6..10 of the first range's
-  # 10, so overlap = 5/10 = 0.5.
-  # ============================================================
-  neighborhood_range_2 <- matrix(c(1, 10, 6, 10), nrow = 2)
-  assert_true(check_neighborhood_overlaps(neighborhood_range_2, min_neighbor_overlap = 0.5),
-              "Test 2 failed: overlap exactly at threshold must pass")
-
-  # ============================================================
-  # Test 3 -- same 5/10 overlap, threshold 0.51 > 0.5, must fail
-  # (test_neighborhood_overlaps_below_threshold_fails)
-  # ============================================================
-  assert_false(check_neighborhood_overlaps(neighborhood_range_2, min_neighbor_overlap = 0.51),
-               "Test 3 failed: overlap below threshold must fail")
-
-  # ============================================================
-  # Test 4 -- the overlap counts shared positions of inclusive ranges
-  # (test_neighborhood_overlaps_counts_inclusive_positions): [5,6] and [6,7] share 1 of 2
-  # positions (0.5), [1,100] and [91,190] share 10 of 100 (exactly 0.1); both pass at those
-  # exact thresholds, and the second still fails just above, at 0.11.
-  # ============================================================
-  neighborhood_range_3 <- matrix(c(5, 6, 6, 7), nrow = 2)
-  assert_true(check_neighborhood_overlaps(neighborhood_range_3, min_neighbor_overlap = 0.5),
-              "Test 4 failed: [5,6]/[6,7] share 1 of 2 positions, must pass at 0.5")
-  neighborhood_range_4 <- matrix(c(1, 100, 91, 190), nrow = 2)
-  assert_true(check_neighborhood_overlaps(neighborhood_range_4, min_neighbor_overlap = 0.1),
-              "Test 4 failed: [1,100]/[91,190] share 10 of 100 positions, must pass at 0.1")
-  assert_false(check_neighborhood_overlaps(neighborhood_range_4, min_neighbor_overlap = 0.11),
-               "Test 4 failed: [1,100]/[91,190] share only 10 of 100 positions, must fail at 0.11")
-}
-
-test_check_mean_pmf_min_counts <- function() {
-  # Test 1 -- all pass (test_mean_pmf_min_counts_all_pass)
-  # n_bins_per_point uniformly equals n_bins (call-ability/shape only, per this file's convention)
-  mean_pmf_counts <- matrix(c(10, 10, 10, 10), nrow = 2)
-  assert_true(check_mean_pmf_min_counts(mean_pmf_counts, n_bins_per_point = c(2L, 2L), min_count = 5L),
-              "Test 1 failed: all bins above minimum should pass")
-
-  # Test 2 -- exactly at threshold passes (test_mean_pmf_min_counts_exactly_at_threshold_passes)
-  mean_pmf_counts_2 <- matrix(c(3, 3, 3, 3), nrow = 2)
-  assert_true(check_mean_pmf_min_counts(mean_pmf_counts_2, n_bins_per_point = c(2L, 2L), min_count = 3L),
-              "Test 2 failed: count exactly at minimum must pass")
-
-  # Test 3 -- one bin below threshold fails (test_mean_pmf_min_counts_below_threshold_fails)
-  mean_pmf_counts_3 <- matrix(c(3, 3, 3, 2), nrow = 2)
-  assert_false(check_mean_pmf_min_counts(mean_pmf_counts_3, n_bins_per_point = c(2L, 2L), min_count = 3L),
-               "Test 3 failed: one bin below minimum must fail the whole gate")
-}
-
-test_check_plateau_condition <- function() {
-  # ============================================================
-  # Test 1 -- METHOD_JOIN_MIN requires every study to pass (test_check_plateau_condition_join_min_requires_all).
-  # 2-of-3 studies passing must fail; 3-of-3 must succeed.
-  # ============================================================
-  confidence_interval <- matrix(c(0.4, 0.6, 0.4, 0.6, -2.0, -1.0), nrow = 2)
-  best_ci <- matrix(c(0.0, 1.0, 0.0, 1.0, 0.0, 1.0), nrow = 2)
-
-  result <- check_plateau_condition(confidence_interval, best_ci, best_candidate_index = 0L,
-                                     best_exceeded_ci_overlap_count = 0L, candidate_index = 1L,
-                                     join_method = "join_min", succeeding_ci_overlap = 0.9)
-  assert_false(result$plateau_found, "Test 1 failed: 2-of-3 studies must not plateau")
-  # Studies 1,2 sit inside the best interval (overlap 1.0), study 3 is far outside (0.0).
-  assert_equal_numeric(as.numeric(result$ci_overlap), c(1.0, 1.0, 0.0), TOL, "Test 1 failed: ci_overlap of 2-of-3")
-
-  confidence_interval[, 3] <- c(0.4, 0.6)
-  best_ci_2 <- matrix(c(0.0, 1.0, 0.0, 1.0, 0.0, 1.0), nrow = 2)
-  result2 <- check_plateau_condition(confidence_interval, best_ci_2, best_candidate_index = 0L,
-                                      best_exceeded_ci_overlap_count = 0L, candidate_index = 1L,
-                                      join_method = "join_min", succeeding_ci_overlap = 0.9)
-  assert_true(result2$plateau_found, "Test 1 failed: 3-of-3 studies must plateau")
-  assert_equal_numeric(as.numeric(result2$ci_overlap), c(1.0, 1.0, 1.0), TOL, "Test 1 failed: ci_overlap of 3-of-3")
-
-  # ============================================================
-  # Test 2 -- METHOD_JOIN_MAX succeeds once any one study passes
-  # (test_check_plateau_condition_join_max_requires_any). 0-of-3 must fail, 1-of-3 must succeed.
-  # ============================================================
-  confidence_interval_max <- matrix(c(-2.0, -1.0, -2.0, -1.0, -2.0, -1.0), nrow = 2)
-  best_ci_max <- matrix(c(0.0, 1.0, 0.0, 1.0, 0.0, 1.0), nrow = 2)
-  result_max_0 <- check_plateau_condition(confidence_interval_max, best_ci_max, best_candidate_index = 0L,
-                                           best_exceeded_ci_overlap_count = 0L, candidate_index = 1L,
-                                           join_method = "join_max", succeeding_ci_overlap = 0.9)
-  assert_false(result_max_0$plateau_found, "Test 2 failed: 0-of-3 studies must not plateau")
-  assert_equal_numeric(as.numeric(result_max_0$ci_overlap), c(0.0, 0.0, 0.0), TOL, "Test 2 failed: ci_overlap of 0-of-3")
-
-  confidence_interval_max[, 1] <- c(0.4, 0.6)
-  best_ci_max_2 <- matrix(c(0.0, 1.0, 0.0, 1.0, 0.0, 1.0), nrow = 2)
-  result_max_1 <- check_plateau_condition(confidence_interval_max, best_ci_max_2, best_candidate_index = 0L,
-                                           best_exceeded_ci_overlap_count = 0L, candidate_index = 1L,
-                                           join_method = "join_max", succeeding_ci_overlap = 0.9)
-  assert_true(result_max_1$plateau_found, "Test 2 failed: 1-of-3 studies must plateau")
-  assert_equal_numeric(as.numeric(result_max_1$ci_overlap), c(1.0, 0.0, 0.0), TOL, "Test 2 failed: ci_overlap of 1-of-3")
-
-  # ============================================================
-  # Test 3 -- METHOD_JOIN_MEDIAN succeeds once a majority pass (n_studies=3 -> threshold 2)
-  # (test_check_plateau_condition_join_median_requires_majority). 1-of-3 fails, 2-of-3 succeeds.
-  # ============================================================
-  confidence_interval_med <- matrix(c(0.4, 0.6, -2.0, -1.0, -2.0, -1.0), nrow = 2)
-  best_ci_med <- matrix(c(0.0, 1.0, 0.0, 1.0, 0.0, 1.0), nrow = 2)
-  result_med_1 <- check_plateau_condition(confidence_interval_med, best_ci_med, best_candidate_index = 0L,
-                                           best_exceeded_ci_overlap_count = 0L, candidate_index = 1L,
-                                           join_method = "join_median", succeeding_ci_overlap = 0.9)
-  assert_false(result_med_1$plateau_found, "Test 3 failed: 1-of-3 must not plateau")
-  assert_equal_numeric(as.numeric(result_med_1$ci_overlap), c(1.0, 0.0, 0.0), TOL, "Test 3 failed: ci_overlap of 1-of-3")
-
-  confidence_interval_med[, 2] <- c(0.4, 0.6)
-  best_ci_med_2 <- matrix(c(0.0, 1.0, 0.0, 1.0, 0.0, 1.0), nrow = 2)
-  result_med_2 <- check_plateau_condition(confidence_interval_med, best_ci_med_2, best_candidate_index = 0L,
-                                           best_exceeded_ci_overlap_count = 0L, candidate_index = 1L,
-                                           join_method = "join_median", succeeding_ci_overlap = 0.9)
-  assert_true(result_med_2$plateau_found, "Test 3 failed: 2-of-3 must plateau")
-  assert_equal_numeric(as.numeric(result_med_2$ci_overlap), c(1.0, 1.0, 0.0), TOL, "Test 3 failed: ci_overlap of 2-of-3")
-
-  # ============================================================
-  # Test 4 -- a candidate worse than the previous best plateaus immediately, and none of the
-  # best_* state is overwritten (test_check_plateau_condition_worse_than_previous_short_circuits).
-  # ============================================================
-  confidence_interval_worse <- matrix(c(-5.0, -4.0, -5.0, -4.0), nrow = 2)
-  best_ci_worse <- matrix(c(0.1, 0.2, 0.3, 0.4), nrow = 2)
-  expected_best_ci_worse <- best_ci_worse
-
-  result_worse <- check_plateau_condition(confidence_interval_worse, best_ci_worse, best_candidate_index = 5L,
-                                           best_exceeded_ci_overlap_count = 2L, candidate_index = 9L,
-                                           join_method = "join_min", succeeding_ci_overlap = 0.5)
-  assert_true(result_worse$plateau_found, "Test 4 failed: a worse candidate must plateau immediately")
-  assert_equal_int(as.integer(result_worse$best_candidate_index), 5L,
-                    "Test 4 failed: best_candidate_index must not be overwritten")
-  assert_equal_int(as.integer(result_worse$best_exceeded_ci_overlap_count), 2L,
-                    "Test 4 failed: best_exceeded_ci_overlap_count must not be overwritten")
-  assert_equal_numeric(best_ci_worse, expected_best_ci_worse, TOL,
-                        "Test 4 failed: best_candidate_pair_confidence_interval must not be overwritten")
-  # The overlaps are still reported on the worse-than-best shortcut.
-  assert_equal_numeric(as.numeric(result_worse$ci_overlap), c(0.0, 0.0), TOL, "Test 4 failed: ci_overlap still reported")
-
-  # ============================================================
-  # Test 5 -- fractional overlaps (test_check_plateau_condition_ci_overlap_fractional_values):
-  # against the best interval [0, 1], [0.4, 0.6] lies inside (1.0), [-0.5, 0.5] shares half of its
-  # width (0.5), [-2, -1] shares nothing (0.0), and [0, 2] is twice as wide as the best interval,
-  # so only half of the candidate is covered (0.5: the candidate's width is the denominator).
-  # ============================================================
-  confidence_interval_frac <- matrix(c(0.4, 0.6, -0.5, 0.5, -2.0, -1.0, 0.0, 2.0), nrow = 2)
-  best_ci_frac <- matrix(c(0.0, 1.0, 0.0, 1.0, 0.0, 1.0, 0.0, 1.0), nrow = 2)
-  result_frac <- check_plateau_condition(confidence_interval_frac, best_ci_frac, best_candidate_index = 0L,
-                                          best_exceeded_ci_overlap_count = 0L, candidate_index = 1L,
-                                          join_method = "join_min", succeeding_ci_overlap = 0.9)
-  assert_equal_numeric(as.numeric(result_frac$ci_overlap), c(1.0, 0.5, 0.0, 0.5), TOL,
-                        "Test 5 failed: fractional ci_overlap values")
-}
-
-test_check_effect_size_plateau_condition <- function() {
-  # Call-ability and return type/shape (Fortran_Coding_Guides.pdf Sec 17.1); the counting rules
-  # themselves are the Fortran suite's test_effect_size_plateau_* tests.
-  # ============================================================
-  # Test 1 -- first admissible candidate (test_effect_size_plateau_first_candidate_no_delta):
-  # no transition, so delta/delta_median/delta_max are the documented -1.0 and the count resets.
-  # ============================================================
-  result <- check_effect_size_plateau_condition(c(0.1, 0.2), c(0.0, 0.0), has_previous = FALSE,
-                                                delta_median_threshold = 0.05, delta_max_threshold = 0.10,
-                                                delta_epsilon = 1.0e-10, delta_min_consecutive_transitions = 2L,
-                                                n_consecutive_ok = 5L)
-  assert_true(is.list(result), "expected a named list")
-  assert_true(is.numeric(result$delta), "expected delta to be numeric")
-  assert_equal_int(length(result$delta), 2L, "expected delta of length n_studies")
-  assert_equal_numeric(as.numeric(result$delta), c(-1.0, -1.0), TOL, "Test 1 failed: delta is the -1.0 sentinel")
-  assert_equal_numeric(c(result$delta_median, result$delta_max), c(-1.0, -1.0), TOL,
-                       "Test 1 failed: delta_median and delta_max are the -1.0 sentinel")
-  assert_equal_int(as.integer(result$n_consecutive_ok), 0L, "Test 1 failed: n_consecutive_ok must reset to 0")
-  assert_false(result$plateau_found, "Test 1 failed: no plateau on the first admissible candidate")
-
-  # ============================================================
-  # Test 2 -- a qualifying transition (|0.101 - 0.100| / 0.100 = 0.01 for both studies): one alone
-  # is not enough (test_effect_size_plateau_single_transition_insufficient), the second in a row
-  # is (test_effect_size_plateau_two_consecutive_transitions).
-  # ============================================================
-  for (n_ok_before in 0:1) {
-    result <- check_effect_size_plateau_condition(c(0.101, 0.101), c(0.100, 0.100), has_previous = TRUE,
-                                                  delta_median_threshold = 0.05, delta_max_threshold = 0.10,
-                                                  delta_epsilon = 1.0e-10, delta_min_consecutive_transitions = 2L,
-                                                  n_consecutive_ok = n_ok_before)
-    assert_equal_int(as.integer(result$n_consecutive_ok), n_ok_before + 1L,
-                     paste("Test 2 failed: n_consecutive_ok after", n_ok_before + 1L, "transition(s)"))
-    assert_true(is.logical(result$plateau_found) && length(result$plateau_found) == 1,
-                "Test 2 failed: plateau_found must be a single logical")
-    assert_true(identical(result$plateau_found, n_ok_before == 1L),
-                paste("Test 2 failed: plateau_found after", n_ok_before + 1L, "transition(s)"))
-    assert_true(is.numeric(result$delta_median) && is.numeric(result$delta_max),
-                "Test 2 failed: delta_median and delta_max must be numeric")
-  }
 }
 
 test_create_mean_pmf <- function() {
@@ -507,23 +229,6 @@ test_create_mean_pmf <- function() {
 
 # small helper: base R has no built-in string concatenation infix
 `%+%` <- function(a, b) paste0(a, b)
-
-test_create_mean_pmf_only <- function() {
-  # `create_mean_pmf_only` must produce exactly the same mean_pmf as `create_mean_pmf`
-  # (test_create_mean_pmf_only_matches_create_mean_pmf).
-  pmfs <- array(0, dim = c(1, 2, 2))
-  pmfs[1, , 1] <- c(0.3, 0.7)
-  pmfs[1, , 2] <- c(0.5, 0.5)
-  counts <- array(0L, dim = c(1, 2, 2))
-  counts[1, , 1] <- c(3L, 7L)
-  counts[1, , 2] <- c(5L, 5L)
-  included_n_reps <- matrix(c(10L, 10L), nrow = 1)
-
-  full <- create_mean_pmf(pmfs, counts, included_n_reps)
-  only <- create_mean_pmf_only(pmfs)
-
-  assert_equal_numeric(only, full$mean_pmf, TOL, "mean_pmf mismatch between create_mean_pmf and create_mean_pmf_only")
-}
 
 test_bootstrap_histogram <- function() {
   # ============================================================
@@ -618,16 +323,11 @@ test_bootstrap_histogram_rejects_zero_included_n_reps <- function() {
 
 test_calc_js_comp_test_candidate_bounds <- function() {
   # Cross-check against the already-verified candidate-grid collapse fixture: with
-  # max_n_genes_all_studies=8742 the grid's first (largest) n_points candidate is 374, and
-  # `max_n_points_candidate` is documented as being exactly that value.
+  # max_n_genes_all_studies=8742 the grid's first (largest) n_points candidate is 374 (see
+  # test_generate_js_comp_test_candidates in the Fortran suite), and `max_n_points_candidate` is
+  # documented as being exactly that value.
   bounds <- calc_js_comp_test_candidate_bounds(8742L)
   assert_equal_int(as.integer(bounds$max_n_points_candidate), 374L, "expected max_n_points_candidate=374")
-
-  # Issue #187, Step 2.7: generate_js_comp_test_candidates now returns the already-correctly-
-  # trimmed matrix directly (see the NOTE in test_generate_js_comp_test_candidates).
-  candidates <- generate_js_comp_test_candidates(8742L)
-  assert_true(bounds$max_n_neighbors_candidate >= max(candidates[2, ]),
-              "max_n_neighbors_candidate must be a safe upper bound on the grid's n_neighbors")
 
   assert_error(calc_js_comp_test_candidate_bounds(0L),
                "expected ERR_INVALID_INPUT for max_n_genes_all_studies=0", ERR_INVALID_INPUT)
@@ -1091,22 +791,6 @@ test_run_js_comp_test_rejects_empty_study <- function() {
   assert_error(call(), "expected ERR_INVALID_INPUT for a study without any non-NaN residual", ERR_INVALID_INPUT)
   err <- tryCatch({ call(); NULL }, error = function(e) e)
   assert_true(is.na(err$argument), "expected no argument named")
-}
-
-test_generate_adaptive_js_comp_test_candidates <- function() {
-  # Call-ability, return type/shape and non-error only -- the hand-derived sequences are the
-  # Fortran suite's job (test_adaptive_candidates_*). G=2000, S=2 must not collapse to a single
-  # candidate the way the fixed-k grid does at this size.
-  candidates <- generate_adaptive_js_comp_test_candidates(2000L, 2L)
-  assert_true(is.matrix(candidates), "expected a matrix")
-  assert_true(is.integer(candidates), "expected an integer matrix")
-  assert_equal_int(nrow(candidates), 3L, "expected 3 rows (k_start, k_step, k_max)")
-  assert_true(ncol(candidates) >= 8 && ncol(candidates) <= 16, "expected 8..16 candidates")
-
-  assert_error(generate_adaptive_js_comp_test_candidates(0L, 2L),
-               "expected ERR_INVALID_INPUT for max_n_genes_all_studies=0", ERR_INVALID_INPUT)
-  assert_error(generate_adaptive_js_comp_test_candidates(2000L, 0L),
-               "expected ERR_INVALID_INPUT for n_studies=0", ERR_INVALID_INPUT)
 }
 
 test_calc_adaptive_js_comp_test_bounds <- function() {

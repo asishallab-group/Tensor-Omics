@@ -15,19 +15,19 @@ module mod_test_data_integration_js_comp_test
     use tox_data_integration_js_comp_test, only: estimate_bin_count, determine_bin_count_occupancy, &
                                                   determine_bin_count_occupancy_expert, &
                                                   determine_bin_count_stone, determine_bin_count_stone_expert, &
-                                                  determine_bin_count_occupancy_exhaustive, &
-                                                  check_neighborhood_overlaps, check_mean_pmf_min_counts, &
-                                                  check_plateau_condition, &
-                                                  check_effect_size_plateau_condition, run_js_comp_test, &
-                                                  run_js_comp_test_expert, &
+                                                  run_js_comp_test, run_js_comp_test_expert, &
                                                   run_js_comp_test_adaptive
-    use tox_data_integration_js_comp_test_fixed_k_search, only: generate_js_comp_test_candidates, &
-                                                                run_js_comp_test_parameter_search, &
+    use tox_data_integration_js_comp_test_binning_impl, only: determine_bin_count_occupancy_exhaustive
+    use tox_data_integration_js_comp_test_search_impl, only: check_neighborhood_overlaps, check_mean_pmf_min_counts, &
+                                                             check_plateau_condition, check_effect_size_plateau_condition
+    use tox_data_integration_js_comp_test_fixed_k_search, only: run_js_comp_test_parameter_search, &
                                                                 calc_js_comp_test_candidate_bounds
-    use tox_data_integration_js_comp_test_adaptive_search, only: generate_adaptive_js_comp_test_candidates, &
-                                                                 run_js_comp_test_adaptive_parameter_search, &
+    use tox_data_integration_js_comp_test_fixed_k_search_impl, only: generate_js_comp_test_candidates
+    use tox_data_integration_js_comp_test_adaptive_search, only: run_js_comp_test_adaptive_parameter_search, &
                                                                  calc_adaptive_js_comp_test_bounds
-    use tox_data_integration_jsd, only: create_mean_pmf, create_mean_pmf_only
+    use tox_data_integration_js_comp_test_adaptive_search_impl, only: generate_adaptive_js_comp_test_candidates
+    use tox_data_integration_jsd, only: create_mean_pmf
+    use tox_data_integration_jsd_impl, only: create_mean_pmf_only
     use tox_data_integration_stats, only: bootstrap_histogram, calc_js_comp_test_n_top_k_jsds
     use tox_data_integration_preprocessing, only: construct_adaptive_neighborhoods, gather_pooled_neighborhood_residuals
     use tox_data_integration_js_comp_test_impl, only: METHOD_JOIN_MIN, METHOD_JOIN_MAX, METHOD_JOIN_MEDIAN, &
@@ -38,8 +38,7 @@ module mod_test_data_integration_js_comp_test
                                                        MODE_BIN_COUNT_OCCUPANCY, MODE_BIN_COUNT_STONE_EQUAL, &
                                                        MODE_BIN_COUNT_STONE_SIZE_WEIGHTED, MODE_BIN_COUNT_STONE_POOLED, &
                                                        MAX_N_BINS, MAX_CANDIDATE_PAIRS, prepare_gene_means_perms
-    use tox_data_integration_js_comp_test_fixed_k_search_impl, only: generate_js_comp_test_candidates_impl, &
-                                                                     KX_FACTORS, MAX_POINT_CANDIDATES, &
+    use tox_data_integration_js_comp_test_fixed_k_search_impl, only: KX_FACTORS, MAX_POINT_CANDIDATES, &
                                                                      calc_fixed_k_n_points_range
     use tox_data_integration_js_comp_test_adaptive_search_impl, only: ADAPTIVE_GAMMA, &
                                                                       ADAPTIVE_K_START_MIN_ABS, ADAPTIVE_K_STEP_FRACTION, &
@@ -127,7 +126,7 @@ contains
     !> Get array of all available tests.
     function get_all_tests_data_integration_js_comp_test() result(all_tests)
         type(test_case), allocatable :: all_tests(:)
-        allocate (all_tests(243))
+        allocate (all_tests(241))
 
         all_tests(1) = test_case("test_construct_neighborhoods_ranged_basic", test_construct_neighborhoods_ranged_basic)
         all_tests(2) = test_case("test_construct_neighborhoods_ranged_tie_extends_range", &
@@ -154,473 +153,469 @@ contains
                                   test_generate_js_comp_test_candidates_collapses_at_8742)
         all_tests(13) = test_case("test_generate_js_comp_test_candidates_has_two_distinct_at_8743", &
                                   test_generate_js_comp_test_candidates_has_two_distinct_at_8743)
-        all_tests(14) = test_case("test_generate_js_comp_test_candidates_validation", &
-                                  test_generate_js_comp_test_candidates_validation)
 
-        all_tests(15) = test_case("test_neighborhood_overlaps_all_pass", test_neighborhood_overlaps_all_pass)
-        all_tests(16) = test_case("test_neighborhood_overlaps_exactly_at_threshold_passes", &
+        all_tests(14) = test_case("test_neighborhood_overlaps_all_pass", test_neighborhood_overlaps_all_pass)
+        all_tests(15) = test_case("test_neighborhood_overlaps_exactly_at_threshold_passes", &
                                   test_neighborhood_overlaps_exactly_at_threshold_passes)
-        all_tests(17) = test_case("test_neighborhood_overlaps_below_threshold_fails", &
+        all_tests(16) = test_case("test_neighborhood_overlaps_below_threshold_fails", &
                                   test_neighborhood_overlaps_below_threshold_fails)
 
-        all_tests(18) = test_case("test_mean_pmf_min_counts_all_pass", test_mean_pmf_min_counts_all_pass)
-        all_tests(19) = test_case("test_mean_pmf_min_counts_exactly_at_threshold_passes", &
+        all_tests(17) = test_case("test_mean_pmf_min_counts_all_pass", test_mean_pmf_min_counts_all_pass)
+        all_tests(18) = test_case("test_mean_pmf_min_counts_exactly_at_threshold_passes", &
                                   test_mean_pmf_min_counts_exactly_at_threshold_passes)
-        all_tests(20) = test_case("test_mean_pmf_min_counts_below_threshold_fails", &
+        all_tests(19) = test_case("test_mean_pmf_min_counts_below_threshold_fails", &
                                   test_mean_pmf_min_counts_below_threshold_fails)
 
-        all_tests(21) = test_case("test_check_plateau_condition_join_min_requires_all", &
+        all_tests(20) = test_case("test_check_plateau_condition_join_min_requires_all", &
                                   test_check_plateau_condition_join_min_requires_all)
-        all_tests(22) = test_case("test_check_plateau_condition_join_max_requires_any", &
+        all_tests(21) = test_case("test_check_plateau_condition_join_max_requires_any", &
                                   test_check_plateau_condition_join_max_requires_any)
-        all_tests(23) = test_case("test_check_plateau_condition_join_median_requires_majority", &
+        all_tests(22) = test_case("test_check_plateau_condition_join_median_requires_majority", &
                                   test_check_plateau_condition_join_median_requires_majority)
-        all_tests(24) = test_case("test_check_plateau_condition_worse_than_previous_short_circuits", &
+        all_tests(23) = test_case("test_check_plateau_condition_worse_than_previous_short_circuits", &
                                   test_check_plateau_condition_worse_than_previous_short_circuits)
 
-        all_tests(25) = test_case("test_create_mean_pmf_two_studies_hand_computed", &
+        all_tests(24) = test_case("test_create_mean_pmf_two_studies_hand_computed", &
                                   test_create_mean_pmf_two_studies_hand_computed)
-        all_tests(26) = test_case("test_create_mean_pmf_three_studies_includes_self", &
+        all_tests(25) = test_case("test_create_mean_pmf_three_studies_includes_self", &
                                   test_create_mean_pmf_three_studies_includes_self)
-        all_tests(27) = test_case("test_create_mean_pmf_only_matches_create_mean_pmf", &
+        all_tests(26) = test_case("test_create_mean_pmf_only_matches_create_mean_pmf", &
                                   test_create_mean_pmf_only_matches_create_mean_pmf)
-        all_tests(28) = test_case("test_create_mean_pmf_validation", test_create_mean_pmf_validation)
+        all_tests(27) = test_case("test_create_mean_pmf_validation", test_create_mean_pmf_validation)
 
-        all_tests(29) = test_case("test_calc_js_comp_test_n_top_k_jsds_default_hand_computed", &
+        all_tests(28) = test_case("test_calc_js_comp_test_n_top_k_jsds_default_hand_computed", &
                                   test_calc_js_comp_test_n_top_k_jsds_default_hand_computed)
-        all_tests(30) = test_case("test_calc_js_comp_test_n_top_k_jsds_explicit_significance_level", &
+        all_tests(29) = test_case("test_calc_js_comp_test_n_top_k_jsds_explicit_significance_level", &
                                   test_calc_js_comp_test_n_top_k_jsds_explicit_significance_level)
-        all_tests(31) = test_case("test_calc_js_comp_test_n_top_k_jsds_clamped_to_at_least_one", &
+        all_tests(30) = test_case("test_calc_js_comp_test_n_top_k_jsds_clamped_to_at_least_one", &
                                   test_calc_js_comp_test_n_top_k_jsds_clamped_to_at_least_one)
 
-        all_tests(32) = test_case("test_bootstrap_histogram_seeded_reproducibility", &
+        all_tests(31) = test_case("test_bootstrap_histogram_seeded_reproducibility", &
                                   test_bootstrap_histogram_seeded_reproducibility)
-        all_tests(33) = test_case("test_bootstrap_histogram_degenerate_single_bin_zero_ci", &
+        all_tests(32) = test_case("test_bootstrap_histogram_degenerate_single_bin_zero_ci", &
                                   test_bootstrap_histogram_degenerate_single_bin_zero_ci)
 
-        all_tests(34) = test_case("test_gjct_permutation_test_conservation_of_counts", &
+        all_tests(33) = test_case("test_gjct_permutation_test_conservation_of_counts", &
                                   test_gjct_permutation_test_conservation_of_counts)
-        all_tests(35) = test_case("test_gjct_permutation_test_seeded_reproducibility", &
+        all_tests(34) = test_case("test_gjct_permutation_test_seeded_reproducibility", &
                                   test_gjct_permutation_test_seeded_reproducibility)
-        all_tests(36) = test_case("test_permutation_pvalue_laplace_corrected_never_exactly_zero", &
+        all_tests(35) = test_case("test_permutation_pvalue_laplace_corrected_never_exactly_zero", &
                                   test_permutation_pvalue_laplace_corrected_never_exactly_zero)
 
-        all_tests(37) = test_case("test_run_js_comp_test_two_studies_hand_traceable", &
+        all_tests(36) = test_case("test_run_js_comp_test_two_studies_hand_traceable", &
                                   test_run_js_comp_test_two_studies_hand_traceable)
-        all_tests(38) = test_case("test_run_js_comp_test_three_studies_outlier_has_small_p_value", &
+        all_tests(37) = test_case("test_run_js_comp_test_three_studies_outlier_has_small_p_value", &
                                   test_run_js_comp_test_three_studies_outlier_has_small_p_value)
-        all_tests(39) = test_case("test_param_search_no_plateau_falls_back_to_finest", &
+        all_tests(38) = test_case("test_param_search_no_plateau_falls_back_to_finest", &
                                   test_param_search_no_plateau_falls_back_to_finest)
-        all_tests(40) = test_case("test_param_search_single_candidate_bypasses_plateau", &
+        all_tests(39) = test_case("test_param_search_single_candidate_bypasses_plateau", &
                                   test_param_search_single_candidate_bypasses_plateau)
-        all_tests(41) = test_case("test_param_search_finds_plateau_mid_grid", &
+        all_tests(40) = test_case("test_param_search_finds_plateau_mid_grid", &
                                   test_param_search_finds_plateau_mid_grid)
 
-        all_tests(42) = test_case("test_effect_size_plateau_first_candidate_no_delta", &
+        all_tests(41) = test_case("test_effect_size_plateau_first_candidate_no_delta", &
                                   test_effect_size_plateau_first_candidate_no_delta)
-        all_tests(43) = test_case("test_effect_size_plateau_single_transition_insufficient", &
+        all_tests(42) = test_case("test_effect_size_plateau_single_transition_insufficient", &
                                   test_effect_size_plateau_single_transition_insufficient)
-        all_tests(44) = test_case("test_effect_size_plateau_two_consecutive_transitions", &
+        all_tests(43) = test_case("test_effect_size_plateau_two_consecutive_transitions", &
                                   test_effect_size_plateau_two_consecutive_transitions)
-        all_tests(45) = test_case("test_effect_size_plateau_resets_on_non_qualifying", &
+        all_tests(44) = test_case("test_effect_size_plateau_resets_on_non_qualifying", &
                                   test_effect_size_plateau_resets_on_non_qualifying)
-        all_tests(46) = test_case("test_effect_size_plateau_median_max_hand_computed", &
+        all_tests(45) = test_case("test_effect_size_plateau_median_max_hand_computed", &
                                   test_effect_size_plateau_median_max_hand_computed)
-        all_tests(47) = test_case("test_param_search_effect_size_mode_plateau", &
+        all_tests(46) = test_case("test_param_search_effect_size_mode_plateau", &
                                   test_param_search_effect_size_mode_plateau)
-        all_tests(48) = test_case("test_param_search_both_mode_uses_earlier_trigger", &
+        all_tests(47) = test_case("test_param_search_both_mode_uses_earlier_trigger", &
                                   test_param_search_both_mode_uses_earlier_trigger)
-        all_tests(49) = test_case("test_param_search_no_plateau_uses_smallest_uncertainty", &
+        all_tests(48) = test_case("test_param_search_no_plateau_uses_smallest_uncertainty", &
                                   test_param_search_no_plateau_uses_smallest_uncertainty)
-        all_tests(50) = test_case("test_param_search_no_plateau_effect_size_smallest_uncertainty", &
+        all_tests(49) = test_case("test_param_search_no_plateau_effect_size_smallest_uncertainty", &
                                   test_param_search_no_plateau_effect_size_smallest_uncertainty)
-        all_tests(51) = test_case("test_param_search_no_plateau_both_uses_smallest_uncertainty", &
+        all_tests(50) = test_case("test_param_search_no_plateau_both_uses_smallest_uncertainty", &
                                   test_param_search_no_plateau_both_uses_smallest_uncertainty)
 
-        all_tests(52) = test_case("test_estimate_bin_count_sturges_wins_when_greater_than_fd", &
+        all_tests(51) = test_case("test_estimate_bin_count_sturges_wins_when_greater_than_fd", &
                                   test_estimate_bin_count_sturges_wins_when_greater_than_fd)
-        all_tests(53) = test_case("test_estimate_bin_count_near_zero_iqr_guard_falls_back_to_sturges", &
+        all_tests(52) = test_case("test_estimate_bin_count_near_zero_iqr_guard_falls_back_to_sturges", &
                                   test_estimate_bin_count_near_zero_iqr_falls_back_to_sturges)
 
-        all_tests(54) = test_case("test_determine_bin_count_occupancy_finds_valid_below_m_max", &
+        all_tests(53) = test_case("test_determine_bin_count_occupancy_finds_valid_below_m_max", &
                                   test_occupancy_finds_valid_below_m_max)
-        all_tests(55) = test_case("test_determine_bin_count_occupancy_reaches_m_max_validly", &
+        all_tests(54) = test_case("test_determine_bin_count_occupancy_reaches_m_max_validly", &
                                   test_occupancy_reaches_m_max_validly)
-        all_tests(56) = test_case("test_determine_bin_count_occupancy_m_min_itself_invalid_failure", &
+        all_tests(55) = test_case("test_determine_bin_count_occupancy_m_min_itself_invalid_failure", &
                                   test_occupancy_m_min_itself_invalid_failure)
-        all_tests(57) = test_case("test_determine_bin_count_occupancy_refinement_picks_above_m_valid", &
+        all_tests(56) = test_case("test_determine_bin_count_occupancy_refinement_picks_above_m_valid", &
                                   test_occupancy_refinement_picks_above_m_valid)
-        all_tests(58) = test_case("test_determine_bin_count_occupancy_refinement_finds_nothing_above_m_valid", &
+        all_tests(57) = test_case("test_determine_bin_count_occupancy_refinement_finds_nothing_above_m_valid", &
                                   test_occupancy_refinement_finds_nothing_above_m_valid)
-        all_tests(59) = test_case("test_determine_bin_count_occupancy_all_residuals_nan", &
+        all_tests(58) = test_case("test_determine_bin_count_occupancy_all_residuals_nan", &
                                   test_occupancy_all_residuals_nan)
-        all_tests(60) = test_case("test_determine_bin_count_occupancy_geometric_step_guarantees_progress", &
+        all_tests(59) = test_case("test_determine_bin_count_occupancy_geometric_step_guarantees_progress", &
                                   test_occupancy_geometric_step_guarantees_progress)
-        all_tests(61) = test_case("test_determine_bin_count_occupancy_diagnostics_hand_computed", &
+        all_tests(60) = test_case("test_determine_bin_count_occupancy_diagnostics_hand_computed", &
                                   test_occupancy_diagnostics_hand_computed)
-        all_tests(62) = test_case("test_determine_bin_count_occupancy_defaults_match_issue_suggestions", &
+        all_tests(61) = test_case("test_determine_bin_count_occupancy_defaults_match_issue_suggestions", &
                                   test_occupancy_defaults_match_issue_suggestions)
 
-        all_tests(63) = test_case("test_mean_pmf_min_counts_per_point_bins_differ_all_pass", &
+        all_tests(62) = test_case("test_mean_pmf_min_counts_per_point_bins_differ_all_pass", &
                                   test_mean_pmf_min_counts_per_point_bins_differ_all_pass)
-        all_tests(64) = test_case("test_mean_pmf_min_counts_per_point_bins_differ_one_point_fails", &
+        all_tests(63) = test_case("test_mean_pmf_min_counts_per_point_bins_differ_one_point_fails", &
                                   test_mean_pmf_min_counts_per_point_bins_differ_one_point_fails)
 
-        all_tests(65) = test_case("test_param_search_occupancy_failure_rejects_candidate", &
+        all_tests(64) = test_case("test_param_search_occupancy_failure_rejects_candidate", &
                                   test_param_search_occupancy_failure_rejects_candidate)
-        all_tests(66) = test_case("test_param_search_different_neighborhoods_different_m_j", &
+        all_tests(65) = test_case("test_param_search_different_neighborhoods_different_m_j", &
                                   test_param_search_different_neighborhoods_different_m_j)
-        all_tests(67) = test_case("test_param_search_final_n_bins_matches_selected_trace_column", &
+        all_tests(66) = test_case("test_param_search_final_n_bins_matches_selected_trace_column", &
                                   test_param_search_final_n_bins_matches_selected_trace_column)
-        all_tests(68) = test_case("test_run_js_comp_test_occupancy_failed_point_still_contributes", &
+        all_tests(67) = test_case("test_run_js_comp_test_occupancy_failed_point_still_contributes", &
                                   test_run_js_comp_test_occupancy_failed_point_still_contributes)
-        all_tests(69) = test_case("test_occupancy_min_residuals_per_bin_zero_accepted", &
+        all_tests(68) = test_case("test_occupancy_min_residuals_per_bin_zero_accepted", &
                                   test_occupancy_min_residuals_per_bin_zero_accepted)
-        all_tests(70) = test_case("test_run_js_comp_test_accepts_min_residuals_per_bin_zero", &
+        all_tests(69) = test_case("test_run_js_comp_test_accepts_min_residuals_per_bin_zero", &
                                   test_run_js_comp_test_accepts_min_residuals_per_bin_zero)
-        all_tests(71) = test_case("test_occupancy_range_asymmetric_skewed_residuals", &
+        all_tests(70) = test_case("test_occupancy_range_asymmetric_skewed_residuals", &
                                   test_occupancy_range_asymmetric_skewed_residuals)
-        all_tests(72) = test_case("test_occupancy_range_hand_computed_percentile", &
+        all_tests(71) = test_case("test_occupancy_range_hand_computed_percentile", &
                                   test_occupancy_range_hand_computed_percentile)
-        all_tests(73) = test_case("test_occupancy_exhaustive_matches_production_on_all_fixtures", &
+        all_tests(72) = test_case("test_occupancy_exhaustive_matches_production_on_all_fixtures", &
                                   test_occupancy_exhaustive_matches_production_on_all_fixtures)
-        all_tests(74) = test_case("test_occupancy_exhaustive_diverges_on_adversarial_fixture", &
+        all_tests(73) = test_case("test_occupancy_exhaustive_diverges_on_adversarial_fixture", &
                                   test_occupancy_exhaustive_diverges_on_adversarial_fixture)
-        all_tests(75) = test_case("test_occupancy_exhaustive_hand_computed_own_correctness", &
+        all_tests(74) = test_case("test_occupancy_exhaustive_hand_computed_own_correctness", &
                                   test_occupancy_exhaustive_hand_computed_own_correctness)
-        all_tests(76) = test_case("test_gather_pooled_residuals_hand_computed", &
+        all_tests(75) = test_case("test_gather_pooled_residuals_hand_computed", &
                                   test_gather_pooled_residuals_hand_computed)
-        all_tests(77) = test_case("test_gather_pooled_residuals_rejects_empty_dimension", &
+        all_tests(76) = test_case("test_gather_pooled_residuals_rejects_empty_dimension", &
                                   test_gather_pooled_residuals_rejects_empty_dimension)
-        all_tests(78) = test_case("test_gather_pooled_residuals_rejects_gene_index_oob", &
+        all_tests(77) = test_case("test_gather_pooled_residuals_rejects_gene_index_oob", &
                                   test_gather_pooled_residuals_rejects_gene_index_oob)
-        all_tests(79) = test_case("test_run_js_comp_test_golden_regression", &
+        all_tests(78) = test_case("test_run_js_comp_test_golden_regression", &
                                   test_run_js_comp_test_golden_regression)
-        all_tests(80) = test_case("test_point_bin_count_uniform_matches_multi_study_gather", &
+        all_tests(79) = test_case("test_point_bin_count_uniform_matches_multi_study_gather", &
                                   test_point_bin_count_uniform_matches_multi_study_gather)
-        all_tests(81) = test_case("test_point_bin_count_ragged_matches_hand_built_pool", &
+        all_tests(80) = test_case("test_point_bin_count_ragged_matches_hand_built_pool", &
                                   test_point_bin_count_ragged_matches_hand_built_pool)
-        all_tests(82) = test_case("test_point_bin_count_rounded_mean_diagnostic_count", &
+        all_tests(81) = test_case("test_point_bin_count_rounded_mean_diagnostic_count", &
                                   test_point_bin_count_rounded_mean_diagnostic_count)
-        all_tests(83) = test_case("test_point_study_histogram_matches_multi_point_builder", &
+        all_tests(82) = test_case("test_point_study_histogram_matches_multi_point_builder", &
                                   test_point_study_histogram_matches_multi_point_builder)
-        all_tests(84) = test_case("test_point_study_histogram_excludes_nan_residuals", &
+        all_tests(83) = test_case("test_point_study_histogram_excludes_nan_residuals", &
                                   test_point_study_histogram_excludes_nan_residuals)
-        all_tests(85) = test_case("test_run_js_comp_test_too_many_neighbors_sets_ierr", &
+        all_tests(84) = test_case("test_run_js_comp_test_too_many_neighbors_sets_ierr", &
                                   test_run_js_comp_test_too_many_neighbors_sets_ierr)
-        all_tests(86) = test_case("test_adaptive_candidates_small_n_does_not_collapse", &
+        all_tests(85) = test_case("test_adaptive_candidates_small_n_does_not_collapse", &
                                   test_adaptive_candidates_small_n_does_not_collapse)
-        all_tests(87) = test_case("test_adaptive_candidates_strictly_decreasing_and_formulas", &
+        all_tests(86) = test_case("test_adaptive_candidates_strictly_decreasing_and_formulas", &
                                   test_adaptive_candidates_strictly_decreasing_and_formulas)
-        all_tests(88) = test_case("test_adaptive_candidates_study_floor_binds", &
+        all_tests(87) = test_case("test_adaptive_candidates_study_floor_binds", &
                                   test_adaptive_candidates_study_floor_binds)
-        all_tests(89) = test_case("test_adaptive_candidates_tiny_n_single_candidate", &
+        all_tests(88) = test_case("test_adaptive_candidates_tiny_n_single_candidate", &
                                   test_adaptive_candidates_tiny_n_single_candidate)
-        all_tests(90) = test_case("test_adaptive_candidates_capped_at_16", &
+        all_tests(89) = test_case("test_adaptive_candidates_capped_at_16", &
                                   test_adaptive_candidates_capped_at_16)
-        all_tests(91) = test_case("test_adaptive_bounds_matches_generator_last_k_start", &
+        all_tests(90) = test_case("test_adaptive_bounds_matches_generator_last_k_start", &
                                   test_adaptive_bounds_matches_generator_last_k_start)
-        all_tests(92) = test_case("test_adaptive_candidates_validation", &
-                                  test_adaptive_candidates_validation)
-        all_tests(93) = test_case("test_adaptive_bounds_validation", &
+        all_tests(91) = test_case("test_adaptive_bounds_validation", &
                                   test_adaptive_bounds_validation)
-        all_tests(94) = test_case("test_adaptive_constants_preclude_dead_clamps", &
+        all_tests(92) = test_case("test_adaptive_constants_preclude_dead_clamps", &
                                   test_adaptive_constants_preclude_dead_clamps)
-        all_tests(95) = test_case("test_adaptive_bounds_rejects_unrepresentable_k_start", &
+        all_tests(93) = test_case("test_adaptive_bounds_rejects_unrepresentable_k_start", &
                                   test_adaptive_bounds_rejects_unrepresentable_k_start)
-        all_tests(96) = test_case("test_candidate_bounds_rejects_nonpositive_genes", &
+        all_tests(94) = test_case("test_candidate_bounds_rejects_nonpositive_genes", &
                                   test_candidate_bounds_rejects_nonpositive_genes)
-        all_tests(97) = test_case("test_adaptive_x_star_chain_stops_on_k_max", &
+        all_tests(95) = test_case("test_adaptive_x_star_chain_stops_on_k_max", &
                                   test_adaptive_x_star_chain_stops_on_k_max)
-        all_tests(98) = test_case("test_adaptive_k_start_phase_ignores_tau", &
+        all_tests(96) = test_case("test_adaptive_k_start_phase_ignores_tau", &
                                   test_adaptive_k_start_phase_ignores_tau)
-        all_tests(99) = test_case("test_adaptive_tau_stop_discards_round", &
+        all_tests(97) = test_case("test_adaptive_tau_stop_discards_round", &
                                   test_adaptive_tau_stop_discards_round)
-        all_tests(100) = test_case("test_adaptive_tau_ratchets_against_previous_round", &
+        all_tests(98) = test_case("test_adaptive_tau_ratchets_against_previous_round", &
                                   test_adaptive_tau_ratchets_against_previous_round)
-        all_tests(101) = test_case("test_adaptive_partial_last_round_near_k_max", &
+        all_tests(99) = test_case("test_adaptive_partial_last_round_near_k_max", &
                                   test_adaptive_partial_last_round_near_k_max)
-        all_tests(102) = test_case("test_adaptive_cap_truncated_round_committed_then_stops", &
+        all_tests(100) = test_case("test_adaptive_cap_truncated_round_committed_then_stops", &
                                   test_adaptive_cap_truncated_round_committed_then_stops)
-        all_tests(103) = test_case("test_adaptive_cap_truncated_round_rejected_by_tau", &
+        all_tests(101) = test_case("test_adaptive_cap_truncated_round_rejected_by_tau", &
                                   test_adaptive_cap_truncated_round_rejected_by_tau)
-        all_tests(104) = test_case("test_adaptive_cap_empty_round_stops", &
+        all_tests(102) = test_case("test_adaptive_cap_empty_round_stops", &
                                   test_adaptive_cap_empty_round_stops)
-        all_tests(105) = test_case("test_adaptive_exhausted_after_partial_round", &
+        all_tests(103) = test_case("test_adaptive_exhausted_after_partial_round", &
                                   test_adaptive_exhausted_after_partial_round)
-        all_tests(106) = test_case("test_adaptive_k_max_takes_precedence_over_exhausted", &
+        all_tests(104) = test_case("test_adaptive_k_max_takes_precedence_over_exhausted", &
                                   test_adaptive_k_max_takes_precedence_over_exhausted)
-        all_tests(107) = test_case("test_adaptive_zero_dispersion_skips_adaptive_phase", &
+        all_tests(105) = test_case("test_adaptive_zero_dispersion_skips_adaptive_phase", &
                                   test_adaptive_zero_dispersion_skips_adaptive_phase)
-        all_tests(108) = test_case("test_adaptive_too_few_residuals_after_k_start", &
+        all_tests(106) = test_case("test_adaptive_too_few_residuals_after_k_start", &
                                   test_adaptive_too_few_residuals_after_k_start)
-        all_tests(109) = test_case("test_adaptive_too_few_residuals_precedes_zero_dispersion", &
+        all_tests(107) = test_case("test_adaptive_too_few_residuals_precedes_zero_dispersion", &
                                   test_adaptive_too_few_residuals_precedes_zero_dispersion)
-        all_tests(110) = test_case("test_adaptive_no_valid_residual_gives_nan_dispersion", &
+        all_tests(108) = test_case("test_adaptive_no_valid_residual_gives_nan_dispersion", &
                                   test_adaptive_no_valid_residual_gives_nan_dispersion)
-        all_tests(111) = test_case("test_adaptive_all_nan_staged_round_commits", &
+        all_tests(109) = test_case("test_adaptive_all_nan_staged_round_commits", &
                                   test_adaptive_all_nan_staged_round_commits)
-        all_tests(112) = test_case("test_adaptive_ties_go_to_lower_mean_and_position", &
+        all_tests(110) = test_case("test_adaptive_ties_go_to_lower_mean_and_position", &
                                   test_adaptive_ties_go_to_lower_mean_and_position)
-        all_tests(113) = test_case("test_adaptive_zero_mad_still_progresses", &
+        all_tests(111) = test_case("test_adaptive_zero_mad_still_progresses", &
                                   test_adaptive_zero_mad_still_progresses)
-        all_tests(114) = test_case("test_adaptive_seed_beyond_largest_mean", &
+        all_tests(112) = test_case("test_adaptive_seed_beyond_largest_mean", &
                                   test_adaptive_seed_beyond_largest_mean)
-        all_tests(115) = test_case("test_adaptive_mad_distance_factor_zero_and_four", &
+        all_tests(113) = test_case("test_adaptive_mad_distance_factor_zero_and_four", &
                                   test_adaptive_mad_distance_factor_zero_and_four)
-        all_tests(116) = test_case("test_adaptive_multi_study_decode_nan_padded_study", &
+        all_tests(114) = test_case("test_adaptive_multi_study_decode_nan_padded_study", &
                                   test_adaptive_multi_study_decode_nan_padded_study)
-        all_tests(117) = test_case("test_adaptive_too_few_means", &
+        all_tests(115) = test_case("test_adaptive_too_few_means", &
                                   test_adaptive_too_few_means)
-        all_tests(118) = test_case("test_adaptive_all_means_nan", &
+        all_tests(116) = test_case("test_adaptive_all_means_nan", &
                                   test_adaptive_all_means_nan)
-        all_tests(119) = test_case("test_adaptive_empty_study_neighborhood_min_one", &
+        all_tests(117) = test_case("test_adaptive_empty_study_neighborhood_min_one", &
                                   test_adaptive_empty_study_neighborhood_min_one)
-        all_tests(120) = test_case("test_adaptive_empty_study_neighborhood_min_two", &
+        all_tests(118) = test_case("test_adaptive_empty_study_neighborhood_min_two", &
                                   test_adaptive_empty_study_neighborhood_min_two)
-        all_tests(121) = test_case("test_adaptive_max_n_neighbors_later_point_and_study", &
+        all_tests(119) = test_case("test_adaptive_max_n_neighbors_later_point_and_study", &
                                   test_adaptive_max_n_neighbors_later_point_and_study)
-        all_tests(122) = test_case("test_adaptive_status_too_few_residuals_beats_empty_study", &
+        all_tests(120) = test_case("test_adaptive_status_too_few_residuals_beats_empty_study", &
                                   test_adaptive_status_too_few_residuals_beats_empty_study)
-        all_tests(123) = test_case("test_adaptive_nan_residuals_excluded_from_s_and_cap", &
+        all_tests(121) = test_case("test_adaptive_nan_residuals_excluded_from_s_and_cap", &
                                   test_adaptive_nan_residuals_excluded_from_s_and_cap)
-        all_tests(124) = test_case("test_adaptive_wrapper_validation", &
+        all_tests(122) = test_case("test_adaptive_wrapper_validation", &
                                   test_adaptive_wrapper_validation)
-        all_tests(125) = test_case("test_adaptive_min_valid_residuals_positive", &
+        all_tests(123) = test_case("test_adaptive_min_valid_residuals_positive", &
                                   test_adaptive_min_valid_residuals_positive)
-        all_tests(126) = test_case("test_adaptive_seed_tie_run_takes_first_position", &
+        all_tests(124) = test_case("test_adaptive_seed_tie_run_takes_first_position", &
                                   test_adaptive_seed_tie_run_takes_first_position)
-        all_tests(127) = test_case("test_adaptive_seed_beyond_tie_run_takes_first", &
+        all_tests(125) = test_case("test_adaptive_seed_beyond_tie_run_takes_first", &
                                   test_adaptive_seed_beyond_tie_run_takes_first)
-        all_tests(128) = test_case("test_materialize_pooled_neighborhood_decode", &
+        all_tests(126) = test_case("test_materialize_pooled_neighborhood_decode", &
                                   test_materialize_pooled_neighborhood_decode)
-        all_tests(129) = test_case("test_run_adaptive_matches_fixed_k_exactly", &
+        all_tests(127) = test_case("test_run_adaptive_matches_fixed_k_exactly", &
                                   test_run_adaptive_matches_fixed_k_exactly)
-        all_tests(130) = test_case("test_run_adaptive_ragged_hand_traceable", &
+        all_tests(128) = test_case("test_run_adaptive_ragged_hand_traceable", &
                                   test_run_adaptive_ragged_hand_traceable)
-        all_tests(131) = test_case("test_run_adaptive_reversed_range_sets_ierr", &
+        all_tests(129) = test_case("test_run_adaptive_reversed_range_sets_ierr", &
                                   test_run_adaptive_reversed_range_sets_ierr)
-        all_tests(132) = test_case("test_run_adaptive_range_beyond_valid_pool_sets_ierr", &
+        all_tests(130) = test_case("test_run_adaptive_range_beyond_valid_pool_sets_ierr", &
                                   test_run_adaptive_range_beyond_valid_pool_sets_ierr)
-        all_tests(133) = test_case("test_run_adaptive_empty_study_sets_ierr", &
+        all_tests(131) = test_case("test_run_adaptive_empty_study_sets_ierr", &
                                   test_run_adaptive_empty_study_sets_ierr)
-        all_tests(134) = test_case("test_run_adaptive_end_to_end_after_construction", &
+        all_tests(132) = test_case("test_run_adaptive_end_to_end_after_construction", &
                                   test_run_adaptive_end_to_end_after_construction)
-        all_tests(135) = test_case("test_run_adaptive_wrapper_validation", &
+        all_tests(133) = test_case("test_run_adaptive_wrapper_validation", &
                                   test_run_adaptive_wrapper_validation)
-        all_tests(136) = test_case("test_adaptive_search_ci_plateau_mid_sequence", &
+        all_tests(134) = test_case("test_adaptive_search_ci_plateau_mid_sequence", &
                                   test_adaptive_search_ci_plateau_mid_sequence)
-        all_tests(137) = test_case("test_adaptive_search_effect_size_plateau", &
+        all_tests(135) = test_case("test_adaptive_search_effect_size_plateau", &
                                   test_adaptive_search_effect_size_plateau)
-        all_tests(138) = test_case("test_adaptive_search_both_mode_uses_earlier_trigger", &
+        all_tests(136) = test_case("test_adaptive_search_both_mode_uses_earlier_trigger", &
                                   test_adaptive_search_both_mode_uses_earlier_trigger)
-        all_tests(139) = test_case("test_adaptive_search_no_plateau_ci_smallest_uncertainty", &
+        all_tests(137) = test_case("test_adaptive_search_no_plateau_ci_smallest_uncertainty", &
                                   test_adaptive_search_no_plateau_ci_smallest_uncertainty)
-        all_tests(140) = test_case("test_adaptive_search_no_plateau_effect_smallest_uncertainty", &
+        all_tests(138) = test_case("test_adaptive_search_no_plateau_effect_smallest_uncertainty", &
                                   test_adaptive_search_no_plateau_effect_smallest_uncertainty)
-        all_tests(141) = test_case("test_adaptive_search_no_plateau_both_smallest_uncertainty", &
+        all_tests(139) = test_case("test_adaptive_search_no_plateau_both_smallest_uncertainty", &
                                   test_adaptive_search_no_plateau_both_smallest_uncertainty)
-        all_tests(142) = test_case("test_adaptive_search_nothing_admissible_falls_back_to_first", &
+        all_tests(140) = test_case("test_adaptive_search_nothing_admissible_falls_back_to_first", &
                                   test_adaptive_search_nothing_admissible_falls_back_to_first)
-        all_tests(143) = test_case("test_adaptive_search_single_candidate_bypasses_plateau", &
+        all_tests(141) = test_case("test_adaptive_search_single_candidate_bypasses_plateau", &
                                   test_adaptive_search_single_candidate_bypasses_plateau)
-        all_tests(144) = test_case("test_adaptive_search_single_rejected_candidate_m_min", &
+        all_tests(142) = test_case("test_adaptive_search_single_rejected_candidate_m_min", &
                                   test_adaptive_search_single_rejected_candidate_m_min)
-        all_tests(145) = test_case("test_adaptive_search_status_too_few_means", &
+        all_tests(143) = test_case("test_adaptive_search_status_too_few_means", &
                                   test_adaptive_search_status_too_few_means)
-        all_tests(146) = test_case("test_adaptive_search_status_too_few_residuals", &
+        all_tests(144) = test_case("test_adaptive_search_status_too_few_residuals", &
                                   test_adaptive_search_status_too_few_residuals)
-        all_tests(147) = test_case("test_adaptive_search_status_empty_study", &
+        all_tests(145) = test_case("test_adaptive_search_status_empty_study", &
                                   test_adaptive_search_status_empty_study)
-        all_tests(148) = test_case("test_adaptive_search_status_capacity_exceeded", &
+        all_tests(146) = test_case("test_adaptive_search_status_capacity_exceeded", &
                                   test_adaptive_search_status_capacity_exceeded)
-        all_tests(149) = test_case("test_adaptive_search_status_overlap_failed", &
+        all_tests(147) = test_case("test_adaptive_search_status_overlap_failed", &
                                   test_adaptive_search_status_overlap_failed)
-        all_tests(150) = test_case("test_adaptive_search_status_min_count_failed", &
+        all_tests(148) = test_case("test_adaptive_search_status_min_count_failed", &
                                   test_adaptive_search_status_min_count_failed)
-        all_tests(151) = test_case("test_adaptive_search_final_bins_match_selected_trace", &
+        all_tests(149) = test_case("test_adaptive_search_final_bins_match_selected_trace", &
                                   test_adaptive_search_final_bins_match_selected_trace)
-        all_tests(152) = test_case("test_adaptive_search_round_trip_reproduces_trace", &
+        all_tests(150) = test_case("test_adaptive_search_round_trip_reproduces_trace", &
                                   test_adaptive_search_round_trip_reproduces_trace)
-        all_tests(153) = test_case("test_adaptive_search_n_points_ascend_homoscedastic", &
+        all_tests(151) = test_case("test_adaptive_search_n_points_ascend_homoscedastic", &
                                   test_adaptive_search_n_points_ascend_homoscedastic)
-        all_tests(154) = test_case("test_adaptive_search_wrapper_validation", &
+        all_tests(152) = test_case("test_adaptive_search_wrapper_validation", &
                                   test_adaptive_search_wrapper_validation)
-        all_tests(155) = test_case("test_adaptive_search_round_trip_non_default_options", &
+        all_tests(153) = test_case("test_adaptive_search_round_trip_non_default_options", &
                                   test_adaptive_search_round_trip_non_default_options)
-        all_tests(156) = test_case("test_adaptive_search_nothing_admissible_clamped_to_capacity", &
+        all_tests(154) = test_case("test_adaptive_search_nothing_admissible_clamped_to_capacity", &
                                   test_adaptive_search_nothing_admissible_clamped_to_capacity)
-        all_tests(157) = test_case("test_adaptive_search_single_rejected_clamped_to_capacity", &
+        all_tests(155) = test_case("test_adaptive_search_single_rejected_clamped_to_capacity", &
                                   test_adaptive_search_single_rejected_clamped_to_capacity)
-        all_tests(158) = test_case("test_adaptive_search_ci_plateau_keeps_earlier_best", &
+        all_tests(156) = test_case("test_adaptive_search_ci_plateau_keeps_earlier_best", &
                                   test_adaptive_search_ci_plateau_keeps_earlier_best)
-        all_tests(159) = test_case("test_gjct_permutation_depletes_pool_exactly", &
+        all_tests(157) = test_case("test_gjct_permutation_depletes_pool_exactly", &
                                   test_gjct_permutation_depletes_pool_exactly)
-        all_tests(160) = test_case("test_gjct_null_statistic_uses_permuted_consensus", &
+        all_tests(158) = test_case("test_gjct_null_statistic_uses_permuted_consensus", &
                                   test_gjct_null_statistic_uses_permuted_consensus)
-        all_tests(161) = test_case("test_gjct_observed_consensus_p_value", &
+        all_tests(159) = test_case("test_gjct_observed_consensus_p_value", &
                                   test_gjct_observed_consensus_p_value)
-        all_tests(162) = test_case("test_stone_theorem2_hand_computed_per_mode", &
+        all_tests(160) = test_case("test_stone_theorem2_hand_computed_per_mode", &
                                   test_stone_theorem2_hand_computed_per_mode)
-        all_tests(163) = test_case("test_stone_matches_brute_force_leave_one_out", &
+        all_tests(161) = test_case("test_stone_matches_brute_force_leave_one_out", &
                                   test_stone_matches_brute_force_leave_one_out)
-        all_tests(164) = test_case("test_stone_scores_inside_residuals_not_clamped", &
+        all_tests(162) = test_case("test_stone_scores_inside_residuals_not_clamped", &
                                   test_stone_scores_inside_residuals_not_clamped)
-        all_tests(165) = test_case("test_stone_tie_goes_to_smaller_m", &
+        all_tests(163) = test_case("test_stone_tie_goes_to_smaller_m", &
                                   test_stone_tie_goes_to_smaller_m)
-        all_tests(166) = test_case("test_stone_floor_binds", &
+        all_tests(164) = test_case("test_stone_floor_binds", &
                                   test_stone_floor_binds)
-        all_tests(167) = test_case("test_stone_no_admissible_m_fails", &
+        all_tests(165) = test_case("test_stone_no_admissible_m_fails", &
                                   test_stone_no_admissible_m_fails)
-        all_tests(168) = test_case("test_stone_all_residuals_nan_fails", &
+        all_tests(166) = test_case("test_stone_all_residuals_nan_fails", &
                                   test_stone_all_residuals_nan_fails)
-        all_tests(169) = test_case("test_stone_zero_range_fails", &
+        all_tests(167) = test_case("test_stone_zero_range_fails", &
                                   test_stone_zero_range_fails)
-        all_tests(170) = test_case("test_stone_skips_study_with_fewer_than_two_inside", &
+        all_tests(168) = test_case("test_stone_skips_study_with_fewer_than_two_inside", &
                                   test_stone_skips_study_with_fewer_than_two_inside)
-        all_tests(171) = test_case("test_stone_all_studies_below_two_inside_fails", &
+        all_tests(169) = test_case("test_stone_all_studies_below_two_inside_fails", &
                                   test_stone_all_studies_below_two_inside_fails)
-        all_tests(172) = test_case("test_stone_pooled_total_below_two_fails", &
+        all_tests(170) = test_case("test_stone_pooled_total_below_two_fails", &
                                   test_stone_pooled_total_below_two_fails)
-        all_tests(173) = test_case("test_stone_shuffled_labels_match_contiguous", &
+        all_tests(171) = test_case("test_stone_shuffled_labels_match_contiguous", &
                                   test_stone_shuffled_labels_match_contiguous)
-        all_tests(174) = test_case("test_stone_rejects_non_stone_mode", &
+        all_tests(172) = test_case("test_stone_rejects_non_stone_mode", &
                                   test_stone_rejects_non_stone_mode)
-        all_tests(175) = test_case("test_stone_diagnostics_match_occupancy_routine", &
+        all_tests(173) = test_case("test_stone_diagnostics_match_occupancy_routine", &
                                   test_stone_diagnostics_match_occupancy_routine)
-        all_tests(176) = test_case("test_stone_expert_matches_plain", &
+        all_tests(174) = test_case("test_stone_expert_matches_plain", &
                                   test_stone_expert_matches_plain)
-        all_tests(177) = test_case("test_stone_m_max_at_max_n_bins", &
+        all_tests(175) = test_case("test_stone_m_max_at_max_n_bins", &
                                   test_stone_m_max_at_max_n_bins)
-        all_tests(178) = test_case("test_group_sorted_perm_matches_sort_per_block", &
+        all_tests(176) = test_case("test_group_sorted_perm_matches_sort_per_block", &
                                   test_group_sorted_perm_matches_sort_per_block)
-        all_tests(179) = test_case("test_run_js_comp_test_bin_count_mode_default_is_occupancy", &
+        all_tests(177) = test_case("test_run_js_comp_test_bin_count_mode_default_is_occupancy", &
                                   test_run_js_comp_test_bin_count_mode_default_is_occupancy)
-        all_tests(180) = test_case("test_run_js_comp_test_stone_matches_standalone", &
+        all_tests(178) = test_case("test_run_js_comp_test_stone_matches_standalone", &
                                   test_run_js_comp_test_stone_matches_standalone)
-        all_tests(181) = test_case("test_run_js_comp_test_stone_ignores_gamma", &
+        all_tests(179) = test_case("test_run_js_comp_test_stone_ignores_gamma", &
                                   test_run_js_comp_test_stone_ignores_gamma)
-        all_tests(182) = test_case("test_adaptive_final_bin_count_mode_default_is_occupancy", &
+        all_tests(180) = test_case("test_adaptive_final_bin_count_mode_default_is_occupancy", &
                                   test_adaptive_final_bin_count_mode_default_is_occupancy)
-        all_tests(183) = test_case("test_adaptive_final_stone_matches_standalone", &
+        all_tests(181) = test_case("test_adaptive_final_stone_matches_standalone", &
                                   test_adaptive_final_stone_matches_standalone)
-        all_tests(184) = test_case("test_adaptive_final_stone_ignores_gamma", &
+        all_tests(182) = test_case("test_adaptive_final_stone_ignores_gamma", &
                                   test_adaptive_final_stone_ignores_gamma)
-        all_tests(185) = test_case("test_adaptive_search_bin_count_mode_default_is_occupancy", &
+        all_tests(183) = test_case("test_adaptive_search_bin_count_mode_default_is_occupancy", &
                                   test_adaptive_search_bin_count_mode_default_is_occupancy)
-        all_tests(186) = test_case("test_adaptive_search_stone_matches_standalone", &
+        all_tests(184) = test_case("test_adaptive_search_stone_matches_standalone", &
                                   test_adaptive_search_stone_matches_standalone)
-        all_tests(187) = test_case("test_adaptive_search_stone_ignores_gamma", &
+        all_tests(185) = test_case("test_adaptive_search_stone_ignores_gamma", &
                                   test_adaptive_search_stone_ignores_gamma)
-        all_tests(188) = test_case("test_param_search_bin_count_mode_default_is_occupancy", &
+        all_tests(186) = test_case("test_param_search_bin_count_mode_default_is_occupancy", &
                                   test_param_search_bin_count_mode_default_is_occupancy)
-        all_tests(189) = test_case("test_param_search_stone_matches_standalone", &
+        all_tests(187) = test_case("test_param_search_stone_matches_standalone", &
                                   test_param_search_stone_matches_standalone)
-        all_tests(190) = test_case("test_param_search_stone_ignores_gamma", &
+        all_tests(188) = test_case("test_param_search_stone_ignores_gamma", &
                                   test_param_search_stone_ignores_gamma)
-        all_tests(191) = test_case("test_stone_matches_brute_force_with_outside_values", &
+        all_tests(189) = test_case("test_stone_matches_brute_force_with_outside_values", &
                                   test_stone_matches_brute_force_with_outside_values)
-        all_tests(192) = test_case("test_param_search_rejects_undersized_max_n_points_candidate", &
+        all_tests(190) = test_case("test_param_search_rejects_undersized_max_n_points_candidate", &
                                   test_param_search_rejects_undersized_max_n_points_candidate)
-        all_tests(193) = test_case("test_param_search_rejects_undersized_max_n_neighbors_candidate", &
+        all_tests(191) = test_case("test_param_search_rejects_undersized_max_n_neighbors_candidate", &
                                   test_param_search_rejects_undersized_max_n_neighbors_candidate)
-        all_tests(194) = test_case("test_param_search_bounds_match_candidate_bounds", &
+        all_tests(192) = test_case("test_param_search_bounds_match_candidate_bounds", &
                                   test_param_search_bounds_match_candidate_bounds)
-        all_tests(195) = test_case("test_run_js_comp_test_rejects_reversed_residual_range_quantiles", &
+        all_tests(193) = test_case("test_run_js_comp_test_rejects_reversed_residual_range_quantiles", &
                                   test_run_js_comp_test_rejects_reversed_residual_range_quantiles)
-        all_tests(196) = test_case("test_occupancy_rejects_reversed_residual_range_quantiles", &
+        all_tests(194) = test_case("test_occupancy_rejects_reversed_residual_range_quantiles", &
                                   test_occupancy_rejects_reversed_residual_range_quantiles)
-        all_tests(197) = test_case("test_occupancy_accepts_equal_residual_range_quantiles", &
+        all_tests(195) = test_case("test_occupancy_accepts_equal_residual_range_quantiles", &
                                   test_occupancy_accepts_equal_residual_range_quantiles)
-        all_tests(198) = test_case("test_occupancy_upper_quantile_only", test_occupancy_upper_quantile_only)
-        all_tests(199) = test_case("test_stone_rejects_reversed_residual_range_quantiles", &
+        all_tests(196) = test_case("test_occupancy_upper_quantile_only", test_occupancy_upper_quantile_only)
+        all_tests(197) = test_case("test_stone_rejects_reversed_residual_range_quantiles", &
                                   test_stone_rejects_reversed_residual_range_quantiles)
-        all_tests(200) = test_case("test_occupancy_expert_rejects_reversed_residual_range_quantiles", &
+        all_tests(198) = test_case("test_occupancy_expert_rejects_reversed_residual_range_quantiles", &
                                   test_occupancy_expert_rejects_reversed_residual_range_quantiles)
-        all_tests(201) = test_case("test_occupancy_known_limitation_lower_only_above_default_upper", &
+        all_tests(199) = test_case("test_occupancy_known_limitation_lower_only_above_default_upper", &
                                   test_occupancy_known_limitation_lower_only_above_default_upper)
-        all_tests(202) = test_case("test_run_js_comp_test_empty_study_sets_ierr", &
+        all_tests(200) = test_case("test_run_js_comp_test_empty_study_sets_ierr", &
                                   test_run_js_comp_test_empty_study_sets_ierr)
-        all_tests(203) = test_case("test_run_js_comp_test_nan_residuals_only_study_sets_ierr", &
+        all_tests(201) = test_case("test_run_js_comp_test_nan_residuals_only_study_sets_ierr", &
                                   test_run_js_comp_test_nan_residuals_only_study_sets_ierr)
-        all_tests(204) = test_case("test_param_search_empty_study_not_admissible", &
+        all_tests(202) = test_case("test_param_search_empty_study_not_admissible", &
                                   test_param_search_empty_study_not_admissible)
-        all_tests(205) = test_case("test_run_js_comp_test_single_empty_point_sets_ierr", &
+        all_tests(203) = test_case("test_run_js_comp_test_single_empty_point_sets_ierr", &
                                   test_run_js_comp_test_single_empty_point_sets_ierr)
-        all_tests(206) = test_case("test_neighborhood_overlaps_counts_inclusive_positions", &
+        all_tests(204) = test_case("test_neighborhood_overlaps_counts_inclusive_positions", &
                                   test_neighborhood_overlaps_counts_inclusive_positions)
-        all_tests(207) = test_case("test_param_search_lone_inadmissible_candidate_not_established", &
+        all_tests(205) = test_case("test_param_search_lone_inadmissible_candidate_not_established", &
                                   test_param_search_lone_inadmissible_candidate_not_established)
-        all_tests(208) = test_case("test_param_search_lone_admissible_candidate_established", &
+        all_tests(206) = test_case("test_param_search_lone_admissible_candidate_established", &
                                   test_param_search_lone_admissible_candidate_established)
-        all_tests(209) = test_case("test_run_adaptive_nan_residuals_only_study_sets_ierr", &
+        all_tests(207) = test_case("test_run_adaptive_nan_residuals_only_study_sets_ierr", &
                                   test_run_adaptive_nan_residuals_only_study_sets_ierr)
-        all_tests(210) = test_case("test_run_adaptive_single_empty_point_sets_ierr", &
+        all_tests(208) = test_case("test_run_adaptive_single_empty_point_sets_ierr", &
                                   test_run_adaptive_single_empty_point_sets_ierr)
-        all_tests(211) = test_case("test_adaptive_search_nan_residuals_study_not_admissible", &
+        all_tests(209) = test_case("test_adaptive_search_nan_residuals_study_not_admissible", &
                                   test_adaptive_search_nan_residuals_study_not_admissible)
-        all_tests(212) = test_case("test_final_runs_accept_partly_different_gene_sets", &
+        all_tests(210) = test_case("test_final_runs_accept_partly_different_gene_sets", &
                                   test_final_runs_accept_partly_different_gene_sets)
-        all_tests(213) = test_case("test_construct_neighborhoods_ranged_expert_rejects_bad_perm", &
+        all_tests(211) = test_case("test_construct_neighborhoods_ranged_expert_rejects_bad_perm", &
                                   test_construct_neighborhoods_ranged_expert_rejects_bad_perm)
-        all_tests(214) = test_case("test_run_js_comp_test_rejects_nan_x_star", &
+        all_tests(212) = test_case("test_run_js_comp_test_rejects_nan_x_star", &
                                   test_run_js_comp_test_rejects_nan_x_star)
-        all_tests(215) = test_case("test_gjct_permutation_test_rejects_draws_larger_than_pool", &
+        all_tests(213) = test_case("test_gjct_permutation_test_rejects_draws_larger_than_pool", &
                                   test_gjct_permutation_test_rejects_draws_larger_than_pool)
-        all_tests(216) = test_case("test_bootstrap_histogram_rejects_draws_from_empty_pool", &
+        all_tests(214) = test_case("test_bootstrap_histogram_rejects_draws_from_empty_pool", &
                                   test_bootstrap_histogram_rejects_draws_from_empty_pool)
-        all_tests(217) = test_case("test_gjct_permutation_test_zero_permutations_gives_nan_p_values", &
+        all_tests(215) = test_case("test_gjct_permutation_test_zero_permutations_gives_nan_p_values", &
                                   test_gjct_permutation_test_zero_permutations_gives_nan_p_values)
-        all_tests(218) = test_case("test_run_js_comp_test_zero_permutations_gives_nan_p_values", &
+        all_tests(216) = test_case("test_run_js_comp_test_zero_permutations_gives_nan_p_values", &
                                   test_run_js_comp_test_zero_permutations_gives_nan_p_values)
-        all_tests(219) = test_case("test_adaptive_bounds_rejects_pool_beyond_int32", &
+        all_tests(217) = test_case("test_adaptive_bounds_rejects_pool_beyond_int32", &
                                   test_adaptive_bounds_rejects_pool_beyond_int32)
-        all_tests(220) = test_case("test_estimate_bin_count_huge_fd_ratio_clamps_to_max_n_bins", &
+        all_tests(218) = test_case("test_estimate_bin_count_huge_fd_ratio_clamps_to_max_n_bins", &
                                   test_estimate_bin_count_huge_fd_ratio_clamps_to_max_n_bins)
-        all_tests(221) = test_case("test_check_plateau_condition_ci_overlap_fractional_values", &
+        all_tests(219) = test_case("test_check_plateau_condition_ci_overlap_fractional_values", &
                                    test_check_plateau_condition_ci_overlap_fractional_values)
-        all_tests(222) = test_case("test_construct_neighborhoods_ranged_rejects_nan_x_star", &
+        all_tests(220) = test_case("test_construct_neighborhoods_ranged_rejects_nan_x_star", &
                                    test_construct_neighborhoods_ranged_rejects_nan_x_star)
-        all_tests(223) = test_case("test_neighborhood_overlaps_reversed_first_span_counts_as_empty", &
+        all_tests(221) = test_case("test_neighborhood_overlaps_reversed_first_span_counts_as_empty", &
                                    test_neighborhood_overlaps_reversed_first_span_counts_as_empty)
-        all_tests(224) = test_case("test_construct_neighborhoods_ranged_impl_nan_x_star", &
+        all_tests(222) = test_case("test_construct_neighborhoods_ranged_impl_nan_x_star", &
                                    test_construct_neighborhoods_ranged_impl_nan_x_star)
-        all_tests(225) = test_case("test_create_mean_pmf_rejects_zero_included_n_reps", &
+        all_tests(223) = test_case("test_create_mean_pmf_rejects_zero_included_n_reps", &
                                    test_create_mean_pmf_rejects_zero_included_n_reps)
-        all_tests(226) = test_case("test_bootstrap_histogram_rejects_zero_included_n_reps", &
+        all_tests(224) = test_case("test_bootstrap_histogram_rejects_zero_included_n_reps", &
                                    test_bootstrap_histogram_rejects_zero_included_n_reps)
-        all_tests(227) = test_case("test_gjct_permutation_test_rejects_zero_included_n_reps", &
+        all_tests(225) = test_case("test_gjct_permutation_test_rejects_zero_included_n_reps", &
                                    test_gjct_permutation_test_rejects_zero_included_n_reps)
-        all_tests(228) = test_case("test_gjct_permutation_test_rejects_pool_total_not_bin_sum", &
+        all_tests(226) = test_case("test_gjct_permutation_test_rejects_pool_total_not_bin_sum", &
                                    test_gjct_permutation_test_rejects_pool_total_not_bin_sum)
-        all_tests(229) = test_case("test_gjct_permutation_test_rejects_draws_fewer_than_pool", &
+        all_tests(227) = test_case("test_gjct_permutation_test_rejects_draws_fewer_than_pool", &
                                    test_gjct_permutation_test_rejects_draws_fewer_than_pool)
-        all_tests(230) = test_case("test_bootstrap_histogram_rejects_pool_total_not_bin_sum", &
+        all_tests(228) = test_case("test_bootstrap_histogram_rejects_pool_total_not_bin_sum", &
                                    test_bootstrap_histogram_rejects_pool_total_not_bin_sum)
-        all_tests(231) = test_case("test_bootstrap_histogram_rejects_study_sum_not_pool_total", &
+        all_tests(229) = test_case("test_bootstrap_histogram_rejects_study_sum_not_pool_total", &
                                    test_bootstrap_histogram_rejects_study_sum_not_pool_total)
-        all_tests(232) = test_case("test_prepare_gene_means_perms_matches_heapsort", &
+        all_tests(230) = test_case("test_prepare_gene_means_perms_matches_heapsort", &
                                    test_prepare_gene_means_perms_matches_heapsort)
-        all_tests(233) = test_case("test_run_js_comp_test_plain_matches_expert_bit_identical", &
+        all_tests(231) = test_case("test_run_js_comp_test_plain_matches_expert_bit_identical", &
                                    test_run_js_comp_test_plain_matches_expert_bit_identical)
-        all_tests(234) = test_case("test_run_js_comp_test_expert_uses_caller_tie_order", &
+        all_tests(232) = test_case("test_run_js_comp_test_expert_uses_caller_tie_order", &
                                    test_run_js_comp_test_expert_uses_caller_tie_order)
-        all_tests(235) = test_case("test_fixed_k_grid_fills_max_candidate_pairs_exactly", &
+        all_tests(233) = test_case("test_fixed_k_grid_fills_max_candidate_pairs_exactly", &
                                    test_fixed_k_grid_fills_max_candidate_pairs_exactly)
-        all_tests(236) = test_case("test_calc_js_comp_test_n_top_k_jsds_validation", &
+        all_tests(234) = test_case("test_calc_js_comp_test_n_top_k_jsds_validation", &
                                    test_calc_js_comp_test_n_top_k_jsds_validation)
-        all_tests(237) = test_case("test_param_search_pads_unused_per_point_slots_with_zero", &
+        all_tests(235) = test_case("test_param_search_pads_unused_per_point_slots_with_zero", &
                                    test_param_search_pads_unused_per_point_slots_with_zero)
-        all_tests(238) = test_case("test_adaptive_search_pads_unused_per_point_slots_with_zero", &
+        all_tests(236) = test_case("test_adaptive_search_pads_unused_per_point_slots_with_zero", &
                                    test_adaptive_search_pads_unused_per_point_slots_with_zero)
-        all_tests(239) = test_case("test_sort_pooled_gene_means_matches_heapsort", &
+        all_tests(237) = test_case("test_sort_pooled_gene_means_matches_heapsort", &
                                    test_sort_pooled_gene_means_matches_heapsort)
-        all_tests(240) = test_case("test_calc_fixed_k_n_points_range", test_calc_fixed_k_n_points_range)
-        all_tests(241) = test_case("test_gather_pooled_residuals_rejects_infinite_residual", &
+        all_tests(238) = test_case("test_calc_fixed_k_n_points_range", test_calc_fixed_k_n_points_range)
+        all_tests(239) = test_case("test_gather_pooled_residuals_rejects_infinite_residual", &
                                    test_gather_pooled_residuals_rejects_infinite_residual)
-        all_tests(242) = test_case("test_gather_pooled_residuals_accepts_nan_residual", &
+        all_tests(240) = test_case("test_gather_pooled_residuals_accepts_nan_residual", &
                                    test_gather_pooled_residuals_accepts_nan_residual)
-        all_tests(243) = test_case("test_create_mean_pmf_all_mass_in_one_bin_never_exceeds_one", &
+        all_tests(241) = test_case("test_create_mean_pmf_all_mass_in_one_bin_never_exceeds_one", &
                                    test_create_mean_pmf_all_mass_in_one_bin_never_exceeds_one)
     end function get_all_tests_data_integration_js_comp_test
 
@@ -1108,10 +1103,8 @@ contains
     subroutine test_generate_js_comp_test_candidates_collapses_at_8742()
         integer(int32) :: candidates(2, MAX_CANDIDATE_PAIRS), n_candidates, ierr
 
-        call generate_js_comp_test_candidates(8742_int32, candidates, n_candidates, ierr)
+        call generate_js_comp_test_candidates(8742_int32, candidates, n_candidates)
 
-        call assert_equal_int(get_err_code(ierr), ERR_OK, &
-                              "test_generate_js_comp_test_candidates_collapses_at_8742: ierr should be OK")
         call assert_true(n_candidates >= 1_int32, &
                          "test_generate_js_comp_test_candidates_collapses_at_8742: at least one candidate")
         call assert_equal_int(count(candidates(1, 1:n_candidates) == candidates(1, 1)), n_candidates, &
@@ -1130,10 +1123,7 @@ contains
         integer(int32) :: candidates(2, MAX_CANDIDATE_PAIRS), n_candidates, ierr
         integer(int32) :: n_distinct_n_points, i_candidate
 
-        call generate_js_comp_test_candidates(8743_int32, candidates, n_candidates, ierr)
-
-        call assert_equal_int(get_err_code(ierr), ERR_OK, &
-                              "test_generate_js_comp_test_candidates_has_two_distinct_at_8743: ierr should be OK")
+        call generate_js_comp_test_candidates(8743_int32, candidates, n_candidates)
 
         n_distinct_n_points = 0_int32
         do i_candidate = 1, n_candidates
@@ -1154,18 +1144,6 @@ contains
                               "last n_points should collapse to 300")
     end subroutine test_generate_js_comp_test_candidates_has_two_distinct_at_8743
 
-    !> `max_n_genes_all_studies` must be positive. Issue #187, Step 2.7: this routine's `_expert`
-    !| tier no longer exists (no `tmp_`/work-array/permutation left in its signature once the
-    !| bin-estimate side effect was removed), so this test no longer exercises it.
-    subroutine test_generate_js_comp_test_candidates_validation()
-        integer(int32) :: candidates(2, MAX_CANDIDATE_PAIRS), n_candidates, ierr
-
-        call generate_js_comp_test_candidates(0_int32, candidates, n_candidates, ierr)
-        call assert_err(ierr, ERR_INVALID_INPUT, &
-                        "test_generate_js_comp_test_candidates_validation: max_n_genes_all_studies=0 rejected", &
-                        arg_pos=1_int32)
-    end subroutine test_generate_js_comp_test_candidates_validation
-
     !> Three reference points whose neighborhood ranges fully overlap (identical spans): the
     !| fractional overlap between any consecutive pair is exactly 1.0, so the gate must pass even
     !| at the strictest possible threshold.
@@ -1179,9 +1157,8 @@ contains
         neighborhood_range(:, 2) = [1, 10]
         neighborhood_range(:, 3) = [1, 10]
 
-        call check_neighborhood_overlaps(neighborhood_range, n_points, 1.0_real64, all_pass, ierr)
+        call check_neighborhood_overlaps(neighborhood_range, n_points, 1.0_real64, all_pass)
 
-        call assert_equal_int(get_err_code(ierr), ERR_OK, "test_neighborhood_overlaps_all_pass: ierr should be OK")
         call assert_true(all_pass, "test_neighborhood_overlaps_all_pass: identical ranges should always pass")
     end subroutine test_neighborhood_overlaps_all_pass
 
@@ -1198,10 +1175,8 @@ contains
         neighborhood_range(:, 1) = [1, 10]
         neighborhood_range(:, 2) = [6, 10]
 
-        call check_neighborhood_overlaps(neighborhood_range, n_points, 0.5_real64, all_pass, ierr)
+        call check_neighborhood_overlaps(neighborhood_range, n_points, 0.5_real64, all_pass)
 
-        call assert_equal_int(get_err_code(ierr), ERR_OK, &
-                              "test_neighborhood_overlaps_exactly_at_threshold_passes: ierr should be OK")
         call assert_true(all_pass, "test_neighborhood_overlaps_exactly_at_threshold_passes: "// &
                          "overlap exactly at threshold must pass")
     end subroutine test_neighborhood_overlaps_exactly_at_threshold_passes
@@ -1217,10 +1192,8 @@ contains
         neighborhood_range(:, 1) = [1, 10]
         neighborhood_range(:, 2) = [6, 10]
 
-        call check_neighborhood_overlaps(neighborhood_range, n_points, 0.51_real64, all_pass, ierr)
+        call check_neighborhood_overlaps(neighborhood_range, n_points, 0.51_real64, all_pass)
 
-        call assert_equal_int(get_err_code(ierr), ERR_OK, &
-                              "test_neighborhood_overlaps_below_threshold_fails: ierr should be OK")
         call assert_false(all_pass, "test_neighborhood_overlaps_below_threshold_fails: "// &
                           "overlap below threshold must fail")
     end subroutine test_neighborhood_overlaps_below_threshold_fails
@@ -1244,45 +1217,37 @@ contains
 
         neighborhood_range(:, 1) = [5, 6]
         neighborhood_range(:, 2) = [6, 7]
-        call check_neighborhood_overlaps(neighborhood_range, n_points, 0.5_real64, all_pass, ierr)
-        call assert_equal_int(get_err_code(ierr), ERR_OK, name//"[5,6]/[6,7] ierr should be OK")
+        call check_neighborhood_overlaps(neighborhood_range, n_points, 0.5_real64, all_pass)
         call assert_true(all_pass, name//"[5,6]/[6,7] share 1 of 2 positions, must pass at 0.5")
 
         neighborhood_range(:, 1) = [1, 100]
         neighborhood_range(:, 2) = [91, 190]
-        call check_neighborhood_overlaps(neighborhood_range, n_points, 0.1_real64, all_pass, ierr)
-        call assert_equal_int(get_err_code(ierr), ERR_OK, name//"[1,100]/[91,190] ierr should be OK")
+        call check_neighborhood_overlaps(neighborhood_range, n_points, 0.1_real64, all_pass)
         call assert_true(all_pass, name//"[1,100]/[91,190] share 10 of 100 positions, must pass at 0.1")
 
-        call check_neighborhood_overlaps(neighborhood_range, n_points, 0.11_real64, all_pass, ierr)
-        call assert_equal_int(get_err_code(ierr), ERR_OK, name//"[1,100]/[91,190] at 0.11 ierr should be OK")
+        call check_neighborhood_overlaps(neighborhood_range, n_points, 0.11_real64, all_pass)
         call assert_false(all_pass, name//"[1,100]/[91,190] share only 10 of 100 positions, must fail at 0.11")
 
         neighborhood_range(:, 1) = [1, 5]
         neighborhood_range(:, 2) = [7, 10]
-        call check_neighborhood_overlaps(neighborhood_range, n_points, 0.1_real64, all_pass, ierr)
-        call assert_equal_int(get_err_code(ierr), ERR_OK, name//"[1,5]/[7,10] at 0.1 ierr should be OK")
+        call check_neighborhood_overlaps(neighborhood_range, n_points, 0.1_real64, all_pass)
         call assert_false(all_pass, name//"[1,5]/[7,10] are disjoint, must fail at 0.1")
-        call check_neighborhood_overlaps(neighborhood_range, n_points, 0.0_real64, all_pass, ierr)
-        call assert_equal_int(get_err_code(ierr), ERR_OK, name//"[1,5]/[7,10] at 0 ierr should be OK")
+        call check_neighborhood_overlaps(neighborhood_range, n_points, 0.0_real64, all_pass)
         call assert_true(all_pass, name//"[1,5]/[7,10] overlap 0, must pass at 0")
 
         neighborhood_range(:, 1) = [1, 5]
         neighborhood_range(:, 2) = [6, 10]
-        call check_neighborhood_overlaps(neighborhood_range, n_points, 0.1_real64, all_pass, ierr)
-        call assert_equal_int(get_err_code(ierr), ERR_OK, name//"[1,5]/[6,10] ierr should be OK")
+        call check_neighborhood_overlaps(neighborhood_range, n_points, 0.1_real64, all_pass)
         call assert_false(all_pass, name//"[1,5]/[6,10] are adjacent but share no position, must fail at 0.1")
 
         neighborhood_range(:, 1) = [5, 5]
         neighborhood_range(:, 2) = [5, 6]
-        call check_neighborhood_overlaps(neighborhood_range, n_points, 1.0_real64, all_pass, ierr)
-        call assert_equal_int(get_err_code(ierr), ERR_OK, name//"[5,5]/[5,6] ierr should be OK")
+        call check_neighborhood_overlaps(neighborhood_range, n_points, 1.0_real64, all_pass)
         call assert_true(all_pass, name//"[5,5] lies inside [5,6], must pass at 1.0")
 
         neighborhood_range(:, 1) = [5, 5]
         neighborhood_range(:, 2) = [6, 7]
-        call check_neighborhood_overlaps(neighborhood_range, n_points, 0.1_real64, all_pass, ierr)
-        call assert_equal_int(get_err_code(ierr), ERR_OK, name//"[5,5]/[6,7] ierr should be OK")
+        call check_neighborhood_overlaps(neighborhood_range, n_points, 0.1_real64, all_pass)
         call assert_false(all_pass, name//"[5,5] shares no position with [6,7], must fail at 0.1")
     end subroutine test_neighborhood_overlaps_counts_inclusive_positions
 
@@ -1299,14 +1264,12 @@ contains
 
         neighborhood_range(:, 1) = [5, 4]
         neighborhood_range(:, 2) = [4, 9]
-        call check_neighborhood_overlaps(neighborhood_range, n_points, 0.0_real64, all_pass, ierr)
-        call assert_equal_int(get_err_code(ierr), ERR_OK, name//"[5,4]/[4,9] ierr should be OK")
+        call check_neighborhood_overlaps(neighborhood_range, n_points, 0.0_real64, all_pass)
         call assert_true(all_pass, name//"reversed [5,4] has overlap 0, must pass at 0")
 
         neighborhood_range(:, 1) = [5, 2]
         neighborhood_range(:, 2) = [2, 9]
-        call check_neighborhood_overlaps(neighborhood_range, n_points, 0.1_real64, all_pass, ierr)
-        call assert_equal_int(get_err_code(ierr), ERR_OK, name//"[5,2]/[2,9] ierr should be OK")
+        call check_neighborhood_overlaps(neighborhood_range, n_points, 0.1_real64, all_pass)
         call assert_false(all_pass, name//"reversed [5,2] has overlap 0, must fail at 0.1")
     end subroutine test_neighborhood_overlaps_reversed_first_span_counts_as_empty
 
@@ -1323,9 +1286,8 @@ contains
         mean_pmf_counts = reshape([10, 10, 10, 10], [n_points, n_bins])
         n_bins_per_point = n_bins
 
-        call check_mean_pmf_min_counts(mean_pmf_counts, n_bins, n_bins_per_point, n_points, 5_int32, all_pass, ierr)
+        call check_mean_pmf_min_counts(mean_pmf_counts, n_bins, n_bins_per_point, n_points, 5_int32, all_pass)
 
-        call assert_equal_int(get_err_code(ierr), ERR_OK, "test_mean_pmf_min_counts_all_pass: ierr should be OK")
         call assert_true(all_pass, "test_mean_pmf_min_counts_all_pass: all bins above minimum should pass")
     end subroutine test_mean_pmf_min_counts_all_pass
 
@@ -1341,10 +1303,8 @@ contains
         mean_pmf_counts = reshape([3, 3, 3, 3], [n_points, n_bins])
         n_bins_per_point = n_bins
 
-        call check_mean_pmf_min_counts(mean_pmf_counts, n_bins, n_bins_per_point, n_points, 3_int32, all_pass, ierr)
+        call check_mean_pmf_min_counts(mean_pmf_counts, n_bins, n_bins_per_point, n_points, 3_int32, all_pass)
 
-        call assert_equal_int(get_err_code(ierr), ERR_OK, &
-                              "test_mean_pmf_min_counts_exactly_at_threshold_passes: ierr should be OK")
         call assert_true(all_pass, "test_mean_pmf_min_counts_exactly_at_threshold_passes: "// &
                          "count exactly at minimum must pass")
     end subroutine test_mean_pmf_min_counts_exactly_at_threshold_passes
@@ -1361,10 +1321,8 @@ contains
         mean_pmf_counts = reshape([3, 3, 3, 2], [n_points, n_bins])
         n_bins_per_point = n_bins
 
-        call check_mean_pmf_min_counts(mean_pmf_counts, n_bins, n_bins_per_point, n_points, 3_int32, all_pass, ierr)
+        call check_mean_pmf_min_counts(mean_pmf_counts, n_bins, n_bins_per_point, n_points, 3_int32, all_pass)
 
-        call assert_equal_int(get_err_code(ierr), ERR_OK, &
-                              "test_mean_pmf_min_counts_below_threshold_fails: ierr should be OK")
         call assert_false(all_pass, "test_mean_pmf_min_counts_below_threshold_fails: "// &
                           "one bin below minimum must fail the whole gate")
     end subroutine test_mean_pmf_min_counts_below_threshold_fails
@@ -1389,10 +1347,8 @@ contains
         ! Point 2: valid bin 1 = 10 (>= min_count), padded bins 2:4 = 0 (< min_count, must be skipped)
         mean_pmf_counts(2, :) = [10, 0, 0, 0]
 
-        call check_mean_pmf_min_counts(mean_pmf_counts, n_bins, n_bins_per_point, n_points, 5_int32, all_pass, ierr)
+        call check_mean_pmf_min_counts(mean_pmf_counts, n_bins, n_bins_per_point, n_points, 5_int32, all_pass)
 
-        call assert_equal_int(get_err_code(ierr), ERR_OK, &
-                              "test_mean_pmf_min_counts_per_point_bins_differ_all_pass: ierr should be OK")
         call assert_true(all_pass, "test_mean_pmf_min_counts_per_point_bins_differ_all_pass: "// &
                          "each point's own valid-range bins pass; padded columns below min_count "// &
                          "must be ignored by the i_bin <= n_bins_per_point(i_point) guard")
@@ -1415,10 +1371,8 @@ contains
         ! Point 2: valid bin 1 = 2 (< min_count = 5, a genuine failure), padded bins 2:4 = 0
         mean_pmf_counts(2, :) = [2, 0, 0, 0]
 
-        call check_mean_pmf_min_counts(mean_pmf_counts, n_bins, n_bins_per_point, n_points, 5_int32, all_pass, ierr)
+        call check_mean_pmf_min_counts(mean_pmf_counts, n_bins, n_bins_per_point, n_points, 5_int32, all_pass)
 
-        call assert_equal_int(get_err_code(ierr), ERR_OK, &
-                              "test_mean_pmf_min_counts_per_point_bins_differ_one_point_fails: ierr should be OK")
         call assert_false(all_pass, "test_mean_pmf_min_counts_per_point_bins_differ_one_point_fails: "// &
                           "point 2's own valid-range bin genuinely below min_count must fail the "// &
                           "whole gate, even though point 1's own valid range is fine")
@@ -1446,13 +1400,11 @@ contains
         best_exceeded_count = 0_int32
 
         call check_plateau_condition(confidence_interval, best_ci, n_studies, best_candidate_index, &
-                                     best_exceeded_count, 1_int32, METHOD_JOIN_MIN, 0.9_real64, ci_overlap, plateau_found, ierr)
+                                     best_exceeded_count, 1_int32, METHOD_JOIN_MIN, 0.9_real64, ci_overlap, plateau_found)
 
         call assert_equal_array_real(ci_overlap, [1.0_real64, 1.0_real64, 0.0_real64], 3_int32, TOL, &
                                      "test_check_plateau_condition_join_min_requires_all: 2-of-3 ci_overlap")
 
-        call assert_equal_int(get_err_code(ierr), ERR_OK, &
-                              "test_check_plateau_condition_join_min_requires_all: 2-of-3 ierr should be OK")
         call assert_false(plateau_found, &
                           "test_check_plateau_condition_join_min_requires_all: 2-of-3 studies must not plateau")
 
@@ -1466,13 +1418,11 @@ contains
         best_exceeded_count = 0_int32
 
         call check_plateau_condition(confidence_interval, best_ci, n_studies, best_candidate_index, &
-                                     best_exceeded_count, 1_int32, METHOD_JOIN_MIN, 0.9_real64, ci_overlap, plateau_found, ierr)
+                                     best_exceeded_count, 1_int32, METHOD_JOIN_MIN, 0.9_real64, ci_overlap, plateau_found)
 
         call assert_equal_array_real(ci_overlap, [1.0_real64, 1.0_real64, 1.0_real64], 3_int32, TOL, &
                                      "test_check_plateau_condition_join_min_requires_all: 3-of-3 ci_overlap")
 
-        call assert_equal_int(get_err_code(ierr), ERR_OK, &
-                              "test_check_plateau_condition_join_min_requires_all: 3-of-3 ierr should be OK")
         call assert_true(plateau_found, &
                          "test_check_plateau_condition_join_min_requires_all: 3-of-3 studies must plateau")
     end subroutine test_check_plateau_condition_join_min_requires_all
@@ -1496,13 +1446,11 @@ contains
         best_exceeded_count = 0_int32
 
         call check_plateau_condition(confidence_interval, best_ci, n_studies, best_candidate_index, &
-                                     best_exceeded_count, 1_int32, METHOD_JOIN_MAX, 0.9_real64, ci_overlap, plateau_found, ierr)
+                                     best_exceeded_count, 1_int32, METHOD_JOIN_MAX, 0.9_real64, ci_overlap, plateau_found)
 
         call assert_equal_array_real(ci_overlap, [0.0_real64, 0.0_real64, 0.0_real64], 3_int32, TOL, &
                                      "test_check_plateau_condition_join_max_requires_any: 0-of-3 ci_overlap")
 
-        call assert_equal_int(get_err_code(ierr), ERR_OK, &
-                              "test_check_plateau_condition_join_max_requires_any: 0-of-3 ierr should be OK")
         call assert_false(plateau_found, &
                           "test_check_plateau_condition_join_max_requires_any: 0-of-3 studies must not plateau")
 
@@ -1514,13 +1462,11 @@ contains
         best_exceeded_count = 0_int32
 
         call check_plateau_condition(confidence_interval, best_ci, n_studies, best_candidate_index, &
-                                     best_exceeded_count, 1_int32, METHOD_JOIN_MAX, 0.9_real64, ci_overlap, plateau_found, ierr)
+                                     best_exceeded_count, 1_int32, METHOD_JOIN_MAX, 0.9_real64, ci_overlap, plateau_found)
 
         call assert_equal_array_real(ci_overlap, [1.0_real64, 0.0_real64, 0.0_real64], 3_int32, TOL, &
                                      "test_check_plateau_condition_join_max_requires_any: 1-of-3 ci_overlap")
 
-        call assert_equal_int(get_err_code(ierr), ERR_OK, &
-                              "test_check_plateau_condition_join_max_requires_any: 1-of-3 ierr should be OK")
         call assert_true(plateau_found, &
                          "test_check_plateau_condition_join_max_requires_any: 1-of-3 studies must plateau")
     end subroutine test_check_plateau_condition_join_max_requires_any
@@ -1544,13 +1490,11 @@ contains
         best_exceeded_count = 0_int32
 
         call check_plateau_condition(confidence_interval, best_ci, n_studies, best_candidate_index, &
-                                     best_exceeded_count, 1_int32, METHOD_JOIN_MEDIAN, 0.9_real64, ci_overlap, plateau_found, ierr)
+                                     best_exceeded_count, 1_int32, METHOD_JOIN_MEDIAN, 0.9_real64, ci_overlap, plateau_found)
 
         call assert_equal_array_real(ci_overlap, [1.0_real64, 0.0_real64, 0.0_real64], 3_int32, TOL, &
                                      "test_check_plateau_condition_join_median_requires_majority: 1-of-3 ci_overlap")
 
-        call assert_equal_int(get_err_code(ierr), ERR_OK, &
-                              "test_check_plateau_condition_join_median_requires_majority: 1-of-3 ierr should be OK")
         call assert_false(plateau_found, &
                           "test_check_plateau_condition_join_median_requires_majority: 1-of-3 must not plateau")
 
@@ -1562,13 +1506,11 @@ contains
         best_exceeded_count = 0_int32
 
         call check_plateau_condition(confidence_interval, best_ci, n_studies, best_candidate_index, &
-                                     best_exceeded_count, 1_int32, METHOD_JOIN_MEDIAN, 0.9_real64, ci_overlap, plateau_found, ierr)
+                                     best_exceeded_count, 1_int32, METHOD_JOIN_MEDIAN, 0.9_real64, ci_overlap, plateau_found)
 
         call assert_equal_array_real(ci_overlap, [1.0_real64, 1.0_real64, 0.0_real64], 3_int32, TOL, &
                                      "test_check_plateau_condition_join_median_requires_majority: 2-of-3 ci_overlap")
 
-        call assert_equal_int(get_err_code(ierr), ERR_OK, &
-                              "test_check_plateau_condition_join_median_requires_majority: 2-of-3 ierr should be OK")
         call assert_true(plateau_found, &
                          "test_check_plateau_condition_join_median_requires_majority: 2-of-3 must plateau")
     end subroutine test_check_plateau_condition_join_median_requires_majority
@@ -1595,13 +1537,11 @@ contains
         ci_overlap = -7.0_real64 ! must be overwritten even though the worse-than-best shortcut fires
 
         call check_plateau_condition(confidence_interval, best_ci, n_studies, best_candidate_index, &
-                                     best_exceeded_count, 9_int32, METHOD_JOIN_MIN, 0.5_real64, ci_overlap, plateau_found, ierr)
+                                     best_exceeded_count, 9_int32, METHOD_JOIN_MIN, 0.5_real64, ci_overlap, plateau_found)
 
         call assert_equal_array_real(ci_overlap, [0.0_real64, 0.0_real64], 2_int32, TOL, &
                                      "test_check_plateau_condition_worse_than_previous_short_circuits: worse candidate ci_overlap")
 
-        call assert_equal_int(get_err_code(ierr), ERR_OK, &
-                              "test_check_plateau_condition_worse_than_previous_short_circuits: ierr should be OK")
         call assert_true(plateau_found, &
                          "test_check_plateau_condition_worse_than_previous_short_circuits: "// &
                          "a worse candidate must plateau immediately")
@@ -1637,10 +1577,8 @@ contains
         ci_overlap = -7.0_real64
 
         call check_plateau_condition(confidence_interval, best_ci, n_studies, best_candidate_index, &
-                                     best_exceeded_count, 1_int32, METHOD_JOIN_MIN, 0.9_real64, ci_overlap, plateau_found, ierr)
+                                     best_exceeded_count, 1_int32, METHOD_JOIN_MIN, 0.9_real64, ci_overlap, plateau_found)
 
-        call assert_equal_int(get_err_code(ierr), ERR_OK, &
-                              "test_check_plateau_condition_ci_overlap_fractional_values: ierr should be OK")
         call assert_equal_array_real(ci_overlap, [1.0_real64, 0.5_real64, 0.0_real64, 0.5_real64], n_studies, TOL, &
                                      "test_check_plateau_condition_ci_overlap_fractional_values: ci_overlap")
     end subroutine test_check_plateau_condition_ci_overlap_fractional_values
@@ -1656,6 +1594,7 @@ contains
         real(real64) :: delta_median, delta_max
         integer(int32) :: n_consecutive_ok, ierr
         logical(c_bool) :: plateau_found
+        integer(int32) :: tmp_perm(n_studies)
 
         global_js_divergence = [0.1_real64, 0.2_real64]
         prev_global_js_divergence = [0.0_real64, 0.0_real64]
@@ -1663,11 +1602,8 @@ contains
 
         call check_effect_size_plateau_condition(global_js_divergence, prev_global_js_divergence, n_studies, &
                                                  logical(.false., kind=c_bool), 0.05_real64, 0.10_real64, 1.0e-10_real64, &
-                                                 2_int32, n_consecutive_ok, delta, delta_median, delta_max, plateau_found, &
-                                                 ierr)
+                                                 2_int32, n_consecutive_ok, delta, delta_median, delta_max, plateau_found, tmp_perm)
 
-        call assert_equal_int(get_err_code(ierr), ERR_OK, &
-                              "test_effect_size_plateau_first_candidate_no_delta: ierr should be OK")
         call assert_equal_array_real(delta, [-1.0_real64, -1.0_real64], n_studies, TOL, &
                                      "test_effect_size_plateau_first_candidate_no_delta: "// &
                                      "delta is the -1.0 sentinel")
@@ -1694,6 +1630,7 @@ contains
         real(real64) :: delta_median, delta_max
         integer(int32) :: n_consecutive_ok, ierr
         logical(c_bool) :: plateau_found
+        integer(int32) :: tmp_perm(n_studies)
 
         ! Both studies: relative change = |0.101-0.100|/0.100 = 0.01, well under both thresholds.
         prev_global_js_divergence = [0.100_real64, 0.100_real64]
@@ -1702,11 +1639,8 @@ contains
 
         call check_effect_size_plateau_condition(global_js_divergence, prev_global_js_divergence, n_studies, &
                                                  logical(.true., kind=c_bool), 0.05_real64, 0.10_real64, 1.0e-10_real64, &
-                                                 2_int32, n_consecutive_ok, delta, delta_median, delta_max, plateau_found, &
-                                                 ierr)
+                                                 2_int32, n_consecutive_ok, delta, delta_median, delta_max, plateau_found, tmp_perm)
 
-        call assert_equal_int(get_err_code(ierr), ERR_OK, &
-                              "test_effect_size_plateau_single_transition_insufficient: ierr should be OK")
         call assert_equal_int(n_consecutive_ok, 1_int32, &
                               "test_effect_size_plateau_single_transition_insufficient: "// &
                               "one qualifying transition recorded")
@@ -1723,6 +1657,7 @@ contains
         real(real64) :: delta_median, delta_max
         integer(int32) :: n_consecutive_ok, ierr
         logical(c_bool) :: plateau_found
+        integer(int32) :: tmp_perm(n_studies)
 
         prev_global_js_divergence = [0.100_real64, 0.100_real64]
         global_js_divergence = [0.101_real64, 0.101_real64]
@@ -1730,8 +1665,7 @@ contains
 
         call check_effect_size_plateau_condition(global_js_divergence, prev_global_js_divergence, n_studies, &
                                                  logical(.true., kind=c_bool), 0.05_real64, 0.10_real64, 1.0e-10_real64, &
-                                                 2_int32, n_consecutive_ok, delta, delta_median, delta_max, plateau_found, &
-                                                 ierr)
+                                                 2_int32, n_consecutive_ok, delta, delta_median, delta_max, plateau_found, tmp_perm)
         call assert_false(plateau_found, &
                           "test_effect_size_plateau_two_consecutive_transitions: "// &
                           "first of two must not yet plateau")
@@ -1741,12 +1675,8 @@ contains
 
         call check_effect_size_plateau_condition(global_js_divergence, prev_global_js_divergence, n_studies, &
                                                  logical(.true., kind=c_bool), 0.05_real64, 0.10_real64, 1.0e-10_real64, &
-                                                 2_int32, n_consecutive_ok, delta, delta_median, delta_max, plateau_found, &
-                                                 ierr)
+                                                 2_int32, n_consecutive_ok, delta, delta_median, delta_max, plateau_found, tmp_perm)
 
-        call assert_equal_int(get_err_code(ierr), ERR_OK, &
-                              "test_effect_size_plateau_two_consecutive_transitions: "// &
-                              "ierr should be OK")
         call assert_equal_int(n_consecutive_ok, 2_int32, &
                               "test_effect_size_plateau_two_consecutive_transitions: "// &
                               "two consecutive qualifying transitions recorded")
@@ -1763,6 +1693,7 @@ contains
         real(real64) :: delta_median, delta_max
         integer(int32) :: n_consecutive_ok, ierr
         logical(c_bool) :: plateau_found
+        integer(int32) :: tmp_perm(n_studies)
 
         ! Transition 1: qualifies (relative change 0.01).
         prev_global_js_divergence = [0.100_real64, 0.100_real64]
@@ -1770,8 +1701,7 @@ contains
         n_consecutive_ok = 0_int32
         call check_effect_size_plateau_condition(global_js_divergence, prev_global_js_divergence, n_studies, &
                                                  logical(.true., kind=c_bool), 0.05_real64, 0.10_real64, 1.0e-10_real64, &
-                                                 2_int32, n_consecutive_ok, delta, delta_median, delta_max, plateau_found, &
-                                                 ierr)
+                                                 2_int32, n_consecutive_ok, delta, delta_median, delta_max, plateau_found, tmp_perm)
         call assert_equal_int(n_consecutive_ok, 1_int32, &
                               "test_effect_size_plateau_resets_on_non_qualifying: "// &
                               "transition 1 qualifies")
@@ -1781,8 +1711,7 @@ contains
         global_js_divergence = [0.202_real64, 0.202_real64]
         call check_effect_size_plateau_condition(global_js_divergence, prev_global_js_divergence, n_studies, &
                                                  logical(.true., kind=c_bool), 0.05_real64, 0.10_real64, 1.0e-10_real64, &
-                                                 2_int32, n_consecutive_ok, delta, delta_median, delta_max, plateau_found, &
-                                                 ierr)
+                                                 2_int32, n_consecutive_ok, delta, delta_median, delta_max, plateau_found, tmp_perm)
         call assert_equal_int(n_consecutive_ok, 0_int32, &
                               "test_effect_size_plateau_resets_on_non_qualifying: "// &
                               "transition 2 does not qualify -> counter reset")
@@ -1795,11 +1724,7 @@ contains
         global_js_divergence = [0.203_real64, 0.203_real64]
         call check_effect_size_plateau_condition(global_js_divergence, prev_global_js_divergence, n_studies, &
                                                  logical(.true., kind=c_bool), 0.05_real64, 0.10_real64, 1.0e-10_real64, &
-                                                 2_int32, n_consecutive_ok, delta, delta_median, delta_max, plateau_found, &
-                                                 ierr)
-        call assert_equal_int(get_err_code(ierr), ERR_OK, &
-                              "test_effect_size_plateau_resets_on_non_qualifying: "// &
-                              "ierr should be OK")
+                                                 2_int32, n_consecutive_ok, delta, delta_median, delta_max, plateau_found, tmp_perm)
         call assert_equal_int(n_consecutive_ok, 1_int32, &
                               "test_effect_size_plateau_resets_on_non_qualifying: "// &
                               "transition 3 is only the first of a NEW streak")
@@ -1819,6 +1744,7 @@ contains
         real(real64) :: delta_median, delta_max
         integer(int32) :: n_consecutive_ok, ierr
         logical(c_bool) :: plateau_found
+        integer(int32) :: tmp_perm(n_studies)
 
         prev_global_js_divergence = [0.10_real64, 0.20_real64, 0.40_real64]
         global_js_divergence = [0.11_real64, 0.24_real64, 0.60_real64]
@@ -1826,11 +1752,8 @@ contains
 
         call check_effect_size_plateau_condition(global_js_divergence, prev_global_js_divergence, n_studies, &
                                                  logical(.true., kind=c_bool), 0.05_real64, 0.10_real64, 1.0e-10_real64, &
-                                                 2_int32, n_consecutive_ok, delta, delta_median, delta_max, plateau_found, &
-                                                 ierr)
+                                                 2_int32, n_consecutive_ok, delta, delta_median, delta_max, plateau_found, tmp_perm)
 
-        call assert_equal_int(get_err_code(ierr), ERR_OK, &
-                              "test_effect_size_plateau_median_max_hand_computed: ierr should be OK")
         call assert_equal_array_real(delta, [0.1_real64, 0.2_real64, 0.5_real64], n_studies, TOL, &
                                      "test_effect_size_plateau_median_max_hand_computed: "// &
                                      "per-study delta hand-computed")
@@ -1957,9 +1880,7 @@ contains
         call assert_equal_int(get_err_code(ierr), ERR_OK, &
                               "test_create_mean_pmf_only_matches_create_mean_pmf: create_mean_pmf ierr should be OK")
 
-        call create_mean_pmf_only(pmfs, n_bins, n_points, n_studies, mean_pmf_only, ierr)
-        call assert_equal_int(get_err_code(ierr), ERR_OK, &
-                              "test_create_mean_pmf_only_matches_create_mean_pmf: create_mean_pmf_only ierr should be OK")
+        call create_mean_pmf_only(pmfs, n_bins, n_points, n_studies, mean_pmf_only)
 
         call assert_equal_array_real(mean_pmf_only, mean_pmf, size(mean_pmf, kind=int32), TOL, &
                                      "test_create_mean_pmf_only_matches_create_mean_pmf: mean_pmf mismatch")
@@ -3491,7 +3412,7 @@ contains
         call assert_equal_array_real(best_candidate_pair_confidence_interval(:, 2), [-1.0_real64, -1.0_real64], 2_int32, TOL, &
                                      "test_param_search_no_plateau_falls_back_to_finest: "// &
                                      "study 2 CI reset to -1.0")
-        ! Issue #187, Step 2.7: generate_js_comp_test_candidates_impl no longer computes any bin
+        ! Issue #187, Step 2.7: generate_js_comp_test_candidates no longer computes any bin
         ! estimate, so this fallback (candidate 1 never snapshotted, since the plateau machinery
         ! never got past gate 2) now broadcasts actual_m_min (default 3) instead of the retired
         ! n_bins_candidates(1) global-pool estimate.
@@ -5680,30 +5601,27 @@ contains
         ! 1. test_occupancy_finds_valid_below_m_max's own fixture, default args.
         call determine_bin_count_occupancy(r_a, 120_int32, 1_int32, 1_int32, prod_n_bins, prod_failed, &
                                            r_low, r_high, n_pooled, min_occ, mean_occ, max_occ, sturges_bins, fd_bins, ierr=ierr1)
-        call determine_bin_count_occupancy_exhaustive(r_a, 120_int32, n_pooled, r_low, r_high, exh_n_bins, &
-                                                       exh_failed, min_occ, mean_occ, max_occ, ierr=ierr2)
+        call exhaustive_occupancy_sorted(r_a, 120_int32, n_pooled, r_low, r_high, exh_n_bins, &
+                                                       exh_failed, min_occ, mean_occ, max_occ)
         call assert_equal_int(get_err_code(ierr1), ERR_OK, "test_occupancy_exhaustive_matches_production: 1 prod ierr")
-        call assert_equal_int(get_err_code(ierr2), ERR_OK, "test_occupancy_exhaustive_matches_production: 1 exh ierr")
         call assert_true(prod_failed .eqv. exh_failed, "test_occupancy_exhaustive_matches_production: 1 occupancy_failed agrees")
         call assert_equal_int(exh_n_bins, prod_n_bins, "test_occupancy_exhaustive_matches_production: 1 selected_n_bins agrees")
 
         ! 2. test_occupancy_reaches_m_max_validly's own fixture, default args.
         call determine_bin_count_occupancy(r_b, 2400_int32, 1_int32, 1_int32, prod_n_bins, prod_failed, &
                                            r_low, r_high, n_pooled, min_occ, mean_occ, max_occ, sturges_bins, fd_bins, ierr=ierr1)
-        call determine_bin_count_occupancy_exhaustive(r_b, 2400_int32, n_pooled, r_low, r_high, exh_n_bins, &
-                                                       exh_failed, min_occ, mean_occ, max_occ, ierr=ierr2)
+        call exhaustive_occupancy_sorted(r_b, 2400_int32, n_pooled, r_low, r_high, exh_n_bins, &
+                                                       exh_failed, min_occ, mean_occ, max_occ)
         call assert_equal_int(get_err_code(ierr1), ERR_OK, "test_occupancy_exhaustive_matches_production: 2 prod ierr")
-        call assert_equal_int(get_err_code(ierr2), ERR_OK, "test_occupancy_exhaustive_matches_production: 2 exh ierr")
         call assert_true(prod_failed .eqv. exh_failed, "test_occupancy_exhaustive_matches_production: 2 occupancy_failed agrees")
         call assert_equal_int(exh_n_bins, prod_n_bins, "test_occupancy_exhaustive_matches_production: 2 selected_n_bins agrees")
 
         ! 3. test_occupancy_m_min_itself_invalid_failure's own fixture, default args.
         call determine_bin_count_occupancy(r_c, 5_int32, 1_int32, 1_int32, prod_n_bins, prod_failed, &
                                            r_low, r_high, n_pooled, min_occ, mean_occ, max_occ, sturges_bins, fd_bins, ierr=ierr1)
-        call determine_bin_count_occupancy_exhaustive(r_c, 5_int32, n_pooled, r_low, r_high, exh_n_bins, &
-                                                       exh_failed, min_occ, mean_occ, max_occ, ierr=ierr2)
+        call exhaustive_occupancy_sorted(r_c, 5_int32, n_pooled, r_low, r_high, exh_n_bins, &
+                                                       exh_failed, min_occ, mean_occ, max_occ)
         call assert_equal_int(get_err_code(ierr1), ERR_OK, "test_occupancy_exhaustive_matches_production: 3 prod ierr")
-        call assert_equal_int(get_err_code(ierr2), ERR_OK, "test_occupancy_exhaustive_matches_production: 3 exh ierr")
         call assert_true(prod_failed .eqv. exh_failed, "test_occupancy_exhaustive_matches_production: 3 occupancy_failed agrees")
         call assert_equal_int(exh_n_bins, prod_n_bins, "test_occupancy_exhaustive_matches_production: 3 selected_n_bins agrees")
 
@@ -5712,11 +5630,10 @@ contains
         call determine_bin_count_occupancy(r_c, 5_int32, 1_int32, 1_int32, prod_n_bins, prod_failed, &
                                            r_low, r_high, n_pooled, min_occ, mean_occ, max_occ, sturges_bins, fd_bins, ierr=ierr1, &
                                            min_residuals_per_bin=0_int32, m_max=3_int32)
-        call determine_bin_count_occupancy_exhaustive(r_c, 5_int32, n_pooled, r_low, r_high, exh_n_bins, &
-                                                       exh_failed, min_occ, mean_occ, max_occ, ierr=ierr2, &
+        call exhaustive_occupancy_sorted(r_c, 5_int32, n_pooled, r_low, r_high, exh_n_bins, &
+                                                       exh_failed, min_occ, mean_occ, max_occ, &
                                                        min_residuals_per_bin=0_int32, m_max=3_int32)
         call assert_equal_int(get_err_code(ierr1), ERR_OK, "test_occupancy_exhaustive_matches_production: 4 prod ierr")
-        call assert_equal_int(get_err_code(ierr2), ERR_OK, "test_occupancy_exhaustive_matches_production: 4 exh ierr")
         call assert_true(prod_failed .eqv. exh_failed, "test_occupancy_exhaustive_matches_production: 4 occupancy_failed agrees")
         call assert_equal_int(exh_n_bins, prod_n_bins, "test_occupancy_exhaustive_matches_production: 4 selected_n_bins agrees")
 
@@ -5724,11 +5641,10 @@ contains
         call determine_bin_count_occupancy(r_d, 244_int32, 1_int32, 1_int32, prod_n_bins, prod_failed, &
                                            r_low, r_high, n_pooled, min_occ, mean_occ, max_occ, sturges_bins, fd_bins, ierr=ierr1, &
                                            min_residuals_per_bin=1_int32)
-        call determine_bin_count_occupancy_exhaustive(r_d, 244_int32, n_pooled, r_low, r_high, exh_n_bins, &
-                                                       exh_failed, min_occ, mean_occ, max_occ, ierr=ierr2, &
+        call exhaustive_occupancy_sorted(r_d, 244_int32, n_pooled, r_low, r_high, exh_n_bins, &
+                                                       exh_failed, min_occ, mean_occ, max_occ, &
                                                        min_residuals_per_bin=1_int32)
         call assert_equal_int(get_err_code(ierr1), ERR_OK, "test_occupancy_exhaustive_matches_production: 5 prod ierr")
-        call assert_equal_int(get_err_code(ierr2), ERR_OK, "test_occupancy_exhaustive_matches_production: 5 exh ierr")
         call assert_true(prod_failed .eqv. exh_failed, "test_occupancy_exhaustive_matches_production: 5 occupancy_failed agrees")
         call assert_equal_int(exh_n_bins, prod_n_bins, "test_occupancy_exhaustive_matches_production: 5 selected_n_bins agrees")
 
@@ -5736,11 +5652,10 @@ contains
         call determine_bin_count_occupancy(r_e, 96_int32, 1_int32, 1_int32, prod_n_bins, prod_failed, &
                                            r_low, r_high, n_pooled, min_occ, mean_occ, max_occ, sturges_bins, fd_bins, ierr=ierr1, &
                                            min_residuals_per_bin=9_int32)
-        call determine_bin_count_occupancy_exhaustive(r_e, 96_int32, n_pooled, r_low, r_high, exh_n_bins, &
-                                                       exh_failed, min_occ, mean_occ, max_occ, ierr=ierr2, &
+        call exhaustive_occupancy_sorted(r_e, 96_int32, n_pooled, r_low, r_high, exh_n_bins, &
+                                                       exh_failed, min_occ, mean_occ, max_occ, &
                                                        min_residuals_per_bin=9_int32)
         call assert_equal_int(get_err_code(ierr1), ERR_OK, "test_occupancy_exhaustive_matches_production: 6 prod ierr")
-        call assert_equal_int(get_err_code(ierr2), ERR_OK, "test_occupancy_exhaustive_matches_production: 6 exh ierr")
         call assert_true(prod_failed .eqv. exh_failed, "test_occupancy_exhaustive_matches_production: 6 occupancy_failed agrees")
         call assert_equal_int(exh_n_bins, prod_n_bins, "test_occupancy_exhaustive_matches_production: 6 selected_n_bins agrees")
 
@@ -5748,10 +5663,9 @@ contains
         !    agree on the degenerate n_pooled_residuals=0 FAILURE path.
         call determine_bin_count_occupancy(r_f, 4_int32, 1_int32, 1_int32, prod_n_bins, prod_failed, &
                                            r_low, r_high, n_pooled, min_occ, mean_occ, max_occ, sturges_bins, fd_bins, ierr=ierr1)
-        call determine_bin_count_occupancy_exhaustive(r_f, 4_int32, n_pooled, r_low, r_high, exh_n_bins, &
-                                                       exh_failed, min_occ, mean_occ, max_occ, ierr=ierr2)
+        call exhaustive_occupancy_sorted(r_f, 4_int32, n_pooled, r_low, r_high, exh_n_bins, &
+                                                       exh_failed, min_occ, mean_occ, max_occ)
         call assert_equal_int(get_err_code(ierr1), ERR_OK, "test_occupancy_exhaustive_matches_production: 7 prod ierr")
-        call assert_equal_int(get_err_code(ierr2), ERR_OK, "test_occupancy_exhaustive_matches_production: 7 exh ierr")
         call assert_true(prod_failed .eqv. exh_failed, "test_occupancy_exhaustive_matches_production: 7 occupancy_failed agrees")
         call assert_equal_int(exh_n_bins, prod_n_bins, "test_occupancy_exhaustive_matches_production: 7 selected_n_bins agrees")
 
@@ -5762,10 +5676,9 @@ contains
         call determine_bin_count_occupancy(r_b, 2400_int32, 1_int32, 1_int32, prod_n_bins, prod_failed, &
                                            r_low, r_high, n_pooled, min_occ, mean_occ, max_occ, sturges_bins, fd_bins, ierr=ierr1, &
                                            gamma_occupancy=1.01_real64)
-        call determine_bin_count_occupancy_exhaustive(r_b, 2400_int32, n_pooled, r_low, r_high, exh_n_bins, &
-                                                       exh_failed, min_occ, mean_occ, max_occ, ierr=ierr2)
+        call exhaustive_occupancy_sorted(r_b, 2400_int32, n_pooled, r_low, r_high, exh_n_bins, &
+                                                       exh_failed, min_occ, mean_occ, max_occ)
         call assert_equal_int(get_err_code(ierr1), ERR_OK, "test_occupancy_exhaustive_matches_production: 8 prod ierr")
-        call assert_equal_int(get_err_code(ierr2), ERR_OK, "test_occupancy_exhaustive_matches_production: 8 exh ierr")
         call assert_true(prod_failed .eqv. exh_failed, "test_occupancy_exhaustive_matches_production: 8 occupancy_failed agrees")
         call assert_equal_int(exh_n_bins, prod_n_bins, "test_occupancy_exhaustive_matches_production: 8 selected_n_bins agrees")
 
@@ -5776,11 +5689,10 @@ contains
         call determine_bin_count_occupancy(r_g, 20_int32, 1_int32, 1_int32, prod_n_bins, prod_failed, &
                                            r_low, r_high, n_pooled, min_occ, mean_occ, max_occ, sturges_bins, fd_bins, ierr=ierr1, &
                                            min_residuals_per_bin=5_int32)
-        call determine_bin_count_occupancy_exhaustive(r_g, 20_int32, n_pooled, r_low, r_high, exh_n_bins, &
-                                                       exh_failed, min_occ, mean_occ, max_occ, ierr=ierr2, &
+        call exhaustive_occupancy_sorted(r_g, 20_int32, n_pooled, r_low, r_high, exh_n_bins, &
+                                                       exh_failed, min_occ, mean_occ, max_occ, &
                                                        min_residuals_per_bin=5_int32)
         call assert_equal_int(get_err_code(ierr1), ERR_OK, "test_occupancy_exhaustive_matches_production: 9 prod ierr")
-        call assert_equal_int(get_err_code(ierr2), ERR_OK, "test_occupancy_exhaustive_matches_production: 9 exh ierr")
         call assert_true(prod_failed .eqv. exh_failed, "test_occupancy_exhaustive_matches_production: 9 occupancy_failed agrees")
         call assert_equal_int(exh_n_bins, prod_n_bins, "test_occupancy_exhaustive_matches_production: 9 selected_n_bins agrees")
 
@@ -5788,11 +5700,10 @@ contains
         call determine_bin_count_occupancy(r_h, 12_int32, 1_int32, 1_int32, prod_n_bins, prod_failed, &
                                            r_low, r_high, n_pooled, min_occ, mean_occ, max_occ, sturges_bins, fd_bins, ierr=ierr1, &
                                            min_residuals_per_bin=1_int32)
-        call determine_bin_count_occupancy_exhaustive(r_h, 12_int32, n_pooled, r_low, r_high, exh_n_bins, &
-                                                       exh_failed, min_occ, mean_occ, max_occ, ierr=ierr2, &
+        call exhaustive_occupancy_sorted(r_h, 12_int32, n_pooled, r_low, r_high, exh_n_bins, &
+                                                       exh_failed, min_occ, mean_occ, max_occ, &
                                                        min_residuals_per_bin=1_int32)
         call assert_equal_int(get_err_code(ierr1), ERR_OK, "test_occupancy_exhaustive_matches_production: 10 prod ierr")
-        call assert_equal_int(get_err_code(ierr2), ERR_OK, "test_occupancy_exhaustive_matches_production: 10 exh ierr")
         call assert_true(prod_failed .eqv. exh_failed, "test_occupancy_exhaustive_matches_production: 10 occupancy_failed agrees")
         call assert_equal_int(exh_n_bins, prod_n_bins, "test_occupancy_exhaustive_matches_production: 10 selected_n_bins agrees")
 
@@ -5800,11 +5711,10 @@ contains
         call determine_bin_count_occupancy(r_i, 8_int32, 1_int32, 1_int32, prod_n_bins, prod_failed, &
                                            r_low, r_high, n_pooled, min_occ, mean_occ, max_occ, sturges_bins, fd_bins, ierr=ierr1, &
                                            min_residuals_per_bin=1_int32)
-        call determine_bin_count_occupancy_exhaustive(r_i, 8_int32, n_pooled, r_low, r_high, exh_n_bins, &
-                                                       exh_failed, min_occ, mean_occ, max_occ, ierr=ierr2, &
+        call exhaustive_occupancy_sorted(r_i, 8_int32, n_pooled, r_low, r_high, exh_n_bins, &
+                                                       exh_failed, min_occ, mean_occ, max_occ, &
                                                        min_residuals_per_bin=1_int32)
         call assert_equal_int(get_err_code(ierr1), ERR_OK, "test_occupancy_exhaustive_matches_production: 11 prod ierr")
-        call assert_equal_int(get_err_code(ierr2), ERR_OK, "test_occupancy_exhaustive_matches_production: 11 exh ierr")
         call assert_true(prod_failed .eqv. exh_failed, "test_occupancy_exhaustive_matches_production: 11 occupancy_failed agrees")
         call assert_equal_int(exh_n_bins, prod_n_bins, "test_occupancy_exhaustive_matches_production: 11 selected_n_bins agrees")
     end subroutine test_occupancy_exhaustive_matches_production_on_all_fixtures
@@ -5859,12 +5769,10 @@ contains
                               "test_occupancy_exhaustive_diverges_on_adversarial_fixture: "// &
                               "production stops at M=3, blind to M=5's own admissibility")
 
-        call determine_bin_count_occupancy_exhaustive(residuals, n_residuals, n_pooled, r_low, r_high, exh_n_bins, &
-                                                       exh_failed, min_occ, mean_occ, max_occ, ierr=ierr2, &
+        call exhaustive_occupancy_sorted(residuals, n_residuals, n_pooled, r_low, r_high, exh_n_bins, &
+                                                       exh_failed, min_occ, mean_occ, max_occ, &
                                                        m_min=3_int32, m_max=6_int32, min_residuals_per_bin=2_int32)
 
-        call assert_equal_int(get_err_code(ierr2), ERR_OK, &
-                              "test_occupancy_exhaustive_diverges_on_adversarial_fixture: exh ierr")
         call assert_false(exh_failed, &
                           "test_occupancy_exhaustive_diverges_on_adversarial_fixture: "// &
                           "exhaustive search finds M=5 admissible")
@@ -5909,13 +5817,11 @@ contains
         residuals = [0.5_real64, 1.5_real64, 2.5_real64, 3.5_real64, 4.5_real64, 5.5_real64, &
                     6.5_real64, 7.5_real64, 8.5_real64, 9.5_real64]
 
-        call determine_bin_count_occupancy_exhaustive(residuals, n_residuals, n_residuals, 0.0_real64, 10.0_real64, &
+        call exhaustive_occupancy_sorted(residuals, n_residuals, n_residuals, 0.0_real64, 10.0_real64, &
                                                        selected_n_bins, occupancy_failed, min_bin_occupancy, &
-                                                       mean_bin_occupancy, max_bin_occupancy, ierr=ierr, &
+                                                       mean_bin_occupancy, max_bin_occupancy, &
                                                        m_min=2_int32, m_max=5_int32, min_residuals_per_bin=3_int32)
 
-        call assert_equal_int(get_err_code(ierr), ERR_OK, &
-                              "test_occupancy_exhaustive_hand_computed_own_correctness: ierr should be OK")
         call assert_false(occupancy_failed, &
                           "test_occupancy_exhaustive_hand_computed_own_correctness: M=2 and M=3 are both admissible")
         call assert_equal_int(selected_n_bins, 3_int32, &
@@ -6081,8 +5987,7 @@ contains
             call create_mean_pmf(pmfs, counts, n_bins, n_points, n_studies, included_n_reps, mean_pmf, &
                                  mean_pmf_included_n_reps, mean_pmf_counts, ierr)
             call assert_equal_int(get_err_code(ierr), ERR_OK, trim(msg)//": create_mean_pmf ierr should be OK")
-            call create_mean_pmf_only(pmfs, n_bins, n_points, n_studies, mean_pmf_only, ierr)
-            call assert_equal_int(get_err_code(ierr), ERR_OK, trim(msg)//": create_mean_pmf_only ierr should be OK")
+            call create_mean_pmf_only(pmfs, n_bins, n_points, n_studies, mean_pmf_only)
 
             call assert_true(mean_pmf(1, 1) <= 1.0_real64, trim(msg)//": create_mean_pmf must not exceed 1.0")
             call assert_true(mean_pmf_only(1, 1) <= 1.0_real64, trim(msg)//": create_mean_pmf_only must not exceed 1.0")
@@ -6693,10 +6598,8 @@ contains
                                      80, 20, 320, 64, 16, 256, 51, 13, 204, 40, 10, 160, 32, 8, 128, &
                                      26, 7, 104, 20, 5, 80, 16, 4, 64, 13, 4, 52, 10, 3, 40], [3, 10])
 
-        call generate_adaptive_js_comp_test_candidates(2000_int32, 2_int32, candidates, n_candidates, ierr)
+        call generate_adaptive_js_comp_test_candidates(2000_int32, 2_int32, candidates, n_candidates)
 
-        call assert_equal_int(get_err_code(ierr), ERR_OK, &
-                              "test_adaptive_candidates_small_n_does_not_collapse: ierr should be OK")
         call assert_true(n_candidates >= 8_int32, &
                          "test_adaptive_candidates_small_n_does_not_collapse: at least 8 candidates")
         call assert_equal_int(n_candidates, 10_int32, &
@@ -6704,9 +6607,7 @@ contains
         call assert_equal_array_int(candidates(:, 1:10), expected, 30_int32, &
                                     "test_adaptive_candidates_small_n_does_not_collapse: full sequence", n_rows=3_int32)
 
-        call generate_js_comp_test_candidates(2000_int32, fixed_candidates, n_fixed_candidates, ierr)
-        call assert_equal_int(get_err_code(ierr), ERR_OK, &
-                              "test_adaptive_candidates_small_n_does_not_collapse: fixed-k ierr should be OK")
+        call generate_js_comp_test_candidates(2000_int32, fixed_candidates, n_fixed_candidates)
         call assert_equal_int(n_fixed_candidates, 2_int32, &
                               "test_adaptive_candidates_small_n_does_not_collapse: fixed-k gives 2 pairs")
         call assert_equal_int(count(fixed_candidates(1, 1:n_fixed_candidates) == 300_int32), 2_int32, &
@@ -6723,10 +6624,8 @@ contains
     subroutine test_adaptive_candidates_strictly_decreasing_and_formulas()
         integer(int32) :: candidates(3, MAX_CANDIDATE_PAIRS), n_candidates, ierr, i_candidate, k_start
 
-        call generate_adaptive_js_comp_test_candidates(26097_int32, 6_int32, candidates, n_candidates, ierr)
+        call generate_adaptive_js_comp_test_candidates(26097_int32, 6_int32, candidates, n_candidates)
 
-        call assert_equal_int(get_err_code(ierr), ERR_OK, &
-                              "test_adaptive_candidates_strictly_decreasing_and_formulas: ierr should be OK")
         call assert_equal_int(n_candidates, MAX_CANDIDATE_PAIRS, &
                               "test_adaptive_candidates_strictly_decreasing_and_formulas: 16 candidates")
         call assert_equal_int(candidates(1, 1), 3132_int32, &
@@ -6755,9 +6654,8 @@ contains
         integer(int32) :: candidates(3, MAX_CANDIDATE_PAIRS), n_candidates, ierr
         integer(int32), parameter :: expected(3, 4) = reshape([32, 8, 128, 25, 7, 100, 20, 5, 80, 16, 4, 64], [3, 4])
 
-        call generate_adaptive_js_comp_test_candidates(200_int32, 8_int32, candidates, n_candidates, ierr)
+        call generate_adaptive_js_comp_test_candidates(200_int32, 8_int32, candidates, n_candidates)
 
-        call assert_equal_int(get_err_code(ierr), ERR_OK, "test_adaptive_candidates_study_floor_binds: ierr should be OK")
         call assert_equal_int(n_candidates, 4_int32, "test_adaptive_candidates_study_floor_binds: 4 candidates")
         call assert_equal_array_int(candidates(:, 1:4), expected, 12_int32, &
                                     "test_adaptive_candidates_study_floor_binds: full sequence", n_rows=3_int32)
@@ -6770,10 +6668,8 @@ contains
     subroutine test_adaptive_candidates_tiny_n_single_candidate()
         integer(int32) :: candidates(3, MAX_CANDIDATE_PAIRS), n_candidates, ierr
 
-        call generate_adaptive_js_comp_test_candidates(3_int32, 1_int32, candidates, n_candidates, ierr)
+        call generate_adaptive_js_comp_test_candidates(3_int32, 1_int32, candidates, n_candidates)
 
-        call assert_equal_int(get_err_code(ierr), ERR_OK, &
-                              "test_adaptive_candidates_tiny_n_single_candidate: ierr should be OK")
         call assert_equal_int(n_candidates, 1_int32, "test_adaptive_candidates_tiny_n_single_candidate: 1 candidate")
         call assert_equal_array_int(candidates(:, 1), [10_int32, 3_int32, 40_int32], 3_int32, &
                                     "test_adaptive_candidates_tiny_n_single_candidate: [10, 3, 40]")
@@ -6788,9 +6684,8 @@ contains
         integer(int32), parameter :: expected_k_start(16) = [1200, 960, 768, 614, 491, 393, 314, 251, &
                                                              201, 161, 128, 103, 82, 65, 52, 42]
 
-        call generate_adaptive_js_comp_test_candidates(20000_int32, 3_int32, candidates, n_candidates, ierr)
+        call generate_adaptive_js_comp_test_candidates(20000_int32, 3_int32, candidates, n_candidates)
 
-        call assert_equal_int(get_err_code(ierr), ERR_OK, "test_adaptive_candidates_capped_at_16: ierr should be OK")
         call assert_equal_int(n_candidates, MAX_CANDIDATE_PAIRS, "test_adaptive_candidates_capped_at_16: capped at 16")
         call assert_equal_array_int(candidates(1, 1:16), expected_k_start, 16_int32, &
                                     "test_adaptive_candidates_capped_at_16: k_start sequence")
@@ -6804,7 +6699,7 @@ contains
     subroutine test_adaptive_bounds_matches_generator_last_k_start()
         integer(int32) :: candidates(3, MAX_CANDIDATE_PAIRS), n_candidates, max_n_points_candidate, ierr
 
-        call generate_adaptive_js_comp_test_candidates(2000_int32, 2_int32, candidates, n_candidates, ierr)
+        call generate_adaptive_js_comp_test_candidates(2000_int32, 2_int32, candidates, n_candidates)
         call calc_adaptive_js_comp_test_bounds(2000_int32, 2_int32, max_n_points_candidate, ierr)
         call assert_equal_int(get_err_code(ierr), ERR_OK, &
                               "test_adaptive_bounds_matches_generator_last_k_start: ierr should be OK")
@@ -6814,7 +6709,7 @@ contains
                               candidates(1, n_candidates) + 1_int32, &
                               "test_adaptive_bounds_matches_generator_last_k_start: formula on generator's last k_start")
 
-        call generate_adaptive_js_comp_test_candidates(20000_int32, 3_int32, candidates, n_candidates, ierr)
+        call generate_adaptive_js_comp_test_candidates(20000_int32, 3_int32, candidates, n_candidates)
         call calc_adaptive_js_comp_test_bounds(20000_int32, 3_int32, max_n_points_candidate, ierr)
         call assert_equal_int(candidates(1, n_candidates), 42_int32, &
                               "test_adaptive_bounds_matches_generator_last_k_start: capped last k_start 42")
@@ -6827,19 +6722,6 @@ contains
         call assert_equal_int(max_n_points_candidate, 1_int32, &
                               "test_adaptive_bounds_matches_generator_last_k_start: clamped to N=1")
     end subroutine test_adaptive_bounds_matches_generator_last_k_start
-
-    !> Issue #217 (D6a): the generated wrapper rejects a non-positive gene count (argument 1) and
-    !| a non-positive study count (argument 2).
-    subroutine test_adaptive_candidates_validation()
-        integer(int32) :: candidates(3, MAX_CANDIDATE_PAIRS), n_candidates, ierr
-
-        call generate_adaptive_js_comp_test_candidates(0_int32, 2_int32, candidates, n_candidates, ierr)
-        call assert_err(ierr, ERR_INVALID_INPUT, &
-                        "test_adaptive_candidates_validation: max_n_genes_all_studies=0 rejected", arg_pos=1_int32)
-        call generate_adaptive_js_comp_test_candidates(2000_int32, 0_int32, candidates, n_candidates, ierr)
-        call assert_err(ierr, ERR_INVALID_INPUT, &
-                        "test_adaptive_candidates_validation: n_studies=0 rejected", arg_pos=2_int32)
-    end subroutine test_adaptive_candidates_validation
 
     !> Issue #217 (D6b): the capacity producer's generated wrapper rejects a non-positive gene
     !| count (argument 1) and a non-positive study count (argument 2).
@@ -8967,8 +8849,7 @@ contains
         type(adaptive_search_outputs) :: out
         integer(int32) :: ierr, candidates(3, MAX_CANDIDATE_PAIRS), n_candidates
 
-        call generate_adaptive_js_comp_test_candidates(10_int32, 1_int32, candidates, n_candidates, ierr)
-        call assert_equal_int(get_err_code(ierr), ERR_OK, name//"candidate sequence ierr")
+        call generate_adaptive_js_comp_test_candidates(10_int32, 1_int32, candidates, n_candidates)
         call assert_equal_int(n_candidates, 1_int32, name//"the sequence has exactly one candidate")
 
         call build_adaptive_search_fixture(10_int32, 1_int32, 1_int32, .false._c_bool, 10_int32, gene_means, residuals)
@@ -8997,8 +8878,7 @@ contains
         type(adaptive_search_outputs) :: out
         integer(int32) :: ierr, candidates(3, MAX_CANDIDATE_PAIRS), n_candidates
 
-        call generate_adaptive_js_comp_test_candidates(10_int32, 1_int32, candidates, n_candidates, ierr)
-        call assert_equal_int(get_err_code(ierr), ERR_OK, name//"candidate sequence ierr")
+        call generate_adaptive_js_comp_test_candidates(10_int32, 1_int32, candidates, n_candidates)
         call assert_equal_int(n_candidates, 1_int32, name//"the sequence has exactly one candidate")
 
         call build_adaptive_search_fixture(10_int32, 1_int32, 1_int32, .false._c_bool, 10_int32, gene_means, residuals)
@@ -10199,7 +10079,6 @@ contains
         call assert_equal_int(out%max_occ, maxval(hist), name//"max occupancy == histogram_bin_counts at 256")
     end subroutine test_stone_m_max_at_max_n_bins
 
-
     ! ---------------------------------------------------------------------------------------------
     ! Stone's rule as a selectable bin count: the one-pass per-study grouping, and `bin_count_mode`
     ! on run_js_comp_test, run_js_comp_test_adaptive and run_js_comp_test_adaptive_parameter_search.
@@ -11363,7 +11242,7 @@ contains
             write (genes_text, '(i0)') n_genes
             call calc_js_comp_test_candidate_bounds(n_genes, max_points, max_neighbors, ierr)
             call assert_err(ierr, ERR_OK, name//"bounds ierr, G="//trim(genes_text))
-            call generate_js_comp_test_candidates_impl(n_genes, candidates, n_candidates)
+            call generate_js_comp_test_candidates(n_genes, candidates, n_candidates)
             if (maxval(candidates(1, 1:n_candidates)) /= max_points .or. &
                 maxval(candidates(2, 1:n_candidates)) > max_neighbors) n_mismatches = n_mismatches + 1_int32
 
@@ -11845,6 +11724,46 @@ contains
         end do
     end subroutine test_param_search_empty_study_not_admissible
 
+    !> Runs `determine_bin_count_occupancy_exhaustive` on residuals it sorts first, like the
+    !| removed generated wrapper did, so the tests keep passing unsorted residuals.
+    subroutine exhaustive_occupancy_sorted(residuals, n_residuals, n_pooled, r_low, r_high, selected_n_bins, &
+                                           occupancy_failed, min_occ, mean_occ, max_occ, m_min, m_max, &
+                                           min_residuals_per_bin)
+        integer(int32), intent(in) :: n_residuals
+            !! Number of pooled residuals
+        real(real64), intent(in) :: residuals(n_residuals)
+            !! Pooled residuals, NaN allowed
+        integer(int32), intent(in) :: n_pooled
+            !! Count of non-NaN residuals
+        real(real64), intent(in) :: r_low
+            !! Lower end of the shared range
+        real(real64), intent(in) :: r_high
+            !! Upper end of the shared range
+        integer(int32), intent(out) :: selected_n_bins
+            !! Selected bin count
+        logical(c_bool), intent(out) :: occupancy_failed
+            !! No admissible bin count
+        integer(int32), intent(out) :: min_occ
+            !! Minimum bin count at the selection
+        real(real64), intent(out) :: mean_occ
+            !! Mean bin count at the selection
+        integer(int32), intent(out) :: max_occ
+            !! Maximum bin count at the selection
+        integer(int32), intent(in), optional :: m_min
+            !! Smallest bin count tested
+        integer(int32), intent(in), optional :: m_max
+            !! Largest bin count tested
+        integer(int32), intent(in), optional :: min_residuals_per_bin
+            !! Minimum residuals per bin
+        integer(int32) :: perm(n_residuals)
+
+        call init_perm(perm)
+        call sort_array_heapsort(residuals, perm)
+        call determine_bin_count_occupancy_exhaustive(residuals, perm, n_residuals, n_pooled, r_low, r_high, &
+                                                      selected_n_bins, occupancy_failed, min_occ, mean_occ, max_occ, &
+                                                      m_min, m_max, min_residuals_per_bin)
+    end subroutine exhaustive_occupancy_sorted
+
     !> Test helper: the lone-candidate fixture, 100 genes, 2 studies, 3 replicates, means 1..100 and
     !| residuals `[-0.5, 0, 0.5]` in both studies. With `max_n_genes_all_studies = 100` the fixed-k
     !| grid collapses to the single candidate (300, 1), see
@@ -11857,10 +11776,9 @@ contains
             !! Fixture mean expression
         real(real64), intent(out) :: residuals(3, 100, 2)
             !! Fixture residuals
-        integer(int32) :: candidates(2, MAX_CANDIDATE_PAIRS), n_candidates, ierr, i_gene
+        integer(int32) :: candidates(2, MAX_CANDIDATE_PAIRS), n_candidates, i_gene
 
-        call generate_js_comp_test_candidates(100_int32, candidates, n_candidates, ierr)
-        call assert_err(ierr, ERR_OK, name//"candidate grid ierr")
+        call generate_js_comp_test_candidates(100_int32, candidates, n_candidates)
         call assert_equal_int(n_candidates, 1_int32, name//"the grid has exactly one candidate")
         call assert_equal_array_int(candidates(:, 1), [300_int32, 1_int32], 2_int32, name//"the lone candidate is (300, 1)")
 

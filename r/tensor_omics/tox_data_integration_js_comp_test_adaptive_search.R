@@ -3,7 +3,7 @@
 #' Recommend a reference-point capacity for the adaptive js-comp-test candidate sequence
 #'
 #' Sizes the per-point work arrays of the adaptive parameter search over the candidates of
-#' \code{\link{generate_adaptive_js_comp_test_candidates}}.
+#' \code{generate_adaptive_js_comp_test_candidates}.
 #' A candidate's reference-point count is only known after its neighborhoods are grown, so this
 #' is a **practical capacity, not a proven bound**:
 #' `max_n_points_candidate = min(N, ceiling(2 * N / k_start_last) + 1)`, with the factor 2 being
@@ -37,65 +37,12 @@ calc_adaptive_js_comp_test_bounds <- function(max_n_genes_all_studies, n_studies
     .result$max_n_points_candidate
 }
 
-#' Generate the ascending adaptive (k_start, k_step, k_max) candidate sequence
-#'
-#' The adaptive counterpart of
-#' \code{\link{generate_js_comp_test_candidates}}.
-#' An adaptive candidate fixes only its growth knobs (each neighborhood grows from `k_start`
-#' pooled entries in rounds of `k_step` up to `k_max`); its number of reference points emerges.
-#' `k_start` shrinks from one candidate to the next, so the candidates **ascend** in the number
-#' of reference points they are expected to produce.
-#'
-#' With `N = max_n_genes_all_studies * n_studies` (the padded pool size) and
-#' `floor_k = max(10, 2*n_studies)`:
-#'
-#' - `k_start_1 = max(floor_k, ceiling(0.02 * N))`
-#' - `k_start_t = floor(k_start_1 * 0.8**(t-1))`
-#' - stop once `k_start_t < floor_k`, or once 16 candidates are accepted
-#' - `k_step_t = ceiling(0.25 * k_start_t)`
-#' - `k_max_t = ceiling(4 * k_start_t)`
-#'
-#' The constants are \code{ADAPTIVE_START_FRACTION} (0.02),
-#' \code{ADAPTIVE_GAMMA} (0.8),
-#' \code{ADAPTIVE_K_STEP_FRACTION} (0.25),
-#' \code{ADAPTIVE_K_MAX_FACTOR} (4),
-#' \code{ADAPTIVE_K_START_MIN_ABS} (10) and
-#' \code{MAX_CANDIDATE_PAIRS} (16).
-#' The values strictly descend without deduplication. At least one candidate is always
-#' returned, even for data smaller than `k_start_1`, whose construction then fails with a
-#' too-few-means status in the search.
-#'
-#' Not checked here: the values fit 32-bit integers only while
-#' `k_start_1 <= floor(huge(1)/ADAPTIVE_K_MAX_FACTOR)` (\code{ADAPTIVE_K_MAX_FACTOR});
-#' \code{\link{calc_adaptive_js_comp_test_bounds}}
-#' rejects inputs beyond that.
-#'
-#' Generated from the Fortran procedure \code{tox_data_integration_js_comp_test_adaptive_search::generate_adaptive_js_comp_test_candidates}, whose argument names
-#' are the ones an error message reports.
-#'
-#' @param max_n_genes_all_studies a integer scalar. Maximum number of genes across all studies
-#'   The minimum valid value is `1`.
-#' @param n_studies a integer scalar. Number of studies
-#'   The minimum valid value is `1`.
-#' @return a integer matrix. Candidate `[k_start, k_step, k_max]` triples, `k_start` strictly descending
-#'   The first `n_candidates` elements will hold the results.
-#' @export
-generate_adaptive_js_comp_test_candidates <- function(max_n_genes_all_studies, n_studies) {
-    max_n_genes_all_studies <- .tox_as_integer_scalar(max_n_genes_all_studies, "max_n_genes_all_studies")
-    n_studies <- .tox_as_integer_scalar(n_studies, "n_studies")
-    .result <- .Call("generate_adaptive_js_comp_test_candidates_call", max_n_genes_all_studies, n_studies)
-    .arguments <- c("max_n_genes_all_studies", "n_studies", "candidates_k_start_k_step_k_max", "n_candidates", "ierr")
-    .status <- check_err_code(.result$ierr, .arguments)
-
-    .result$candidates_k_start_k_step_k_max[, seq_len(.result$n_candidates), drop = FALSE]
-}
-
 #' Search the ascending adaptive (k_start, k_step, k_max) candidate sequence for a stable JSD parameter setting (Issue #217)
 #'
 #' The adaptive-neighborhood counterpart of
 #' \code{\link{run_js_comp_test_parameter_search}}.
 #' Instead of a fixed `(n_points, n_neighbors)` grid, it walks the growth-knob candidates of
-#' \code{\link{generate_adaptive_js_comp_test_candidates}}
+#' \code{generate_adaptive_js_comp_test_candidates}
 #' in order. Their `k_start` shrinks, so the number of reference points that emerges ascends.
 #' The plateau criteria, `plateau_mode` and the fallbacks are exactly the fixed-k search's.
 #'
@@ -108,14 +55,14 @@ generate_adaptive_js_comp_test_candidates <- function(max_n_genes_all_studies, n
 #' 2. Reject it if the construction status is not ok, or if more than `max_n_points_candidate`
 #' reference points emerged.
 #' 3. Gate 1:
-#' \code{\link{check_neighborhood_overlaps}}
+#' \code{check_neighborhood_overlaps}
 #' on the pooled ranges.
 #' 4. The pipeline of
 #' \code{\link{run_js_comp_test_adaptive}}
 #' up to the consensus pmf, then gate 2: every study has a non-NaN residual at every point
 #' (otherwise logged as an empty-study candidate), and every consensus bin reaches the minimum
 #' count
-#' (\code{\link{check_mean_pmf_min_counts}}).
+#' (\code{check_mean_pmf_min_counts}).
 #' 5. As in the fixed-k search: traces, bootstrap, both plateau criteria, and the stop at the
 #' first plateau `plateau_mode` selects.
 #'

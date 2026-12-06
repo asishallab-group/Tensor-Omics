@@ -3,7 +3,7 @@
 #' Recommend upper bounds for the js-comp-test candidate-grid work arrays
 #'
 #' For the candidate grid of
-#' \code{\link{generate_js_comp_test_candidates}}:
+#' \code{generate_js_comp_test_candidates}:
 #' `max_n_points_candidate` is exactly its largest `n_points` candidate, and
 #' `max_n_neighbors_candidate` a safe (not necessarily tight) bound on its largest `n_neighbors`.
 #'
@@ -28,54 +28,28 @@ calc_js_comp_test_candidate_bounds <- function(max_n_genes_all_studies) {
     )
 }
 
-#' Generate the GAMMA-decay (n_points, n_neighbors) candidate grid
-#'
-#' Starting from `n_points_high = clamp(ceiling(N_POINTS_HIGH_FACTOR*sqrt(G)), MIN_POINTS, MAX_POINTS)`
-#' (`G` = `max_n_genes_all_studies`), multiplies it by GAMMA until it drops below
-#' `n_points_low = max(MIN_POINTS, ceiling(N_POINTS_LOW_FRACTION*n_points_high))`, and pairs each distinct
-#' `n_points` with up to `size(KX_FACTORS)` distinct `n_neighbors = max(1, floor(G/(f*n_points_high)))`.
-#' Duplicate values from clamping or rounding collapse, so a small enough `G` yields a single
-#' candidate. Bin counts are not part of a candidate; they are chosen per reference point later.
-#'
-#' Generated from the Fortran procedure \code{tox_data_integration_js_comp_test_fixed_k_search::generate_js_comp_test_candidates}, whose argument names
-#' are the ones an error message reports.
-#'
-#' @param max_n_genes_all_studies a integer scalar. Maximum number of genes across all studies
-#'   The minimum valid value is `1`.
-#' @return a integer matrix. Candidate `[n_points, n_neighbors]` pairs, `n_points` descending
-#'   The first `n_candidates` elements will hold the results.
-#' @export
-generate_js_comp_test_candidates <- function(max_n_genes_all_studies) {
-    max_n_genes_all_studies <- .tox_as_integer_scalar(max_n_genes_all_studies, "max_n_genes_all_studies")
-    .result <- .Call("generate_js_comp_test_candidates_call", max_n_genes_all_studies)
-    .arguments <- c("max_n_genes_all_studies", "candidates_n_points_n_neighbors", "n_candidates", "ierr")
-    .status <- check_err_code(.result$ierr, .arguments)
-
-    .result$candidates_n_points_n_neighbors[, seq_len(.result$n_candidates), drop = FALSE]
-}
-
 #' Search a GAMMA-decay (n_points, n_neighbors) candidate grid for a stable JSD parameter setting
 #'
 #' Walks the candidates of
-#' \code{\link{generate_js_comp_test_candidates}}
+#' \code{generate_js_comp_test_candidates}
 #' from finest to coarsest resolution. For each candidate:
 #'
 #' 1. Reference points from the pooled gene means
 #' (\code{\link{pool_means}}) and every
 #' study's neighborhoods; gate 1: consecutive neighborhoods overlap enough
-#' (\code{\link{check_neighborhood_overlaps}}).
+#' (\code{check_neighborhood_overlaps}).
 #' 2. Per reference point, the bin-count search `bin_count_mode` names on all studies' pooled
 #' residuals, then every study's histograms.
 #' 3. Gate 2: every study has a non-NaN residual at every point, and every consensus bin reaches
 #' `min_residuals_per_bin`
-#' (\code{\link{check_mean_pmf_min_counts}}).
+#' (\code{check_mean_pmf_min_counts}).
 #' A candidate that passes both gates is *admissible*.
 #' 4. The observed global JSD per study, its bootstrap confidence interval
 #' (\code{\link{bootstrap_histogram}}),
 #' and both plateau criteria: CI overlap with the best candidate so far
-#' (\code{\link{check_plateau_condition}})
+#' (\code{check_plateau_condition})
 #' and relative effect-size stability
-#' (\code{\link{check_effect_size_plateau_condition}}).
+#' (\code{check_effect_size_plateau_condition}).
 #' Both are always computed and traced; `plateau_mode` decides which one stops the search. A
 #' stop by the effect-size criterion returns the candidate that triggered it.
 #'

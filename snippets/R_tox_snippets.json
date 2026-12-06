@@ -91,16 +91,6 @@
       ")"
     ]
   },
-  "generate_adaptive_js_comp_test_candidates (call)": {
-    "prefix": "tox:generate_adaptive_js_comp_test_candidates",
-    "description": "The adaptive counterpart of",
-    "body": [
-      "${1:result} <- generate_adaptive_js_comp_test_candidates(",
-      "  max_n_genes_all_studies = ${2:max_n_genes_all_studies},",
-      "  n_studies = ${3:n_studies}",
-      ")"
-    ]
-  },
   "run_js_comp_test_adaptive_parameter_search (call)": {
     "prefix": "tox:run_js_comp_test_adaptive_parameter_search",
     "description": "The adaptive-neighborhood counterpart of",
@@ -194,37 +184,6 @@
       ")"
     ]
   },
-  "determine_bin_count_occupancy_exhaustive (call)": {
-    "prefix": "tox:determine_bin_count_occupancy_exhaustive",
-    "description": "Tests every candidate bin count `M` in `[m_min, m_max]` and keeps the largest one whose",
-    "body": [
-      "${1:result} <- determine_bin_count_occupancy_exhaustive(",
-      "  pooled_residuals = ${2:pooled_residuals},",
-      "  n_pooled_residuals = ${3:n_pooled_residuals},",
-      "  shared_residual_range_low = ${4:shared_residual_range_low},",
-      "  shared_residual_range_high = ${5:shared_residual_range_high},",
-      "  m_min = ${6:3L},",
-      "  m_max = ${7:120L},",
-      "  min_residuals_per_bin = ${8:10L}",
-      ")"
-    ]
-  },
-  "determine_bin_count_occupancy_exhaustive_expert (call)": {
-    "prefix": "tox:determine_bin_count_occupancy_exhaustive_expert",
-    "description": "Tests every candidate bin count `M` in `[m_min, m_max]` and keeps the largest one whose",
-    "body": [
-      "${1:result} <- determine_bin_count_occupancy_exhaustive_expert(",
-      "  pooled_residuals = ${2:pooled_residuals},",
-      "  pooled_residuals_perm = ${3:pooled_residuals_perm},",
-      "  n_pooled_residuals = ${4:n_pooled_residuals},",
-      "  shared_residual_range_low = ${5:shared_residual_range_low},",
-      "  shared_residual_range_high = ${6:shared_residual_range_high},",
-      "  m_min = ${7:3L},",
-      "  m_max = ${8:120L},",
-      "  min_residuals_per_bin = ${9:10L}",
-      ")"
-    ]
-  },
   "determine_bin_count_stone (call)": {
     "prefix": "tox:determine_bin_count_stone",
     "description": "Chooses the number of equal-width histogram bins for one neighborhood's pooled residuals by",
@@ -269,15 +228,6 @@
     "description": "For the candidate grid of",
     "body": [
       "${1:result} <- calc_js_comp_test_candidate_bounds(",
-      "  max_n_genes_all_studies = ${2:max_n_genes_all_studies}",
-      ")"
-    ]
-  },
-  "generate_js_comp_test_candidates (call)": {
-    "prefix": "tox:generate_js_comp_test_candidates",
-    "description": "Starting from `n_points_high = clamp(ceiling(N_POINTS_HIGH_FACTOR*sqrt(G)), MIN_POINTS, MAX_POINTS)`",
-    "body": [
-      "${1:result} <- generate_js_comp_test_candidates(",
       "  max_n_genes_all_studies = ${2:max_n_genes_all_studies}",
       ")"
     ]
@@ -375,58 +325,6 @@
       ")"
     ]
   },
-  "check_neighborhood_overlaps (call)": {
-    "prefix": "tox:check_neighborhood_overlaps",
-    "description": "The first admissibility gate of a parameter-search candidate, on the `[min_idx, max_idx]`",
-    "body": [
-      "${1:result} <- check_neighborhood_overlaps(",
-      "  neighborhood_range = ${2:neighborhood_range},",
-      "  min_neighbor_overlap = ${3:min_neighbor_overlap}",
-      ")"
-    ]
-  },
-  "check_mean_pmf_min_counts (call)": {
-    "prefix": "tox:check_mean_pmf_min_counts",
-    "description": "The second admissibility gate of a parameter-search candidate, checked after",
-    "body": [
-      "${1:result} <- check_mean_pmf_min_counts(",
-      "  mean_pmf_counts = ${2:mean_pmf_counts},",
-      "  n_bins_per_point = ${3:n_bins_per_point},",
-      "  min_count = ${4:min_count}",
-      ")"
-    ]
-  },
-  "check_plateau_condition (call)": {
-    "prefix": "tox:check_plateau_condition",
-    "description": "For each study, the overlap of the new candidate's interval with the best one so far is",
-    "body": [
-      "${1:result} <- check_plateau_condition(",
-      "  confidence_interval = ${2:confidence_interval},",
-      "  best_candidate_pair_confidence_interval = ${3:best_candidate_pair_confidence_interval},",
-      "  best_candidate_index = ${4:best_candidate_index},",
-      "  best_exceeded_ci_overlap_count = ${5:best_exceeded_ci_overlap_count},",
-      "  candidate_index = ${6:candidate_index},",
-      "  join_method = ${7|join_min,join_max,join_median|},",
-      "  succeeding_ci_overlap = ${8:succeeding_ci_overlap}",
-      ")"
-    ]
-  },
-  "check_effect_size_plateau_condition (call)": {
-    "prefix": "tox:check_effect_size_plateau_condition",
-    "description": "The relative-effect-size alternative to",
-    "body": [
-      "${1:result} <- check_effect_size_plateau_condition(",
-      "  global_js_divergence = ${2:global_js_divergence},",
-      "  prev_global_js_divergence = ${3:prev_global_js_divergence},",
-      "  has_previous = ${4:has_previous},",
-      "  delta_median_threshold = ${5:delta_median_threshold},",
-      "  delta_max_threshold = ${6:delta_max_threshold},",
-      "  delta_epsilon = ${7:delta_epsilon},",
-      "  delta_min_consecutive_transitions = ${8:delta_min_consecutive_transitions},",
-      "  n_consecutive_ok = ${9:n_consecutive_ok}",
-      ")"
-    ]
-  },
   "determine_shared_residual_range (call)": {
     "prefix": "tox:determine_shared_residual_range",
     "description": "This takes the pool already built; `determine_study_shared_residual_range` builds it from",
@@ -504,20 +402,6 @@
       ")"
     ]
   },
-  "jct_compute_jsd_pipeline (call)": {
-    "prefix": "tox:jct_compute_jsd_pipeline",
-    "description": "Runs [[tox_data_integration_jsd_impl(module):build_residual_histograms_impl(interface)]] for",
-    "body": [
-      "${1:result} <- jct_compute_jsd_pipeline(",
-      "  neighborhood_residuals_S1 = ${2:neighborhood_residuals_S1},",
-      "  neighborhood_residuals_S2 = ${3:neighborhood_residuals_S2},",
-      "  n_bins = ${4:n_bins},",
-      "  shared_residual_range = ${5:shared_residual_range},",
-      "  neighbor_mask_S1 = ${6:NULL},",
-      "  neighbor_mask_S2 = ${7:NULL}",
-      ")"
-    ]
-  },
   "create_mean_pmf (call)": {
     "prefix": "tox:create_mean_pmf",
     "description": "`mean_pmf` is the equal-weight mean of all studies' pmfs, `mean_pmf_counts` and",
@@ -526,15 +410,6 @@
       "  pmfs = ${2:pmfs},",
       "  counts = ${3:counts},",
       "  included_n_reps = ${4:included_n_reps}",
-      ")"
-    ]
-  },
-  "create_mean_pmf_only (call)": {
-    "prefix": "tox:create_mean_pmf_only",
-    "description": "As [[tox_data_integration_jsd_impl(module):create_mean_pmf_impl(interface)]], for",
-    "body": [
-      "${1:result} <- create_mean_pmf_only(",
-      "  pmfs = ${2:pmfs}",
       ")"
     ]
   },
