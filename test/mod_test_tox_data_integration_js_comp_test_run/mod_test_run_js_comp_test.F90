@@ -16,7 +16,6 @@ module mod_test_run_js_comp_test
                                              MODE_DIVERGENCE_PAIRWISE_K2
     use tox_errors
     use mod_test_js_comp_test_run_fixtures, only: adaptive_run_outputs, assert_bits_equal, &
-                                                  assert_equal_array_real_nan_exact, &
                                                   assert_fixed_k_runs_bit_identical, assert_point_matches_stone, &
                                                   assert_run_js_comp_test_rejects_empty_study, &
                                                   build_run_js_comp_test_golden_fixture, fixed_k_run_outputs, &
@@ -479,7 +478,7 @@ contains
                                            m_min=2_int32, m_max=12_int32, min_residuals_per_bin=3_int32, ierr=ref_ierr)
         call assert_equal_int(get_err_code(ref_ierr), ERR_OK, name//"reference occupancy ierr")
 
-        call assert_equal_array_real_nan_exact(tmp_pooled, reference_pool, n_pool, name//"pooled layout")
+        call assert_identical_array_real(tmp_pooled, reference_pool, n_pool, name//"pooled layout")
         call assert_equal_int(n_bins, ref_n_bins, name//"selected_n_bins")
         call assert_true(failed .eqv. ref_failed, name//"occupancy_failed")
         call assert_equal_real(low, ref_low, 0.0_real64, name//"shared_residual_range_low")
@@ -498,8 +497,9 @@ contains
                                        n_bins, failed, low, high, n_pooled, min_occ, mean_occ, max_occ, sturges, fd, &
                                        tmp_pooled, tmp_perm, tmp_bin_counts, tmp_group_perm, tmp_ends, &
                                        tmp_sizes, m_min=2_int32, m_max=12_int32, &
-                                       min_residuals_per_bin=3_int32, bin_count_mode=MODE_BIN_COUNT_OCCUPANCY)
-        call assert_equal_array_real_nan_exact(tmp_pooled, reference_pool, n_pool, name//"middle of three points: pool")
+                                       min_residuals_per_bin=3_int32, &
+                                       bin_count_mode=MODE_BIN_COUNT_OCCUPANCY)
+        call assert_identical_array_real(tmp_pooled, reference_pool, n_pool, name//"middle of three points: pool")
         call assert_equal_int(n_bins, ref_n_bins, name//"middle of three points: selected_n_bins")
     end subroutine test_point_bin_count_uniform_matches_multi_study_gather
 
@@ -555,8 +555,9 @@ contains
                                        n_bins, failed, low, high, n_pooled, min_occ, mean_occ, max_occ, sturges, fd, &
                                        tmp_pooled, tmp_perm, tmp_bin_counts, tmp_group_perm, tmp_ends, &
                                        tmp_sizes, m_min=2_int32, m_max=8_int32, &
-                                       min_residuals_per_bin=1_int32, bin_count_mode=MODE_BIN_COUNT_OCCUPANCY)
-        call assert_equal_array_real_nan_exact(tmp_pooled(1:12), hand_pool, 12_int32, name//"pooled layout")
+                                       min_residuals_per_bin=1_int32, &
+                                       bin_count_mode=MODE_BIN_COUNT_OCCUPANCY)
+        call assert_identical_array_real(tmp_pooled(1:12), hand_pool, 12_int32, name//"pooled layout")
         call assert_equal_int(n_pooled, 10_int32, name//"n_pooled_residuals: 12 slots minus 2 NaN")
 
         call determine_bin_count_occupancy(hand_pool, 12_int32, n_reps, 2_int32, ref_n_bins, ref_failed, ref_low, ref_high, &

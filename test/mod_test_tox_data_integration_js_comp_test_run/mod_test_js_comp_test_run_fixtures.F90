@@ -5,7 +5,7 @@ module mod_test_js_comp_test_run_fixtures
     use asserts
     use, intrinsic :: iso_fortran_env, only: real64, int32, int64
     use, intrinsic :: iso_c_binding, only: c_bool
-    use, intrinsic :: ieee_arithmetic, only: ieee_value, ieee_quiet_nan, ieee_is_nan
+    use, intrinsic :: ieee_arithmetic, only: ieee_value, ieee_quiet_nan
     use tox_data_integration
     use tox_data_integration_js_comp_test, only: determine_bin_count_stone, run_js_comp_test, run_js_comp_test_expert, &
                                                  run_js_comp_test_adaptive
@@ -18,7 +18,7 @@ module mod_test_js_comp_test_run_fixtures
     implicit none
     private
     public :: adaptive_run_outputs, assert_adaptive_points_match_stone, assert_bits_equal, &
-        assert_equal_array_real_nan_exact, assert_fixed_k_runs_bit_identical, assert_point_matches_stone, &
+        assert_fixed_k_runs_bit_identical, assert_point_matches_stone, &
         assert_run_adaptive_rejects_empty_study, assert_run_js_comp_test_rejects_empty_study, &
         build_adaptive_final_fixture, build_adaptive_stone_fixture, build_run_js_comp_test_golden_fixture, &
         construct_adaptive_stone_fixture, fixed_k_run_outputs, run_adaptive_construction, run_adaptive_final, &
@@ -118,24 +118,6 @@ contains
 
         x_star = [1.0_real64, 3.0_real64, 5.5_real64]
     end subroutine build_run_js_comp_test_golden_fixture
-
-    !> Exact comparison of two real arrays that may hold NaN: the NaN positions must coincide and
-    !| every other element must be exactly equal. assert_equal_array_real alone cannot check this,
-    !| because `abs(NaN - x) > tol` is false for any `x`.
-    subroutine assert_equal_array_real_nan_exact(a, b, n, msg)
-        integer(int32), intent(in) :: n
-            !! Number of elements in `a` and `b`
-        real(real64), intent(in) :: a(n)
-            !! Actual array, possibly containing NaN
-        real(real64), intent(in) :: b(n)
-            !! Expected array, possibly containing NaN
-        character(*), intent(in) :: msg
-            !! Assertion message prefix
-
-        call assert_equal_array_logical(logical(ieee_is_nan(a), c_bool), logical(ieee_is_nan(b), c_bool), n, &
-                                        msg//" (NaN positions)")
-        call assert_true(all(ieee_is_nan(a) .or. a == b), msg//" (non-NaN values)")
-    end subroutine assert_equal_array_real_nan_exact
 
     !> Test helper: call the generated construct_adaptive_neighborhoods wrapper, sizes taken from
     !| the arrays, and require a zero `ierr`. Absent optionals stay absent.
