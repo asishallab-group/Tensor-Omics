@@ -10,12 +10,11 @@ module mod_test_data_integration_js_comp_test_permutation_fixed_k
     use test_suite, only: test_case
     use f42_random_gsl, only: random_shuffle
     use f42_sort_impl, only: init_perm
-    use tox_data_integration_js_comp_test_fixed_k_search, only: generate_js_comp_test_candidates
     use tox_data_integration_js_comp_test_fixed_k_search_impl, only: MODE_NEIGHBORHOOD_SIZE_LARGE, &
-                                                                     MODE_NEIGHBORHOOD_SIZE_SMALL
+                                                                     MODE_NEIGHBORHOOD_SIZE_SMALL, &
+                                                                     generate_js_comp_test_candidates
     use tox_data_integration_js_comp_test_impl, only: MAX_N_BINS, MAX_CANDIDATE_PAIRS
     use tox_data_integration_jsd_impl, only: MODE_DIVERGENCE_SYMMETRIC
-    use mod_test_data_integration_js_comp_test, only: assert_equal_array_real_nan_exact
     use tox_data_integration_js_comp_test_permutation_fixed_k, only: run_js_comp_test_on_sample_assignment, &
                                                                      run_js_comp_test_permutation
     use tox_data_integration_js_comp_test_permutation_bounds, only: calc_js_comp_test_permutation_bounds
@@ -23,6 +22,7 @@ module mod_test_data_integration_js_comp_test_permutation_fixed_k
                                                                           run_js_comp_test_permutation_impl
 
     use mod_test_data_integration_js_comp_test_permutation_common, only: make_expression, reference_means_residuals, &
+                                                                         assert_equal_array_real_nan_exact, &
                                                                          reference_knn, reference_fixed_k_search, &
                                                                          redraw_assignments, identity, &
                                                                          equal_and_not_nan, make_knn_grid_fixture, &
@@ -777,7 +777,7 @@ contains
         do i = 1, n
             call knn_on_assignment(expression, assignments(:, i), row, ierr)
             call assert_equal_int(get_err_code(ierr), ERR_OK, name//"assignment run ierr")
-            call assert_equal_array_real_nan_exact(null(i, :), row, size(row, kind=int32), &
+            call assert_equal_array_real_nan_exact([null(i, :)], row, size(row, kind=int32), &
                                                    name//"row equals assignment run on the drawn assignment")
         end do
         call assert_true(any(assignments(:, 1) /= identity(15_int32)), name//"the draw is not the identity")
@@ -868,7 +868,7 @@ contains
                                                        random_seed=5_int32, rerun_parameter_search=.true._c_bool, &
                                                        n_bootstraps=20_int32, ierr=ierr)
             call assert_equal_int(get_err_code(ierr), ERR_OK, name//"null row assignment run ierr")
-            call assert_equal_array_real_nan_exact(null4(i, :), row, size(row, kind=int32), &
+            call assert_equal_array_real_nan_exact([null4(i, :)], row, size(row, kind=int32), &
                                                    name//"null row equals assignment run with the rerun")
         end do
         call assert_true(any(null4(1, :) /= observed), name//"a shuffled data set gives other values than the observed one")
@@ -895,12 +895,11 @@ contains
         call make_knn_grid_fixture(expression)
         n_samples = count(.not. ieee_is_nan(expression(:, 1, :)), kind=int32)
         call reference_means_residuals(expression, gene_means, residuals)
+        ! An internal helper: no ierr, the grid is a pure function of the gene count and the options.
         call generate_js_comp_test_candidates(KNN_GRID_GENES, large_grid, n_large, &
-                                              neighborhood_size_mode=MODE_NEIGHBORHOOD_SIZE_LARGE, ierr=ierr)
-        call assert_equal_int(get_err_code(ierr), ERR_OK, name//"large grid ierr")
+                                              neighborhood_size_mode=MODE_NEIGHBORHOOD_SIZE_LARGE)
         call generate_js_comp_test_candidates(KNN_GRID_GENES, small_grid, n_small, &
-                                              neighborhood_size_mode=MODE_NEIGHBORHOOD_SIZE_SMALL, ierr=ierr)
-        call assert_equal_int(get_err_code(ierr), ERR_OK, name//"small grid ierr")
+                                              neighborhood_size_mode=MODE_NEIGHBORHOOD_SIZE_SMALL)
         call assert_true(n_large >= MIN_GRID_CANDIDATES .and. n_small >= MIN_GRID_CANDIDATES, &
                          name//"both grids have at least three candidates")
         call assert_true(.not. any(spread(large_grid(2, 1:n_large), 1, n_small) == &

@@ -6,11 +6,11 @@ The data-driven choice of the JS-Comp-Test's fixed-k neighborhoods, `n_points` r
 points of `n_neighbors` genes each.
 :func:`tensor_omics.run_js_comp_test_parameter_search`
 walks the `(n_points, n_neighbors)` candidate grid of
-:func:`tensor_omics.generate_js_comp_test_candidates`
+``generate_js_comp_test_candidates``
 from finest to coarsest and stops at the first admissible candidate whose bootstrapped JSDs
 have reached a plateau, by the criteria of
-:func:`tensor_omics.check_plateau_condition` and
-:func:`tensor_omics.check_effect_size_plateau_condition`.
+``check_plateau_condition`` and
+``check_effect_size_plateau_condition``.
 By default the grid holds the large neighborhoods
 (``'neighborhood_size_large'``);
 `neighborhood_size_mode` selects the small ones instead
@@ -49,20 +49,6 @@ _lib.calc_js_comp_test_candidate_bounds_c.argtypes = (
 
 #: The wrapped procedure's arguments, so an error can name one
 _CALC_JS_COMP_TEST_CANDIDATE_BOUNDS_ARGUMENTS = ("max_n_genes_all_studies", "max_n_points_candidate", "max_n_neighbors_candidate", "grid_points_factor", "grid_min_points", "ierr",)
-
-_lib.generate_js_comp_test_candidates_c.restype = None
-_lib.generate_js_comp_test_candidates_c.argtypes = (
-    _ctypes.POINTER(_ctypes.c_int),
-    _np.ctypeslib.ndpointer(dtype=_np.int32, ndim=2, flags='F_CONTIGUOUS'),
-    _ctypes.POINTER(_ctypes.c_int),
-    _np.ctypeslib.ndpointer(ndim=1),
-    _ctypes.POINTER(_ctypes.c_double),
-    _ctypes.POINTER(_ctypes.c_int),
-    _ctypes.POINTER(_ctypes.c_int),
-)
-
-#: The wrapped procedure's arguments, so an error can name one
-_GENERATE_JS_COMP_TEST_CANDIDATES_ARGUMENTS = ("max_n_genes_all_studies", "candidates_n_points_n_neighbors", "n_candidates", "neighborhood_size_mode", "grid_points_factor", "grid_min_points", "ierr",)
 
 _lib.run_js_comp_test_parameter_search_c.restype = None
 _lib.run_js_comp_test_parameter_search_c.argtypes = (
@@ -141,7 +127,7 @@ def calc_js_comp_test_candidate_bounds(
     r"""Recommend upper bounds for the js-comp-test candidate-grid work arrays
 
     For the candidate grid of
-    :func:`tensor_omics.generate_js_comp_test_candidates`
+    ``generate_js_comp_test_candidates``
     with the same `grid_points_factor` and `grid_min_points`: `max_n_points_candidate` is exactly
     its largest `n_points` candidate, and `max_n_neighbors_candidate` a safe (not necessarily
     tight) bound on its largest `n_neighbors`, in every `neighborhood_size_mode` (the bound uses
@@ -212,100 +198,6 @@ def calc_js_comp_test_candidate_bounds(
         "max_n_neighbors_candidate": max_n_neighbors_candidate.value,
     }
 
-def generate_js_comp_test_candidates(
-        max_n_genes_all_studies,
-        neighborhood_size_mode='neighborhood_size_large',
-        grid_points_factor=4.0,
-        grid_min_points=200,
-):
-    r"""Generate the GAMMA-decay (n_points, n_neighbors) candidate grid
-
-    Starting from `n_points_high = clamp(ceiling(grid_points_factor*sqrt(G)), grid_min_points, MAX_POINTS)`
-    (`G` = `max_n_genes_all_studies`), multiplies it by GAMMA until it drops below
-    `n_points_low = max(grid_min_points, ceiling(N_POINTS_LOW_FRACTION*n_points_high))`, and pairs each
-    distinct `n_points` with `n_neighbors = min(G, max(1, floor(G/(f*n_points_high))))` for the
-    factor `f` of `KX_FACTORS` that `neighborhood_size_mode` selects: by default `f = 0.25` (the
-    large neighborhoods), so `n_neighbors` grows smoothly from one candidate to the next. The cap
-    at `G` only binds for a `grid_min_points` below 4 (below 2 for the small neighborhoods), where
-    `G/(f*n_points_high)` can exceed the number of genes. Small
-    neighborhoods are not the default: a higher JSCompTest value from small neighborhoods only
-    shows that they are too small.
-
-    When the next decayed value would fall below `n_points_low`, the floor itself is added as the
-    last, coarsest candidate (with `n_neighbors` from `n_points_low`), unless the coarsest
-    candidate already is the floor or the grid already holds MAX_CANDIDATE_PAIRS candidates.
-    Duplicate values from clamping or rounding collapse, so a small enough `G` yields a single
-    candidate. Bin counts are not part of a candidate; they are chosen per reference point later.
-
-    Parameters
-    ----------
-    max_n_genes_all_studies : int
-        Maximum number of genes across all studies
-        The minimum valid value is `1`.
-    neighborhood_size_mode : str, one of 'neighborhood_size_large' | 'neighborhood_size_small', optional, default 'neighborhood_size_large'
-        Which neighborhood size the grid pairs with each `n_points`
-
-        The default value is `'neighborhood_size_large'`.
-        Trailing blanks are not part of the value, as in Fortran: they are dropped.
-    grid_points_factor : float, optional, default 4.0
-        Factor in the grid's first reference-point count `ceiling(grid_points_factor * sqrt(G))`
-        The minimum valid value is `above(0.0)`.
-        The default value is `4.0`.
-    grid_min_points : int, optional, default 200
-        The grid's floor: the lower clamp of its first `n_points`, the least `n_points` it
-        keeps, and its last, coarsest candidate
-        The minimum valid value is `1`.
-        The maximum valid value is `MAX_POINTS`.
-        The default value is `200`.
-
-    Returns
-    -------
-    candidates_n_points_n_neighbors : np.ndarray[np.int32] of shape (2, 16,), column-major (order='F'), read-only
-        Candidate `[n_points, n_neighbors]` pairs, `n_points` descending
-        The first `n_candidates` elements will hold the results.
-        A result is a value; call `.copy()` to obtain a modifiable array.
-
-    Raises
-    ------
-    ToxArgumentError
-        If an argument is refused before the library is called: its shape, type
-        or value. A ToxInputError without a code, and a TypeError and a ValueError.
-    ToxError
-        If the underlying Fortran reports an error.
-
-    Notes
-    -----
-    Generated from the Fortran procedure `tox_data_integration_js_comp_test_fixed_k_search::generate_js_comp_test_candidates`, whose argument names are
-    the ones an error message reports.
-    """
-    # check every input by the input contract, converting only when C needs it
-    max_n_genes_all_studies = _contract.integer(max_n_genes_all_studies, "max_n_genes_all_studies")
-    neighborhood_size_mode = _np.array([_contract.mode(neighborhood_size_mode, "neighborhood_size_mode", ("neighborhood_size_large", "neighborhood_size_small",)).ljust(23)], dtype="S23")
-    grid_points_factor = _contract.real(grid_points_factor, "grid_points_factor")
-    grid_min_points = _contract.integer(grid_min_points, "grid_min_points")
-
-    # outputs and work arrays, which the caller never sees
-    candidates_n_points_n_neighbors = _np.empty((2, 16,), dtype=_np.int32, order='F')
-    n_candidates = _ctypes.c_int(0)
-    ierr = _ctypes.c_int(0)
-
-    _lib.generate_js_comp_test_candidates_c(
-        _ctypes.byref(_ctypes.c_int(max_n_genes_all_studies)),
-        candidates_n_points_n_neighbors,
-        _ctypes.byref(n_candidates),
-        neighborhood_size_mode,
-        _ctypes.byref(_ctypes.c_double(grid_points_factor)),
-        _ctypes.byref(_ctypes.c_int(grid_min_points)),
-        _ctypes.byref(ierr),
-    )
-
-    _check_err_code(ierr.value, _GENERATE_JS_COMP_TEST_CANDIDATES_ARGUMENTS)
-
-    # a result is a value: modify a copy, not this
-    candidates_n_points_n_neighbors.flags.writeable = False
-
-    return candidates_n_points_n_neighbors[..., :n_candidates.value]
-
 def run_js_comp_test_parameter_search(
         gene_means,
         residuals,
@@ -338,7 +230,7 @@ def run_js_comp_test_parameter_search(
     r"""Search a GAMMA-decay (n_points, n_neighbors) candidate grid for a stable JSD parameter setting
 
     Walks the candidates of
-    :func:`tensor_omics.generate_js_comp_test_candidates`
+    ``generate_js_comp_test_candidates``
     from finest to coarsest resolution, by default the large neighborhoods
     (`neighborhood_size_mode`; `grid_points_factor` and `grid_min_points` shape the grid). For
     each candidate:
@@ -346,19 +238,19 @@ def run_js_comp_test_parameter_search(
     1. Reference points from the pooled gene means
     (:func:`tensor_omics.pool_means`) and every
     study's neighborhoods; gate 1: consecutive neighborhoods overlap enough
-    (:func:`tensor_omics.check_neighborhood_overlaps`).
+    (``check_neighborhood_overlaps``).
     2. Per reference point, the bin-count search `bin_count_mode` names on all studies' pooled
     residuals, then every study's histograms.
     3. Gate 2: every study has a non-NaN residual at every point, and every consensus bin reaches
     `min_residuals_per_bin`
-    (:func:`tensor_omics.check_mean_pmf_min_counts`).
+    (``check_mean_pmf_min_counts``).
     A candidate that passes both gates is *admissible*.
     4. The observed global JSD per study, its bootstrap confidence interval
     (:func:`tensor_omics.bootstrap_histogram`),
     and both plateau criteria: CI overlap with the best candidate so far
-    (:func:`tensor_omics.check_plateau_condition`)
+    (``check_plateau_condition``)
     and relative effect-size stability
-    (:func:`tensor_omics.check_effect_size_plateau_condition`).
+    (``check_effect_size_plateau_condition``).
     Both are always computed and traced; `plateau_mode` decides which one stops the search
     (by default the effect-size criterion, see `plateau_mode`). A stop by the effect-size
     criterion returns the candidate that triggered it.

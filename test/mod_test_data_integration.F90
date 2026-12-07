@@ -1,12 +1,24 @@
 !> Unit test suite for data_integration routine.
 module mod_test_data_integration
     use asserts
-    use, intrinsic :: iso_fortran_env, only: real64, int32
+    use, intrinsic :: iso_fortran_env, only: real64, int32, int64
     use, intrinsic :: ieee_arithmetic, only: ieee_value, ieee_quiet_nan
     use tox_data_integration
+    use tox_data_integration_jsd_impl, only: jct_compute_jsd_pipeline
     use tox_errors
     use f42_math_impl, only: above, below
     use test_suite, only: test_case
+    use, intrinsic :: ieee_arithmetic, only: ieee_value, ieee_quiet_nan, ieee_is_nan, ieee_positive_inf
+    use tox_data_integration_jsd, only: create_mean_pmf
+    use tox_data_integration_jsd_impl, only: create_mean_pmf_only
+    use tox_data_integration_stats, only: bootstrap_histogram, calc_js_comp_test_n_top_k_jsds
+    use tox_data_integration_preprocessing, only: gather_pooled_neighborhood_residuals
+    use tox_data_integration_preprocessing_impl, only: materialize_pooled_neighborhood, sort_pooled_gene_means
+    use f42_sort_impl, only: init_perm, sort_array_heapsort
+    use tox_data_integration_jsd_impl, only: compute_divergence_per_reference_point_impl, &
+                                             compute_weighted_global_divergence_impl, compute_consensus_divergences, &
+                                             MODE_DIVERGENCE_SYMMETRIC, MODE_DIVERGENCE_PAIRWISE_K2
+    use tox_data_integration_preprocessing_impl, only: construct_neighborhoods_ranged_impl
 
     implicit none
 
@@ -14,10 +26,24 @@ module mod_test_data_integration
 
 contains
 
+    !> Test helper: two real arrays of `n` elements hold the same bit patterns, element by element.
+    subroutine assert_bits_equal(a, b, n, msg)
+        integer(int32), intent(in) :: n
+            !! Number of elements in `a` and `b`
+        real(real64), intent(in) :: a(n)
+            !! Actual values
+        real(real64), intent(in) :: b(n)
+            !! Expected values
+        character(*), intent(in) :: msg
+            !! Assertion message
+
+        call assert_true(all(transfer(a, 0_int64, n) == transfer(b, 0_int64, n)), msg//" (bit patterns)")
+    end subroutine assert_bits_equal
+
     !> Get array of all available tests.
     function get_all_tests_data_integration() result(all_tests)
         type(test_case), allocatable :: all_tests(:)
-        allocate (all_tests(26))
+        allocate (all_tests(63))
         all_tests(1) = test_case("test_determine_shared_residual_range", test_determine_shared_residual_range)
         all_tests(2) = test_case("test_build_residual_histograms", test_build_residual_histograms)
         all_tests(3) = test_case("test_compute_divergence_per_reference_point", test_compute_divergence_per_reference_point)
@@ -55,8 +81,80 @@ contains
                                   test_pool_means_expert_rejects_out_of_range_perm)
         all_tests(25) = test_case("test_jct_compute_jsd_pipeline_matches_its_steps", &
                                   test_jct_compute_jsd_pipeline_matches_its_steps)
-        all_tests(26) = test_case("test_jct_compute_jsd_pipeline_rejects_negative_range", &
-                                  test_jct_compute_jsd_pipeline_rejects_negative_range)
+
+        ! Cases moved here from the former single-file JS-Comp-Test suite: preprocessing, jsd and stats routines.
+        all_tests(26) = test_case("test_construct_neighborhoods_ranged_basic", &
+                                  test_construct_neighborhoods_ranged_basic)
+        all_tests(27) = test_case("test_construct_neighborhoods_ranged_tie_extends_range", &
+                                  test_construct_neighborhoods_ranged_tie_extends_range)
+        all_tests(28) = test_case("test_construct_neighborhoods_ranged_all_nan_means", &
+                                  test_construct_neighborhoods_ranged_all_nan_means)
+        all_tests(29) = test_case("test_construct_neighborhoods_ranged_fewer_genes_than_neighbors", &
+                                  test_construct_neighborhoods_ranged_fewer_genes_than_neighbors)
+        all_tests(30) = test_case("test_construct_neighborhoods_ranged_plain_and_validation", &
+                                  test_construct_neighborhoods_ranged_plain_and_validation)
+        all_tests(31) = test_case("test_calc_pmf_matches_build_residual_histograms", &
+                                  test_calc_pmf_matches_build_residual_histograms)
+        all_tests(32) = test_case("test_calc_pmf_zero_included_reps", test_calc_pmf_zero_included_reps)
+        all_tests(33) = test_case("test_calc_pmf_rejects_negative_counts", test_calc_pmf_rejects_negative_counts)
+        all_tests(34) = test_case("test_create_mean_pmf_two_studies_hand_computed", &
+                                  test_create_mean_pmf_two_studies_hand_computed)
+        all_tests(35) = test_case("test_create_mean_pmf_three_studies_includes_self", &
+                                  test_create_mean_pmf_three_studies_includes_self)
+        all_tests(36) = test_case("test_create_mean_pmf_only_matches_create_mean_pmf", &
+                                  test_create_mean_pmf_only_matches_create_mean_pmf)
+        all_tests(37) = test_case("test_create_mean_pmf_validation", test_create_mean_pmf_validation)
+        all_tests(38) = test_case("test_calc_js_comp_test_n_top_k_jsds_default_hand_computed", &
+                                  test_calc_js_comp_test_n_top_k_jsds_default_hand_computed)
+        all_tests(39) = test_case("test_calc_js_comp_test_n_top_k_jsds_explicit_significance_level", &
+                                  test_calc_js_comp_test_n_top_k_jsds_explicit_significance_level)
+        all_tests(40) = test_case("test_calc_js_comp_test_n_top_k_jsds_clamped_to_at_least_one", &
+                                  test_calc_js_comp_test_n_top_k_jsds_clamped_to_at_least_one)
+        all_tests(41) = test_case("test_bootstrap_histogram_seeded_reproducibility", &
+                                  test_bootstrap_histogram_seeded_reproducibility)
+        all_tests(42) = test_case("test_bootstrap_histogram_degenerate_single_bin_zero_ci", &
+                                  test_bootstrap_histogram_degenerate_single_bin_zero_ci)
+        all_tests(43) = test_case("test_gather_pooled_residuals_hand_computed", &
+                                  test_gather_pooled_residuals_hand_computed)
+        all_tests(44) = test_case("test_gather_pooled_residuals_rejects_empty_dimension", &
+                                  test_gather_pooled_residuals_rejects_empty_dimension)
+        all_tests(45) = test_case("test_gather_pooled_residuals_rejects_gene_index_oob", &
+                                  test_gather_pooled_residuals_rejects_gene_index_oob)
+        all_tests(46) = test_case("test_materialize_pooled_neighborhood_decode", &
+                                  test_materialize_pooled_neighborhood_decode)
+        all_tests(47) = test_case("test_construct_neighborhoods_ranged_expert_rejects_bad_perm", &
+                                  test_construct_neighborhoods_ranged_expert_rejects_bad_perm)
+        all_tests(48) = test_case("test_bootstrap_histogram_rejects_draws_from_empty_pool", &
+                                  test_bootstrap_histogram_rejects_draws_from_empty_pool)
+        all_tests(49) = test_case("test_construct_neighborhoods_ranged_rejects_nan_x_star", &
+                                  test_construct_neighborhoods_ranged_rejects_nan_x_star)
+        all_tests(50) = test_case("test_construct_neighborhoods_ranged_impl_nan_x_star", &
+                                  test_construct_neighborhoods_ranged_impl_nan_x_star)
+        all_tests(51) = test_case("test_create_mean_pmf_rejects_zero_included_n_reps", &
+                                  test_create_mean_pmf_rejects_zero_included_n_reps)
+        all_tests(52) = test_case("test_bootstrap_histogram_rejects_zero_included_n_reps", &
+                                  test_bootstrap_histogram_rejects_zero_included_n_reps)
+        all_tests(53) = test_case("test_bootstrap_histogram_rejects_study_sum_not_pool_total", &
+                                  test_bootstrap_histogram_rejects_study_sum_not_pool_total)
+        all_tests(54) = test_case("test_calc_js_comp_test_n_top_k_jsds_validation", &
+                                  test_calc_js_comp_test_n_top_k_jsds_validation)
+        all_tests(55) = test_case("test_sort_pooled_gene_means_matches_heapsort", &
+                                  test_sort_pooled_gene_means_matches_heapsort)
+        all_tests(56) = test_case("test_gather_pooled_residuals_rejects_infinite_residual", &
+                                  test_gather_pooled_residuals_rejects_infinite_residual)
+        all_tests(57) = test_case("test_gather_pooled_residuals_accepts_nan_residual", &
+                                  test_gather_pooled_residuals_accepts_nan_residual)
+        all_tests(58) = test_case("test_bootstrap_histogram_per_study_one_bin_studies_collapse", &
+                                  test_bootstrap_histogram_per_study_one_bin_studies_collapse)
+        all_tests(59) = test_case("test_bootstrap_histogram_per_study_contains_observed_jsd", &
+                                  test_bootstrap_histogram_per_study_contains_observed_jsd)
+        all_tests(60) = test_case("test_bootstrap_histogram_per_study_counts_must_add_up", &
+                                  test_bootstrap_histogram_per_study_counts_must_add_up)
+        all_tests(61) = test_case("test_consensus_divergences_pairwise_k2", test_consensus_divergences_pairwise_k2)
+        all_tests(62) = test_case("test_consensus_divergences_three_studies_pairwise_is_symmetric", &
+                                  test_consensus_divergences_three_studies_pairwise_is_symmetric)
+        all_tests(63) = test_case("test_create_mean_pmf_all_mass_in_one_bin_never_exceeds_one", &
+                                  test_create_mean_pmf_all_mass_in_one_bin_never_exceeds_one)
     end function get_all_tests_data_integration
 
     !> Test the fjct_compute_jsd function.
@@ -1403,7 +1501,6 @@ contains
                                     "test_construct_neighborhoods_nan_means: NaN mean handling incorrect")
     end subroutine test_construct_neighborhoods_nan_means
 
-
     !> jct_compute_jsd_pipeline gives bit-identical results to calling its three steps one by one
     !| (build_residual_histograms per study with one bin count and the range [-R, R], then
     !| compute_divergence_per_reference_point and compute_weighted_global_divergence), both
@@ -1420,6 +1517,8 @@ contains
         real(real64) :: ref_jsd(n_points), ref_w(n_points), ref_pmf1(n_points, n_bins), ref_pmf2(n_points, n_bins)
         real(real64) :: ref_global_jsd, r_low(n_points), r_high(n_points)
         integer(int32) :: ref_inc1(n_points), ref_inc2(n_points), counts(n_points, n_bins), bins_per_point(n_points)
+        integer(int32) :: tmp_counts(n_points, n_bins), tmp_bins(n_points)
+        real(real64) :: tmp_low(n_points), tmp_high(n_points)
         integer(int32) :: ierr, i_rep, i_neighbor, i_point, i_case
 
         do i_point = 1, n_points
@@ -1444,8 +1543,7 @@ contains
         do i_case = 1, 2
             if (i_case == 1) then
                 call jct_compute_jsd_pipeline(E1, E2, n_reps_S1, n_reps_S2, n_neighbors, n_points, n_bins, R, jsd, &
-                                              inc1, inc2, global_jsd, w, pmf1, pmf2, ierr=ierr)
-                call assert_equal_int(get_err_code(ierr), ERR_OK, "pipeline without masks should succeed")
+                                              inc1, inc2, global_jsd, w, pmf1, pmf2, tmp_counts, tmp_bins, tmp_low, tmp_high)
                 call build_residual_histograms(E1, n_reps_S1, n_neighbors, n_points, r_low, r_high, n_bins, &
                                                bins_per_point, counts, ref_pmf1, ref_inc1, ierr=ierr)
                 call assert_equal_int(get_err_code(ierr), ERR_OK, "reference histograms of study 1 should succeed")
@@ -1454,8 +1552,8 @@ contains
                 call assert_equal_int(get_err_code(ierr), ERR_OK, "reference histograms of study 2 should succeed")
             else
                 call jct_compute_jsd_pipeline(E1, E2, n_reps_S1, n_reps_S2, n_neighbors, n_points, n_bins, R, jsd, &
-                                              inc1, inc2, global_jsd, w, pmf1, pmf2, mask1, mask2, ierr=ierr)
-                call assert_equal_int(get_err_code(ierr), ERR_OK, "pipeline with masks should succeed")
+                                              inc1, inc2, global_jsd, w, pmf1, pmf2, tmp_counts, tmp_bins, tmp_low, tmp_high, &
+                                              mask1, mask2)
                 call build_residual_histograms(E1, n_reps_S1, n_neighbors, n_points, r_low, r_high, n_bins, &
                                                bins_per_point, counts, ref_pmf1, ref_inc1, mask1, ierr=ierr)
                 call assert_equal_int(get_err_code(ierr), ERR_OK, "masked reference histograms of study 1 should succeed")
@@ -1482,18 +1580,1197 @@ contains
         call assert_equal_int(inc1(1), n_reps_S1*(n_neighbors - 1_int32), "masked neighbor is not counted")
     end subroutine test_jct_compute_jsd_pipeline_matches_its_steps
 
-    !> jct_compute_jsd_pipeline rejects a negative shared_residual_range (DM_MIN(0.0_real64)) at
-    !| its argument position 8.
-    subroutine test_jct_compute_jsd_pipeline_rejects_negative_range()
-        integer(int32), parameter :: n_reps = 2, n_neighbors = 2, n_points = 1, n_bins = 2
-        real(real64) :: E1(n_reps, n_neighbors, n_points), E2(n_reps, n_neighbors, n_points)
-        real(real64) :: jsd(n_points), w(n_points), pmf1(n_points, n_bins), pmf2(n_points, n_bins), global_jsd
-        integer(int32) :: inc1(n_points), inc2(n_points), ierr
+    !> Basic two-reference-point case, computed by hand from a sorted `mean_S`; cross-checked
+    !| against `construct_neighborhoods_expert`'s equivalent distance-sort fixture (both find the
+    !| same nearest genes, since with no ties the two algorithms agree).
+    subroutine test_construct_neighborhoods_ranged_basic()
+        integer(int32), parameter :: n_points = 2, n_genes_S = 5, n_neighbors = 2
+        real(real64) :: x_star(n_points), mean_S(n_genes_S)
+        integer(int32) :: mean_S_perm(n_genes_S)
+        integer(int32) :: neighborhood_indices(n_neighbors, n_points)
+        integer(int32) :: neighborhood_range(2, n_points)
+        integer(int32) :: ierr
 
-        E1 = 0.5_real64
-        E2 = -0.5_real64
-        call jct_compute_jsd_pipeline(E1, E2, n_reps, n_reps, n_neighbors, n_points, n_bins, -1.0_real64, jsd, &
-                                      inc1, inc2, global_jsd, w, pmf1, pmf2, ierr=ierr)
-        call assert_err(ierr, ERR_INVALID_INPUT, "negative shared_residual_range is rejected", arg_pos=8_int32)
-    end subroutine test_jct_compute_jsd_pipeline_rejects_negative_range
+        x_star = [2.0_real64, 10.0_real64]
+        mean_S = [1.0_real64, 2.5_real64, 9.0_real64, 10.5_real64, 20.0_real64]
+        mean_S_perm = [1, 2, 3, 4, 5] ! already ascending, no ties
+
+        call construct_neighborhoods_ranged_expert(n_points, x_star, n_genes_S, mean_S, mean_S_perm, n_neighbors, &
+                                                    neighborhood_indices, neighborhood_range, ierr)
+
+        call assert_equal_int(get_err_code(ierr), ERR_OK, "test_construct_neighborhoods_ranged_basic: ierr should be OK")
+
+        ! x_star(1)=2.0: distances to [1,2.5,9,10.5,20] are [1,0.5,7,8.5,18] -> nearest are gene 2, then gene 1
+        call assert_equal_array_int(neighborhood_indices(:, 1), [2, 1], n_neighbors, &
+                                    "test_construct_neighborhoods_ranged_basic: indices for point 1")
+        call assert_equal_array_int(neighborhood_range(:, 1), [1, 2], 2_int32, &
+                                    "test_construct_neighborhoods_ranged_basic: range for point 1")
+
+        ! x_star(2)=10.0: distances to [1,2.5,9,10.5,20] are [9,7.5,1,0.5,10] -> nearest are gene 4, then gene 3
+        call assert_equal_array_int(neighborhood_indices(:, 2), [4, 3], n_neighbors, &
+                                    "test_construct_neighborhoods_ranged_basic: indices for point 2")
+        call assert_equal_array_int(neighborhood_range(:, 2), [3, 4], 2_int32, &
+                                    "test_construct_neighborhoods_ranged_basic: range for point 2")
+    end subroutine test_construct_neighborhoods_ranged_basic
+
+    !> Three genes tie on the same mean at the boundary of a single-neighbor neighborhood: only
+    !| one of them is picked as the neighbor, but `neighborhood_range` must still be extended to
+    !| span all three, because a later admissibility gate reasons about the range, not just the
+    !| picked neighbor.
+    subroutine test_construct_neighborhoods_ranged_tie_extends_range()
+        integer(int32), parameter :: n_points = 1, n_genes_S = 5, n_neighbors = 1
+        real(real64) :: x_star(n_points), mean_S(n_genes_S)
+        integer(int32) :: mean_S_perm(n_genes_S)
+        integer(int32) :: neighborhood_indices(n_neighbors, n_points)
+        integer(int32) :: neighborhood_range(2, n_points)
+        integer(int32) :: ierr
+
+        x_star = [3.0_real64]
+        mean_S = [1.0_real64, 3.0_real64, 3.0_real64, 3.0_real64, 5.0_real64]
+        mean_S_perm = [1, 2, 3, 4, 5] ! already ascending
+
+        call construct_neighborhoods_ranged_expert(n_points, x_star, n_genes_S, mean_S, mean_S_perm, n_neighbors, &
+                                                    neighborhood_indices, neighborhood_range, ierr)
+
+        call assert_equal_int(get_err_code(ierr), ERR_OK, &
+                              "test_construct_neighborhoods_ranged_tie_extends_range: ierr should be OK")
+
+        ! Binary search lands on the first "3.0" (gene 2); it is closer than gene 1 (distance 0 vs 2), so
+        ! gene 2 is the sole neighbor -- but genes 3 and 4 share its mean and must extend the range.
+        call assert_equal_array_int(neighborhood_indices(:, 1), [2], n_neighbors, &
+                                    "test_construct_neighborhoods_ranged_tie_extends_range: picked neighbor")
+        call assert_equal_array_int(neighborhood_range(:, 1), [2, 4], 2_int32, &
+                                    "test_construct_neighborhoods_ranged_tie_extends_range: range must include all ties")
+    end subroutine test_construct_neighborhoods_ranged_tie_extends_range
+
+    !> When every gene's mean is NaN, the reference point's own value is irrelevant: the routine
+    !| falls back to the first `min(n_genes_S, n_neighbors)` positions, and NaN never compares
+    !| equal to itself, so the tie-extension step must not extend the range past that fallback.
+    subroutine test_construct_neighborhoods_ranged_all_nan_means()
+        integer(int32), parameter :: n_points = 1, n_genes_S = 3, n_neighbors = 2
+        real(real64) :: x_star(n_points), mean_S(n_genes_S)
+        integer(int32) :: mean_S_perm(n_genes_S)
+        integer(int32) :: neighborhood_indices(n_neighbors, n_points)
+        integer(int32) :: neighborhood_range(2, n_points)
+        integer(int32) :: ierr
+        real(real64) :: nan_val
+
+        nan_val = ieee_value(1.0_real64, ieee_quiet_nan)
+        x_star = [5.0_real64]
+        mean_S = [nan_val, nan_val, nan_val]
+        mean_S_perm = [1, 2, 3]
+
+        call construct_neighborhoods_ranged_expert(n_points, x_star, n_genes_S, mean_S, mean_S_perm, n_neighbors, &
+                                                    neighborhood_indices, neighborhood_range, ierr)
+
+        call assert_equal_int(get_err_code(ierr), ERR_OK, &
+                              "test_construct_neighborhoods_ranged_all_nan_means: ierr should be OK")
+        call assert_equal_array_int(neighborhood_indices(:, 1), [1, 2], n_neighbors, &
+                                    "test_construct_neighborhoods_ranged_all_nan_means: fallback indices")
+        call assert_equal_array_int(neighborhood_range(:, 1), [1, 2], 2_int32, &
+                                    "test_construct_neighborhoods_ranged_all_nan_means: fallback range")
+    end subroutine test_construct_neighborhoods_ranged_all_nan_means
+
+    !> `n_neighbors` exceeding the number of genes is a documented, deliberately-preserved
+    !| limitation: the leftover slots are filled with out-of-range sentinel indices
+    !| (`n_genes_S+1, n_genes_S+2, ...`) rather than left undefined.
+    subroutine test_construct_neighborhoods_ranged_fewer_genes_than_neighbors()
+        integer(int32), parameter :: n_points = 1, n_genes_S = 2, n_neighbors = 3
+        real(real64) :: x_star(n_points), mean_S(n_genes_S)
+        integer(int32) :: mean_S_perm(n_genes_S)
+        integer(int32) :: neighborhood_indices(n_neighbors, n_points)
+        integer(int32) :: neighborhood_range(2, n_points)
+        integer(int32) :: ierr
+
+        x_star = [2.0_real64]
+        mean_S = [1.0_real64, 2.0_real64]
+        mean_S_perm = [1, 2]
+
+        call construct_neighborhoods_ranged_expert(n_points, x_star, n_genes_S, mean_S, mean_S_perm, n_neighbors, &
+                                                    neighborhood_indices, neighborhood_range, ierr)
+
+        call assert_equal_int(get_err_code(ierr), ERR_OK, &
+                              "test_construct_neighborhoods_ranged_fewer_genes_than_neighbors: ierr should be OK")
+        ! gene 2 (distance 0), then gene 1 (distance 1), then both pointers are exhausted -> sentinel 3
+        call assert_equal_array_int(neighborhood_indices(:, 1), [2, 1, 3], n_neighbors, &
+                                    "test_construct_neighborhoods_ranged_fewer_genes_than_neighbors: indices")
+        call assert_equal_array_int(neighborhood_range(:, 1), [1, 2], 2_int32, &
+                                    "test_construct_neighborhoods_ranged_fewer_genes_than_neighbors: range")
+    end subroutine test_construct_neighborhoods_ranged_fewer_genes_than_neighbors
+
+    !> The plain wrapper builds and sorts `mean_S_perm` itself, and the generated validation
+    !| rejects a non-positive `n_neighbors` and empty extents.
+    subroutine test_construct_neighborhoods_ranged_plain_and_validation()
+        integer(int32), parameter :: n_points = 2, n_genes_S = 5, n_neighbors = 2
+        real(real64) :: x_star(n_points), mean_S(n_genes_S)
+        integer(int32) :: neighborhood_indices(n_neighbors, n_points)
+        integer(int32) :: neighborhood_range(2, n_points)
+        integer(int32) :: ierr
+
+        x_star = [2.0_real64, 10.0_real64]
+        mean_S = [1.0_real64, 2.5_real64, 9.0_real64, 10.5_real64, 20.0_real64]
+
+        call construct_neighborhoods_ranged(n_points, x_star, n_genes_S, mean_S, n_neighbors, &
+                                            neighborhood_indices, neighborhood_range, ierr)
+
+        call assert_equal_int(get_err_code(ierr), ERR_OK, &
+                              "test_construct_neighborhoods_ranged_plain_and_validation: ierr should be OK")
+        call assert_equal_array_int(neighborhood_indices(:, 1), [2, 1], n_neighbors, &
+                                    "test_construct_neighborhoods_ranged_plain_and_validation: indices for point 1")
+
+        call construct_neighborhoods_ranged(0_int32, x_star, n_genes_S, mean_S, n_neighbors, &
+                                            neighborhood_indices, neighborhood_range, ierr)
+        call assert_equal_int(get_err_code(ierr), ERR_EMPTY_INPUT, &
+                              "test_construct_neighborhoods_ranged_plain_and_validation: n_points=0")
+
+        call construct_neighborhoods_ranged(n_points, x_star, n_genes_S, mean_S, 0_int32, &
+                                            neighborhood_indices, neighborhood_range, ierr)
+        call assert_err(ierr, ERR_INVALID_INPUT, &
+                        "test_construct_neighborhoods_ranged_plain_and_validation: n_neighbors=0 rejected", &
+                        arg_pos=5_int32)
+    end subroutine test_construct_neighborhoods_ranged_plain_and_validation
+
+    !> `calc_pmf` is the counts-to-pmf half of `build_residual_histograms`, factored out; feeding
+    !| it the exact `counts`/`included_n_reps` that routine's own basic fixture produces must
+    !| reproduce that fixture's expected pmf exactly.
+    subroutine test_calc_pmf_matches_build_residual_histograms()
+        integer(int32), parameter :: n_points = 3, n_bins = 4
+        integer(int32), dimension(n_points, n_bins) :: counts
+        integer(int32), dimension(n_points) :: included_n_reps
+        real(real64), dimension(n_points, n_bins) :: pmf, expected_pmf
+        integer(int32) :: ierr
+
+        counts = reshape([2, 0, 1, 1, 0, 1, 2, 6, 2, 1, 0, 2], [n_points, n_bins])
+        included_n_reps = [6, 6, 6]
+
+        expected_pmf = reshape([ &
+                               0.3333333333333333_real64, 0.0_real64, 0.16666666666666666_real64, &
+                               0.16666666666666666_real64, 0.0_real64, 0.16666666666666666_real64, &
+                               0.3333333333333333_real64, 1.0_real64, 0.3333333333333333_real64, &
+                               0.16666666666666666_real64, 0.0_real64, 0.3333333333333333_real64 &
+                               ], [n_points, n_bins])
+
+        call calc_pmf(counts, included_n_reps, n_points, n_bins, pmf, ierr)
+
+        call assert_equal_int(get_err_code(ierr), ERR_OK, "test_calc_pmf_matches_build_residual_histograms: ierr should be OK")
+        call assert_equal_array_real(pmf, expected_pmf, size(pmf, kind=int32), TOL, &
+                                     "test_calc_pmf_matches_build_residual_histograms: pmf mismatch")
+    end subroutine test_calc_pmf_matches_build_residual_histograms
+
+    !> A reference point with zero included replicates (every residual there was NaN) must report
+    !| an all-zero pmf row rather than dividing by zero.
+    subroutine test_calc_pmf_zero_included_reps()
+        integer(int32), parameter :: n_points = 2, n_bins = 2
+        integer(int32), dimension(n_points, n_bins) :: counts
+        integer(int32), dimension(n_points) :: included_n_reps
+        real(real64), dimension(n_points, n_bins) :: pmf, expected_pmf
+        integer(int32) :: ierr
+
+        counts = reshape([3, 0, 5, 0], [n_points, n_bins])
+        included_n_reps = [8, 0]
+
+        expected_pmf = reshape([0.375_real64, 0.0_real64, 0.625_real64, 0.0_real64], [n_points, n_bins])
+
+        call calc_pmf(counts, included_n_reps, n_points, n_bins, pmf, ierr)
+
+        call assert_equal_int(get_err_code(ierr), ERR_OK, "test_calc_pmf_zero_included_reps: ierr should be OK")
+        call assert_equal_array_real(pmf, expected_pmf, size(pmf, kind=int32), TOL, &
+                                     "test_calc_pmf_zero_included_reps: pmf mismatch")
+    end subroutine test_calc_pmf_zero_included_reps
+
+    !> `counts` is documented as non-negative; the generated wrapper must reject a negative entry.
+    subroutine test_calc_pmf_rejects_negative_counts()
+        integer(int32), parameter :: n_points = 1, n_bins = 1
+        integer(int32), dimension(n_points, n_bins) :: counts
+        integer(int32), dimension(n_points) :: included_n_reps
+        real(real64), dimension(n_points, n_bins) :: pmf
+        integer(int32) :: ierr
+
+        counts = reshape([-1], [n_points, n_bins])
+        included_n_reps = [1]
+
+        call calc_pmf(counts, included_n_reps, n_points, n_bins, pmf, ierr)
+
+        call assert_err(ierr, ERR_INVALID_INPUT, "test_calc_pmf_rejects_negative_counts: negative count rejected", &
+                        arg_pos=1_int32)
+    end subroutine test_calc_pmf_rejects_negative_counts
+
+    !> Two studies, one reference point, two bins, hand-computed:
+    !| S1 pmf=[0.3,0.7] counts=[3,7] included=10; S2 pmf=[0.5,0.5] counts=[5,5] included=10.
+    !| `mean_pmf = ([0.3,0.7]+[0.5,0.5])/2 = [0.4,0.6]`, `mean_pmf_counts = [3+5,7+5] = [8,12]`,
+    !| `mean_pmf_included_n_reps = 10+10 = 20`.
+    subroutine test_create_mean_pmf_two_studies_hand_computed()
+        integer(int32), parameter :: n_bins = 2, n_points = 1, n_studies = 2
+        real(real64) :: pmfs(n_points, n_bins, n_studies), mean_pmf(n_points, n_bins), expected_mean_pmf(n_points, n_bins)
+        integer(int32) :: counts(n_points, n_bins, n_studies), mean_pmf_counts(n_points, n_bins)
+        integer(int32) :: expected_mean_pmf_counts(n_points, n_bins)
+        integer(int32) :: included_n_reps(n_points, n_studies), mean_pmf_included_n_reps(n_points)
+        integer(int32) :: ierr
+
+        pmfs(1, :, 1) = [0.3_real64, 0.7_real64]
+        pmfs(1, :, 2) = [0.5_real64, 0.5_real64]
+        counts(1, :, 1) = [3, 7]
+        counts(1, :, 2) = [5, 5]
+        included_n_reps(1, :) = [10, 10]
+
+        expected_mean_pmf(1, :) = [0.4_real64, 0.6_real64]
+        expected_mean_pmf_counts(1, :) = [8, 12]
+
+        call create_mean_pmf(pmfs, counts, n_bins, n_points, n_studies, included_n_reps, mean_pmf, &
+                             mean_pmf_included_n_reps, mean_pmf_counts, ierr)
+
+        call assert_equal_int(get_err_code(ierr), ERR_OK, "test_create_mean_pmf_two_studies_hand_computed: ierr should be OK")
+        call assert_equal_array_real(mean_pmf, expected_mean_pmf, size(mean_pmf, kind=int32), TOL, &
+                                     "test_create_mean_pmf_two_studies_hand_computed: mean_pmf mismatch")
+        call assert_equal_array_int(mean_pmf_counts, expected_mean_pmf_counts, size(mean_pmf_counts, kind=int32), &
+                                    "test_create_mean_pmf_two_studies_hand_computed: mean_pmf_counts mismatch")
+        call assert_equal_int(mean_pmf_included_n_reps(1), 20_int32, &
+                              "test_create_mean_pmf_two_studies_hand_computed: mean_pmf_included_n_reps mismatch")
+    end subroutine test_create_mean_pmf_two_studies_hand_computed
+
+    !> Three studies, one reference point, two bins, hand-computed, and this test DOCUMENTS THE
+    !| KNOWN LIMITATION rather than a desired property -- do not "fix" it by making this test
+    !| expect a leave-one-out average without also deliberately updating the implementation and
+    !| this comment together.
+    !|
+    !| S1 pmf=[0.2,0.8], S2 pmf=[0.4,0.6], S3 pmf=[0.9,0.1] (counts/included analogous, scaled by
+    !| 10). `mean_pmf = ([0.2,0.8]+[0.4,0.6]+[0.9,0.1])/3 = [0.5,0.5]` -- computed from ALL THREE
+    !| studies. A true leave-one-out background for study 1 would average only S2 and S3:
+    !| `([0.4,0.6]+[0.9,0.1])/2 = [0.65,0.35]`, which is NOT what this routine has any way to
+    !| produce (it has no i_study/exclude argument, by design -- see the plan). This test asserts
+    !| the ALL-STUDIES-INCLUDING-SELF result, not the leave-one-out one.
+    subroutine test_create_mean_pmf_three_studies_includes_self()
+        integer(int32), parameter :: n_bins = 2, n_points = 1, n_studies = 3
+        real(real64) :: pmfs(n_points, n_bins, n_studies), mean_pmf(n_points, n_bins), expected_mean_pmf(n_points, n_bins)
+        real(real64) :: leave_one_out_mean_pmf_study1(n_bins)
+        integer(int32) :: counts(n_points, n_bins, n_studies), mean_pmf_counts(n_points, n_bins)
+        integer(int32) :: expected_mean_pmf_counts(n_points, n_bins)
+        integer(int32) :: included_n_reps(n_points, n_studies), mean_pmf_included_n_reps(n_points)
+        integer(int32) :: ierr
+
+        pmfs(1, :, 1) = [0.2_real64, 0.8_real64]
+        pmfs(1, :, 2) = [0.4_real64, 0.6_real64]
+        pmfs(1, :, 3) = [0.9_real64, 0.1_real64]
+        counts(1, :, 1) = [2, 8]
+        counts(1, :, 2) = [4, 6]
+        counts(1, :, 3) = [9, 1]
+        included_n_reps(1, :) = [10, 10, 10]
+
+        expected_mean_pmf(1, :) = [0.5_real64, 0.5_real64]
+        expected_mean_pmf_counts(1, :) = [15, 15]
+
+        call create_mean_pmf(pmfs, counts, n_bins, n_points, n_studies, included_n_reps, mean_pmf, &
+                             mean_pmf_included_n_reps, mean_pmf_counts, ierr)
+
+        call assert_equal_int(get_err_code(ierr), ERR_OK, &
+                              "test_create_mean_pmf_three_studies_includes_self: ierr should be OK")
+        call assert_equal_array_real(mean_pmf, expected_mean_pmf, size(mean_pmf, kind=int32), TOL, &
+                                     "test_create_mean_pmf_three_studies_includes_self: "// &
+                                     "mean_pmf must be the mean over ALL n_studies including self "// &
+                                     "(known limitation, not leave-one-out)")
+        call assert_equal_array_int(mean_pmf_counts, expected_mean_pmf_counts, size(mean_pmf_counts, kind=int32), &
+                                    "test_create_mean_pmf_three_studies_includes_self: "// &
+                                    "mean_pmf_counts mismatch")
+        call assert_equal_int(mean_pmf_included_n_reps(1), 30_int32, &
+                              "test_create_mean_pmf_three_studies_includes_self: "// &
+                              "mean_pmf_included_n_reps mismatch")
+
+        ! What a true leave-one-out background for study 1 would be, for contrast -- NOT what
+        ! mean_pmf above equals, and not asserted against it.
+        leave_one_out_mean_pmf_study1 = ([0.4_real64, 0.6_real64] + [0.9_real64, 0.1_real64])/2.0_real64
+        call assert_true(abs(mean_pmf(1, 1) - leave_one_out_mean_pmf_study1(1)) > TOL, &
+                         "test_create_mean_pmf_three_studies_includes_self: "// &
+                         "mean_pmf must differ from the leave-one-out background -- if this ever "// &
+                         "fails, the known limitation was fixed without updating this test")
+    end subroutine test_create_mean_pmf_three_studies_includes_self
+
+    !> `create_mean_pmf_only` must produce exactly the same `mean_pmf` as `create_mean_pmf` for the
+    !| same `pmfs` input, since it is the same averaging computation with the counts/included_n_reps
+    !| bookkeeping dropped.
+    subroutine test_create_mean_pmf_only_matches_create_mean_pmf()
+        integer(int32), parameter :: n_bins = 2, n_points = 1, n_studies = 2
+        real(real64) :: pmfs(n_points, n_bins, n_studies)
+        real(real64) :: mean_pmf(n_points, n_bins), mean_pmf_only(n_points, n_bins)
+        integer(int32) :: counts(n_points, n_bins, n_studies), mean_pmf_counts(n_points, n_bins)
+        integer(int32) :: included_n_reps(n_points, n_studies), mean_pmf_included_n_reps(n_points)
+        integer(int32) :: ierr
+
+        pmfs(1, :, 1) = [0.3_real64, 0.7_real64]
+        pmfs(1, :, 2) = [0.5_real64, 0.5_real64]
+        counts(1, :, 1) = [3, 7]
+        counts(1, :, 2) = [5, 5]
+        included_n_reps(1, :) = [10, 10]
+
+        call create_mean_pmf(pmfs, counts, n_bins, n_points, n_studies, included_n_reps, mean_pmf, &
+                             mean_pmf_included_n_reps, mean_pmf_counts, ierr)
+        call assert_equal_int(get_err_code(ierr), ERR_OK, &
+                              "test_create_mean_pmf_only_matches_create_mean_pmf: create_mean_pmf ierr should be OK")
+
+        call create_mean_pmf_only(pmfs, n_bins, n_points, n_studies, mean_pmf_only)
+
+        call assert_equal_array_real(mean_pmf_only, mean_pmf, size(mean_pmf, kind=int32), TOL, &
+                                     "test_create_mean_pmf_only_matches_create_mean_pmf: mean_pmf mismatch")
+    end subroutine test_create_mean_pmf_only_matches_create_mean_pmf
+
+    !> `pmfs` is documented as a probability in `[0,1]`, and `counts` as non-negative; the
+    !| generated wrapper must reject a violation of either.
+    subroutine test_create_mean_pmf_validation()
+        integer(int32), parameter :: n_bins = 1, n_points = 1, n_studies = 1
+        real(real64) :: pmfs(n_points, n_bins, n_studies), mean_pmf(n_points, n_bins)
+        integer(int32) :: counts(n_points, n_bins, n_studies), mean_pmf_counts(n_points, n_bins)
+        integer(int32) :: included_n_reps(n_points, n_studies), mean_pmf_included_n_reps(n_points)
+        integer(int32) :: ierr
+
+        pmfs(1, :, 1) = [1.5_real64]
+        counts(1, :, 1) = [1]
+        included_n_reps(1, :) = [1]
+
+        call create_mean_pmf(pmfs, counts, n_bins, n_points, n_studies, included_n_reps, mean_pmf, &
+                             mean_pmf_included_n_reps, mean_pmf_counts, ierr)
+        call assert_err(ierr, ERR_INVALID_INPUT, "test_create_mean_pmf_validation: pmf above 1.0 rejected", &
+                        arg_pos=1_int32)
+
+        pmfs(1, :, 1) = [0.5_real64]
+        counts(1, :, 1) = [-1]
+
+        call create_mean_pmf(pmfs, counts, n_bins, n_points, n_studies, included_n_reps, mean_pmf, &
+                             mean_pmf_included_n_reps, mean_pmf_counts, ierr)
+        call assert_err(ierr, ERR_INVALID_INPUT, "test_create_mean_pmf_validation: negative count rejected", &
+                        arg_pos=2_int32)
+    end subroutine test_create_mean_pmf_validation
+
+    !> Hand-computed: `n_bootstraps=1000` with the default significance level (2.5%, not passed)
+    !| gives `n_top_k = max(1, floor(0.025 * 1000)) = 25`.
+    subroutine test_calc_js_comp_test_n_top_k_jsds_default_hand_computed()
+        integer(int32) :: n_top_k, ierr
+
+        call calc_js_comp_test_n_top_k_jsds(1000_int32, n_top_k=n_top_k, ierr=ierr)
+
+        call assert_equal_int(get_err_code(ierr), ERR_OK, &
+                              "test_calc_js_comp_test_n_top_k_jsds_default_hand_computed: ierr should be OK")
+
+        call assert_equal_int(n_top_k, 25_int32, &
+                              "test_calc_js_comp_test_n_top_k_jsds_default_hand_computed: "// &
+                              "default 2.5% of 1000 bootstraps should give 25")
+    end subroutine test_calc_js_comp_test_n_top_k_jsds_default_hand_computed
+
+    !> Hand-computed with an explicit significance level: `n_bootstraps=200`, `significance=5.0`
+    !| gives `n_top_k = max(1, floor(0.05 * 200)) = 10`.
+    subroutine test_calc_js_comp_test_n_top_k_jsds_explicit_significance_level()
+        integer(int32) :: n_top_k, ierr
+
+        call calc_js_comp_test_n_top_k_jsds(200_int32, two_sided_bootstrapping_significance_level=5.0_real64, &
+                                            n_top_k=n_top_k, ierr=ierr)
+
+        call assert_equal_int(get_err_code(ierr), ERR_OK, &
+                              "test_calc_js_comp_test_n_top_k_jsds_explicit_significance_level: ierr should be OK")
+
+        call assert_equal_int(n_top_k, 10_int32, &
+                              "test_calc_js_comp_test_n_top_k_jsds_explicit_significance_level: "// &
+                              "5% of 200 bootstraps should give 10")
+    end subroutine test_calc_js_comp_test_n_top_k_jsds_explicit_significance_level
+
+    !> `n_bootstraps=10` with the default 2.5% significance level gives `floor(0.025*10) = floor(0.25) = 0`,
+    !| which must clamp up to the documented minimum of 1, never 0 (an empty heap).
+    subroutine test_calc_js_comp_test_n_top_k_jsds_clamped_to_at_least_one()
+        integer(int32) :: n_top_k, ierr
+
+        call calc_js_comp_test_n_top_k_jsds(10_int32, n_top_k=n_top_k, ierr=ierr)
+
+        call assert_equal_int(get_err_code(ierr), ERR_OK, &
+                              "test_calc_js_comp_test_n_top_k_jsds_clamped_to_at_least_one: ierr should be OK")
+
+        call assert_equal_int(n_top_k, 1_int32, &
+                              "test_calc_js_comp_test_n_top_k_jsds_clamped_to_at_least_one: "// &
+                              "floor(0.025*10)=0 must clamp up to 1")
+    end subroutine test_calc_js_comp_test_n_top_k_jsds_clamped_to_at_least_one
+
+    !> Calling `bootstrap_histogram` twice with the same `random_seed` and otherwise identical
+    !| inputs must produce bit-for-bit identical `confidence_interval` output: the GSL stream is
+    !| deterministic once seeded, so nothing here should be able to introduce drift between calls.
+    !| Checked under both divergence modes (with two studies they compute different JSDs).
+    subroutine test_bootstrap_histogram_seeded_reproducibility()
+        integer(int32), parameter :: n_bins = 3, n_points = 2, n_studies = 2, n_bootstraps = 15
+        integer(int32), parameter :: divergence_modes(2) = [MODE_DIVERGENCE_SYMMETRIC, MODE_DIVERGENCE_PAIRWISE_K2]
+        integer(int32) :: mean_pmf_included_n_reps(n_points)
+        integer(int32) :: included_n_reps(n_points, n_studies), counts(n_points, n_bins, n_studies)
+        real(real64) :: ci_first(2, n_studies), ci_second(2, n_studies)
+        integer(int32) :: ierr, i_mode
+
+        ! The studies' own counts, adding up to included_n_reps per point.
+        counts(1, :, 1) = [2, 1, 1]
+        counts(1, :, 2) = [3, 2, 1]
+        counts(2, :, 1) = [1, 1, 2]
+        counts(2, :, 2) = [1, 1, 4]
+        mean_pmf_included_n_reps = [10, 10]
+        included_n_reps(:, 1) = [4, 4]
+        included_n_reps(:, 2) = [6, 6]
+
+        do i_mode = 1, size(divergence_modes, kind=int32)
+
+            ci_first(:, 1) = [0.2_real64, 0.2_real64]
+            ci_first(:, 2) = [0.3_real64, 0.3_real64]
+
+            call bootstrap_histogram(n_bootstraps, n_bins, n_points, n_studies, counts, &
+                                     mean_pmf_included_n_reps, included_n_reps, ci_first, random_seed=123_int32, &
+                                     divergence_mode=divergence_modes(i_mode), ierr=ierr)
+            call assert_equal_int(get_err_code(ierr), ERR_OK, &
+                                  "test_bootstrap_histogram_seeded_reproducibility: first call ierr should be OK")
+
+            ci_second(:, 1) = [0.2_real64, 0.2_real64]
+            ci_second(:, 2) = [0.3_real64, 0.3_real64]
+
+            call bootstrap_histogram(n_bootstraps, n_bins, n_points, n_studies, counts, &
+                                     mean_pmf_included_n_reps, included_n_reps, ci_second, random_seed=123_int32, &
+                                     divergence_mode=divergence_modes(i_mode), ierr=ierr)
+            call assert_equal_int(get_err_code(ierr), ERR_OK, &
+                                  "test_bootstrap_histogram_seeded_reproducibility: second call ierr should be OK")
+
+            call assert_equal_array_real(ci_first, ci_second, size(ci_first, kind=int32), 0.0_real64, &
+                                         "test_bootstrap_histogram_seeded_reproducibility: "// &
+                                         "same random_seed twice must give identical confidence_interval")
+        end do
+    end subroutine test_bootstrap_histogram_seeded_reproducibility
+
+    !> Degenerate, exactly hand-computable case: a single histogram bin means every resample's pmf
+    !| is `[1.0]`, for both studies and the resampled consensus alike, so the Jensen-Shannon
+    !| divergence (a study against the consensus, or study 1 against study 2) is exactly 0.0 on
+    !| every single bootstrap draw, regardless of which counts random_multinomial happens to draw.
+    !| Seeding `confidence_interval` at `[0.0, 0.0]` (the true observed value, since the
+    !| un-bootstrapped JSD is 0.0 too for the same reason) means neither heap push
+    !| (`value > heap(1)` / `value < heap(1)`) is ever strictly true, so the confidence interval
+    !| must collapse to exactly `[0.0, 0.0]` for every study, under both divergence modes.
+    subroutine test_bootstrap_histogram_degenerate_single_bin_zero_ci()
+        integer(int32), parameter :: n_bins = 1, n_points = 1, n_studies = 2, n_bootstraps = 5
+        integer(int32), parameter :: divergence_modes(2) = [MODE_DIVERGENCE_SYMMETRIC, MODE_DIVERGENCE_PAIRWISE_K2]
+        integer(int32) :: mean_pmf_included_n_reps(n_points)
+        integer(int32) :: included_n_reps(n_points, n_studies), counts(n_points, n_bins, n_studies)
+        real(real64) :: confidence_interval(2, n_studies), expected(2, n_studies)
+        integer(int32) :: ierr, i_mode
+
+        counts(1, 1, :) = [5_int32, 5_int32]
+        mean_pmf_included_n_reps = [10_int32]
+        included_n_reps(1, :) = [5_int32, 5_int32]
+        expected = 0.0_real64
+
+        do i_mode = 1, size(divergence_modes, kind=int32)
+            confidence_interval = 0.0_real64
+            call bootstrap_histogram(n_bootstraps, n_bins, n_points, n_studies, counts, &
+                                     mean_pmf_included_n_reps, included_n_reps, confidence_interval, &
+                                     random_seed=7_int32, divergence_mode=divergence_modes(i_mode), ierr=ierr)
+
+            call assert_equal_int(get_err_code(ierr), ERR_OK, &
+                                  "test_bootstrap_histogram_degenerate_single_bin_zero_ci: ierr should be OK")
+            call assert_equal_array_real(confidence_interval, expected, size(confidence_interval, kind=int32), 0.0_real64, &
+                                         "test_bootstrap_histogram_degenerate_single_bin_zero_ci: "// &
+                                         "a single-bin histogram always has JSD=0, so the CI must collapse to [0,0]")
+        end do
+    end subroutine test_bootstrap_histogram_degenerate_single_bin_zero_ci
+
+    !> `gather_pooled_neighborhood_residuals` is the exact per-point pooling step
+    !| `run_js_comp_test`/`run_js_comp_test_parameter_search` perform internally, published so a
+    !| caller can reconstruct that same input on real data. 2 reps, 3 genes, 2 neighbors, 2 studies,
+    !| every residual value distinct so a layout bug (wrong stride/order) cannot hide.
+    !|
+    !| `residuals(:, :, 1)` (study 1): gene 1 -> [1,2], gene 2 -> [3,4], gene 3 -> [5,6].
+    !| `residuals(:, :, 2)` (study 2): gene 1 -> [10,20], gene 2 -> [30,40], gene 3 -> [50,60].
+    !| `neighborhood_indices_point`: study 1 neighbors = genes [1, 3]; study 2 neighbors = genes
+    !| [2, 1].
+    !|
+    !| Hand layout, per `n_predecessors = ((i_study-1)*n_neighbors + (i_neighbor-1))*max_n_reps`:
+    !| study 1/neighbor 1 (gene 1) -> pooled(1:2) = [1, 2]; study 1/neighbor 2 (gene 3) ->
+    !| pooled(3:4) = [5, 6]; study 2/neighbor 1 (gene 2) -> pooled(5:6) = [30, 40]; study
+    !| 2/neighbor 2 (gene 1) -> pooled(7:8) = [10, 20].
+    subroutine test_gather_pooled_residuals_hand_computed()
+        integer(int32), parameter :: max_n_reps = 2, max_n_genes = 3, n_neighbors = 2, n_studies = 2
+        real(real64) :: residuals(max_n_reps, max_n_genes, n_studies)
+        integer(int32) :: neighborhood_indices_point(n_neighbors, n_studies)
+        real(real64) :: pooled_residuals(max_n_reps*n_neighbors*n_studies)
+        integer(int32) :: ierr
+
+        residuals(:, :, 1) = reshape([1.0_real64, 2.0_real64, 3.0_real64, 4.0_real64, 5.0_real64, 6.0_real64], [2, 3])
+        residuals(:, :, 2) = reshape([10.0_real64, 20.0_real64, 30.0_real64, 40.0_real64, 50.0_real64, 60.0_real64], &
+                                     [2, 3])
+        neighborhood_indices_point = reshape([1_int32, 3_int32, 2_int32, 1_int32], [2, 2])
+
+        call gather_pooled_neighborhood_residuals(residuals, max_n_reps, max_n_genes, n_neighbors, n_studies, &
+                                                   neighborhood_indices_point, pooled_residuals, ierr)
+
+        call assert_equal_int(get_err_code(ierr), ERR_OK, &
+                              "test_gather_pooled_residuals_hand_computed: ierr should be OK")
+        call assert_equal_array_real(pooled_residuals, &
+                                     [1.0_real64, 2.0_real64, 5.0_real64, 6.0_real64, &
+                                      30.0_real64, 40.0_real64, 10.0_real64, 20.0_real64], &
+                                     max_n_reps*n_neighbors*n_studies, TOL, &
+                                     "test_gather_pooled_residuals_hand_computed: pooled layout")
+    end subroutine test_gather_pooled_residuals_hand_computed
+
+    !> `n_studies=0` must be rejected by the generated wrapper's extent check at `arg_pos=5`,
+    !| before the gather body ever runs (the array contents below are irrelevant to this test).
+    subroutine test_gather_pooled_residuals_rejects_empty_dimension()
+        integer(int32), parameter :: max_n_reps = 2, max_n_genes = 3, n_neighbors = 2, n_studies = 2
+        real(real64) :: residuals(max_n_reps, max_n_genes, n_studies)
+        integer(int32) :: neighborhood_indices_point(n_neighbors, n_studies)
+        real(real64) :: pooled_residuals(max_n_reps*n_neighbors*n_studies)
+        integer(int32) :: ierr
+
+        residuals = 0.0_real64
+        neighborhood_indices_point = 1_int32
+
+        call gather_pooled_neighborhood_residuals(residuals, max_n_reps, max_n_genes, n_neighbors, 0_int32, &
+                                                   neighborhood_indices_point, pooled_residuals, ierr)
+
+        call assert_err(ierr, ERR_EMPTY_INPUT, &
+                        "test_gather_pooled_residuals_rejects_empty_dimension: n_studies=0 rejected", &
+                        arg_pos=5_int32)
+    end subroutine test_gather_pooled_residuals_rejects_empty_dimension
+
+    !> A gene index of `max_n_genes_all_studies + 1` in `neighborhood_indices_point` is out of
+    !| bounds for `residuals`'s own gene extent and must be rejected by the generated wrapper's
+    !| `DM_MAX` check with `ERR_INVALID_INPUT` at `arg_pos=6`, not silently read out-of-bounds.
+    subroutine test_gather_pooled_residuals_rejects_gene_index_oob()
+        integer(int32), parameter :: max_n_reps = 2, max_n_genes = 3, n_neighbors = 2, n_studies = 2
+        real(real64) :: residuals(max_n_reps, max_n_genes, n_studies)
+        integer(int32) :: neighborhood_indices_point(n_neighbors, n_studies)
+        real(real64) :: pooled_residuals(max_n_reps*n_neighbors*n_studies)
+        integer(int32) :: ierr
+
+        residuals = 0.0_real64
+        neighborhood_indices_point = reshape([1_int32, max_n_genes + 1_int32, 2_int32, 1_int32], [2, 2])
+
+        call gather_pooled_neighborhood_residuals(residuals, max_n_reps, max_n_genes, n_neighbors, n_studies, &
+                                                   neighborhood_indices_point, pooled_residuals, ierr)
+
+        call assert_err(ierr, ERR_INVALID_INPUT, &
+                        "test_gather_pooled_residuals_rejects_gene_index_oob: "// &
+                        "gene index max_n_genes+1 rejected", arg_pos=6_int32)
+    end subroutine test_gather_pooled_residuals_rejects_gene_index_oob
+
+    !> Issue #217 (D1): decoding pooled positions, by hand. G = 3, two studies; the sorted order
+    !| perm_all = [1, 4, 2, 5, 3, 6] is the one of build_adaptive_final_fixture's means, flat 6
+    !| being study 2's NaN-padded third gene. flat -> (gene, study) is 1 -> (1,1), 2 -> (2,1),
+    !| 3 -> (3,1), 4 -> (1,2), 5 -> (2,2), 6 -> (3,2).
+    !| - [2,5]: flats 4, 2, 5, 3 -> study 1 genes [2, 3], study 2 genes [1, 2] (pooled order).
+    !| - [1,1]: flat 1 -> study 1 [1], study 2 none (count 0).
+    !| - [5,6]: flats 3, 6 -> study 1 [3], study 2 [3], the padding decodes like any entry.
+    !| Every count vector sums to the range length.
+    subroutine test_materialize_pooled_neighborhood_decode()
+        integer(int32), parameter :: perm_all(6) = [1, 4, 2, 5, 3, 6]
+        integer(int32) :: indices(3, 2), n_per_study(2)
+        character(len=*), parameter :: name = "test_materialize_pooled_neighborhood_decode: "
+
+        call materialize_pooled_neighborhood(perm_all, 3_int32, 2_int32, 2_int32, 5_int32, 3_int32, indices, n_per_study)
+        call assert_equal_array_int(n_per_study, [2, 2], 2_int32, name//"[2,5] counts")
+        call assert_equal_array_int(indices(1:2, 1), [2, 3], 2_int32, name//"[2,5] study 1 genes")
+        call assert_equal_array_int(indices(1:2, 2), [1, 2], 2_int32, name//"[2,5] study 2 genes")
+
+        call materialize_pooled_neighborhood(perm_all, 3_int32, 2_int32, 1_int32, 1_int32, 3_int32, indices, n_per_study)
+        call assert_equal_array_int(n_per_study, [1, 0], 2_int32, name//"[1,1] counts, study 2 empty")
+        call assert_equal_int(indices(1, 1), 1_int32, name//"[1,1] study 1 gene")
+
+        call materialize_pooled_neighborhood(perm_all, 3_int32, 2_int32, 5_int32, 6_int32, 3_int32, indices, n_per_study)
+        call assert_equal_array_int(n_per_study, [1, 1], 2_int32, name//"[5,6] counts")
+        call assert_equal_int(indices(1, 1), 3_int32, name//"[5,6] study 1 gene")
+        call assert_equal_int(indices(1, 2), 3_int32, name//"[5,6] study 2 padded gene")
+    end subroutine test_materialize_pooled_neighborhood_decode
+
+    !> construct_neighborhoods_ranged_expert takes the caller's `mean_S_perm` and indexes `mean_S`
+    !| with it, so an entry outside `1..n_genes_S` is rejected with ERR_INVALID_INPUT at its
+    !| position (5). Before the check, `mean_S_perm = [1, 2, 7]` with three genes returned OK after
+    !| reading `mean_S(7)`, outside the array.
+    subroutine test_construct_neighborhoods_ranged_expert_rejects_bad_perm()
+        character(len=*), parameter :: name = "test_construct_neighborhoods_ranged_expert_rejects_bad_perm: "
+        integer(int32), parameter :: n_points = 1, n_genes_S = 3, n_neighbors = 2
+        real(real64) :: x_star(n_points), mean_S(n_genes_S)
+        integer(int32) :: mean_S_perm(n_genes_S)
+        integer(int32) :: neighborhood_indices(n_neighbors, n_points)
+        integer(int32) :: neighborhood_range(2, n_points)
+        integer(int32) :: ierr
+
+        x_star = [2.5_real64]
+        mean_S = [1.0_real64, 2.0_real64, 3.0_real64]
+
+        mean_S_perm = [1, 2, 7]
+        call construct_neighborhoods_ranged_expert(n_points, x_star, n_genes_S, mean_S, mean_S_perm, n_neighbors, &
+                                                    neighborhood_indices, neighborhood_range, ierr)
+        call assert_err(ierr, ERR_INVALID_INPUT, name//"entry 7 > n_genes_S is rejected", arg_pos=5_int32)
+
+        mean_S_perm = [0, 2, 3]
+        call construct_neighborhoods_ranged_expert(n_points, x_star, n_genes_S, mean_S, mean_S_perm, n_neighbors, &
+                                                    neighborhood_indices, neighborhood_range, ierr)
+        call assert_err(ierr, ERR_INVALID_INPUT, name//"entry 0 is rejected", arg_pos=5_int32)
+    end subroutine test_construct_neighborhoods_ranged_expert_rejects_bad_perm
+
+    !> The public `bootstrap_histogram` with a study drawing from an empty histogram: at the one
+    !| point both studies ask for `included_n_reps = 3` draws, but their own counts are `[0, 0]`.
+    !| The point totals are consistent (`3 + 3 = 6 = mean_pmf_included_n_reps`), so the only fault
+    !| is that a study's counts do not add up to its draw size. That is rejected as invalid input
+    !| before any draw (it would otherwise put every draw into the last bin). A runtime error of
+    !| the implementation carries no argument position (the wrapper clears it). The incoming
+    !| `confidence_interval` comes back unchanged, which shows that no bootstrap ran.
+    subroutine test_bootstrap_histogram_rejects_draws_from_empty_pool()
+        integer(int32), parameter :: n_bins = 2, n_points = 1, n_studies = 2, n_bootstraps = 3
+        integer(int32) :: mean_pmf_included_n_reps(n_points)
+        integer(int32) :: included_n_reps(n_points, n_studies), counts(n_points, n_bins, n_studies)
+        real(real64) :: confidence_interval(2, n_studies), expected(2, n_studies)
+        integer(int32) :: ierr
+
+        counts = 0_int32
+        mean_pmf_included_n_reps = [6_int32]
+        included_n_reps(1, :) = [3_int32, 3_int32]
+        confidence_interval = reshape([0.25_real64, 0.75_real64, 0.25_real64, 0.75_real64], [2, n_studies])
+        expected = confidence_interval
+
+        call bootstrap_histogram(n_bootstraps, n_bins, n_points, n_studies, counts, &
+                                 mean_pmf_included_n_reps, included_n_reps, confidence_interval, &
+                                 random_seed=7_int32, ierr=ierr)
+
+        call assert_err(ierr, ERR_INVALID_INPUT, &
+                        "test_bootstrap_histogram_rejects_draws_from_empty_pool: "// &
+                        "draws from an empty histogram are invalid input, with no argument position", &
+                        arg_pos=0_int32)
+        call assert_equal_array_real(confidence_interval, expected, size(confidence_interval, kind=int32), 0.0_real64, &
+                                     "test_bootstrap_histogram_rejects_draws_from_empty_pool: "// &
+                                     "confidence_interval comes back unchanged, so no bootstrap ran")
+    end subroutine test_bootstrap_histogram_rejects_draws_from_empty_pool
+
+    !> Both tiers of construct_neighborhoods_ranged reject a NaN reference point with ERR_NAN_INF
+    !| at `x_star`'s position (2 in both). Before the check, `x_star = [2.5, NaN]` returned OK, and
+    !| the NaN point silently took the lowest-mean genes as its neighborhood.
+    subroutine test_construct_neighborhoods_ranged_rejects_nan_x_star()
+        character(len=*), parameter :: name = "test_construct_neighborhoods_ranged_rejects_nan_x_star: "
+        integer(int32), parameter :: n_points = 2, n_genes_S = 3, n_neighbors = 2
+        real(real64) :: x_star(n_points), mean_S(n_genes_S)
+        integer(int32) :: mean_S_perm(n_genes_S)
+        integer(int32) :: neighborhood_indices(n_neighbors, n_points)
+        integer(int32) :: neighborhood_range(2, n_points)
+        integer(int32) :: ierr
+
+        x_star = [2.5_real64, ieee_value(1.0_real64, ieee_quiet_nan)]
+        mean_S = [1.0_real64, 2.0_real64, 3.0_real64]
+        mean_S_perm = [1, 2, 3]
+
+        call construct_neighborhoods_ranged(n_points, x_star, n_genes_S, mean_S, n_neighbors, &
+                                            neighborhood_indices, neighborhood_range, ierr)
+        call assert_err(ierr, ERR_NAN_INF, name//"plain tier rejects a NaN x_star", arg_pos=2_int32)
+
+        call construct_neighborhoods_ranged_expert(n_points, x_star, n_genes_S, mean_S, mean_S_perm, n_neighbors, &
+                                                    neighborhood_indices, neighborhood_range, ierr)
+        call assert_err(ierr, ERR_NAN_INF, name//"expert tier rejects a NaN x_star", arg_pos=2_int32)
+    end subroutine test_construct_neighborhoods_ranged_rejects_nan_x_star
+
+    !> A NaN reference point takes the first `n_neighbors` genes in sorted order, range
+    !| `[1, min(n_genes_S, n_neighbors)]`, then the usual tie extension. Only a direct caller of
+    !| the implementation can reach this branch, since both generated tiers reject a NaN `x_star`.
+    !| Case 1: sorted means `[1, 2, 3, 5]`; the NaN point takes genes `[2, 3]`, range `[1, 2]`,
+    !| and the point 4.0 beside it is unaffected: insertion position 4, then the equal distances
+    !| to 3 and 5 go to the left (gene 1), then 5 (gene 4) is closer than 2, range `[3, 4]`.
+    !| Case 2: sorted means `[1, 2, 2, 4]`; the NaN point's range `[1, 2]` ends on a 2 that ties
+    !| with position 3, so it extends to `[1, 3]`, while the indices stay the first two genes.
+    subroutine test_construct_neighborhoods_ranged_impl_nan_x_star()
+        character(len=*), parameter :: name = "test_construct_neighborhoods_ranged_impl_nan_x_star: "
+        integer(int32), parameter :: n_genes_S = 4, n_neighbors = 2
+        real(real64) :: nan_val
+        real(real64) :: x_star_two(2), x_star_one(1), mean_S(n_genes_S)
+        integer(int32) :: mean_S_perm(n_genes_S)
+        integer(int32) :: indices_two(n_neighbors, 2), indices_one(n_neighbors, 1)
+        integer(int32) :: range_two(2, 2), range_one(2, 1)
+
+        nan_val = ieee_value(1.0_real64, ieee_quiet_nan)
+
+        ! Case 1: NaN point beside a finite one
+        x_star_two = [nan_val, 4.0_real64]
+        mean_S = [3.0_real64, 1.0_real64, 2.0_real64, 5.0_real64]
+        mean_S_perm = [2, 3, 1, 4] ! ascending: 1.0, 2.0, 3.0, 5.0
+
+        call construct_neighborhoods_ranged_impl(2_int32, x_star_two, n_genes_S, mean_S, mean_S_perm, n_neighbors, &
+                                                 indices_two, range_two)
+
+        call assert_equal_array_int(indices_two(:, 1), [2, 3], n_neighbors, name//"NaN point takes the two lowest means")
+        call assert_equal_array_int(range_two(:, 1), [1, 2], 2_int32, name//"NaN point range")
+        call assert_equal_array_int(indices_two(:, 2), [1, 4], n_neighbors, name//"point 4.0 indices")
+        call assert_equal_array_int(range_two(:, 2), [3, 4], 2_int32, name//"point 4.0 range")
+
+        ! Case 2: the NaN point's range edge ties with the next sorted position
+        x_star_one = [nan_val]
+        mean_S = [2.0_real64, 4.0_real64, 1.0_real64, 2.0_real64]
+        mean_S_perm = [3, 1, 4, 2] ! ascending: 1.0, 2.0, 2.0, 4.0
+
+        call construct_neighborhoods_ranged_impl(1_int32, x_star_one, n_genes_S, mean_S, mean_S_perm, n_neighbors, &
+                                                 indices_one, range_one)
+
+        call assert_equal_array_int(indices_one(:, 1), [3, 1], n_neighbors, name//"tied case: first two sorted genes")
+        call assert_equal_array_int(range_one(:, 1), [1, 3], 2_int32, name//"tied case: range extended over the tie")
+    end subroutine test_construct_neighborhoods_ranged_impl_nan_x_star
+
+    !> Every study needs at least one included residual at every reference point, so the public
+    !| `create_mean_pmf` rejects a single 0 in `included_n_reps` (here study 2 at point 2) as invalid
+    !| input on that argument, position 6 of the plain wrapper.
+    subroutine test_create_mean_pmf_rejects_zero_included_n_reps()
+        integer(int32), parameter :: n_bins = 2, n_points = 2, n_studies = 2
+        real(real64) :: pmfs(n_points, n_bins, n_studies), mean_pmf(n_points, n_bins)
+        integer(int32) :: counts(n_points, n_bins, n_studies), mean_pmf_counts(n_points, n_bins)
+        integer(int32) :: included_n_reps(n_points, n_studies), mean_pmf_included_n_reps(n_points)
+        integer(int32) :: ierr
+
+        pmfs(1, :, 1) = [0.5_real64, 0.5_real64]
+        pmfs(2, :, 1) = [0.25_real64, 0.75_real64]
+        pmfs(1, :, 2) = [1.0_real64, 0.0_real64]
+        pmfs(2, :, 2) = [0.0_real64, 0.0_real64]
+        counts(1, :, 1) = [1, 1]
+        counts(2, :, 1) = [1, 3]
+        counts(1, :, 2) = [2, 0]
+        counts(2, :, 2) = [0, 0]
+        included_n_reps(:, 1) = [2, 4]
+        included_n_reps(:, 2) = [2, 0]
+
+        call create_mean_pmf(pmfs, counts, n_bins, n_points, n_studies, included_n_reps, mean_pmf, &
+                             mean_pmf_included_n_reps, mean_pmf_counts, ierr)
+        call assert_err(ierr, ERR_INVALID_INPUT, &
+                        "test_create_mean_pmf_rejects_zero_included_n_reps: "// &
+                        "a study without a residual at a point is rejected on included_n_reps", &
+                        arg_pos=6_int32)
+    end subroutine test_create_mean_pmf_rejects_zero_included_n_reps
+
+    !> Every study needs at least one included residual at every reference point, so the public
+    !| `bootstrap_histogram` rejects a single 0 in `included_n_reps` as invalid input on that
+    !| argument, position 7 of the plain wrapper. The rest of the input is consistent (study 1's
+    !| counts `[0, 0]` add up to its 0, study 2's `[2, 2]` to its 4, and `0 + 4` is the point
+    !| total 4), so the 0 is the only fault.
+    subroutine test_bootstrap_histogram_rejects_zero_included_n_reps()
+        integer(int32), parameter :: n_bins = 2, n_points = 1, n_studies = 2, n_bootstraps = 3
+        integer(int32) :: mean_pmf_included_n_reps(n_points)
+        integer(int32) :: included_n_reps(n_points, n_studies), counts(n_points, n_bins, n_studies)
+        real(real64) :: confidence_interval(2, n_studies)
+        integer(int32) :: ierr
+
+        counts(1, :, 1) = [0_int32, 0_int32]
+        counts(1, :, 2) = [2_int32, 2_int32]
+        mean_pmf_included_n_reps = [4_int32]
+        included_n_reps(1, :) = [0_int32, 4_int32]
+        confidence_interval = 0.5_real64
+
+        call bootstrap_histogram(n_bootstraps, n_bins, n_points, n_studies, counts, &
+                                 mean_pmf_included_n_reps, included_n_reps, confidence_interval, &
+                                 random_seed=7_int32, ierr=ierr)
+        call assert_err(ierr, ERR_INVALID_INPUT, &
+                        "test_bootstrap_histogram_rejects_zero_included_n_reps: "// &
+                        "a study without a residual at a point is rejected on included_n_reps", &
+                        arg_pos=7_int32)
+    end subroutine test_bootstrap_histogram_rejects_zero_included_n_reps
+
+    !> Each study's counts add up to its `included_n_reps` (`[1, 0]` and `[0, 1]`, 1 each), but the
+    !| studies' `1 + 1 = 2` is not the point total `mean_pmf_included_n_reps = 4`. That is rejected
+    !| as invalid input before any draw, with no argument position, and `confidence_interval`
+    !| comes back unchanged. It used to run with `ierr` OK and weights that did not add up.
+    subroutine test_bootstrap_histogram_rejects_study_sum_not_pool_total()
+        integer(int32), parameter :: n_bins = 2, n_points = 1, n_studies = 2, n_bootstraps = 20
+        integer(int32) :: mean_pmf_included_n_reps(n_points)
+        integer(int32) :: included_n_reps(n_points, n_studies), counts(n_points, n_bins, n_studies)
+        real(real64) :: confidence_interval(2, n_studies), expected(2, n_studies)
+        integer(int32) :: ierr
+
+        counts(1, :, 1) = [1_int32, 0_int32]
+        counts(1, :, 2) = [0_int32, 1_int32]
+        mean_pmf_included_n_reps = [4_int32]
+        included_n_reps(1, :) = [1_int32, 1_int32]
+        confidence_interval = 0.5_real64
+        expected = confidence_interval
+
+        call bootstrap_histogram(n_bootstraps, n_bins, n_points, n_studies, counts, &
+                                 mean_pmf_included_n_reps, included_n_reps, confidence_interval, &
+                                 random_seed=7_int32, ierr=ierr)
+        call assert_err(ierr, ERR_INVALID_INPUT, &
+                        "test_bootstrap_histogram_rejects_study_sum_not_pool_total: "// &
+                        "study totals that do not add up to the point total are invalid input, with no argument position", &
+                        arg_pos=0_int32)
+        call assert_equal_array_real(confidence_interval, expected, size(confidence_interval, kind=int32), 0.0_real64, &
+                                     "test_bootstrap_histogram_rejects_study_sum_not_pool_total: "// &
+                                     "confidence_interval comes back unchanged, so no bootstrap ran")
+    end subroutine test_bootstrap_histogram_rejects_study_sum_not_pool_total
+
+    !> The sizing routine validates its own arguments (it is exported by hand): `n_bootstraps < 1`
+    !| (position 1) and a significance level below 0 or above 100 (position 2) are invalid input, a
+    !| NaN level is `ERR_NAN_INF` (position 2); both bounds themselves are accepted (level 0 gives
+    !| `floor(0) = 0`, clamped to 1).
+    subroutine test_calc_js_comp_test_n_top_k_jsds_validation()
+        integer(int32) :: n_top_k, ierr
+
+        call calc_js_comp_test_n_top_k_jsds(0_int32, n_top_k=n_top_k, ierr=ierr)
+        call assert_err(ierr, ERR_INVALID_INPUT, &
+                        "test_calc_js_comp_test_n_top_k_jsds_validation: n_bootstraps=0 rejected", arg_pos=1_int32)
+        call calc_js_comp_test_n_top_k_jsds(100_int32, two_sided_bootstrapping_significance_level=-0.5_real64, &
+                                            n_top_k=n_top_k, ierr=ierr)
+        call assert_err(ierr, ERR_INVALID_INPUT, &
+                        "test_calc_js_comp_test_n_top_k_jsds_validation: level=-0.5 rejected", arg_pos=2_int32)
+        call calc_js_comp_test_n_top_k_jsds(100_int32, two_sided_bootstrapping_significance_level=100.5_real64, &
+                                            n_top_k=n_top_k, ierr=ierr)
+        call assert_err(ierr, ERR_INVALID_INPUT, &
+                        "test_calc_js_comp_test_n_top_k_jsds_validation: level=100.5 rejected", arg_pos=2_int32)
+        call calc_js_comp_test_n_top_k_jsds(100_int32, &
+                                            two_sided_bootstrapping_significance_level=ieee_value(1.0_real64, ieee_quiet_nan), &
+                                            n_top_k=n_top_k, ierr=ierr)
+        call assert_err(ierr, ERR_NAN_INF, &
+                        "test_calc_js_comp_test_n_top_k_jsds_validation: level=NaN rejected", arg_pos=2_int32)
+        call calc_js_comp_test_n_top_k_jsds(100_int32, two_sided_bootstrapping_significance_level=0.0_real64, &
+                                            n_top_k=n_top_k, ierr=ierr)
+        call assert_equal_int(get_err_code(ierr), ERR_OK, &
+                              "test_calc_js_comp_test_n_top_k_jsds_validation: level=0 accepted")
+        call assert_equal_int(n_top_k, 1_int32, &
+                              "test_calc_js_comp_test_n_top_k_jsds_validation: level=0 clamps to 1")
+        call calc_js_comp_test_n_top_k_jsds(100_int32, two_sided_bootstrapping_significance_level=100.0_real64, &
+                                            n_top_k=n_top_k, ierr=ierr)
+        call assert_equal_int(get_err_code(ierr), ERR_OK, &
+                              "test_calc_js_comp_test_n_top_k_jsds_validation: level=100 accepted")
+        call assert_equal_int(n_top_k, 100_int32, &
+                              "test_calc_js_comp_test_n_top_k_jsds_validation: level=100 keeps all 100")
+    end subroutine test_calc_js_comp_test_n_top_k_jsds_validation
+
+    !> sort_pooled_gene_means on 5 genes x 3 studies (two NaNs, ties within and across studies, a
+    !| negative): the permutation must equal what a direct `init_perm` + `sort_array_heapsort` on
+    !| the flattened means gives (the two calls each site made before the helper), overwrite a
+    !| deliberately wrong start value, keep every pooled position exactly once, and put the
+    !| non-NaN means ascending first and both NaNs last.
+    subroutine test_sort_pooled_gene_means_matches_heapsort()
+        character(len=*), parameter :: name = "test_sort_pooled_gene_means_matches_heapsort: "
+        integer(int32), parameter :: n_genes = 5, n_studies = 3, n_pool = n_genes*n_studies
+        real(real64) :: gene_means(n_genes, n_studies), flat_means(n_pool), nan_val
+        integer(int32) :: perm(n_pool), expected(n_pool), i_pos
+
+        nan_val = ieee_value(1.0_real64, ieee_quiet_nan)
+        gene_means(:, 1) = [3.0_real64, 1.0_real64, nan_val, 1.0_real64, 2.0_real64]
+        gene_means(:, 2) = [2.0_real64, 2.0_real64, -0.5_real64, 3.0_real64, 1.0_real64]
+        gene_means(:, 3) = [0.0_real64, nan_val, 2.0_real64, 4.0_real64, 1.0_real64]
+        flat_means = reshape(gene_means, [n_pool])
+
+        perm = -1_int32
+        call sort_pooled_gene_means(gene_means, n_genes, n_studies, perm)
+
+        call init_perm(expected)
+        call sort_array_heapsort(flat_means, expected)
+        call assert_equal_array_int(perm, expected, n_pool, name//"equals init_perm + sort_array_heapsort on the flat means")
+        call assert_true(all([(count(perm == i_pos) == 1, i_pos=1, n_pool)]), name//"every pooled position exactly once")
+        call assert_true(all(ieee_is_nan(flat_means(perm(n_pool - 1:n_pool)))), name//"both NaNs last")
+        call assert_true(.not. any(ieee_is_nan(flat_means(perm(1:n_pool - 2)))), name//"no NaN before the last two")
+        call assert_true(all(flat_means(perm(1:n_pool - 3)) <= flat_means(perm(2:n_pool - 2))), &
+                         name//"non-NaN ascending")
+        call assert_equal_real(flat_means(perm(1)), -0.5_real64, TOL, name//"smallest first")
+    end subroutine test_sort_pooled_gene_means_matches_heapsort
+
+    !> The generated wrapper checks `residuals` for finiteness with NaN allowed, so a single `+Inf`
+    !| residual is rejected with `ERR_NAN_INF` at `residuals`' own argument position (1).
+    subroutine test_gather_pooled_residuals_rejects_infinite_residual()
+        integer(int32), parameter :: max_n_reps = 2, max_n_genes = 3, n_neighbors = 2, n_studies = 2
+        real(real64) :: residuals(max_n_reps, max_n_genes, n_studies)
+        integer(int32) :: neighborhood_indices_point(n_neighbors, n_studies)
+        real(real64) :: pooled_residuals(max_n_reps*n_neighbors*n_studies)
+        integer(int32) :: ierr
+
+        residuals = 1.0_real64
+        residuals(2, 3, 1) = ieee_value(1.0_real64, ieee_positive_inf)
+        neighborhood_indices_point = reshape([1_int32, 3_int32, 2_int32, 1_int32], [2, 2])
+
+        call gather_pooled_neighborhood_residuals(residuals, max_n_reps, max_n_genes, n_neighbors, n_studies, &
+                                                   neighborhood_indices_point, pooled_residuals, ierr)
+
+        call assert_err(ierr, ERR_NAN_INF, &
+                        "test_gather_pooled_residuals_rejects_infinite_residual: +Inf residual rejected", &
+                        arg_pos=1_int32)
+    end subroutine test_gather_pooled_residuals_rejects_infinite_residual
+
+    !> A NaN residual (a missing value) is allowed: the gather succeeds and copies it into its pool
+    !| slot unchanged, like every other value; the NaN is skipped later, where the pool is sorted and
+    !| binned (NaN last), as before. Same layout as test_gather_pooled_residuals_hand_computed:
+    !| study 1/neighbor 2 is gene 3, so `residuals(2, 3, 1)` lands in `pooled(4)`.
+    subroutine test_gather_pooled_residuals_accepts_nan_residual()
+        integer(int32), parameter :: max_n_reps = 2, max_n_genes = 3, n_neighbors = 2, n_studies = 2
+        character(len=*), parameter :: name = "test_gather_pooled_residuals_accepts_nan_residual: "
+        real(real64) :: residuals(max_n_reps, max_n_genes, n_studies)
+        integer(int32) :: neighborhood_indices_point(n_neighbors, n_studies), i_pos
+        real(real64) :: pooled_residuals(max_n_reps*n_neighbors*n_studies)
+        integer(int32) :: ierr
+
+        residuals = 1.0_real64
+        residuals(2, 3, 1) = ieee_value(1.0_real64, ieee_quiet_nan)
+        neighborhood_indices_point = reshape([1_int32, 3_int32, 2_int32, 1_int32], [2, 2])
+
+        call gather_pooled_neighborhood_residuals(residuals, max_n_reps, max_n_genes, n_neighbors, n_studies, &
+                                                   neighborhood_indices_point, pooled_residuals, ierr)
+
+        call assert_err(ierr, ERR_OK, name//"a NaN residual is accepted")
+        call assert_true(ieee_is_nan(pooled_residuals(4)), name//"the NaN lands in its pool slot")
+        do i_pos = 1, max_n_reps*n_neighbors*n_studies
+            if (i_pos /= 4) call assert_equal_real(pooled_residuals(i_pos), 1.0_real64, 0.0_real64, &
+                                                   name//"every other slot holds its residual")
+        end do
+    end subroutine test_gather_pooled_residuals_accepts_nan_residual
+
+    !> Bootstrap, hand-computed: at both reference points study 1 has all its residuals in bin 1
+    !| (`[4, 0]`, `[3, 0]`) and study 2 all in bin 2 (`[0, 6]`, `[0, 5]`). Drawing from a study's
+    !| own one-bin histogram always gives that histogram again, so every bootstrap reproduces the
+    !| observed data: pmfs `[1, 0]` and `[0, 1]`, consensus `[0.5, 0.5]`.
+    !|
+    !| Symmetric divergence (passed explicitly, the derivation is for it): per point and study
+    !| the JSD of `[1, 0]` against `[0.5, 0.5]`; with the mixture `[0.75, 0.25]`:
+    !| `(ln(4/3) + 0.5 ln(2/3) + 0.5 ln 2) / 2 / ln 2 = 0.3112781...`; the point weights add up to
+    !| 1, so this is also each study's global JSD.
+    !|
+    !| Pairwise divergence (the default: omitted equals `MODE_DIVERGENCE_PAIRWISE_K2` passed, exactly):
+    !| per point the JSD of `[1, 0]`
+    !| against `[0, 1]`, mixture `[0.5, 0.5]`: `(ln 2 + ln 2) / 2 / ln 2 = 1`, again the global value
+    !| of both studies.
+    !|
+    !| Seeding the interval with `[1, 0]` (every bootstrap value displaces the upper seed; the lower
+    !| seed 1 is only displaced by smaller values), the interval collapses to exactly that value.
+    subroutine test_bootstrap_histogram_per_study_one_bin_studies_collapse()
+        character(len=*), parameter :: name = "test_bootstrap_histogram_per_study_one_bin_studies_collapse: "
+        integer(int32), parameter :: n_bins = 2, n_points = 2, n_studies = 2, n_bootstraps = 40
+        integer(int32) :: mean_pmf_included_n_reps(n_points)
+        integer(int32) :: included_n_reps(n_points, n_studies), counts(n_points, n_bins, n_studies)
+        real(real64) :: ci_symmetric(2, n_studies), ci_pairwise(2, n_studies), ci_explicit(2, n_studies), expected_jsd
+        integer(int32) :: ierr, i_study
+
+        counts(1, :, 1) = [4_int32, 0_int32]
+        counts(2, :, 1) = [3_int32, 0_int32]
+        counts(1, :, 2) = [0_int32, 6_int32]
+        counts(2, :, 2) = [0_int32, 5_int32]
+        included_n_reps = sum(counts, dim=2)
+        mean_pmf_included_n_reps = sum(included_n_reps, dim=2)
+        expected_jsd = 0.5_real64*(log(4.0_real64/3.0_real64) + 0.5_real64*log(2.0_real64/3.0_real64) + &
+                                   0.5_real64*log(2.0_real64))/log(2.0_real64)
+
+        ci_symmetric(1, :) = 1.0_real64
+        ci_symmetric(2, :) = 0.0_real64
+        ci_pairwise = ci_symmetric
+        ci_explicit = ci_symmetric
+        call bootstrap_histogram(n_bootstraps, n_bins, n_points, n_studies, counts, &
+                                 mean_pmf_included_n_reps, included_n_reps, ci_symmetric, random_seed=5_int32, &
+                                 divergence_mode=MODE_DIVERGENCE_SYMMETRIC, ierr=ierr)
+        call assert_err(ierr, ERR_OK, name//"symmetric: ierr")
+        call bootstrap_histogram(n_bootstraps, n_bins, n_points, n_studies, counts, &
+                                 mean_pmf_included_n_reps, included_n_reps, ci_pairwise, random_seed=5_int32, ierr=ierr)
+        call assert_err(ierr, ERR_OK, name//"pairwise (default): ierr")
+        call bootstrap_histogram(n_bootstraps, n_bins, n_points, n_studies, counts, &
+                                 mean_pmf_included_n_reps, included_n_reps, ci_explicit, random_seed=5_int32, &
+                                 divergence_mode=MODE_DIVERGENCE_PAIRWISE_K2, ierr=ierr)
+        call assert_err(ierr, ERR_OK, name//"pairwise (explicit): ierr")
+        call assert_equal_array_real(ci_pairwise, ci_explicit, 2_int32*n_studies, 0.0_real64, &
+                                     name//"the default is the pairwise divergence (omitted == explicit)")
+
+        call assert_equal_array_real(ci_symmetric, [(expected_jsd, i_study=1, 2*n_studies)], 2_int32*n_studies, &
+                                     1.0e-12_real64, &
+                                     name//"symmetric: every draw is the observed data, so the interval collapses to its JSD")
+        call assert_equal_array_real(ci_pairwise, [(1.0_real64, i_study=1, 2*n_studies)], 2_int32*n_studies, &
+                                     1.0e-12_real64, &
+                                     name//"pairwise: every draw is the observed data, so the interval collapses to 1")
+    end subroutine test_bootstrap_histogram_per_study_one_bin_studies_collapse
+
+    !> Bootstrap on a stable synthetic case: three studies with clearly different, fixed histograms
+    !| (2000 residuals per study and point, the same at all three points), so the observed JSD of
+    !| each study is far above the sampling noise. The observed values are computed here with the
+    !| same consensus and weighting as the bootstrap (its default divergence mode, which for three
+    !| studies is the symmetric one). Seeded with `[1, 0]` (no influence), 200 bootstraps, 5 values
+    !| kept per end (2.5 %): the interval contains each study's observed JSD and has a width.
+    subroutine test_bootstrap_histogram_per_study_contains_observed_jsd()
+        character(len=*), parameter :: name = "test_bootstrap_histogram_per_study_contains_observed_jsd: "
+        integer(int32), parameter :: n_bins = 5, n_points = 3, n_studies = 3, n_bootstraps = 200
+        integer(int32) :: mean_pmf_included_n_reps(n_points)
+        integer(int32) :: included_n_reps(n_points, n_studies), counts(n_points, n_bins, n_studies)
+        real(real64) :: pmfs(n_points, n_bins, n_studies), mean_pmf(n_points, n_bins)
+        real(real64) :: js_divergences(n_points, n_studies), weights(n_points, n_studies), observed(n_studies)
+        real(real64) :: ci_per_study(2, n_studies)
+        integer(int32) :: ierr, i_point, i_study
+
+        do i_point = 1, n_points
+            counts(i_point, :, 1) = [600_int32, 500_int32, 400_int32, 300_int32, 200_int32]
+            counts(i_point, :, 2) = [200_int32, 300_int32, 400_int32, 500_int32, 600_int32]
+            counts(i_point, :, 3) = [200_int32, 600_int32, 400_int32, 600_int32, 200_int32]
+        end do
+        included_n_reps = sum(counts, dim=2)
+        mean_pmf_included_n_reps = sum(included_n_reps, dim=2)
+        do i_study = 1, n_studies
+            do i_point = 1, n_points
+                pmfs(i_point, :, i_study) = real(counts(i_point, :, i_study), real64)/real(included_n_reps(i_point, i_study), real64)
+            end do
+        end do
+        mean_pmf = sum(pmfs, dim=3)/real(n_studies, real64)
+        call compute_consensus_divergences(pmfs, mean_pmf, n_points, n_bins, n_bins, n_studies, included_n_reps, &
+                                           mean_pmf_included_n_reps, MODE_DIVERGENCE_PAIRWISE_K2, js_divergences, observed, &
+                                           weights)
+        call assert_true(all(observed > 0.01_real64), name//"the studies clearly differ")
+
+        ci_per_study(1, :) = 1.0_real64
+        ci_per_study(2, :) = 0.0_real64
+        call bootstrap_histogram(n_bootstraps, n_bins, n_points, n_studies, counts, &
+                                 mean_pmf_included_n_reps, included_n_reps, ci_per_study, random_seed=11_int32, ierr=ierr)
+        call assert_err(ierr, ERR_OK, name//"ierr")
+
+        call assert_true(all(ci_per_study(1, :) <= observed .and. observed <= ci_per_study(2, :)), &
+                         name//"the interval contains every observed JSD")
+        call assert_true(all(ci_per_study(1, :) < ci_per_study(2, :)), name//"the interval has a width")
+    end subroutine test_bootstrap_histogram_per_study_contains_observed_jsd
+
+    !> Each study's own counts are what it is drawn from, so at every point they must add up to its
+    !| `included_n_reps`. Here study 1's counts `[1, 0]` add up to 1, not 2 (the point totals
+    !| `2 + 2 = 4` are consistent): invalid input before any draw, with no argument position (not
+    !| one argument's fault), and the interval comes back unchanged. The plain wrapper also rejects
+    !| a negative count (`DM_MIN(0)`, `counts` is argument 5) and an unknown `divergence_mode`
+    !| (argument 11).
+    subroutine test_bootstrap_histogram_per_study_counts_must_add_up()
+        character(len=*), parameter :: name = "test_bootstrap_histogram_per_study_counts_must_add_up: "
+        integer(int32), parameter :: n_bins = 2, n_points = 1, n_studies = 2, n_bootstraps = 10
+        integer(int32), parameter :: UNKNOWN_DIVERGENCE_MODE = 99_int32
+        integer(int32) :: mean_pmf_included_n_reps(n_points)
+        integer(int32) :: included_n_reps(n_points, n_studies), counts(n_points, n_bins, n_studies)
+        real(real64) :: confidence_interval(2, n_studies), expected(2, n_studies)
+        integer(int32) :: ierr
+
+        mean_pmf_included_n_reps = [4_int32]
+        included_n_reps(1, :) = [2_int32, 2_int32]
+        counts(1, :, 1) = [1_int32, 0_int32]
+        counts(1, :, 2) = [1_int32, 1_int32]
+        confidence_interval = 0.5_real64
+        expected = confidence_interval
+
+        call bootstrap_histogram(n_bootstraps, n_bins, n_points, n_studies, counts, &
+                                 mean_pmf_included_n_reps, included_n_reps, confidence_interval, &
+                                 random_seed=7_int32, ierr=ierr)
+        call assert_err(ierr, ERR_INVALID_INPUT, name//"a study's counts not adding up are invalid input", arg_pos=0_int32)
+        call assert_equal_array_real(confidence_interval, expected, 2_int32*n_studies, 0.0_real64, &
+                                     name//"confidence_interval comes back unchanged, so no bootstrap ran")
+
+        counts(1, :, 1) = [3_int32, -1_int32]
+        call bootstrap_histogram(n_bootstraps, n_bins, n_points, n_studies, counts, &
+                                 mean_pmf_included_n_reps, included_n_reps, confidence_interval, &
+                                 random_seed=7_int32, ierr=ierr)
+        call assert_err(ierr, ERR_INVALID_INPUT, name//"a negative count is rejected on counts", arg_pos=5_int32)
+
+        counts(1, :, 1) = [1_int32, 1_int32]
+        call bootstrap_histogram(n_bootstraps, n_bins, n_points, n_studies, counts, &
+                                 mean_pmf_included_n_reps, included_n_reps, confidence_interval, &
+                                 random_seed=7_int32, divergence_mode=UNKNOWN_DIVERGENCE_MODE, ierr=ierr)
+        call assert_err(ierr, ERR_INVALID_INPUT, name//"an unknown divergence_mode is rejected", arg_pos=11_int32)
+        call bootstrap_histogram(n_bootstraps, n_bins, n_points, n_studies, counts, &
+                                 mean_pmf_included_n_reps, included_n_reps, confidence_interval, &
+                                 random_seed=7_int32, ierr=ierr)
+        call assert_err(ierr, ERR_OK, name//"the same input with consistent counts is accepted")
+    end subroutine test_bootstrap_histogram_per_study_counts_must_add_up
+
+    !> compute_consensus_divergences with `MODE_DIVERGENCE_PAIRWISE_K2` and two studies: `js(:, 1)`
+    !| is compute_divergence_per_reference_point_impl of the two studies' pmfs (bins `1:n_bins` of
+    !| arrays one bin wider, whose extra bin holds -1 and must not be read), the global value and
+    !| the weights are compute_weighted_global_divergence_impl of it with both studies' included
+    !| counts, and study 2's vector, weights and global value are bit for bit study 1's. The
+    !| consensus is not read (NaN and -1 sentinels). By hand: point 1 has disjoint supports
+    !| (`[0.5, 0.5, 0, 0]` against `[0, 0, 0.5, 0.5]`), JSD `(2*0.5*ln 2 + 2*0.5*ln 2)/2/ln 2 = 1`;
+    !| point 2 has equal pmfs, JSD 0; the weights are `(n_1 + n_2)/total` = 6/36, 12/36, 18/36.
+    subroutine test_consensus_divergences_pairwise_k2()
+        character(len=*), parameter :: name = "test_consensus_divergences_pairwise_k2: "
+        integer(int32), parameter :: n_points = 3, n_bins = 4, n_bins_extent = 5, n_studies = 2
+        real(real64) :: pmfs(n_points, n_bins_extent, n_studies), mean_pmf(n_points, n_bins_extent)
+        real(real64) :: js(n_points, n_studies), weights(n_points, n_studies), global_jsd(n_studies)
+        real(real64) :: expected_js(n_points), expected_weights(n_points), expected_global
+        integer(int32) :: included(n_points, n_studies), mean_included(n_points)
+
+        pmfs(1, 1:n_bins, 1) = [0.5_real64, 0.5_real64, 0.0_real64, 0.0_real64]
+        pmfs(1, 1:n_bins, 2) = [0.0_real64, 0.0_real64, 0.5_real64, 0.5_real64]
+        pmfs(2, 1:n_bins, 1) = 0.25_real64
+        pmfs(2, 1:n_bins, 2) = 0.25_real64
+        pmfs(3, 1:n_bins, 1) = [0.1_real64, 0.2_real64, 0.3_real64, 0.4_real64]
+        pmfs(3, 1:n_bins, 2) = [0.4_real64, 0.3_real64, 0.2_real64, 0.1_real64]
+        pmfs(:, n_bins_extent, :) = -1.0_real64
+        mean_pmf = ieee_value(1.0_real64, ieee_quiet_nan)
+        included(:, 1) = [4_int32, 6_int32, 8_int32]
+        included(:, 2) = [2_int32, 6_int32, 10_int32]
+        mean_included = -1_int32
+
+        call compute_consensus_divergences(pmfs, mean_pmf, n_points, n_bins, n_bins_extent, n_studies, included, &
+                                           mean_included, MODE_DIVERGENCE_PAIRWISE_K2, js, global_jsd, weights)
+        call compute_divergence_per_reference_point_impl(pmfs(:, 1:n_bins, 1), pmfs(:, 1:n_bins, 2), n_points, n_bins, &
+                                                         expected_js)
+        call compute_weighted_global_divergence_impl(expected_js, n_points, included(:, 1), included(:, 2), &
+                                                     expected_global, expected_weights)
+
+        ! Bit for bit, not up to a tolerance: in pairwise mode compute_consensus_divergences calls the
+        ! same two routines with the same arguments (the same pmf sections and included counts) as
+        ! the expected values above, so both paths run the same Fortran code on the same inputs.
+        call assert_bits_equal(js(:, 1), expected_js, n_points, name//"study 1: the pairwise JSD per point")
+        call assert_bits_equal(weights(:, 1), expected_weights, n_points, name//"study 1: weights from both studies")
+        call assert_bits_equal(global_jsd(1:1), [expected_global], 1_int32, name//"study 1: global JSD")
+        call assert_bits_equal(js(:, 2), js(:, 1), n_points, name//"study 2: the same vector")
+        call assert_bits_equal(weights(:, 2), weights(:, 1), n_points, name//"study 2: the same weights")
+        call assert_bits_equal(global_jsd(2:2), global_jsd(1:1), 1_int32, name//"study 2: the same global JSD")
+        call assert_equal_array_real(js(1:2, 1), [1.0_real64, 0.0_real64], 2_int32, TOL, &
+                                     name//"by hand: disjoint supports 1, equal pmfs 0")
+        call assert_equal_array_real(weights(:, 1), [6.0_real64, 12.0_real64, 18.0_real64]/36.0_real64, n_points, TOL, &
+                                     name//"by hand: weights (n_1 + n_2)/total")
+    end subroutine test_consensus_divergences_pairwise_k2
+
+    !> With three studies `MODE_DIVERGENCE_PAIRWISE_K2` is the symmetric divergence:
+    !| compute_consensus_divergences gives bit-identical outputs in both modes (each study against
+    !| the consensus).
+    subroutine test_consensus_divergences_three_studies_pairwise_is_symmetric()
+        character(len=*), parameter :: name = "test_consensus_divergences_three_studies_pairwise_is_symmetric: "
+        integer(int32), parameter :: n_points = 2, n_bins = 3, n_studies = 3
+        real(real64) :: pmfs(n_points, n_bins, n_studies), mean_pmf(n_points, n_bins)
+        real(real64) :: js_sym(n_points, n_studies), w_sym(n_points, n_studies), g_sym(n_studies)
+        real(real64) :: js_pair(n_points, n_studies), w_pair(n_points, n_studies), g_pair(n_studies)
+        integer(int32) :: included(n_points, n_studies), mean_included(n_points)
+
+        pmfs(1, :, 1) = [0.2_real64, 0.3_real64, 0.5_real64]
+        pmfs(2, :, 1) = [0.6_real64, 0.2_real64, 0.2_real64]
+        pmfs(1, :, 2) = [0.5_real64, 0.25_real64, 0.25_real64]
+        pmfs(2, :, 2) = [0.1_real64, 0.1_real64, 0.8_real64]
+        pmfs(1, :, 3) = [1.0_real64, 0.0_real64, 0.0_real64]
+        pmfs(2, :, 3) = [0.3_real64, 0.4_real64, 0.3_real64]
+        mean_pmf = sum(pmfs, dim=3)/real(n_studies, real64)
+        included = reshape([4_int32, 5_int32, 6_int32, 2_int32, 3_int32, 7_int32], [n_points, n_studies])
+        mean_included = sum(included, dim=2)
+
+        call compute_consensus_divergences(pmfs, mean_pmf, n_points, n_bins, n_bins, n_studies, included, mean_included, &
+                                           MODE_DIVERGENCE_SYMMETRIC, js_sym, g_sym, w_sym)
+        call compute_consensus_divergences(pmfs, mean_pmf, n_points, n_bins, n_bins, n_studies, included, mean_included, &
+                                           MODE_DIVERGENCE_PAIRWISE_K2, js_pair, g_pair, w_pair)
+        call assert_bits_equal(js_pair, js_sym, n_points*n_studies, name//"js_divergences")
+        call assert_bits_equal(w_pair, w_sym, n_points*n_studies, name//"weights")
+        call assert_bits_equal(g_pair, g_sym, n_studies, name//"global JSD")
+        call assert_true(abs(g_sym(1) - g_sym(2)) > 0.0_real64, name//"the studies' values differ (not the shared pairwise value)")
+    end subroutine test_consensus_divergences_three_studies_pairwise_is_symmetric
+
+    !> When every study has its whole mass in one bin, the consensus pmf of 1 to 24 studies stays at or below 1.0, in both
+    !| consensus builders. Summing the studies first and dividing once keeps the rounded sum at most `n_studies`. Dividing
+    !| each study's pmf before summing gave 1.0000000000000002 for 9 studies, which a caller chaining the consensus into a
+    !| `DM_MAX(1.0)` check would have rejected.
+    subroutine test_create_mean_pmf_all_mass_in_one_bin_never_exceeds_one()
+        integer(int32), parameter :: n_bins = 1, n_points = 1, max_studies = 24
+        character(len=*), parameter :: name = "test_create_mean_pmf_all_mass_in_one_bin_never_exceeds_one: "
+        real(real64), allocatable :: pmfs(:, :, :)
+        integer(int32), allocatable :: counts(:, :, :), included_n_reps(:, :)
+        real(real64) :: mean_pmf(n_points, n_bins), mean_pmf_only(n_points, n_bins)
+        integer(int32) :: mean_pmf_counts(n_points, n_bins), mean_pmf_included_n_reps(n_points)
+        integer(int32) :: n_studies, ierr
+        character(len=128) :: msg
+
+        do n_studies = 1, max_studies
+            allocate (pmfs(n_points, n_bins, n_studies), counts(n_points, n_bins, n_studies), &
+                      included_n_reps(n_points, n_studies))
+            pmfs = 1.0_real64
+            counts = 1_int32
+            included_n_reps = 1_int32
+            write (msg, '(a,i0)') name//"n_studies = ", n_studies
+
+            call create_mean_pmf(pmfs, counts, n_bins, n_points, n_studies, included_n_reps, mean_pmf, &
+                                 mean_pmf_included_n_reps, mean_pmf_counts, ierr)
+            call assert_equal_int(get_err_code(ierr), ERR_OK, trim(msg)//": create_mean_pmf ierr should be OK")
+            call create_mean_pmf_only(pmfs, n_bins, n_points, n_studies, mean_pmf_only)
+
+            call assert_true(mean_pmf(1, 1) <= 1.0_real64, trim(msg)//": create_mean_pmf must not exceed 1.0")
+            call assert_true(mean_pmf_only(1, 1) <= 1.0_real64, trim(msg)//": create_mean_pmf_only must not exceed 1.0")
+            call assert_equal_real(mean_pmf(1, 1), 1.0_real64, 1d-15, trim(msg)//": create_mean_pmf should be 1.0")
+            call assert_equal_real(mean_pmf_only(1, 1), 1.0_real64, 1d-15, trim(msg)//": create_mean_pmf_only should be 1.0")
+
+            deallocate (pmfs, counts, included_n_reps)
+        end do
+    end subroutine test_create_mean_pmf_all_mass_in_one_bin_never_exceeds_one
+
 end module mod_test_data_integration

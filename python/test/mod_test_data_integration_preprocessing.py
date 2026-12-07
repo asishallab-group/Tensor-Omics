@@ -10,7 +10,10 @@ from pathlib import Path
 # Add parent directory to path to import tensor_omics
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 from test_helpers import run_all_tests, assert_error
-from tensor_omics import euclidean_distance, distance_to_centroid
+from tensor_omics import (
+    euclidean_distance, distance_to_centroid, construct_adaptive_neighborhoods,
+    gather_pooled_neighborhood_residuals,
+)
 
 # Import your functions
 from tensor_omics import (
@@ -26,7 +29,13 @@ from tensor_omics import (
     construct_neighborhoods_ranged_expert,
     ToxError,
 )
-from tensor_omics.error_handling import ERR_INVALID_INPUT, ERR_NAN_INF
+from tensor_omics.error_handling import (
+    ERR_INVALID_INPUT, ERR_NAN_INF, ERR_OK, STAT_ADAPTIVE_CONSTRUCTION_TOO_FEW_MEANS,
+    STAT_ADAPTIVE_CONSTRUCTION_EMPTY_STUDY_NEIGHBORHOOD,
+    STAT_ADAPTIVE_CONSTRUCTION_TOO_FEW_RESIDUALS, STAT_ADAPTIVE_STOP_TAU, STAT_ADAPTIVE_STOP_K_MAX,
+    STAT_ADAPTIVE_STOP_RESIDUAL_CAP, STAT_ADAPTIVE_STOP_EXHAUSTED,
+    STAT_ADAPTIVE_STOP_ZERO_DISPERSION, STAT_ADAPTIVE_STOP_TOO_FEW_RESIDUALS,
+)
 
 
 def test_compute_gene_means():
@@ -356,6 +365,68 @@ def test_integration():
     neighborhoods = construct_neighborhoods(
         pool_result['x_star'], means_S1, resid_S1, n_neighbors
     )
+
+
+def test_gather_pooled_neighborhood_residuals():
+    # Call-ability and return type/shape only, per this project's testing philosophy
+    # (Fortran_Coding_Guides.pdf Sec 17.1) -- numerical correctness is the Fortran suite's job
+    # (mod_test_data_integration_js_comp_test.F90's own test_gather_pooled_residuals_* tests).
+    # max_n_reps_all_studies/max_n_genes_all_studies/n_neighbors/n_studies must all auto-derive
+    # from residuals'/neighborhood_indices_point's own shapes, per calc_work_arr_paralog_subsets_size's
+    # precedent -- not asked of the caller.
+    max_n_reps_all_studies, max_n_genes_all_studies, n_neighbors, n_studies = 2, 3, 2, 2
+    residuals = np.arange(max_n_reps_all_studies*max_n_genes_all_studies*n_studies, dtype=np.float64).reshape(
+        (max_n_reps_all_studies, max_n_genes_all_studies, n_studies), order='F')
+    neighborhood_indices_point = np.array([[1, 3], [2, 1]], dtype=np.int32)  # (n_neighbors, n_studies)
+
+    pooled_residuals = gather_pooled_neighborhood_residuals(residuals, neighborhood_indices_point)
+
+    assert isinstance(pooled_residuals, np.ndarray), f"expected an ndarray, got {type(pooled_residuals)}"
+    assert pooled_residuals.dtype == np.float64, f"expected float64, got {pooled_residuals.dtype}"
+    assert pooled_residuals.shape == (max_n_reps_all_studies*n_neighbors*n_studies,), \
+        f"expected shape ({max_n_reps_all_studies*n_neighbors*n_studies},), got {pooled_residuals.shape}"
+
+    # An out-of-range gene index must raise, confirming the wrapper's gene-index bounds check is wired through.
+    bad_indices = np.array([[1, max_n_genes_all_studies + 1], [2, 1]], dtype=np.int32)
+    assert_error(lambda: gather_pooled_neighborhood_residuals(residuals, bad_indices),
+                 "expected ERR_INVALID_INPUT for an out-of-range gene index", ERR_INVALID_INPUT)
+
+
+def test_construct_adaptive_neighborhoods():
+    # Call-ability, return types/shapes and non-error only -- the hand-derived constructions are
+    # the Fortran suite's job (test_adaptive_*). Two studies of 6 genes, the second NaN-padded by
+    # one gene, 10 replicates each; every output is trimmed to the same number of points.
+    rng = np.random.default_rng(217)
+    gene_means = rng.uniform(0.0, 10.0, size=(6, 2))
+    gene_means[5, 1] = np.nan
+    residuals = rng.normal(0.0, 1.0, size=(10, 6, 2))
+    residuals[:, 5, 1] = np.nan
+    result = construct_adaptive_neighborhoods(gene_means, residuals, 2, 1, 4)
+    assert isinstance(result, dict), f"expected a dict, got {type(result)}"
+    n_points = result["x_star"].shape[0]
+    assert 1 <= n_points <= 12, f"expected 1..G*S points, got {n_points}"
+    assert result["pooled_neighborhood_range"].shape == (2, n_points)
+    assert result["n_neighbors_per_point"].shape == (2, n_points)
+    for key in ("stop_reason", "neighborhood_dispersion", "neighborhood_mad"):
+        assert result[key].shape == (n_points,), f"{key}: expected ({n_points},), got {result[key].shape}"
+    assert result["stop_reason"].dtype == np.int32
+    stop_codes = (STAT_ADAPTIVE_STOP_TAU, STAT_ADAPTIVE_STOP_K_MAX, STAT_ADAPTIVE_STOP_RESIDUAL_CAP,
+                  STAT_ADAPTIVE_STOP_EXHAUSTED, STAT_ADAPTIVE_STOP_ZERO_DISPERSION, STAT_ADAPTIVE_STOP_TOO_FEW_RESIDUALS)
+    assert np.all(np.isin(result["stop_reason"], stop_codes)), f"unexpected stop codes {result['stop_reason']}"
+    assert isinstance(result["construction_status"], int) and result["construction_status"] in (
+        ERR_OK, STAT_ADAPTIVE_CONSTRUCTION_TOO_FEW_MEANS, STAT_ADAPTIVE_CONSTRUCTION_EMPTY_STUDY_NEIGHBORHOOD,
+        STAT_ADAPTIVE_CONSTRUCTION_TOO_FEW_RESIDUALS)
+    assert isinstance(result["max_n_neighbors"], int) and result["max_n_neighbors"] >= 1
+    # structural: the per-study counts of a neighborhood partition its pooled range
+    lengths = result["pooled_neighborhood_range"][1] - result["pooled_neighborhood_range"][0] + 1
+    np.testing.assert_array_equal(result["n_neighbors_per_point"].sum(axis=0), lengths)
+
+    optional = construct_adaptive_neighborhoods(gene_means, residuals, 2, 1, 4, tau=0.5, mad_distance_factor=0.5,
+                                                max_pooled_residuals=60, min_study_neighbors=1)
+    assert optional["x_star"].shape[0] >= 1
+
+    assert_error(lambda: construct_adaptive_neighborhoods(gene_means, residuals, 3, 1, 2),
+                 "expected ERR_INVALID_INPUT for k_max < k_start", ERR_INVALID_INPUT)
 
 
 if __name__ == "__main__":

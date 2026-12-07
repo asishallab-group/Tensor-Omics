@@ -500,52 +500,99 @@ test_calc_pmf <- function() {
   )
 }
 
-test_jct_compute_jsd_pipeline <- function() {
-  # Call-ability, return types/shapes and non-error only; the exact equality with its three steps
-  # is the Fortran suite's job (test_jct_compute_jsd_pipeline_matches_its_steps).
-  set.seed(224)
-  n_neighbors <- 4L; n_points <- 3L; n_bins <- 5L
-  residuals_S1 <- array(rnorm(3 * n_neighbors * n_points), dim = c(3, n_neighbors, n_points))
-  residuals_S2 <- array(rnorm(4 * n_neighbors * n_points), dim = c(4, n_neighbors, n_points))
-  residuals_S2[2, 3, 2] <- NaN # NaN marks a missing value and is accepted
-
-  result <- jct_compute_jsd_pipeline(residuals_S1, residuals_S2, n_bins, 2.0)
-  assert_equal_int(length(result$js_divergences), n_points, "js_divergences length")
-  assert_equal_int(length(result$weights), n_points, "weights length")
-  assert_equal_int(length(result$included_n_reps_S1), n_points, "included_n_reps_S1 length")
-  assert_equal_int(length(result$included_n_reps_S2), n_points, "included_n_reps_S2 length")
-  assert_equal_int(dim(result$pmf_S1), c(n_points, n_bins), "pmf_S1 shape")
-  assert_equal_int(dim(result$pmf_S2), c(n_points, n_bins), "pmf_S2 shape")
-  assert_true(is.finite(result$global_js_divergence), "global_js_divergence must be finite")
-  assert_equal_int(as.integer(result$included_n_reps_S2[2]), 4L * n_neighbors - 1L, "the NaN residual is not counted")
-
-  mask_S1 <- matrix(TRUE, n_neighbors, n_points)
-  mask_S1[2, 1] <- FALSE
-  masked <- jct_compute_jsd_pipeline(residuals_S1, residuals_S2, n_bins, 2.0, neighbor_mask_S1 = mask_S1)
-  assert_equal_int(as.integer(masked$included_n_reps_S1[1]), 3L * (n_neighbors - 1L), "the masked neighbor is not counted")
-
-  assert_error(jct_compute_jsd_pipeline(residuals_S1, residuals_S2, n_bins, -1.0),
-               "expected ERR_INVALID_INPUT for a negative shared_residual_range", ERR_INVALID_INPUT)
-}
-
 # The old 2-study permutation test that lived in this file is gone; the significance test of the
 # JS-Comp-Test is the study-label Permutation-Test (run_js_comp_test_permutation).
 
 # an optional mask was compared with nothing, and a 1x1 one read past (#221 attack-shape F1);
-# adapted to this branch's signatures: build_residual_histograms takes the range bounds and the
-# per-point bin counts, and the 2-study permutation test is gone, so its two masks are
-# checked through jct_compute_jsd_pipeline, which takes the same two optional masks
+# adapted to this branch's signature: build_residual_histograms takes the range bounds and the
+# per-point bin counts
 test_a_mask_smaller_than_its_neighbourhoods_is_refused <- function() {
   small <- matrix(TRUE, 1, 1)
   assert_error(build_residual_histograms(array(0, dim = c(1L, 2L, 4L)), rep(-2.0, 4L), rep(2.0, 4L), 4L,
                                          rep(4L, 4L), neighbor_mask = small),
                "a 1x1 mask for 2x4 neighbourhoods must be refused")
-  S1 <- array(0, dim = c(4L, 1L, 2L))
-  S2 <- array(0, dim = c(3L, 1L, 2L))
-  assert_error(jct_compute_jsd_pipeline(S1, S2, 4L, 10.0, neighbor_mask_S1 = small),
-               "neighbor_mask_S1 of 1x1 for 1x2 neighbourhoods must be refused")
-  assert_error(jct_compute_jsd_pipeline(S1, S2, 4L, 10.0, neighbor_mask_S2 = small),
-               "neighbor_mask_S2 of 1x1 for 1x2 neighbourhoods must be refused")
+}
+
+test_create_mean_pmf <- function() {
+  # ============================================================
+  # Test 1 -- two studies, hand-computed (test_create_mean_pmf_two_studies_hand_computed):
+  # mean_pmf = ([0.3,0.7]+[0.5,0.5])/2 = [0.4,0.6], mean_pmf_counts=[8,12], included=20.
+  # ============================================================
+  pmfs <- array(0, dim = c(1, 2, 2))
+  pmfs[1, , 1] <- c(0.3, 0.7)
+  pmfs[1, , 2] <- c(0.5, 0.5)
+  counts <- array(0L, dim = c(1, 2, 2))
+  counts[1, , 1] <- c(3L, 7L)
+  counts[1, , 2] <- c(5L, 5L)
+  included_n_reps <- matrix(c(10L, 10L), nrow = 1)
+
+  result <- create_mean_pmf(pmfs, counts, included_n_reps)
+  assert_equal_numeric(result$mean_pmf[1, ], c(0.4, 0.6), TOL, "Test 1 failed: mean_pmf mismatch")
+  assert_equal_int(as.integer(result$mean_pmf_counts[1, ]), c(8L, 12L), "Test 1 failed: mean_pmf_counts mismatch")
+  assert_equal_int(as.integer(result$mean_pmf_included_n_reps[1]), 20L,
+                    "Test 1 failed: mean_pmf_included_n_reps mismatch")
+
+  # ============================================================
+  # Test 2 -- three studies, DOCUMENTS THE KNOWN LIMITATION: averages over ALL studies including
+  # self, not a true leave-one-out background (test_create_mean_pmf_three_studies_includes_self).
+  # ============================================================
+  pmfs3 <- array(0, dim = c(1, 2, 3))
+  pmfs3[1, , 1] <- c(0.2, 0.8)
+  pmfs3[1, , 2] <- c(0.4, 0.6)
+  pmfs3[1, , 3] <- c(0.9, 0.1)
+  counts3 <- array(0L, dim = c(1, 2, 3))
+  counts3[1, , 1] <- c(2L, 8L)
+  counts3[1, , 2] <- c(4L, 6L)
+  counts3[1, , 3] <- c(9L, 1L)
+  included_n_reps3 <- matrix(c(10L, 10L, 10L), nrow = 1)
+
+  result3 <- create_mean_pmf(pmfs3, counts3, included_n_reps3)
+  assert_equal_numeric(result3$mean_pmf[1, ], c(0.5, 0.5), TOL, "Test 2 failed: mean_pmf mismatch")
+  assert_equal_int(as.integer(result3$mean_pmf_counts[1, ]), c(15L, 15L), "Test 2 failed: mean_pmf_counts mismatch")
+  assert_equal_int(as.integer(result3$mean_pmf_included_n_reps[1]), 30L,
+                    "Test 2 failed: mean_pmf_included_n_reps mismatch")
+
+  leave_one_out_study1 <- (c(0.4, 0.6) + c(0.9, 0.1)) / 2.0
+  assert_true(abs(result3$mean_pmf[1, 1] - leave_one_out_study1[1]) > TOL,
+              "Test 2 failed: mean_pmf must differ from the leave-one-out background -- known limitation was fixed "
+              %+% "without updating this test")
+
+  # ============================================================
+  # Test 3 -- validation: pmfs must be in [0,1], counts must be non-negative
+  # (test_create_mean_pmf_validation)
+  # ============================================================
+  pmfs_bad <- array(1.5, dim = c(1, 1, 1))
+  counts_bad <- array(1L, dim = c(1, 1, 1))
+  included_n_reps_bad <- matrix(1L, nrow = 1)
+  assert_error(create_mean_pmf(pmfs_bad, counts_bad, included_n_reps_bad),
+               "Test 3 failed: expected ERR_INVALID_INPUT for pmf above 1.0", ERR_INVALID_INPUT)
+
+  pmfs_ok <- array(0.5, dim = c(1, 1, 1))
+  counts_neg <- array(-1L, dim = c(1, 1, 1))
+  assert_error(create_mean_pmf(pmfs_ok, counts_neg, included_n_reps_bad),
+               "Test 3 failed: expected ERR_INVALID_INPUT for negative count", ERR_INVALID_INPUT)
+}
+
+test_create_mean_pmf_rejects_zero_included_n_reps <- function() {
+  # Every study needs at least one included residual at every reference point, so a single 0 in
+  # included_n_reps is rejected on that argument
+  # (test_create_mean_pmf_rejects_zero_included_n_reps in the Fortran suite).
+  pmfs <- array(0.0, dim = c(2, 2, 2))
+  pmfs[1, , 1] <- c(0.5, 0.5)
+  pmfs[2, , 1] <- c(0.25, 0.75)
+  pmfs[1, , 2] <- c(1.0, 0.0)
+  counts <- array(0L, dim = c(2, 2, 2))
+  counts[1, , 1] <- c(1L, 1L)
+  counts[2, , 1] <- c(1L, 3L)
+  counts[1, , 2] <- c(2L, 0L)
+  included_n_reps <- matrix(c(2L, 4L, 2L, 0L), nrow = 2)
+
+  call <- function() {
+    create_mean_pmf(pmfs, counts, included_n_reps)
+  }
+  assert_error(call(), "expected ERR_INVALID_INPUT for a study without a residual at a point", ERR_INVALID_INPUT)
+  err <- tryCatch({ call(); NULL }, error = function(e) e)
+  assert_true(identical(err$argument, "included_n_reps"), "expected the error on included_n_reps")
 }
 
 run_all_tests()

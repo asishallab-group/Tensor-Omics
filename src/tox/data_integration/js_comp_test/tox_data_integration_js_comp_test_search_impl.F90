@@ -12,14 +12,14 @@
 !| reached a plateau.
 !|
 !| The admissibility gates are
-!| [[tox_data_integration_js_comp_test_search_impl(module):check_neighborhood_overlaps_impl(interface)]]
+!| [[tox_data_integration_js_comp_test_search_impl(module):check_neighborhood_overlaps(subroutine)]]
 !| (consecutive neighborhoods overlap by at least `min_neighbor_overlap`) and
-!| [[tox_data_integration_js_comp_test_search_impl(module):check_mean_pmf_min_counts_impl(interface)]]
+!| [[tox_data_integration_js_comp_test_search_impl(module):check_mean_pmf_min_counts(subroutine)]]
 !| (every consensus bin reaches the minimum count). The plateau checks are
-!| [[tox_data_integration_js_comp_test_search_impl(module):check_plateau_condition_impl(interface)]]
+!| [[tox_data_integration_js_comp_test_search_impl(module):check_plateau_condition(subroutine)]]
 !| (the confidence-interval overlap with the best candidate so far, joined over the studies by
 !| `join_method`) and
-!| [[tox_data_integration_js_comp_test_search_impl(module):check_effect_size_plateau_condition_impl(interface)]]
+!| [[tox_data_integration_js_comp_test_search_impl(module):check_effect_size_plateau_condition(subroutine)]]
 !| (the relative change of each study's observed JSD between successive candidates); a search's
 !| `plateau_mode` selects which of them stops it, by default the change of the observed JSD.
 !| Both searches evaluate at most
@@ -35,7 +35,7 @@ module tox_data_integration_js_comp_test_search_impl
     use tox_data_integration_stats_impl, only: bootstrap_histogram_impl
     M_IMPLICIT_NONE
     private
-    public :: check_neighborhood_overlaps_impl, check_mean_pmf_min_counts_impl, check_plateau_condition_impl, check_effect_size_plateau_condition_impl, &
+    public :: check_neighborhood_overlaps, check_mean_pmf_min_counts, check_plateau_condition, check_effect_size_plateau_condition, &
              score_candidate_histograms, evaluate_admissible_candidate, select_final_candidate, &
              METHOD_JOIN_MIN, METHOD_JOIN_MAX, METHOD_JOIN_MEDIAN, MODE_PLATEAU_CI_OVERLAP, MODE_PLATEAU_EFFECT_SIZE, &
              MODE_PLATEAU_BOTH, MAX_CANDIDATE_PAIRS, NOT_COMPUTED
@@ -45,13 +45,13 @@ module tox_data_integration_js_comp_test_search_impl
     ! Permutation-Test needs M_METHOD_JOIN_MIN itself as a DM_DEFAULT.
     integer(int32), parameter :: METHOD_JOIN_MIN = M_METHOD_JOIN_MIN
         !! Join method: succeeds only once every study's confidence-interval overlap exceeds the
-        !! threshold, in [[tox_data_integration_js_comp_test_search_impl(module):check_plateau_condition_impl(interface)]]
+        !! threshold, in [[tox_data_integration_js_comp_test_search_impl(module):check_plateau_condition(subroutine)]]
     integer(int32), parameter :: METHOD_JOIN_MAX = M_METHOD_JOIN_MAX
         !! Join method: succeeds once any one study's confidence-interval overlap exceeds the
-        !! threshold, in [[tox_data_integration_js_comp_test_search_impl(module):check_plateau_condition_impl(interface)]]
+        !! threshold, in [[tox_data_integration_js_comp_test_search_impl(module):check_plateau_condition(subroutine)]]
     integer(int32), parameter :: METHOD_JOIN_MEDIAN = M_METHOD_JOIN_MEDIAN
         !! Join method: succeeds once at least half of the studies' confidence-interval overlaps
-        !! exceed the threshold, in [[tox_data_integration_js_comp_test_search_impl(module):check_plateau_condition_impl(interface)]]
+        !! exceed the threshold, in [[tox_data_integration_js_comp_test_search_impl(module):check_plateau_condition(subroutine)]]
 
     ! M_MAX_CANDIDATE_PAIRS is defined in src/tox/data_integration/macros.h: both searches need the
     ! number itself as the extent of their candidate and trace arrays.
@@ -90,7 +90,7 @@ contains
     !| number of positions they share divided by the length of the earlier span; a reversed span
     !| (`max < min`) counts as empty. Not named `test_*`: the R test harness would run every
     !| `test_`-prefixed export as a test case.
-    pure subroutine check_neighborhood_overlaps_impl(neighborhood_range, n_points, min_neighbor_overlap, &
+    pure subroutine check_neighborhood_overlaps(neighborhood_range, n_points, min_neighbor_overlap, &
                                                       all_have_min_neighbor_overlap)
         integer(int32), intent(in) :: n_points
             !! Number of reference points
@@ -117,14 +117,14 @@ contains
             all_pass = all_pass .and. (overlap >= min_neighbor_overlap)
         end do
         all_have_min_neighbor_overlap = logical(all_pass, kind=c_bool)
-    end subroutine check_neighborhood_overlaps_impl
+    end subroutine check_neighborhood_overlaps
 
     !> Counts the positions two inclusive integer runs `[a_min, a_max]` and `[b_min, b_max]` share,
     !| relative to the number of positions in the first run:
     !| \[ \frac{\max(0, \min(\texttt{a\_max}, \texttt{b\_max}) - \max(\texttt{a\_min}, \texttt{b\_min}) + 1)}{\texttt{a\_max} - \texttt{a\_min} + 1} \]
     !| For example `[5,6]` and `[6,7]` give 0.5. A reversed run (`max < min`) is empty, so the
     !| result is 0 rather than a division by zero. Private helper of
-    !| [[tox_data_integration_js_comp_test_search_impl(module):check_neighborhood_overlaps_impl(interface)]].
+    !| [[tox_data_integration_js_comp_test_search_impl(module):check_neighborhood_overlaps(subroutine)]].
     pure real(real64) function compute_index_span_overlap(a_min, a_max, b_min, b_max) result(overlap_fraction)
         integer(int32), intent(in) :: a_min
             !! First position of the first run
@@ -150,10 +150,10 @@ contains
     !> summary: Test whether every bin of a mean pmf reaches a minimum absolute count
     !| AUTHOR_LASZLO_LANG
     !| The second admissibility gate of a parameter-search candidate, checked after
-    !| [[tox_data_integration_js_comp_test_search_impl(module):check_neighborhood_overlaps_impl(interface)]].
+    !| [[tox_data_integration_js_comp_test_search_impl(module):check_neighborhood_overlaps(subroutine)]].
     !| Each point is checked over its own `n_bins_per_point` bins only, so the zero padding beyond
     !| them does not count as a failure.
-    pure subroutine check_mean_pmf_min_counts_impl(mean_pmf_counts, n_bins, n_bins_per_point, n_points, min_count, &
+    pure subroutine check_mean_pmf_min_counts(mean_pmf_counts, n_bins, n_bins_per_point, n_points, min_count, &
                                                    all_bins_have_min_count)
         integer(int32), intent(in) :: n_bins
             !! Second extent of `mean_pmf_counts`: the widest bin count of any point
@@ -185,14 +185,14 @@ contains
             end if
         end do
         all_bins_have_min_count = logical(all_pass, kind=c_bool)
-    end subroutine check_mean_pmf_min_counts_impl
+    end subroutine check_mean_pmf_min_counts
 
     !> Calculates the fractional overlap between two intervals: the fraction of the overlap over
     !| the total range of the first interval, so for `a_min < b_min`,
     !| \[ \frac{\min(\texttt{a\_max}, \texttt{b\_max}) - \texttt{b\_min}}{\texttt{a\_max} - \texttt{a\_min}} \]
     !| For continuous intervals; inclusive integer index spans use `compute_index_span_overlap`.
     !| Private helper of
-    !| [[tox_data_integration_js_comp_test_search_impl(module):check_plateau_condition_impl(interface)]].
+    !| [[tox_data_integration_js_comp_test_search_impl(module):check_plateau_condition(subroutine)]].
     pure real(real64) function compute_fractional_overlap(a_min, a_max, b_min, b_max) result(overlap_percent)
         real(real64), intent(in) :: a_min
             !! Lower bound of the first interval
@@ -227,7 +227,7 @@ contains
     !| `succeeding_ci_overlap`. A plateau is found when fewer studies pass than for the current
     !| best (the best is then kept), or, after the new candidate became the best, when the count
     !| meets the condition `join_method` names.
-    pure subroutine check_plateau_condition_impl(confidence_interval, best_candidate_pair_confidence_interval, n_studies, &
+    pure subroutine check_plateau_condition(confidence_interval, best_candidate_pair_confidence_interval, n_studies, &
                                                  best_candidate_index, best_exceeded_ci_overlap_count, candidate_index, &
                                                  join_method, succeeding_ci_overlap, ci_overlap, plateau_found)
         integer(int32), intent(in) :: n_studies
@@ -303,12 +303,12 @@ contains
             end select
         end if
         plateau_found = logical(plateau, kind=c_bool)
-    end subroutine check_plateau_condition_impl
+    end subroutine check_plateau_condition
 
     !> summary: Test one candidate's per-study JSD against the previous admissible candidate for a relative-effect-size plateau
     !| AUTHOR_LASZLO_LANG
     !| The relative-effect-size alternative to
-    !| [[tox_data_integration_js_comp_test_search_impl(module):check_plateau_condition_impl(interface)]]:
+    !| [[tox_data_integration_js_comp_test_search_impl(module):check_plateau_condition(subroutine)]]:
     !| for each study `i`, the relative change of the observed global JSD between successive
     !| admissible candidates,
     !| `delta(i) = |global_js_divergence(i) - prev_global_js_divergence(i)| / max(prev_global_js_divergence(i),
@@ -322,7 +322,7 @@ contains
     !|
     !| For the first admissible candidate (`has_previous = .false.`) there is no transition:
     !| `delta`, `delta_median` and `delta_max` are `-1.0` ("not computed").
-    pure subroutine check_effect_size_plateau_condition_impl(global_js_divergence, prev_global_js_divergence, n_studies, &
+    pure subroutine check_effect_size_plateau_condition(global_js_divergence, prev_global_js_divergence, n_studies, &
                                                              has_previous, delta_median_threshold, delta_max_threshold, &
                                                              delta_epsilon, delta_min_consecutive_transitions, &
                                                              n_consecutive_ok, delta, delta_median, delta_max, &
@@ -407,7 +407,7 @@ contains
         end if
 
         plateau_found = logical(n_consecutive_ok >= delta_min_consecutive_transitions, kind=c_bool)
-    end subroutine check_effect_size_plateau_condition_impl
+    end subroutine check_effect_size_plateau_condition
 
     !> summary: Apply the second admissibility gate to one parameter-search candidate and compute its observed JSD
     !| AUTHOR_LASZLO_LANG
@@ -418,7 +418,7 @@ contains
     !| unnormalised. Then the consensus pmf
     !| ([[tox_data_integration_jsd_impl(module):create_mean_pmf_impl(interface)]]) must
     !| reach `min_count` in every bin, scoped to each point's own bin count
-    !| ([[tox_data_integration_js_comp_test_search_impl(module):check_mean_pmf_min_counts_impl(interface)]]).
+    !| ([[tox_data_integration_js_comp_test_search_impl(module):check_mean_pmf_min_counts(subroutine)]]).
     !| Only if both pass are each study's per-point JSD, weights and observed global JSD computed,
     !| and the confidence interval seeded with the observed value. Internal helper, not published;
     !| public because both parameter searches call it. Every array dummy is a search buffer viewed
@@ -472,7 +472,7 @@ contains
 
         call create_mean_pmf_impl(pmfs, counts, max_n_bins, n_points, n_studies, included_n_reps, mean_pmf, &
                                   mean_pmf_included_n_reps, mean_pmf_counts)
-        call check_mean_pmf_min_counts_impl(mean_pmf_counts, max_n_bins, n_bins_per_point, n_points, min_count, &
+        call check_mean_pmf_min_counts(mean_pmf_counts, max_n_bins, n_bins_per_point, n_points, min_count, &
                                             all_bins_have_min_count)
         if (.not. all_bins_have_min_count) return
 
@@ -491,11 +491,11 @@ contains
     !| ([[tox_data_integration_js_comp_test_search_impl(module):score_candidate_histograms(subroutine)]])
     !| and the search counted it in `n_admissible_evaluated` and traced its identity. Fills trace
     !| column `n_admissible_evaluated`, tests the effect-size criterion
-    !| ([[tox_data_integration_js_comp_test_search_impl(module):check_effect_size_plateau_condition_impl(interface)]])
+    !| ([[tox_data_integration_js_comp_test_search_impl(module):check_effect_size_plateau_condition(subroutine)]])
     !| before the bootstrap
     !| ([[tox_data_integration_stats_impl(module):bootstrap_histogram_impl(interface)]]) reuses
     !| the observed values as scratch, then the CI-overlap criterion
-    !| ([[tox_data_integration_js_comp_test_search_impl(module):check_plateau_condition_impl(interface)]]),
+    !| ([[tox_data_integration_js_comp_test_search_impl(module):check_plateau_condition(subroutine)]]),
     !| and updates the running state: the best and the smallest-uncertainty candidate with their
     !| per-point snapshots, the previous candidate's JSD and the effect-size run. `plateau_found`
     !| is the criterion `plateau_mode` selects; an effect-size plateau it selects makes this
@@ -549,21 +549,21 @@ contains
         integer(int32), intent(in) :: n_bootstrapping_top_k_jsds
             !! Forwarded to the bootstrap (heap size)
         integer(int32), intent(in) :: join_method
-            !! Forwarded to check_plateau_condition_impl
+            !! Forwarded to check_plateau_condition
         integer(int32), intent(in) :: plateau_mode
             !! Which plateau criterion sets `plateau_found`, one of the `MODE_PLATEAU_*` values
         real(real64), intent(in) :: succeeding_ci_overlap
-            !! Forwarded to check_plateau_condition_impl
+            !! Forwarded to check_plateau_condition
         real(real64), intent(in) :: delta_median_threshold
-            !! Forwarded to check_effect_size_plateau_condition_impl
+            !! Forwarded to check_effect_size_plateau_condition
         real(real64), intent(in) :: delta_max_threshold
-            !! Forwarded to check_effect_size_plateau_condition_impl
+            !! Forwarded to check_effect_size_plateau_condition
         real(real64), intent(in) :: delta_epsilon
-            !! Forwarded to check_effect_size_plateau_condition_impl; also the floor of the relative CI width
+            !! Forwarded to check_effect_size_plateau_condition; also the floor of the relative CI width
         integer(int32), intent(in) :: delta_min_consecutive_transitions
-            !! Forwarded to check_effect_size_plateau_condition_impl
+            !! Forwarded to check_effect_size_plateau_condition
         real(real64), intent(in) :: delta_abs_tolerance
-            !! Forwarded to check_effect_size_plateau_condition_impl
+            !! Forwarded to check_effect_size_plateau_condition
         integer(int32), intent(in) :: divergence_mode
             !! Forwarded to the bootstrap, one of the `MODE_DIVERGENCE_*` values
         integer(int32), intent(in) :: n_bins_per_point(n_points)
@@ -651,7 +651,7 @@ contains
         integer(int32), intent(inout) :: best_candidate_index
             !! The best candidate's index
         integer(int32), intent(inout) :: best_exceeded_ci_overlap_count
-            !! Forwarded to check_plateau_condition_impl
+            !! Forwarded to check_plateau_condition
         integer(int32), intent(inout) :: best_n_bins_per_point(n_points)
             !! The best candidate's bin counts, overwritten when this candidate becomes the best
         real(real64), intent(inout) :: best_shared_residual_range_low(n_points)
@@ -719,7 +719,7 @@ contains
         trace_shared_residual_range_high(n_points + 1:max_n_points_candidate, n_admissible_evaluated) = 0.0_real64
 
         ! The first admissible candidate has no previous one.
-        call check_effect_size_plateau_condition_impl(global_js_divergence, prev_global_js_divergence, &
+        call check_effect_size_plateau_condition(global_js_divergence, prev_global_js_divergence, &
                                                       n_studies, logical(n_admissible_evaluated > 1_int32, kind=c_bool), &
                                                       delta_median_threshold, delta_max_threshold, delta_epsilon, &
                                                       delta_min_consecutive_transitions, &
@@ -769,7 +769,7 @@ contains
             best_uncertainty_shared_residual_range_high = shared_residual_range_high
         end if
 
-        call check_plateau_condition_impl(confidence_interval, best_candidate_confidence_interval, n_studies, &
+        call check_plateau_condition(confidence_interval, best_candidate_confidence_interval, n_studies, &
                                           best_candidate_index, best_exceeded_ci_overlap_count, candidate_index, join_method, &
                                           succeeding_ci_overlap, &
                                           trace_ci_overlap(1:n_studies, n_admissible_evaluated), ci_plateau_found)

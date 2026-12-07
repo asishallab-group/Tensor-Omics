@@ -10,7 +10,7 @@
 !| residuals; Stone's cross-validation, the default,
 !| [[tox_data_integration_js_comp_test_binning_impl(module):determine_bin_count_stone_impl(interface)]]
 !| takes the bin count with the smallest estimated risk (`bin_count_mode`).
-!| [[tox_data_integration_js_comp_test_binning_impl(module):determine_bin_count_occupancy_exhaustive_impl(interface)]]
+!| [[tox_data_integration_js_comp_test_binning_impl(module):determine_bin_count_occupancy_exhaustive(subroutine)]]
 !| is the brute-force reference of the occupancy search, and
 !| [[tox_data_integration_js_comp_test_binning_impl(module):estimate_bin_count_impl(interface)]]
 !| the Sturges/Freedman-Diaconis rule-of-thumb estimate. Every bin count is at most
@@ -28,7 +28,7 @@ module tox_data_integration_js_comp_test_binning_impl
     M_IMPLICIT_NONE
     private
     public :: estimate_bin_count_impl, determine_bin_count_occupancy_impl, &
-             determine_bin_count_occupancy_exhaustive_impl, determine_bin_count_stone_impl, &
+             determine_bin_count_occupancy_exhaustive, determine_bin_count_stone_impl, &
              group_sorted_perm_by_study, determine_point_bin_count, determine_fixed_k_point_bin_counts, &
              determine_adaptive_point_bin_counts, MAX_N_BINS, MODE_BIN_COUNT_OCCUPANCY, MODE_BIN_COUNT_STONE_EQUAL, &
              MODE_BIN_COUNT_STONE_SIZE_WEIGHTED, MODE_BIN_COUNT_STONE_POOLED
@@ -360,7 +360,7 @@ contains
     !| [[tox_data_integration_js_comp_test_binning_impl(module):determine_bin_count_occupancy_impl(interface)]],
     !| whose faster search could in principle miss a larger admissible `M`. Takes the range and
     !| `n_pooled_residuals` from a prior call of that routine, so only the `M` selection is compared.
-    pure subroutine determine_bin_count_occupancy_exhaustive_impl(pooled_residuals, pooled_residuals_perm, &
+    pure subroutine determine_bin_count_occupancy_exhaustive(pooled_residuals, pooled_residuals_perm, &
                                                                    n_residuals, n_pooled_residuals, &
                                                                    shared_residual_range_low, shared_residual_range_high, &
                                                                    selected_n_bins, occupancy_failed, min_bin_occupancy, &
@@ -455,7 +455,7 @@ contains
         min_bin_occupancy = min_occ
         max_bin_occupancy = maxval(candidate_bin_counts(1:best_m))
         mean_bin_occupancy = real(n_pooled_residuals, real64)/real(best_m, real64)
-    end subroutine determine_bin_count_occupancy_exhaustive_impl
+    end subroutine determine_bin_count_occupancy_exhaustive
 
     !> Rudemo's unbiased risk estimate (Rudemo 1982, eq. 2.8; Stone 1984, section 2), the score of
     !| Stone's cross-validation rule, of one histogram of `n_inside` values over `trial_m` equal bins on a range of

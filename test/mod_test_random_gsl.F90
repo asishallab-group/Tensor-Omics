@@ -5,7 +5,7 @@ module mod_test_random_gsl
     use asserts
     use, intrinsic :: iso_fortran_env, only: real64, int32
     use, intrinsic :: iso_c_binding, only: c_bool
-    use, intrinsic :: ieee_arithmetic, only: ieee_value, ieee_quiet_nan
+    use, intrinsic :: ieee_arithmetic, only: ieee_value, ieee_quiet_nan, ieee_positive_inf
     use f42_random_gsl
     use tox_errors
     use test_suite, only: test_case
@@ -16,7 +16,7 @@ contains
     !> Get array of all available tests.
     function get_all_tests_random_gsl() result(all_tests)
         type(test_case), allocatable :: all_tests(:)
-        allocate (all_tests(19))
+        allocate (all_tests(20))
 
         all_tests(1) = test_case("test_create_rng_ok_and_reproducible", test_create_rng_ok_and_reproducible)
         all_tests(2) = test_case("test_reset_rng_restores_stream", test_reset_rng_restores_stream)
@@ -39,11 +39,12 @@ contains
                                   test_multinomial_more_draws_than_population)
         all_tests(16) = test_case("test_draw_nothing_from_empty_population_succeeds", &
                                   test_draw_nothing_from_empty_population_succeeds)
-        all_tests(17) = test_case("test_random_shuffle_permutation_and_reproducible", &
+        all_tests(17) = test_case("test_random_binomial_rejects_nan_and_inf", test_random_binomial_rejects_nan_and_inf)
+        all_tests(18) = test_case("test_random_shuffle_permutation_and_reproducible", &
                                   test_random_shuffle_permutation_and_reproducible)
-        all_tests(18) = test_case("test_random_shuffle_fewer_than_two_values_unchanged", &
+        all_tests(19) = test_case("test_random_shuffle_fewer_than_two_values_unchanged", &
                                   test_random_shuffle_fewer_than_two_values_unchanged)
-        all_tests(19) = test_case("test_random_shuffle_orders_of_three_equally_frequent", &
+        all_tests(20) = test_case("test_random_shuffle_orders_of_three_equally_frequent", &
                                   test_random_shuffle_orders_of_three_equally_frequent)
     end function get_all_tests_random_gsl
 
@@ -180,6 +181,8 @@ contains
         end do
     end subroutine test_random_hypergeom_bounds
 
+    !> `random_binomial` rejects `p` outside `[0, 1]` and a negative `n_samples` with `ERR_INVALID_INPUT` at the
+    !| offending argument position and a zeroed result; valid input succeeds.
     subroutine test_random_binomial_rejects_invalid_input()
         type(rng_t) :: rng
         integer(int32) :: ierr, n_drawn
@@ -201,6 +204,7 @@ contains
         call assert_err(ierr, ERR_OK, "test_random_binomial_rejects_invalid_input: valid input succeeds")
     end subroutine test_random_binomial_rejects_invalid_input
 
+    !> Every `random_binomial` draw with `p = 0.5` and 20 samples lies in `[0, 20]`.
     subroutine test_random_binomial_bounds()
         type(rng_t) :: rng
         integer(int32) :: ierr, n_drawn, i
@@ -214,12 +218,15 @@ contains
         end do
     end subroutine test_random_binomial_bounds
 
+    !> `rand_range` draws in `[min, max)`, returns `min` for `min == max`, and rejects a NaN or infinite
+    !| bound with `ERR_NAN_INF` at the position of the offending argument and a zeroed result.
     subroutine test_rand_range_bounds_and_rejects_nan()
         type(rng_t) :: rng
         integer(int32) :: ierr, i
-        real(real64) :: r, nan
+        real(real64) :: r, nan, inf
 
         nan = ieee_value(1.0_real64, ieee_quiet_nan)
+        inf = ieee_value(1.0_real64, ieee_positive_inf)
         rng = create_rng(ierr=ierr)
 
         do i = 1, 100
@@ -236,7 +243,39 @@ contains
 
         r = rand_range(rng, 2.0_real64, nan, ierr=ierr)
         call assert_err(ierr, ERR_NAN_INF, "test_rand_range_bounds_and_rejects_nan: NaN max is rejected", arg_pos=3_int32)
+        call assert_equal_real(r, 0.0_real64, 0.0_real64, "test_rand_range_bounds_and_rejects_nan: result is zeroed")
+
+        r = rand_range(rng, -inf, 5.0_real64, ierr=ierr)
+        call assert_err(ierr, ERR_NAN_INF, "test_rand_range_bounds_and_rejects_nan: -Inf min is rejected", arg_pos=2_int32)
+
+        r = rand_range(rng, 2.0_real64, inf, ierr=ierr)
+        call assert_err(ierr, ERR_NAN_INF, "test_rand_range_bounds_and_rejects_nan: Inf max is rejected", arg_pos=3_int32)
+        call assert_equal_real(r, 0.0_real64, 0.0_real64, "test_rand_range_bounds_and_rejects_nan: result is zeroed (Inf)")
     end subroutine test_rand_range_bounds_and_rejects_nan
+
+    !> `random_binomial` rejects a NaN or infinite `p` with `ERR_NAN_INF` at argument position 2 and
+    !| returns zero draws; a finite out-of-range `p` is covered by the invalid-input test.
+    subroutine test_random_binomial_rejects_nan_and_inf()
+        type(rng_t) :: rng
+        integer(int32) :: ierr, n_drawn
+        real(real64) :: nan, inf
+
+        nan = ieee_value(1.0_real64, ieee_quiet_nan)
+        inf = ieee_value(1.0_real64, ieee_positive_inf)
+        rng = create_rng(ierr=ierr)
+
+        n_drawn = random_binomial(rng, nan, 3_int32, ierr=ierr)
+        call assert_err(ierr, ERR_NAN_INF, "test_random_binomial_rejects_nan_and_inf: NaN p", arg_pos=2_int32)
+        call assert_equal_int(n_drawn, 0_int32, "test_random_binomial_rejects_nan_and_inf: NaN p result is zeroed")
+
+        n_drawn = random_binomial(rng, inf, 3_int32, ierr=ierr)
+        call assert_err(ierr, ERR_NAN_INF, "test_random_binomial_rejects_nan_and_inf: Inf p", arg_pos=2_int32)
+        call assert_equal_int(n_drawn, 0_int32, "test_random_binomial_rejects_nan_and_inf: Inf p result is zeroed")
+
+        n_drawn = random_binomial(rng, -inf, 3_int32, ierr=ierr)
+        call assert_err(ierr, ERR_NAN_INF, "test_random_binomial_rejects_nan_and_inf: -Inf p", arg_pos=2_int32)
+        call assert_equal_int(n_drawn, 0_int32, "test_random_binomial_rejects_nan_and_inf: -Inf p result is zeroed")
+    end subroutine test_random_binomial_rejects_nan_and_inf
 
     subroutine test_multinomial()
         integer(int32), parameter :: n_pop = 4

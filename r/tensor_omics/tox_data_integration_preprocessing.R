@@ -318,7 +318,7 @@ construct_neighborhoods_ranged_expert <- function(x_star, mean_S, mean_S_perm, n
 #' \code{\link{run_js_comp_test}} and
 #' \code{\link{run_js_comp_test_parameter_search}}
 #' feed to the bin-count search, so a caller can pass the same input to
-#' \code{\link{determine_bin_count_occupancy_exhaustive}}
+#' \code{determine_bin_count_occupancy_exhaustive}
 #' on real data.
 #'
 #' Generated from the Fortran procedure \code{tox_data_integration_preprocessing::gather_pooled_neighborhood_residuals}, whose argument names
@@ -357,7 +357,7 @@ gather_pooled_neighborhood_residuals <- function(residuals, neighborhood_indices
 #' n_studies` entries (entry `(s - 1)*G + g` is gene `g` of study `s`) and sorted ascending; NaN
 #' means take no part. A neighborhood is a contiguous run `a..b` of that order
 #' (`pooled_neighborhood_range`, the input of
-#' \code{\link{check_neighborhood_overlaps}}),
+#' \code{check_neighborhood_overlaps}),
 #' and its per-study counts `n_neighbors_per_point` add up to `b - a + 1`.
 #'
 #' **Growth** around the reference point `x_star` (the mean at the seed position): entries join

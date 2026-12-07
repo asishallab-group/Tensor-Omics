@@ -34,7 +34,7 @@ contains
     !| [[tox_data_integration_js_comp_test_fixed_k_search_impl(module):calc_js_comp_test_candidate_bounds_impl(interface)]]
     !| for the same `grid_points_factor` and `grid_min_points`.
     !| `n_bootstrapping_top_k_jsds` is the bootstrap heap size, exactly as
-    !| [[tox_data_integration_stats_impl(module):calc_js_comp_test_n_top_k_jsds(subroutine)]] computes it.
+    !| [[tox_data_integration_stats_impl(module):calc_js_comp_test_n_top_k_jsds_impl(subroutine)]] computes it.
     subroutine calc_js_comp_test_permutation_bounds_c(&
             max_n_genes_all_studies,&
             n_points,&
@@ -129,7 +129,7 @@ contains
     !| construction builds is only known once it has run, and a shuffled data set whose
     !| construction builds more fails with invalid input (it is then counted as a failed
     !| permutation). `n_bootstrapping_top_k_jsds` is the bootstrap heap size, exactly as
-    !| [[tox_data_integration_stats_impl(module):calc_js_comp_test_n_top_k_jsds(subroutine)]] computes it.
+    !| [[tox_data_integration_stats_impl(module):calc_js_comp_test_n_top_k_jsds_impl(subroutine)]] computes it.
     !|
     !| Reports invalid input, naming neither argument, for the joint bounds on
     !| `max_n_genes_all_studies` and `n_studies` that the adaptive search's capacity rejects (a pool

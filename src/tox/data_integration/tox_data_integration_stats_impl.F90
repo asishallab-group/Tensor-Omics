@@ -18,26 +18,21 @@ module tox_data_integration_stats_impl
     use, intrinsic :: iso_c_binding, only: c_bool
     use f42_random_gsl, only: rng_t, create_rng, destroy_rng, random_multinomial
     use f42_sort_impl, only: top_k_heap_push, bottom_k_heap_push
-    use tox_data_integration_jsd_impl, only: compute_consensus_divergences, create_mean_pmf_only_impl, pmf_entry
+    use tox_data_integration_jsd_impl, only: compute_consensus_divergences, create_mean_pmf_only, pmf_entry
     use tox_errors, only: set_ok, set_err_once, is_err, validate_in_range_int, validate_in_range_real, &
                           ERR_INVALID_INPUT
     M_IMPLICIT_NONE
     private
-    public :: calc_js_comp_test_n_top_k_jsds, bootstrap_heap_size, bootstrap_histogram_impl
+    public :: calc_js_comp_test_n_top_k_jsds_impl, bootstrap_heap_size, bootstrap_histogram_impl
 contains
 
-    !> M_EXPORT_C
-    !| summary: Recommend the bootstrap top-/bottom-k heap size for a two-sided confidence interval
+    !> summary: Recommend the bootstrap top-/bottom-k heap size for a two-sided confidence interval
     !| AUTHOR_LASZLO_LANG
     !| Sizes the top-k/bottom-k heaps
     !| [[tox_data_integration_stats_impl(module):bootstrap_histogram_impl(interface)]] uses
     !| for the interval's endpoints: `n_top_k = max(1, floor(level/100 * n_bootstraps))`, e.g. 25 for
     !| the default 2.5 and `n_bootstraps=1000`.
-    !|
-    !| Rejects an out-of-range argument with invalid input and a non-finite significance level with
-    !| `ERR_NAN_INF`; `n_top_k` is then left undefined.
-    pure subroutine calc_js_comp_test_n_top_k_jsds(n_bootstraps, two_sided_bootstrapping_significance_level, n_top_k, &
-                                                   ierr)
+    pure subroutine calc_js_comp_test_n_top_k_jsds_impl(n_bootstraps, two_sided_bootstrapping_significance_level, n_top_k)
         integer(int32), intent(in) :: n_bootstraps
             !! Number of bootstrap resamples that will be performed
             !! DM_MIN(1_int32)
@@ -49,26 +44,18 @@ contains
             !! DM_DEFAULT(M_TWO_SIDED_BOOTSTRAPPING_SIGNIFICANCE_LEVEL_DEFAULT)
         integer(int32), intent(out) :: n_top_k
             !! Number of elements to keep at each end of the bootstrap distribution, at least 1
-        integer(int32), intent(out) :: ierr
-            !! Error code; zero on success, non-zero on failure
 
         real(real64) :: sig_level
-
-        call set_ok(ierr)
-        call validate_in_range_int(n_bootstraps, ierr, arg_pos=1_int32, min=1_int32)
-        call validate_in_range_real(two_sided_bootstrapping_significance_level, ierr, arg_pos=2_int32, &
-                                    min=0.0_real64, max=100.0_real64)
-        if (is_err(ierr)) return
 
         M_DEFAULT_VAL(two_sided_bootstrapping_significance_level, sig_level, M_TWO_SIDED_BOOTSTRAPPING_SIGNIFICANCE_LEVEL_DEFAULT)
 
         n_top_k = bootstrap_heap_size(n_bootstraps, sig_level)
-    end subroutine calc_js_comp_test_n_top_k_jsds
+    end subroutine calc_js_comp_test_n_top_k_jsds_impl
 
     !> summary: The bootstrap top-/bottom-k heap size, without validation
     !| AUTHOR_LASZLO_LANG
     !| `max(1, floor(level/100 * n_bootstraps))`, the formula of
-    !| [[tox_data_integration_stats_impl(module):calc_js_comp_test_n_top_k_jsds(subroutine)]], for a
+    !| [[tox_data_integration_stats_impl(module):calc_js_comp_test_n_top_k_jsds_impl(subroutine)]], for a
     !| caller whose inputs are already validated (`n_bootstraps >= 1`, the level in `[0, 100]`).
     !| Internal helper, not published; public because the study-label Permutation-Test's sizing
     !| routines call it.
@@ -206,7 +193,7 @@ contains
             !! DM_MIN(1_int32)
         integer(int32), intent(in) :: n_bootstrapping_top_k_jsds
             !! Number of values kept at each end of the bootstrap distribution (heap size)
-            !! DM_OUTPUT_FROM(n_top_k, calc_js_comp_test_n_top_k_jsds, tox_data_integration_stats_impl, AUTO)
+            !! DM_OUTPUT_FROM(n_top_k, calc_js_comp_test_n_top_k_jsds, tox_data_integration_stats, AUTO)
             !! DM_MIN(1_int32)
         real(real64), dimension(2, n_studies), intent(inout) :: confidence_interval
             !! On entry the seed values of the heaps (see above); on return the bootstrapped
@@ -305,7 +292,7 @@ contains
 
             ! Drawn with replacement, so the consensus changes too.
             ! (Built but not read in the pairwise mode with two studies, see compute_consensus_divergences.)
-            call create_mean_pmf_only_impl(tmp_pmfs, n_bins, n_points, n_studies, tmp_mean_pmf)
+            call create_mean_pmf_only(tmp_pmfs, n_bins, n_points, n_studies, tmp_mean_pmf)
 
             call compute_consensus_divergences(tmp_pmfs, tmp_mean_pmf, n_points, n_bins, n_bins, n_studies, &
                                                included_n_reps, mean_pmf_included_n_reps, actual_divergence_mode, &

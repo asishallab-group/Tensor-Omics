@@ -13,9 +13,7 @@ void build_residual_histograms_c(const double*, const int*, const int*, const in
 void calc_pmf_c(const int*, const int*, const int*, const int*, double*, int*);
 void compute_divergence_per_reference_point_c(const double*, const double*, const int*, const int*, double*, int*);
 void compute_weighted_global_divergence_c(const double*, const int*, const int*, const int*, double*, double*, int*);
-void jct_compute_jsd_pipeline_c(const double*, const double*, const int*, const int*, const int*, const int*, const int*, const double*, double*, int*, int*, double*, double*, double*, double*, const unsigned char*, const unsigned char*, int*);
 void create_mean_pmf_c(const double*, const int*, const int*, const int*, const int*, const int*, double*, int*, int*, int*);
-void create_mean_pmf_only_c(const double*, const int*, const int*, const int*, double*, int*);
 
 SEXP determine_shared_residual_range_call(SEXP abs_residual_pool, SEXP residual_range_quantile_level) {
     int _nprot = 0;
@@ -293,104 +291,6 @@ SEXP compute_weighted_global_divergence_call(SEXP js_divergences, SEXP included_
     return _out;
 }
 
-SEXP jct_compute_jsd_pipeline_call(SEXP neighborhood_residuals_S1, SEXP neighborhood_residuals_S2, SEXP n_bins, SEXP shared_residual_range, SEXP neighbor_mask_S1, SEXP neighbor_mask_S2) {
-    int _nprot = 0;
-    // optionals: a null pointer and size 0 when the caller omits them
-    int _size_neighbor_mask_S1 = 0;
-    int _dim_neighbor_mask_S1[2]; for (int _i = 0; _i < 2; ++_i) _dim_neighbor_mask_S1[_i] = 0;
-    if (neighbor_mask_S1 != R_NilValue) {
-        _size_neighbor_mask_S1 = (int) Rf_length(neighbor_mask_S1);
-        SEXP _d_neighbor_mask_S1 = Rf_getAttrib(neighbor_mask_S1, R_DimSymbol);
-        if (_d_neighbor_mask_S1 != R_NilValue) {
-            for (int _i = 0; _i < 2 && _i < (int) Rf_length(_d_neighbor_mask_S1); ++_i) _dim_neighbor_mask_S1[_i] = INTEGER(_d_neighbor_mask_S1)[_i];
-        }
-    }
-    int _size_neighbor_mask_S2 = 0;
-    int _dim_neighbor_mask_S2[2]; for (int _i = 0; _i < 2; ++_i) _dim_neighbor_mask_S2[_i] = 0;
-    if (neighbor_mask_S2 != R_NilValue) {
-        _size_neighbor_mask_S2 = (int) Rf_length(neighbor_mask_S2);
-        SEXP _d_neighbor_mask_S2 = Rf_getAttrib(neighbor_mask_S2, R_DimSymbol);
-        if (_d_neighbor_mask_S2 != R_NilValue) {
-            for (int _i = 0; _i < 2 && _i < (int) Rf_length(_d_neighbor_mask_S2); ++_i) _dim_neighbor_mask_S2[_i] = INTEGER(_d_neighbor_mask_S2)[_i];
-        }
-    }
-
-    // derived from the inputs, not asked of the caller
-    int n_reps_S1 = INTEGER(Rf_getAttrib(neighborhood_residuals_S1, R_DimSymbol))[0];
-    int n_reps_S2 = INTEGER(Rf_getAttrib(neighborhood_residuals_S2, R_DimSymbol))[0];
-    int n_neighbors = INTEGER(Rf_getAttrib(neighborhood_residuals_S1, R_DimSymbol))[1];
-    int n_points = INTEGER(Rf_getAttrib(neighborhood_residuals_S1, R_DimSymbol))[2];
-
-    // scalar inputs, pulled from their length-1 vectors
-    int _v_n_bins = Rf_asInteger(n_bins);
-    double _v_shared_residual_range = Rf_asReal(shared_residual_range);
-
-    // convert what Fortran cannot take from R directly
-    unsigned char* _c_neighbor_mask_S1 = tox_bool_in(neighbor_mask_S1, "neighbor_mask_S1");
-    unsigned char* _c_neighbor_mask_S2 = tox_bool_in(neighbor_mask_S2, "neighbor_mask_S2");
-
-    // outputs and work space
-    R_xlen_t _n_js_divergences = tox_count("js_divergences", (double) n_points);
-    SEXP js_divergences = PROTECT(Rf_allocVector(REALSXP, _n_js_divergences)); _nprot++;
-    R_xlen_t _n_included_n_reps_S1 = tox_count("included_n_reps_S1", (double) n_points);
-    SEXP included_n_reps_S1 = PROTECT(Rf_allocVector(INTSXP, _n_included_n_reps_S1)); _nprot++;
-    R_xlen_t _n_included_n_reps_S2 = tox_count("included_n_reps_S2", (double) n_points);
-    SEXP included_n_reps_S2 = PROTECT(Rf_allocVector(INTSXP, _n_included_n_reps_S2)); _nprot++;
-    double global_js_divergence = 0;
-    R_xlen_t _n_weights = tox_count("weights", (double) n_points);
-    SEXP weights = PROTECT(Rf_allocVector(REALSXP, _n_weights)); _nprot++;
-    R_xlen_t _n_pmf_S1 = tox_count("pmf_S1", (double) n_points * (double) _v_n_bins);
-    SEXP pmf_S1 = PROTECT(Rf_allocVector(REALSXP, _n_pmf_S1)); _nprot++;
-    { SEXP _dim_pmf_S1 = PROTECT(Rf_allocVector(INTSXP, 2)); INTEGER(_dim_pmf_S1)[0] = n_points; INTEGER(_dim_pmf_S1)[1] = _v_n_bins; Rf_setAttrib(pmf_S1, R_DimSymbol, _dim_pmf_S1); UNPROTECT(1); }
-    R_xlen_t _n_pmf_S2 = tox_count("pmf_S2", (double) n_points * (double) _v_n_bins);
-    SEXP pmf_S2 = PROTECT(Rf_allocVector(REALSXP, _n_pmf_S2)); _nprot++;
-    { SEXP _dim_pmf_S2 = PROTECT(Rf_allocVector(INTSXP, 2)); INTEGER(_dim_pmf_S2)[0] = n_points; INTEGER(_dim_pmf_S2)[1] = _v_n_bins; Rf_setAttrib(pmf_S2, R_DimSymbol, _dim_pmf_S2); UNPROTECT(1); }
-    int ierr = 0;
-
-    jct_compute_jsd_pipeline_c(
-        REAL(neighborhood_residuals_S1),
-        REAL(neighborhood_residuals_S2),
-        &n_reps_S1,
-        &n_reps_S2,
-        &n_neighbors,
-        &n_points,
-        &_v_n_bins,
-        &_v_shared_residual_range,
-        REAL(js_divergences),
-        INTEGER(included_n_reps_S1),
-        INTEGER(included_n_reps_S2),
-        &global_js_divergence,
-        REAL(weights),
-        REAL(pmf_S1),
-        REAL(pmf_S2),
-        neighbor_mask_S1 != R_NilValue ? _c_neighbor_mask_S1 : NULL,
-        neighbor_mask_S2 != R_NilValue ? _c_neighbor_mask_S2 : NULL,
-        &ierr
-    );
-
-    SEXP _out = PROTECT(Rf_allocVector(VECSXP, 8)); _nprot++;
-    SET_VECTOR_ELT(_out, 0, js_divergences);
-    SET_VECTOR_ELT(_out, 1, included_n_reps_S1);
-    SET_VECTOR_ELT(_out, 2, included_n_reps_S2);
-    SET_VECTOR_ELT(_out, 3, Rf_ScalarReal(global_js_divergence));
-    SET_VECTOR_ELT(_out, 4, weights);
-    SET_VECTOR_ELT(_out, 5, pmf_S1);
-    SET_VECTOR_ELT(_out, 6, pmf_S2);
-    SET_VECTOR_ELT(_out, 7, Rf_ScalarInteger(ierr));
-    SEXP _nms = PROTECT(Rf_allocVector(STRSXP, 8)); _nprot++;
-    SET_STRING_ELT(_nms, 0, Rf_mkChar("js_divergences"));
-    SET_STRING_ELT(_nms, 1, Rf_mkChar("included_n_reps_S1"));
-    SET_STRING_ELT(_nms, 2, Rf_mkChar("included_n_reps_S2"));
-    SET_STRING_ELT(_nms, 3, Rf_mkChar("global_js_divergence"));
-    SET_STRING_ELT(_nms, 4, Rf_mkChar("weights"));
-    SET_STRING_ELT(_nms, 5, Rf_mkChar("pmf_S1"));
-    SET_STRING_ELT(_nms, 6, Rf_mkChar("pmf_S2"));
-    SET_STRING_ELT(_nms, 7, Rf_mkChar("ierr"));
-    Rf_setAttrib(_out, R_NamesSymbol, _nms);
-    UNPROTECT(_nprot);
-    return _out;
-}
-
 SEXP create_mean_pmf_call(SEXP pmfs, SEXP counts, SEXP included_n_reps) {
     int _nprot = 0;
     // derived from the inputs, not asked of the caller
@@ -436,39 +336,6 @@ SEXP create_mean_pmf_call(SEXP pmfs, SEXP counts, SEXP included_n_reps) {
     SET_STRING_ELT(_nms, 1, Rf_mkChar("mean_pmf_included_n_reps"));
     SET_STRING_ELT(_nms, 2, Rf_mkChar("mean_pmf_counts"));
     SET_STRING_ELT(_nms, 3, Rf_mkChar("ierr"));
-    Rf_setAttrib(_out, R_NamesSymbol, _nms);
-    UNPROTECT(_nprot);
-    return _out;
-}
-
-SEXP create_mean_pmf_only_call(SEXP pmfs) {
-    int _nprot = 0;
-    // derived from the inputs, not asked of the caller
-    int n_bins = INTEGER(Rf_getAttrib(pmfs, R_DimSymbol))[1];
-    int n_points = INTEGER(Rf_getAttrib(pmfs, R_DimSymbol))[0];
-    int n_studies = INTEGER(Rf_getAttrib(pmfs, R_DimSymbol))[2];
-
-    // outputs and work space
-    R_xlen_t _n_mean_pmf = tox_count("mean_pmf", (double) n_points * (double) n_bins);
-    SEXP mean_pmf = PROTECT(Rf_allocVector(REALSXP, _n_mean_pmf)); _nprot++;
-    { SEXP _dim_mean_pmf = PROTECT(Rf_allocVector(INTSXP, 2)); INTEGER(_dim_mean_pmf)[0] = n_points; INTEGER(_dim_mean_pmf)[1] = n_bins; Rf_setAttrib(mean_pmf, R_DimSymbol, _dim_mean_pmf); UNPROTECT(1); }
-    int ierr = 0;
-
-    create_mean_pmf_only_c(
-        REAL(pmfs),
-        &n_bins,
-        &n_points,
-        &n_studies,
-        REAL(mean_pmf),
-        &ierr
-    );
-
-    SEXP _out = PROTECT(Rf_allocVector(VECSXP, 2)); _nprot++;
-    SET_VECTOR_ELT(_out, 0, mean_pmf);
-    SET_VECTOR_ELT(_out, 1, Rf_ScalarInteger(ierr));
-    SEXP _nms = PROTECT(Rf_allocVector(STRSXP, 2)); _nprot++;
-    SET_STRING_ELT(_nms, 0, Rf_mkChar("mean_pmf"));
-    SET_STRING_ELT(_nms, 1, Rf_mkChar("ierr"));
     Rf_setAttrib(_out, R_NamesSymbol, _nms);
     UNPROTECT(_nprot);
     return _out;

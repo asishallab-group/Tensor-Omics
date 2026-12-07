@@ -8,11 +8,11 @@
 !| points of `n_neighbors` genes each.
 !| [[tox_data_integration_js_comp_test_fixed_k_search_impl(module):run_js_comp_test_parameter_search_impl(interface)]]
 !| walks the `(n_points, n_neighbors)` candidate grid of
-!| [[tox_data_integration_js_comp_test_fixed_k_search_impl(module):generate_js_comp_test_candidates_impl(interface)]]
+!| [[tox_data_integration_js_comp_test_fixed_k_search_impl(module):generate_js_comp_test_candidates(subroutine)]]
 !| from finest to coarsest and stops at the first admissible candidate whose bootstrapped JSDs
 !| have reached a plateau, by the criteria of
-!| [[tox_data_integration_js_comp_test_search_impl(module):check_plateau_condition_impl(interface)]] and
-!| [[tox_data_integration_js_comp_test_search_impl(module):check_effect_size_plateau_condition_impl(interface)]].
+!| [[tox_data_integration_js_comp_test_search_impl(module):check_plateau_condition(subroutine)]] and
+!| [[tox_data_integration_js_comp_test_search_impl(module):check_effect_size_plateau_condition(subroutine)]].
 !| By default the grid holds the large neighborhoods
 !| ([[tox_data_integration_js_comp_test_fixed_k_search_impl(module):MODE_NEIGHBORHOOD_SIZE_LARGE(variable)]]);
 !| `neighborhood_size_mode` selects the small ones instead
@@ -33,7 +33,6 @@ module tox_data_integration_js_comp_test_fixed_k_search_c
     private
 
     public :: calc_js_comp_test_candidate_bounds_c
-    public :: generate_js_comp_test_candidates_c
     public :: run_js_comp_test_parameter_search_c
     public :: run_js_comp_test_parameter_search_expert_c
 
@@ -41,7 +40,7 @@ contains
 
     !> summary: C-wrapper for [[tox_data_integration_js_comp_test_fixed_k_search(module):calc_js_comp_test_candidate_bounds(subroutine)]]
     !| For the candidate grid of
-    !| [[tox_data_integration_js_comp_test_fixed_k_search_impl(module):generate_js_comp_test_candidates_impl(interface)]]
+    !| [[tox_data_integration_js_comp_test_fixed_k_search_impl(module):generate_js_comp_test_candidates(subroutine)]]
     !| with the same `grid_points_factor` and `grid_min_points`: `max_n_points_candidate` is exactly
     !| its largest `n_points` candidate, and `max_n_neighbors_candidate` a safe (not necessarily
     !| tight) bound on its largest `n_neighbors`, in every `neighborhood_size_mode` (the bound uses
@@ -94,103 +93,9 @@ contains
         )
     end subroutine calc_js_comp_test_candidate_bounds_c
 
-    !> summary: C-wrapper for [[tox_data_integration_js_comp_test_fixed_k_search(module):generate_js_comp_test_candidates(subroutine)]]
-    !| Starting from `n_points_high = clamp(ceiling(grid_points_factor*sqrt(G)), grid_min_points, MAX_POINTS)`
-    !| (`G` = `max_n_genes_all_studies`), multiplies it by GAMMA until it drops below
-    !| `n_points_low = max(grid_min_points, ceiling(N_POINTS_LOW_FRACTION*n_points_high))`, and pairs each
-    !| distinct `n_points` with `n_neighbors = min(G, max(1, floor(G/(f*n_points_high))))` for the
-    !| factor `f` of `KX_FACTORS` that `neighborhood_size_mode` selects: by default `f = 0.25` (the
-    !| large neighborhoods), so `n_neighbors` grows smoothly from one candidate to the next. The cap
-    !| at `G` only binds for a `grid_min_points` below 4 (below 2 for the small neighborhoods), where
-    !| `G/(f*n_points_high)` can exceed the number of genes. Small
-    !| neighborhoods are not the default: a higher JSCompTest value from small neighborhoods only
-    !| shows that they are too small.
-    !|
-    !| When the next decayed value would fall below `n_points_low`, the floor itself is added as the
-    !| last, coarsest candidate (with `n_neighbors` from `n_points_low`), unless the coarsest
-    !| candidate already is the floor or the grid already holds MAX_CANDIDATE_PAIRS candidates.
-    !| Duplicate values from clamping or rounding collapse, so a small enough `G` yields a single
-    !| candidate. Bin counts are not part of a candidate; they are chosen per reference point later.
-    subroutine generate_js_comp_test_candidates_c(&
-            max_n_genes_all_studies,&
-            candidates_n_points_n_neighbors,&
-            n_candidates,&
-            neighborhood_size_mode,&
-            grid_points_factor,&
-            grid_min_points,&
-            ierr&
-        ) bind(C, name="generate_js_comp_test_candidates_c")
-        use tox_data_integration_js_comp_test_fixed_k_search, only: generate_js_comp_test_candidates
-        use tox_data_integration_js_comp_test_fixed_k_search_impl, only: MODE_NEIGHBORHOOD_SIZE_LARGE, MODE_NEIGHBORHOOD_SIZE_SMALL
-
-        integer(c_int), intent(in), target :: max_n_genes_all_studies
-            !! Maximum number of genes across all studies
-            !! The minimum valid value is `1_int32`.
-        integer(c_int), dimension(2, 16), intent(out), target :: candidates_n_points_n_neighbors
-            !! Candidate `[n_points, n_neighbors]` pairs, `n_points` descending
-            !! The first `n_candidates` elements will hold the results.
-        integer(c_int), intent(out), target :: n_candidates
-            !! Number of candidate pairs actually filled (at most 16)
-        character(len=1, kind=c_char), dimension(23), intent(in), target :: neighborhood_size_mode
-            !! Which neighborhood size the grid pairs with each `n_points`
-            !!
-            !! | Mode                                                  | Value                                                                                                    |
-            !! |-------------------------------------------------------|----------------------------------------------------------------------------------------------------------|
-            !! | Large neighborhoods, `KX_FACTORS(1)` = 0.25 (default) | [[tox_data_integration_js_comp_test_fixed_k_search_impl(module):MODE_NEIGHBORHOOD_SIZE_LARGE(variable)]] |
-            !! | Small neighborhoods, `KX_FACTORS(2)` = 0.5            | [[tox_data_integration_js_comp_test_fixed_k_search_impl(module):MODE_NEIGHBORHOOD_SIZE_SMALL(variable)]] |
-            !! The default value is `'neighborhood_size_large'`.
-        real(c_double), intent(in), target :: grid_points_factor
-            !! Factor in the grid's first reference-point count `ceiling(grid_points_factor * sqrt(G))`
-            !! The minimum valid value is `above(0.0_real64)`.
-            !! The default value is `4.0_real64`.
-        integer(c_int), intent(in), target :: grid_min_points
-            !! The grid's floor: the lower clamp of its first `n_points`, the least `n_points` it
-            !! keeps, and its last, coarsest candidate
-            !! The minimum valid value is `1_int32`.
-            !! The maximum valid value is `MAX_POINTS`.
-            !! The default value is `200_int32`.
-        integer(c_int), intent(out), target :: ierr
-            !! Error code; zero on success, non-zero on failure.
-        integer(int32) :: neighborhood_size_mode_mode_f
-
-        M_CHECK_IERR_NON_NULL
-        call set_ok(ierr)
-        M_CHECK_NON_NULL(max_n_genes_all_studies)
-        M_CHECK_NON_NULL(n_candidates)
-        M_CHECK_NON_NULL(grid_points_factor)
-        M_CHECK_NON_NULL(grid_min_points)
-        M_CHECK_ARRAY_NON_NULL(candidates_n_points_n_neighbors, 2 * 16)
-        M_CHECK_ARRAY_NON_NULL(neighborhood_size_mode, 23)
-
-        block
-            character(len=:), pointer :: neighborhood_size_mode_f
-            neighborhood_size_mode_f => c_char_as_view(neighborhood_size_mode)
-
-            select case (neighborhood_size_mode_f)
-                case ("neighborhood_size_large")
-                    neighborhood_size_mode_mode_f = MODE_NEIGHBORHOOD_SIZE_LARGE
-                case ("neighborhood_size_small")
-                    neighborhood_size_mode_mode_f = MODE_NEIGHBORHOOD_SIZE_SMALL
-                case default
-                    call set_err(ierr, ERR_INVALID_INPUT)
-                    return
-            end select
-        end block
-
-        call generate_js_comp_test_candidates(&
-            max_n_genes_all_studies = max_n_genes_all_studies,&
-            candidates_n_points_n_neighbors = candidates_n_points_n_neighbors,&
-            n_candidates = n_candidates,&
-            neighborhood_size_mode = neighborhood_size_mode_mode_f,&
-            grid_points_factor = grid_points_factor,&
-            grid_min_points = grid_min_points,&
-            ierr = ierr&
-        )
-    end subroutine generate_js_comp_test_candidates_c
-
     !> summary: C-wrapper for [[tox_data_integration_js_comp_test_fixed_k_search(module):run_js_comp_test_parameter_search(subroutine)]]
     !| Walks the candidates of
-    !| [[tox_data_integration_js_comp_test_fixed_k_search_impl(module):generate_js_comp_test_candidates_impl(interface)]]
+    !| [[tox_data_integration_js_comp_test_fixed_k_search_impl(module):generate_js_comp_test_candidates(subroutine)]]
     !| from finest to coarsest resolution, by default the large neighborhoods
     !| (`neighborhood_size_mode`; `grid_points_factor` and `grid_min_points` shape the grid). For
     !| each candidate:
@@ -198,19 +103,19 @@ contains
     !| 1. Reference points from the pooled gene means
     !| ([[tox_data_integration_preprocessing_impl(module):pool_means_impl(interface)]]) and every
     !| study's neighborhoods; gate 1: consecutive neighborhoods overlap enough
-    !| ([[tox_data_integration_js_comp_test_search_impl(module):check_neighborhood_overlaps_impl(interface)]]).
+    !| ([[tox_data_integration_js_comp_test_search_impl(module):check_neighborhood_overlaps(subroutine)]]).
     !| 2. Per reference point, the bin-count search `bin_count_mode` names on all studies' pooled
     !| residuals, then every study's histograms.
     !| 3. Gate 2: every study has a non-NaN residual at every point, and every consensus bin reaches
     !| `min_residuals_per_bin`
-    !| ([[tox_data_integration_js_comp_test_search_impl(module):check_mean_pmf_min_counts_impl(interface)]]).
+    !| ([[tox_data_integration_js_comp_test_search_impl(module):check_mean_pmf_min_counts(subroutine)]]).
     !| A candidate that passes both gates is *admissible*.
     !| 4. The observed global JSD per study, its bootstrap confidence interval
     !| ([[tox_data_integration_stats_impl(module):bootstrap_histogram_impl(interface)]]),
     !| and both plateau criteria: CI overlap with the best candidate so far
-    !| ([[tox_data_integration_js_comp_test_search_impl(module):check_plateau_condition_impl(interface)]])
+    !| ([[tox_data_integration_js_comp_test_search_impl(module):check_plateau_condition(subroutine)]])
     !| and relative effect-size stability
-    !| ([[tox_data_integration_js_comp_test_search_impl(module):check_effect_size_plateau_condition_impl(interface)]]).
+    !| ([[tox_data_integration_js_comp_test_search_impl(module):check_effect_size_plateau_condition(subroutine)]]).
     !| Both are always computed and traced; `plateau_mode` decides which one stops the search
     !| (by default the effect-size criterion, see `plateau_mode`). A stop by the effect-size
     !| criterion returns the candidate that triggered it.
@@ -788,7 +693,7 @@ contains
 
     !> summary: C-wrapper for [[tox_data_integration_js_comp_test_fixed_k_search(module):run_js_comp_test_parameter_search_expert(subroutine)]]
     !| Walks the candidates of
-    !| [[tox_data_integration_js_comp_test_fixed_k_search_impl(module):generate_js_comp_test_candidates_impl(interface)]]
+    !| [[tox_data_integration_js_comp_test_fixed_k_search_impl(module):generate_js_comp_test_candidates(subroutine)]]
     !| from finest to coarsest resolution, by default the large neighborhoods
     !| (`neighborhood_size_mode`; `grid_points_factor` and `grid_min_points` shape the grid). For
     !| each candidate:
@@ -796,19 +701,19 @@ contains
     !| 1. Reference points from the pooled gene means
     !| ([[tox_data_integration_preprocessing_impl(module):pool_means_impl(interface)]]) and every
     !| study's neighborhoods; gate 1: consecutive neighborhoods overlap enough
-    !| ([[tox_data_integration_js_comp_test_search_impl(module):check_neighborhood_overlaps_impl(interface)]]).
+    !| ([[tox_data_integration_js_comp_test_search_impl(module):check_neighborhood_overlaps(subroutine)]]).
     !| 2. Per reference point, the bin-count search `bin_count_mode` names on all studies' pooled
     !| residuals, then every study's histograms.
     !| 3. Gate 2: every study has a non-NaN residual at every point, and every consensus bin reaches
     !| `min_residuals_per_bin`
-    !| ([[tox_data_integration_js_comp_test_search_impl(module):check_mean_pmf_min_counts_impl(interface)]]).
+    !| ([[tox_data_integration_js_comp_test_search_impl(module):check_mean_pmf_min_counts(subroutine)]]).
     !| A candidate that passes both gates is *admissible*.
     !| 4. The observed global JSD per study, its bootstrap confidence interval
     !| ([[tox_data_integration_stats_impl(module):bootstrap_histogram_impl(interface)]]),
     !| and both plateau criteria: CI overlap with the best candidate so far
-    !| ([[tox_data_integration_js_comp_test_search_impl(module):check_plateau_condition_impl(interface)]])
+    !| ([[tox_data_integration_js_comp_test_search_impl(module):check_plateau_condition(subroutine)]])
     !| and relative effect-size stability
-    !| ([[tox_data_integration_js_comp_test_search_impl(module):check_effect_size_plateau_condition_impl(interface)]]).
+    !| ([[tox_data_integration_js_comp_test_search_impl(module):check_effect_size_plateau_condition(subroutine)]]).
     !| Both are always computed and traced; `plateau_mode` decides which one stops the search
     !| (by default the effect-size criterion, see `plateau_mode`). A stop by the effect-size
     !| criterion returns the candidate that triggered it.
@@ -968,7 +873,7 @@ contains
             !! The minimum valid value is `1_int32`.
         integer(c_int), intent(in), target :: n_bootstrapping_top_k_jsds
             !! Number of values kept at each end of the bootstrap distribution (heap size)
-            !! It is *VERY IMPORTANT* to compute this argument from the `n_top_k` output produced by [[tox_data_integration_stats_impl(module):calc_js_comp_test_n_top_k_jsds]].
+            !! It is *VERY IMPORTANT* to compute this argument from the `n_top_k` output produced by [[tox_data_integration_stats(module):calc_js_comp_test_n_top_k_jsds]].
             !! The minimum valid value is `1_int32`.
         real(c_double), dimension(max_n_genes_all_studies, n_studies), intent(in), target :: gene_means
             !! Per-gene mean expression values for all studies

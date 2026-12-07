@@ -917,7 +917,7 @@ def gather_pooled_neighborhood_residuals(
     :func:`tensor_omics.run_js_comp_test` and
     :func:`tensor_omics.run_js_comp_test_parameter_search`
     feed to the bin-count search, so a caller can pass the same input to
-    :func:`tensor_omics.determine_bin_count_occupancy_exhaustive`
+    ``determine_bin_count_occupancy_exhaustive``
     on real data.
 
     Parameters
@@ -1008,7 +1008,7 @@ def construct_adaptive_neighborhoods(
     n_studies` entries (entry `(s - 1)*G + g` is gene `g` of study `s`) and sorted ascending; NaN
     means take no part. A neighborhood is a contiguous run `a..b` of that order
     (`pooled_neighborhood_range`, the input of
-    :func:`tensor_omics.check_neighborhood_overlaps`),
+    ``check_neighborhood_overlaps``),
     and its per-study counts `n_neighbors_per_point` add up to `b - a + 1`.
 
     **Growth** around the reference point `x_star` (the mean at the seed position): entries join

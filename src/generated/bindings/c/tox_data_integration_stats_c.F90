@@ -21,10 +21,52 @@ module tox_data_integration_stats_c
     M_IMPLICIT_NONE
     private
 
+    public :: calc_js_comp_test_n_top_k_jsds_c
     public :: bootstrap_histogram_c
     public :: bootstrap_histogram_expert_c
 
 contains
+
+    !> summary: C-wrapper for [[tox_data_integration_stats(module):calc_js_comp_test_n_top_k_jsds(subroutine)]]
+    !| Sizes the top-k/bottom-k heaps
+    !| [[tox_data_integration_stats_impl(module):bootstrap_histogram_impl(interface)]] uses
+    !| for the interval's endpoints: `n_top_k = max(1, floor(level/100 * n_bootstraps))`, e.g. 25 for
+    !| the default 2.5 and `n_bootstraps=1000`.
+    subroutine calc_js_comp_test_n_top_k_jsds_c(&
+            n_bootstraps,&
+            two_sided_bootstrapping_significance_level,&
+            n_top_k,&
+            ierr&
+        ) bind(C, name="calc_js_comp_test_n_top_k_jsds_c")
+        use tox_data_integration_stats, only: calc_js_comp_test_n_top_k_jsds
+
+        integer(c_int), intent(in), target :: n_bootstraps
+            !! Number of bootstrap resamples that will be performed
+            !! The minimum valid value is `1_int32`.
+        real(c_double), intent(in), target :: two_sided_bootstrapping_significance_level
+            !! Two-sided significance level, as a percentage reserved at each end of the bootstrap
+            !! distribution (e.g. 2.5 for a 95% two-sided interval)
+            !! The minimum valid value is `0.0_real64`.
+            !! The maximum valid value is `100.0_real64`.
+            !! The default value is `2.5_real64`.
+        integer(c_int), intent(out), target :: n_top_k
+            !! Number of elements to keep at each end of the bootstrap distribution, at least 1
+        integer(c_int), intent(out), target :: ierr
+            !! Error code; zero on success, non-zero on failure.
+
+        M_CHECK_IERR_NON_NULL
+        call set_ok(ierr)
+        M_CHECK_NON_NULL(n_bootstraps)
+        M_CHECK_NON_NULL(two_sided_bootstrapping_significance_level)
+        M_CHECK_NON_NULL(n_top_k)
+
+        call calc_js_comp_test_n_top_k_jsds(&
+            n_bootstraps = n_bootstraps,&
+            two_sided_bootstrapping_significance_level = two_sided_bootstrapping_significance_level,&
+            n_top_k = n_top_k,&
+            ierr = ierr&
+        )
+    end subroutine calc_js_comp_test_n_top_k_jsds_c
 
     !> summary: C-wrapper for [[tox_data_integration_stats(module):bootstrap_histogram(subroutine)]]
     !| In every bootstrap, each study's histogram at each reference point is drawn again with
@@ -227,7 +269,7 @@ contains
             !! The minimum valid value is `1_int32`.
         integer(c_int), intent(in), target :: n_bootstrapping_top_k_jsds
             !! Number of values kept at each end of the bootstrap distribution (heap size)
-            !! It is *VERY IMPORTANT* to compute this argument from the `n_top_k` output produced by [[tox_data_integration_stats_impl(module):calc_js_comp_test_n_top_k_jsds]].
+            !! It is *VERY IMPORTANT* to compute this argument from the `n_top_k` output produced by [[tox_data_integration_stats(module):calc_js_comp_test_n_top_k_jsds]].
             !! The minimum valid value is `1_int32`.
         integer(c_int), intent(in), target :: n_bootstraps
             !! Number of bootstrap resamples to perform

@@ -12,7 +12,6 @@ module mod_test_data_integration_js_comp_test_permutation_adaptive
     use tox_data_integration_js_comp_test_adaptive_search, only: calc_adaptive_js_comp_test_bounds
     use tox_data_integration_js_comp_test_impl, only: MAX_N_BINS, MAX_CANDIDATE_PAIRS
     use tox_data_integration_jsd_impl, only: MODE_DIVERGENCE_SYMMETRIC
-    use mod_test_data_integration_js_comp_test, only: assert_equal_array_real_nan_exact
     use tox_data_integration_js_comp_test_permutation_adaptive, only: run_js_comp_test_adaptive_on_sample_assignment, &
                                                                       run_js_comp_test_adaptive_permutation
     use tox_data_integration_js_comp_test_permutation_bounds, only: calc_adaptive_js_comp_test_permutation_bounds
@@ -21,6 +20,7 @@ module mod_test_data_integration_js_comp_test_permutation_adaptive
                                                                            run_js_comp_test_adaptive_permutation_impl
 
     use mod_test_data_integration_js_comp_test_permutation_common, only: make_expression, reference_means_residuals, &
+                                                                         assert_equal_array_real_nan_exact, &
                                                                          reference_adaptive, &
                                                                          reference_adaptive_search, &
                                                                          redraw_assignments, identity, &
@@ -819,7 +819,7 @@ contains
         do i = 1, n
             call adaptive_on_assignment(expression, assignments(:, i), row, ierr)
             call assert_equal_int(get_err_code(ierr), ERR_OK, name//"assignment run ierr")
-            call assert_equal_array_real_nan_exact(null(i, :), row, size(row, kind=int32), &
+            call assert_equal_array_real_nan_exact([null(i, :)], row, size(row, kind=int32), &
                                                    name//"row equals assignment run on the drawn assignment")
         end do
     end subroutine test_adaptive_label_test_reproducible_rows_match_assignment_run
@@ -921,7 +921,7 @@ contains
                                                                 rerun_parameter_search=.true._c_bool, &
                                                                 n_bootstraps=20_int32, ierr=ierr)
             if (get_err_code(ierr) == ERR_OK) then
-                call assert_equal_array_real_nan_exact(null4(i, :), row, size(row, kind=int32), &
+                call assert_equal_array_real_nan_exact([null4(i, :)], row, size(row, kind=int32), &
                                                        name//"null row equals assignment run with the rerun")
             else
                 call assert_err(ierr, ERR_INVALID_INPUT, name//"a failing assignment run run is invalid input")
@@ -991,7 +991,7 @@ contains
             if (is_failed(i)) then
                 call assert_err(ierr, ERR_INVALID_INPUT, name//"failed row: assignment run rejects the assignment")
             else
-                call assert_equal_array_real_nan_exact(null(i, :), row, size(row, kind=int32), &
+                call assert_equal_array_real_nan_exact([null(i, :)], row, size(row, kind=int32), &
                                                        name//"valid row equals assignment run")
             end if
         end do

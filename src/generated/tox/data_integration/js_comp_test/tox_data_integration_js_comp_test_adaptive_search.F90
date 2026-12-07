@@ -6,11 +6,11 @@
 !| pooled entries in rounds of `k_step` up to `k_max` while the residual dispersion stays stable.
 !| [[tox_data_integration_js_comp_test_adaptive_search_impl(module):run_js_comp_test_adaptive_parameter_search_impl(interface)]]
 !| walks the `(k_start, k_step, k_max)` candidates of
-!| [[tox_data_integration_js_comp_test_adaptive_search_impl(module):generate_adaptive_js_comp_test_candidates_impl(interface)]]
+!| [[tox_data_integration_js_comp_test_adaptive_search_impl(module):generate_adaptive_js_comp_test_candidates(subroutine)]]
 !| and stops at the first admissible candidate whose bootstrapped JSDs have reached a plateau, by
 !| the criteria of
-!| [[tox_data_integration_js_comp_test_search_impl(module):check_plateau_condition_impl(interface)]] and
-!| [[tox_data_integration_js_comp_test_search_impl(module):check_effect_size_plateau_condition_impl(interface)]];
+!| [[tox_data_integration_js_comp_test_search_impl(module):check_plateau_condition(subroutine)]] and
+!| [[tox_data_integration_js_comp_test_search_impl(module):check_effect_size_plateau_condition(subroutine)]];
 !| every candidate it tries is logged with a `STAT_ADAPTIVE_CANDIDATE_*` status of [[tox_errors(module)]], or
 !| `ERR_OK` when it was evaluated.
 !| [[tox_data_integration_preprocessing_impl(module):construct_adaptive_neighborhoods_impl(interface)]]
@@ -25,7 +25,7 @@
 !| Generated from [[tox_data_integration_js_comp_test_adaptive_search_impl(module)]]; do not edit -- regenerate instead.
 module tox_data_integration_js_comp_test_adaptive_search
     use f42_safeguard
-    use tox_data_integration_js_comp_test_adaptive_search_impl, only: calc_adaptive_js_comp_test_bounds_impl, generate_adaptive_js_comp_test_candidates_impl, run_js_comp_test_adaptive_parameter_search_impl
+    use tox_data_integration_js_comp_test_adaptive_search_impl, only: calc_adaptive_js_comp_test_bounds_impl, run_js_comp_test_adaptive_parameter_search_impl
     use, intrinsic :: iso_c_binding, only: c_bool
     use, intrinsic :: iso_fortran_env, only: int32, real64
     use f42_math_impl, only: above
@@ -34,7 +34,7 @@ module tox_data_integration_js_comp_test_adaptive_search
     use tox_data_integration_js_comp_test_search_impl, only: METHOD_JOIN_MAX, METHOD_JOIN_MEDIAN, METHOD_JOIN_MIN, MODE_PLATEAU_BOTH
     use tox_data_integration_js_comp_test_search_impl, only: MODE_PLATEAU_CI_OVERLAP, MODE_PLATEAU_EFFECT_SIZE
     use tox_data_integration_jsd_impl, only: MODE_DIVERGENCE_PAIRWISE_K2, MODE_DIVERGENCE_SYMMETRIC
-    use tox_data_integration_stats_impl, only: calc_js_comp_test_n_top_k_jsds
+    use tox_data_integration_stats, only: calc_js_comp_test_n_top_k_jsds
     use tox_errors, only: set_ok, is_err, ERR_ALLOC_FAIL, ERR_INVALID_INPUT
     use tox_errors, only: clear_err_arg_pos, get_err_arg_pos, set_err, set_err_arg_pos
     use tox_errors, only: set_err_once, validate_all_in_range_real, validate_in_range_int, validate_in_range_real
@@ -42,7 +42,6 @@ module tox_data_integration_js_comp_test_adaptive_search
     private
 
     public :: calc_adaptive_js_comp_test_bounds
-    public :: generate_adaptive_js_comp_test_candidates
     public :: run_js_comp_test_adaptive_parameter_search
     public :: run_js_comp_test_adaptive_parameter_search_expert
 
@@ -50,7 +49,7 @@ contains
 
     !> summary: Validates its inputs, then calls [[tox_data_integration_js_comp_test_adaptive_search_impl(module):calc_adaptive_js_comp_test_bounds_impl]].
     !| Sizes the per-point work arrays of the adaptive parameter search over the candidates of
-    !| [[tox_data_integration_js_comp_test_adaptive_search_impl(module):generate_adaptive_js_comp_test_candidates_impl(interface)]].
+    !| [[tox_data_integration_js_comp_test_adaptive_search_impl(module):generate_adaptive_js_comp_test_candidates(subroutine)]].
     !| A candidate's reference-point count is only known after its neighborhoods are grown, so this
     !| is a **practical capacity, not a proven bound**:
     !| `max_n_points_candidate = min(N, ceiling(2 * N / k_start_last) + 1)`, with the factor 2 being
@@ -106,78 +105,11 @@ contains
         end if
     end subroutine calc_adaptive_js_comp_test_bounds
 
-    !> summary: Validates its inputs, then calls [[tox_data_integration_js_comp_test_adaptive_search_impl(module):generate_adaptive_js_comp_test_candidates_impl]].
-    !| The adaptive counterpart of
-    !| [[tox_data_integration_js_comp_test_fixed_k_search_impl(module):generate_js_comp_test_candidates_impl(interface)]].
-    !| An adaptive candidate fixes only its growth knobs (each neighborhood grows from `k_start`
-    !| pooled entries in rounds of `k_step` up to `k_max`); its number of reference points emerges.
-    !| `k_start` shrinks from one candidate to the next, so the candidates **ascend** in the number
-    !| of reference points they are expected to produce.
-    !|
-    !| With `N = max_n_genes_all_studies * n_studies` (the padded pool size) and
-    !| `floor_k = max(10, 2*n_studies)`:
-    !|
-    !| - `k_start_1 = max(floor_k, ceiling(0.02 * N))`
-    !| - `k_start_t = floor(k_start_1 * 0.8**(t-1))`
-    !| - stop once `k_start_t < floor_k`, or once 16 candidates are accepted
-    !| - `k_step_t = ceiling(0.25 * k_start_t)`
-    !| - `k_max_t = ceiling(4 * k_start_t)`
-    !|
-    !| The constants are [[tox_data_integration_js_comp_test_adaptive_search_impl(module):ADAPTIVE_START_FRACTION(variable)]] (0.02),
-    !| [[tox_data_integration_js_comp_test_adaptive_search_impl(module):ADAPTIVE_GAMMA(variable)]] (0.8),
-    !| [[tox_data_integration_js_comp_test_adaptive_search_impl(module):ADAPTIVE_K_STEP_FRACTION(variable)]] (0.25),
-    !| [[tox_data_integration_js_comp_test_adaptive_search_impl(module):ADAPTIVE_K_MAX_FACTOR(variable)]] (4),
-    !| [[tox_data_integration_js_comp_test_adaptive_search_impl(module):ADAPTIVE_K_START_MIN_ABS(variable)]] (10) and
-    !| [[tox_data_integration_js_comp_test_search_impl(module):MAX_CANDIDATE_PAIRS(variable)]] (16).
-    !| The values strictly descend without deduplication. At least one candidate is always
-    !| returned, even for data smaller than `k_start_1`, whose construction then fails with a
-    !| too-few-means status in the search.
-    !|
-    !| Not checked here: the values fit 32-bit integers only while
-    !| `k_start_1 <= floor(huge(1_int32)/ADAPTIVE_K_MAX_FACTOR)` ([[tox_data_integration_js_comp_test_adaptive_search_impl(module):ADAPTIVE_K_MAX_FACTOR(variable)]]);
-    !| [[tox_data_integration_js_comp_test_adaptive_search_impl(module):calc_adaptive_js_comp_test_bounds_impl(interface)]]
-    !| rejects inputs beyond that.
-    pure subroutine generate_adaptive_js_comp_test_candidates(&
-            max_n_genes_all_studies,&
-            n_studies,&
-            candidates_k_start_k_step_k_max,&
-            n_candidates,&
-            ierr&
-        )
-        integer(int32), intent(in) :: max_n_genes_all_studies
-            !! Maximum number of genes across all studies
-            !! The minimum valid value is `1_int32`.
-        integer(int32), intent(in) :: n_studies
-            !! Number of studies
-            !! The minimum valid value is `1_int32`.
-        integer(int32), dimension(3, 16), intent(out) :: candidates_k_start_k_step_k_max
-            !! Candidate `[k_start, k_step, k_max]` triples, `k_start` strictly descending
-            !! The first `n_candidates` elements will hold the results.
-        integer(int32), intent(out) :: n_candidates
-            !! Number of candidate triples actually filled (at least 1, at most 16)
-        integer(int32), intent(out) :: ierr
-            !! Error code; zero on success, non-zero on failure.
-
-        call set_ok(ierr)
-#ifndef NO_INPUT_VALIDATION
-        call validate_in_range_int(max_n_genes_all_studies, ierr, arg_pos=1_int32, min=1_int32)
-        call validate_in_range_int(n_studies, ierr, arg_pos=2_int32, min=1_int32)
-        if (is_err(ierr)) return
-#endif
-
-        call generate_adaptive_js_comp_test_candidates_impl(&
-            max_n_genes_all_studies = max_n_genes_all_studies,&
-            n_studies = n_studies,&
-            candidates_k_start_k_step_k_max = candidates_k_start_k_step_k_max,&
-            n_candidates = n_candidates&
-        )
-    end subroutine generate_adaptive_js_comp_test_candidates
-
     !> summary: Validates its inputs, prepares what [[tox_data_integration_js_comp_test_adaptive_search_impl(module):run_js_comp_test_adaptive_parameter_search_impl]] needs, then calls it. The entry point to reach for first; see [[tox_data_integration_js_comp_test_adaptive_search(module):run_js_comp_test_adaptive_parameter_search_expert]] to prepare it yourself.
     !| The adaptive-neighborhood counterpart of
     !| [[tox_data_integration_js_comp_test_fixed_k_search_impl(module):run_js_comp_test_parameter_search_impl(interface)]].
     !| Instead of a fixed `(n_points, n_neighbors)` grid, it walks the growth-knob candidates of
-    !| [[tox_data_integration_js_comp_test_adaptive_search_impl(module):generate_adaptive_js_comp_test_candidates_impl(interface)]]
+    !| [[tox_data_integration_js_comp_test_adaptive_search_impl(module):generate_adaptive_js_comp_test_candidates(subroutine)]]
     !| in order. Their `k_start` shrinks, so the number of reference points that emerges ascends.
     !| The plateau criteria, `plateau_mode` and the fallbacks are exactly the fixed-k search's.
     !|
@@ -190,14 +122,14 @@ contains
     !| 2. Reject it if the construction status is not ok, or if more than `max_n_points_candidate`
     !| reference points emerged.
     !| 3. Gate 1:
-    !| [[tox_data_integration_js_comp_test_search_impl(module):check_neighborhood_overlaps_impl(interface)]]
+    !| [[tox_data_integration_js_comp_test_search_impl(module):check_neighborhood_overlaps(subroutine)]]
     !| on the pooled ranges.
     !| 4. The pipeline of
     !| [[tox_data_integration_js_comp_test_run_impl(module):run_js_comp_test_adaptive_impl(interface)]]
     !| up to the consensus pmf, then gate 2: every study has a non-NaN residual at every point
     !| (otherwise logged as an empty-study candidate), and every consensus bin reaches the minimum
     !| count
-    !| ([[tox_data_integration_js_comp_test_search_impl(module):check_mean_pmf_min_counts_impl(interface)]]).
+    !| ([[tox_data_integration_js_comp_test_search_impl(module):check_mean_pmf_min_counts(subroutine)]]).
     !| 5. As in the fixed-k search: traces, bootstrap, both plateau criteria, and the stop at the
     !| first plateau `plateau_mode` selects.
     !|
@@ -1004,7 +936,7 @@ contains
     !| The adaptive-neighborhood counterpart of
     !| [[tox_data_integration_js_comp_test_fixed_k_search_impl(module):run_js_comp_test_parameter_search_impl(interface)]].
     !| Instead of a fixed `(n_points, n_neighbors)` grid, it walks the growth-knob candidates of
-    !| [[tox_data_integration_js_comp_test_adaptive_search_impl(module):generate_adaptive_js_comp_test_candidates_impl(interface)]]
+    !| [[tox_data_integration_js_comp_test_adaptive_search_impl(module):generate_adaptive_js_comp_test_candidates(subroutine)]]
     !| in order. Their `k_start` shrinks, so the number of reference points that emerges ascends.
     !| The plateau criteria, `plateau_mode` and the fallbacks are exactly the fixed-k search's.
     !|
@@ -1017,14 +949,14 @@ contains
     !| 2. Reject it if the construction status is not ok, or if more than `max_n_points_candidate`
     !| reference points emerged.
     !| 3. Gate 1:
-    !| [[tox_data_integration_js_comp_test_search_impl(module):check_neighborhood_overlaps_impl(interface)]]
+    !| [[tox_data_integration_js_comp_test_search_impl(module):check_neighborhood_overlaps(subroutine)]]
     !| on the pooled ranges.
     !| 4. The pipeline of
     !| [[tox_data_integration_js_comp_test_run_impl(module):run_js_comp_test_adaptive_impl(interface)]]
     !| up to the consensus pmf, then gate 2: every study has a non-NaN residual at every point
     !| (otherwise logged as an empty-study candidate), and every consensus bin reaches the minimum
     !| count
-    !| ([[tox_data_integration_js_comp_test_search_impl(module):check_mean_pmf_min_counts_impl(interface)]]).
+    !| ([[tox_data_integration_js_comp_test_search_impl(module):check_mean_pmf_min_counts(subroutine)]]).
     !| 5. As in the fixed-k search: traces, bootstrap, both plateau criteria, and the stop at the
     !| first plateau `plateau_mode` selects.
     !|
@@ -1204,7 +1136,7 @@ contains
             !! The minimum valid value is `1_int32`.
         integer(int32), intent(in) :: n_bootstrapping_top_k_jsds
             !! Number of values kept at each end of the bootstrap distribution (heap size)
-            !! It is *VERY IMPORTANT* to compute this argument from the `n_top_k` output produced by [[tox_data_integration_stats_impl(module):calc_js_comp_test_n_top_k_jsds]].
+            !! It is *VERY IMPORTANT* to compute this argument from the `n_top_k` output produced by [[tox_data_integration_stats(module):calc_js_comp_test_n_top_k_jsds]].
             !! The minimum valid value is `1_int32`.
         real(real64), dimension(max_n_genes_all_studies, n_studies), intent(in) :: gene_means
             !! Mean expression of every gene in every study, NaN for a missing gene

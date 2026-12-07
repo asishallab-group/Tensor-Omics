@@ -283,4 +283,71 @@ test_construct_neighborhoods_ranged_rejects_nan_x_star <- function() {
   }
 }
 
+test_gather_pooled_neighborhood_residuals <- function() {
+  # Call-ability and return type/shape only, per this project's testing philosophy
+  # (Fortran_Coding_Guides.pdf Sec 17.1) -- numerical correctness is the Fortran suite's job
+  # (mod_test_data_integration_js_comp_test.F90's own test_gather_pooled_residuals_* tests).
+  # max_n_reps_all_studies/max_n_genes_all_studies/n_neighbors/n_studies must all auto-derive
+  # from residuals'/neighborhood_indices_point's own shapes -- not asked of the caller.
+  max_n_reps_all_studies <- 2L
+  max_n_genes_all_studies <- 3L
+  n_neighbors <- 2L
+  n_studies <- 2L
+  residuals <- array(as.double(seq_len(max_n_reps_all_studies*max_n_genes_all_studies*n_studies)),
+                      dim = c(max_n_reps_all_studies, max_n_genes_all_studies, n_studies))
+  neighborhood_indices_point <- matrix(c(1L, 2L, 3L, 1L), nrow = n_neighbors, ncol = n_studies)
+
+  pooled_residuals <- gather_pooled_neighborhood_residuals(residuals, neighborhood_indices_point)
+
+  assert_true(is.numeric(pooled_residuals), "expected a numeric vector")
+  assert_equal_int(length(pooled_residuals), max_n_reps_all_studies*n_neighbors*n_studies,
+                    "expected pooled_residuals of length max_n_reps_all_studies*n_neighbors*n_studies")
+
+  # An out-of-range gene index must raise, confirming the wrapper's gene-index bounds check is wired through.
+  bad_indices <- matrix(c(1L, 2L, max_n_genes_all_studies + 1L, 1L), nrow = n_neighbors, ncol = n_studies)
+  assert_error(gather_pooled_neighborhood_residuals(residuals, bad_indices),
+               "expected ERR_INVALID_INPUT for an out-of-range gene index", ERR_INVALID_INPUT)
+}
+
+test_construct_adaptive_neighborhoods <- function() {
+  # Call-ability, return types/shapes and non-error only -- the hand-derived constructions are
+  # the Fortran suite's job (test_adaptive_*). Two studies of 6 genes, the second NaN-padded by
+  # one gene, 10 replicates each; every output is trimmed to the same number of points.
+  set.seed(217)
+  gene_means <- matrix(runif(12, 0, 10), nrow = 6, ncol = 2)
+  gene_means[6, 2] <- NaN
+  residuals <- array(rnorm(120), dim = c(10, 6, 2))
+  residuals[, 6, 2] <- NaN
+  result <- construct_adaptive_neighborhoods(gene_means, residuals, 2L, 1L, 4L)
+  assert_true(is.list(result), "expected a list")
+  n_points <- length(result$x_star)
+  assert_true(n_points >= 1 && n_points <= 12, "expected 1..G*S points")
+  assert_true(is.matrix(result$pooled_neighborhood_range) && all(dim(result$pooled_neighborhood_range) == c(2, n_points)),
+              "pooled_neighborhood_range must be 2 x n_points")
+  assert_true(is.matrix(result$n_neighbors_per_point) && all(dim(result$n_neighbors_per_point) == c(2, n_points)),
+              "n_neighbors_per_point must be n_studies x n_points")
+  assert_equal_int(length(result$stop_reason), n_points, "stop_reason length")
+  assert_equal_int(length(result$neighborhood_dispersion), n_points, "neighborhood_dispersion length")
+  assert_equal_int(length(result$neighborhood_mad), n_points, "neighborhood_mad length")
+  assert_true(all(result$stop_reason %in% c(STAT_ADAPTIVE_STOP_TAU, STAT_ADAPTIVE_STOP_K_MAX,
+                                            STAT_ADAPTIVE_STOP_RESIDUAL_CAP, STAT_ADAPTIVE_STOP_EXHAUSTED,
+                                            STAT_ADAPTIVE_STOP_ZERO_DISPERSION, STAT_ADAPTIVE_STOP_TOO_FEW_RESIDUALS)),
+              "stop reasons are STAT_ADAPTIVE_STOP_* codes")
+  assert_true(result$construction_status %in% c(ERR_OK, STAT_ADAPTIVE_CONSTRUCTION_TOO_FEW_MEANS,
+                                                STAT_ADAPTIVE_CONSTRUCTION_EMPTY_STUDY_NEIGHBORHOOD,
+                                                STAT_ADAPTIVE_CONSTRUCTION_TOO_FEW_RESIDUALS),
+              "construction status is ERR_OK or a STAT_ADAPTIVE_CONSTRUCTION_* code")
+  assert_true(result$max_n_neighbors >= 1, "max_n_neighbors >= 1")
+  # structural: the per-study counts of a neighborhood partition its pooled range
+  lengths <- result$pooled_neighborhood_range[2, ] - result$pooled_neighborhood_range[1, ] + 1L
+  assert_true(all(colSums(result$n_neighbors_per_point) == lengths), "counts partition each range")
+
+  optional <- construct_adaptive_neighborhoods(gene_means, residuals, 2L, 1L, 4L, tau = 0.5, mad_distance_factor = 0.5,
+                                               max_pooled_residuals = 60L, min_study_neighbors = 1L)
+  assert_true(length(optional$x_star) >= 1, "optionals accepted")
+
+  assert_error(construct_adaptive_neighborhoods(gene_means, residuals, 3L, 1L, 2L),
+               "expected ERR_INVALID_INPUT for k_max < k_start", ERR_INVALID_INPUT)
+}
+
 run_all_tests()

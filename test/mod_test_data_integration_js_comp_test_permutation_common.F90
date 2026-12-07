@@ -21,7 +21,6 @@ module mod_test_data_integration_js_comp_test_permutation_common
     use tox_data_integration_js_comp_test_impl, only: MAX_N_BINS, MAX_CANDIDATE_PAIRS, METHOD_JOIN_MIN
     use tox_data_integration_jsd_impl, only: MODE_DIVERGENCE_SYMMETRIC, MODE_DIVERGENCE_PAIRWISE_K2
     use tox_data_integration_js_comp_test_binning_impl, only: MODE_BIN_COUNT_OCCUPANCY
-    use mod_test_data_integration_js_comp_test, only: assert_equal_array_real_nan_exact
     use tox_data_integration_js_comp_test_permutation_fixed_k, only: run_js_comp_test_on_sample_assignment, &
                                                                      run_js_comp_test_permutation
     use tox_data_integration_js_comp_test_permutation_adaptive, only: run_js_comp_test_adaptive_on_sample_assignment, &
@@ -61,6 +60,24 @@ module mod_test_data_integration_js_comp_test_permutation_common
     end type option_set_t
 
 contains
+
+    !> assert_equal_array_real, but NaN-aware: a NaN in `a` must sit exactly where `b` has one, and
+    !| every other element must be exactly equal. assert_equal_array_real alone cannot check this,
+    !| because `abs(NaN - x) > tol` is false for any `x`.
+    subroutine assert_equal_array_real_nan_exact(a, b, n, msg)
+        integer(int32), intent(in) :: n
+            !! Number of elements in `a` and `b`
+        real(real64), intent(in) :: a(n)
+            !! Actual array, possibly containing NaN
+        real(real64), intent(in) :: b(n)
+            !! Expected array, possibly containing NaN
+        character(*), intent(in) :: msg
+            !! Assertion message prefix
+
+        call assert_equal_array_logical(logical(ieee_is_nan(a), c_bool), logical(ieee_is_nan(b), c_bool), n, &
+                                        msg//" (NaN positions)")
+        call assert_true(all(ieee_is_nan(a) .or. a == b), msg//" (non-NaN values)")
+    end subroutine assert_equal_array_real_nan_exact
 
     !> Get array of all available tests.
     function get_all_tests_js_comp_test_permutation_common() result(all_tests)

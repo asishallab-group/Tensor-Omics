@@ -3,7 +3,7 @@
 #' Recommend upper bounds for the js-comp-test candidate-grid work arrays
 #'
 #' For the candidate grid of
-#' \code{\link{generate_js_comp_test_candidates}}
+#' \code{generate_js_comp_test_candidates}
 #' with the same `grid_points_factor` and `grid_min_points`: `max_n_points_candidate` is exactly
 #' its largest `n_points` candidate, and `max_n_neighbors_candidate` a safe (not necessarily
 #' tight) bound on its largest `n_neighbors`, in every `neighborhood_size_mode` (the bound uses
@@ -40,61 +40,10 @@ calc_js_comp_test_candidate_bounds <- function(max_n_genes_all_studies, grid_poi
     )
 }
 
-#' Generate the GAMMA-decay (n_points, n_neighbors) candidate grid
-#'
-#' Starting from `n_points_high = clamp(ceiling(grid_points_factor*sqrt(G)), grid_min_points, MAX_POINTS)`
-#' (`G` = `max_n_genes_all_studies`), multiplies it by GAMMA until it drops below
-#' `n_points_low = max(grid_min_points, ceiling(N_POINTS_LOW_FRACTION*n_points_high))`, and pairs each
-#' distinct `n_points` with `n_neighbors = min(G, max(1, floor(G/(f*n_points_high))))` for the
-#' factor `f` of `KX_FACTORS` that `neighborhood_size_mode` selects: by default `f = 0.25` (the
-#' large neighborhoods), so `n_neighbors` grows smoothly from one candidate to the next. The cap
-#' at `G` only binds for a `grid_min_points` below 4 (below 2 for the small neighborhoods), where
-#' `G/(f*n_points_high)` can exceed the number of genes. Small
-#' neighborhoods are not the default: a higher JSCompTest value from small neighborhoods only
-#' shows that they are too small.
-#'
-#' When the next decayed value would fall below `n_points_low`, the floor itself is added as the
-#' last, coarsest candidate (with `n_neighbors` from `n_points_low`), unless the coarsest
-#' candidate already is the floor or the grid already holds MAX_CANDIDATE_PAIRS candidates.
-#' Duplicate values from clamping or rounding collapse, so a small enough `G` yields a single
-#' candidate. Bin counts are not part of a candidate; they are chosen per reference point later.
-#'
-#' Generated from the Fortran procedure \code{tox_data_integration_js_comp_test_fixed_k_search::generate_js_comp_test_candidates}, whose argument names
-#' are the ones an error message reports.
-#'
-#' @param max_n_genes_all_studies a integer scalar. Maximum number of genes across all studies
-#'   The minimum valid value is `1`.
-#' @param neighborhood_size_mode a string, one of "neighborhood_size_large", "neighborhood_size_small". Which neighborhood size the grid pairs with each `n_points`
-#'
-#'   The default value is `"neighborhood_size_large"`.
-#'   Trailing blanks are not part of the value, as in Fortran: they are dropped.
-#' @param grid_points_factor a numeric scalar. Factor in the grid's first reference-point count `ceiling(grid_points_factor * sqrt(G))`
-#'   The minimum valid value is `above(0.0)`.
-#'   The default value is `4.0`.
-#' @param grid_min_points a integer scalar. The grid's floor: the lower clamp of its first `n_points`, the least `n_points` it
-#'   keeps, and its last, coarsest candidate
-#'   The minimum valid value is `1`.
-#'   The maximum valid value is `MAX_POINTS`.
-#'   The default value is `200`.
-#' @return a integer matrix. Candidate `[n_points, n_neighbors]` pairs, `n_points` descending
-#'   The first `n_candidates` elements will hold the results.
-#' @export
-generate_js_comp_test_candidates <- function(max_n_genes_all_studies, neighborhood_size_mode = "neighborhood_size_large", grid_points_factor = 4.0, grid_min_points = 200L) {
-    max_n_genes_all_studies <- .tox_as_integer_scalar(max_n_genes_all_studies, "max_n_genes_all_studies")
-    neighborhood_size_mode <- .tox_as_mode(neighborhood_size_mode, "neighborhood_size_mode", c("neighborhood_size_large", "neighborhood_size_small"))
-    grid_points_factor <- .tox_as_double_scalar(grid_points_factor, "grid_points_factor")
-    grid_min_points <- .tox_as_integer_scalar(grid_min_points, "grid_min_points")
-    .result <- .Call("generate_js_comp_test_candidates_call", max_n_genes_all_studies, neighborhood_size_mode, grid_points_factor, grid_min_points)
-    .arguments <- c("max_n_genes_all_studies", "candidates_n_points_n_neighbors", "n_candidates", "neighborhood_size_mode", "grid_points_factor", "grid_min_points", "ierr")
-    .status <- check_err_code(.result$ierr, .arguments)
-
-    .result$candidates_n_points_n_neighbors[, seq_len(.result$n_candidates), drop = FALSE]
-}
-
 #' Search a GAMMA-decay (n_points, n_neighbors) candidate grid for a stable JSD parameter setting
 #'
 #' Walks the candidates of
-#' \code{\link{generate_js_comp_test_candidates}}
+#' \code{generate_js_comp_test_candidates}
 #' from finest to coarsest resolution, by default the large neighborhoods
 #' (`neighborhood_size_mode`; `grid_points_factor` and `grid_min_points` shape the grid). For
 #' each candidate:
@@ -102,19 +51,19 @@ generate_js_comp_test_candidates <- function(max_n_genes_all_studies, neighborho
 #' 1. Reference points from the pooled gene means
 #' (\code{\link{pool_means}}) and every
 #' study's neighborhoods; gate 1: consecutive neighborhoods overlap enough
-#' (\code{\link{check_neighborhood_overlaps}}).
+#' (\code{check_neighborhood_overlaps}).
 #' 2. Per reference point, the bin-count search `bin_count_mode` names on all studies' pooled
 #' residuals, then every study's histograms.
 #' 3. Gate 2: every study has a non-NaN residual at every point, and every consensus bin reaches
 #' `min_residuals_per_bin`
-#' (\code{\link{check_mean_pmf_min_counts}}).
+#' (\code{check_mean_pmf_min_counts}).
 #' A candidate that passes both gates is *admissible*.
 #' 4. The observed global JSD per study, its bootstrap confidence interval
 #' (\code{\link{bootstrap_histogram}}),
 #' and both plateau criteria: CI overlap with the best candidate so far
-#' (\code{\link{check_plateau_condition}})
+#' (\code{check_plateau_condition})
 #' and relative effect-size stability
-#' (\code{\link{check_effect_size_plateau_condition}}).
+#' (\code{check_effect_size_plateau_condition}).
 #' Both are always computed and traced; `plateau_mode` decides which one stops the search
 #' (by default the effect-size criterion, see `plateau_mode`). A stop by the effect-size
 #' criterion returns the candidate that triggered it.

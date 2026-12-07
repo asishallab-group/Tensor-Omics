@@ -137,7 +137,6 @@ from .tox_data_archive import (
 )
 from .tox_data_integration_js_comp_test_adaptive_search import (
     calc_adaptive_js_comp_test_bounds,
-    generate_adaptive_js_comp_test_candidates,
     run_js_comp_test_adaptive_parameter_search,
 )
 from .tox_data_integration_js_comp_test_binning import (
@@ -145,14 +144,11 @@ from .tox_data_integration_js_comp_test_binning import (
     estimate_bin_count_expert,
     determine_bin_count_occupancy,
     determine_bin_count_occupancy_expert,
-    determine_bin_count_occupancy_exhaustive,
-    determine_bin_count_occupancy_exhaustive_expert,
     determine_bin_count_stone,
     determine_bin_count_stone_expert,
 )
 from .tox_data_integration_js_comp_test_fixed_k_search import (
     calc_js_comp_test_candidate_bounds,
-    generate_js_comp_test_candidates,
     run_js_comp_test_parameter_search,
 )
 from .tox_data_integration_js_comp_test_permutation_adaptive import (
@@ -172,12 +168,6 @@ from .tox_data_integration_js_comp_test_run import (
     run_js_comp_test_expert,
     run_js_comp_test_adaptive,
 )
-from .tox_data_integration_js_comp_test_search import (
-    check_neighborhood_overlaps,
-    check_mean_pmf_min_counts,
-    check_plateau_condition,
-    check_effect_size_plateau_condition,
-)
 from .tox_data_integration_jsd import (
     determine_shared_residual_range,
     determine_shared_residual_range_expert,
@@ -186,9 +176,7 @@ from .tox_data_integration_jsd import (
     calc_pmf,
     compute_divergence_per_reference_point,
     compute_weighted_global_divergence,
-    jct_compute_jsd_pipeline,
     create_mean_pmf,
-    create_mean_pmf_only,
 )
 from .tox_data_integration_per_family import (
     fjct_compute_jsd,
@@ -211,10 +199,8 @@ from .tox_data_integration_preprocessing_impl import (
     calc_neighborhood_size,
 )
 from .tox_data_integration_stats import (
-    bootstrap_histogram,
-)
-from .tox_data_integration_stats_impl import (
     calc_js_comp_test_n_top_k_jsds,
+    bootstrap_histogram,
 )
 from .tox_data_tools import (
     read_expression_vectors_tsv,
@@ -387,10 +373,6 @@ __all__ = [
     "calc_quantile",
     "calc_quantile_expert",
     "calc_tiss_avg",
-    "check_effect_size_plateau_condition",
-    "check_mean_pmf_min_counts",
-    "check_neighborhood_overlaps",
-    "check_plateau_condition",
     "clock_hand_angle_between_vectors",
     "clock_hand_angles_for_shift_vectors",
     "cluster_factor_trajectories_k_means",
@@ -421,7 +403,6 @@ __all__ = [
     "construct_neighborhoods_ranged",
     "construct_neighborhoods_ranged_expert",
     "create_mean_pmf",
-    "create_mean_pmf_only",
     "create_zip_archive",
     "deserialize_char_helper",
     "deserialize_complex_helper",
@@ -434,8 +415,6 @@ __all__ = [
     "detect_subfunctionalization",
     "detect_subfunctionalization_expert",
     "determine_bin_count_occupancy",
-    "determine_bin_count_occupancy_exhaustive",
-    "determine_bin_count_occupancy_exhaustive_expert",
     "determine_bin_count_occupancy_expert",
     "determine_bin_count_stone",
     "determine_bin_count_stone_expert",
@@ -452,15 +431,12 @@ __all__ = [
     "fjct_compute_jsd",
     "fjct_compute_masked_jsd",
     "gather_pooled_neighborhood_residuals",
-    "generate_adaptive_js_comp_test_candidates",
-    "generate_js_comp_test_candidates",
     "get_array_metadata",
     "get_tox_data_dims",
     "get_unassigned_mask",
     "group_centroid_all",
     "group_centroid_orthologs",
     "identify_outliers",
-    "jct_compute_jsd_pipeline",
     "k_means_clustering",
     "kd_knn_query",
     "kd_range_query_count",

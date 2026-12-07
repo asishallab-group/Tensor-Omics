@@ -9,7 +9,7 @@
 !| residuals; Stone's cross-validation, the default,
 !| [[tox_data_integration_js_comp_test_binning_impl(module):determine_bin_count_stone_impl(interface)]]
 !| takes the bin count with the smallest estimated risk (`bin_count_mode`).
-!| [[tox_data_integration_js_comp_test_binning_impl(module):determine_bin_count_occupancy_exhaustive_impl(interface)]]
+!| [[tox_data_integration_js_comp_test_binning_impl(module):determine_bin_count_occupancy_exhaustive(subroutine)]]
 !| is the brute-force reference of the occupancy search, and
 !| [[tox_data_integration_js_comp_test_binning_impl(module):estimate_bin_count_impl(interface)]]
 !| the Sturges/Freedman-Diaconis rule-of-thumb estimate. Every bin count is at most
@@ -19,7 +19,7 @@
 module tox_data_integration_js_comp_test_binning
     use f42_safeguard
     use tox_data_integration_js_comp_test_binning_impl, only: MAX_N_BINS, MODE_BIN_COUNT_STONE_EQUAL, MODE_BIN_COUNT_STONE_POOLED, MODE_BIN_COUNT_STONE_SIZE_WEIGHTED
-    use tox_data_integration_js_comp_test_binning_impl, only: determine_bin_count_occupancy_exhaustive_impl, determine_bin_count_occupancy_impl, determine_bin_count_stone_impl, estimate_bin_count_impl
+    use tox_data_integration_js_comp_test_binning_impl, only: determine_bin_count_occupancy_impl, determine_bin_count_stone_impl, estimate_bin_count_impl
     use, intrinsic :: iso_c_binding, only: c_bool
     use, intrinsic :: iso_fortran_env, only: int32, real64
     use f42_math_impl, only: above
@@ -34,8 +34,6 @@ module tox_data_integration_js_comp_test_binning
     public :: estimate_bin_count_expert
     public :: determine_bin_count_occupancy
     public :: determine_bin_count_occupancy_expert
-    public :: determine_bin_count_occupancy_exhaustive
-    public :: determine_bin_count_occupancy_exhaustive_expert
     public :: determine_bin_count_stone
     public :: determine_bin_count_stone_expert
 
@@ -501,219 +499,6 @@ contains
             upper_residual_range_quantile = upper_residual_range_quantile&
         )
     end subroutine determine_bin_count_occupancy_expert
-
-    !> summary: Validates its inputs, prepares what [[tox_data_integration_js_comp_test_binning_impl(module):determine_bin_count_occupancy_exhaustive_impl]] needs, then calls it. The entry point to reach for first; see [[tox_data_integration_js_comp_test_binning(module):determine_bin_count_occupancy_exhaustive_expert]] to prepare it yourself.
-    !| Tests every candidate bin count `M` in `[m_min, m_max]` and keeps the largest one whose
-    !| pooled histogram satisfies the occupancy criterion. A reference for validating
-    !| [[tox_data_integration_js_comp_test_binning_impl(module):determine_bin_count_occupancy_impl(interface)]],
-    !| whose faster search could in principle miss a larger admissible `M`. Takes the range and
-    !| `n_pooled_residuals` from a prior call of that routine, so only the `M` selection is compared.
-    pure subroutine determine_bin_count_occupancy_exhaustive(&
-            pooled_residuals,&
-            n_residuals,&
-            n_pooled_residuals,&
-            shared_residual_range_low,&
-            shared_residual_range_high,&
-            selected_n_bins,&
-            occupancy_failed,&
-            min_bin_occupancy,&
-            mean_bin_occupancy,&
-            max_bin_occupancy,&
-            m_min,&
-            m_max,&
-            min_residuals_per_bin,&
-            ierr&
-        )
-        integer(int32), intent(in) :: n_residuals
-            !! Number of pooled residuals
-        real(real64), dimension(n_residuals), intent(in) :: pooled_residuals
-            !! Pooled signed residuals for one neighborhood, across all its neighbors and all studies
-            !! NaN is permitted for this value.
-        integer(int32), intent(in) :: n_pooled_residuals
-            !! Count of non-NaN pooled residuals (N_j), from a prior
-            !! [[tox_data_integration_js_comp_test_binning_impl(module):determine_bin_count_occupancy_impl(interface)]]
-            !! call
-            !! The minimum valid value is `0_int32`.
-            !! The maximum valid value is `n_residuals`.
-        real(real64), intent(in) :: shared_residual_range_low
-            !! Lower bound of the histogram range (R_low), from a prior
-            !! [[tox_data_integration_js_comp_test_binning_impl(module):determine_bin_count_occupancy_impl(interface)]]
-            !! call
-        real(real64), intent(in) :: shared_residual_range_high
-            !! Upper bound of the histogram range (R_high), from the same prior call as
-            !! `shared_residual_range_low`
-            !! The minimum valid value is `shared_residual_range_low`.
-        integer(int32), intent(out) :: selected_n_bins
-            !! The largest bin count in [m_min, m_max] whose pooled histogram has every bin at or
-            !! above min_residuals_per_bin, found by exhaustive search; m_min when occupancy_failed
-        logical(c_bool), intent(out) :: occupancy_failed
-            !! `.true.` iff no candidate bin count in [m_min, m_max] satisfies the occupancy criterion
-        integer(int32), intent(out) :: min_bin_occupancy
-            !! Minimum bin count at selected_n_bins; 0 when occupancy_failed
-        real(real64), intent(out) :: mean_bin_occupancy
-            !! Mean bin count at selected_n_bins; 0 when occupancy_failed
-        integer(int32), intent(out) :: max_bin_occupancy
-            !! Maximum bin count at selected_n_bins; 0 when occupancy_failed
-        integer(int32), intent(in), optional :: m_min
-            !! Smallest candidate bin count tested (M_min)
-            !! The minimum valid value is `1_int32`.
-            !! The maximum valid value is `MAX_N_BINS`.
-            !! The default value is `3_int32`.
-        integer(int32), intent(in), optional :: m_max
-            !! Largest candidate bin count tested (M_max); raised to `m_min` if smaller
-            !! The minimum valid value is `1_int32`.
-            !! The maximum valid value is `MAX_N_BINS`.
-            !! The default value is `120_int32`.
-        integer(int32), intent(in), optional :: min_residuals_per_bin
-            !! Minimum number of pooled residuals every bin must reach for a candidate bin count to
-            !! be admissible (n_min)
-            !! The minimum valid value is `0_int32`.
-            !! The default value is `10_int32`.
-        integer(int32), intent(out) :: ierr
-            !! Error code; zero on success, non-zero on failure.
-        integer(int32), dimension(:), allocatable :: pooled_residuals_perm
-
-        call set_ok(ierr)
-#ifndef NO_INPUT_VALIDATION
-        call validate_dimension_size(n_residuals, ierr, arg_pos=2_int32)
-        call validate_in_range_int(n_pooled_residuals, ierr, arg_pos=3_int32, min=0_int32, max=n_residuals)
-        call validate_in_range_real(shared_residual_range_low, ierr, arg_pos=4_int32)
-        call validate_in_range_real(shared_residual_range_high, ierr, arg_pos=5_int32, min=shared_residual_range_low)
-        call validate_in_range_int(m_min, ierr, arg_pos=11_int32, min=1_int32, max=MAX_N_BINS)
-        call validate_in_range_int(m_max, ierr, arg_pos=12_int32, min=1_int32, max=MAX_N_BINS)
-        call validate_in_range_int(min_residuals_per_bin, ierr, arg_pos=13_int32, min=0_int32)
-        call validate_all_in_range_real(pooled_residuals, n_residuals, ierr, arg_pos=1_int32, allow_nan=.true._c_bool)
-        if (is_err(ierr)) return
-#endif
-
-        M_ALLOCATE(pooled_residuals_perm(n_residuals))
-        call init_perm(pooled_residuals_perm)
-        call sort_array_heapsort(pooled_residuals, pooled_residuals_perm)
-
-        call determine_bin_count_occupancy_exhaustive_impl(&
-            pooled_residuals = pooled_residuals,&
-            pooled_residuals_perm = pooled_residuals_perm,&
-            n_residuals = n_residuals,&
-            n_pooled_residuals = n_pooled_residuals,&
-            shared_residual_range_low = shared_residual_range_low,&
-            shared_residual_range_high = shared_residual_range_high,&
-            selected_n_bins = selected_n_bins,&
-            occupancy_failed = occupancy_failed,&
-            min_bin_occupancy = min_bin_occupancy,&
-            mean_bin_occupancy = mean_bin_occupancy,&
-            max_bin_occupancy = max_bin_occupancy,&
-            m_min = m_min,&
-            m_max = m_max,&
-            min_residuals_per_bin = min_residuals_per_bin&
-        )
-    end subroutine determine_bin_count_occupancy_exhaustive
-
-    !> summary: Validates its inputs, then calls [[tox_data_integration_js_comp_test_binning_impl(module):determine_bin_count_occupancy_exhaustive_impl]] with what you supply. The expert entry point: it allocates nothing and prepares nothing; [[tox_data_integration_js_comp_test_binning(module):determine_bin_count_occupancy_exhaustive]] does both.
-    !| Tests every candidate bin count `M` in `[m_min, m_max]` and keeps the largest one whose
-    !| pooled histogram satisfies the occupancy criterion. A reference for validating
-    !| [[tox_data_integration_js_comp_test_binning_impl(module):determine_bin_count_occupancy_impl(interface)]],
-    !| whose faster search could in principle miss a larger admissible `M`. Takes the range and
-    !| `n_pooled_residuals` from a prior call of that routine, so only the `M` selection is compared.
-    pure subroutine determine_bin_count_occupancy_exhaustive_expert(&
-            pooled_residuals,&
-            pooled_residuals_perm,&
-            n_residuals,&
-            n_pooled_residuals,&
-            shared_residual_range_low,&
-            shared_residual_range_high,&
-            selected_n_bins,&
-            occupancy_failed,&
-            min_bin_occupancy,&
-            mean_bin_occupancy,&
-            max_bin_occupancy,&
-            m_min,&
-            m_max,&
-            min_residuals_per_bin,&
-            ierr&
-        )
-        integer(int32), intent(in) :: n_residuals
-            !! Number of pooled residuals
-        real(real64), dimension(n_residuals), intent(in) :: pooled_residuals
-            !! Pooled signed residuals for one neighborhood, across all its neighbors and all studies
-            !! NaN is permitted for this value.
-        integer(int32), dimension(n_residuals), intent(in) :: pooled_residuals_perm
-            !! Sorting permutation for `pooled_residuals`, ascending, NaN last
-            !! The minimum valid value is `1_int32`.
-            !! The maximum valid value is `n_residuals`.
-        integer(int32), intent(in) :: n_pooled_residuals
-            !! Count of non-NaN pooled residuals (N_j), from a prior
-            !! [[tox_data_integration_js_comp_test_binning_impl(module):determine_bin_count_occupancy_impl(interface)]]
-            !! call
-            !! The minimum valid value is `0_int32`.
-            !! The maximum valid value is `n_residuals`.
-        real(real64), intent(in) :: shared_residual_range_low
-            !! Lower bound of the histogram range (R_low), from a prior
-            !! [[tox_data_integration_js_comp_test_binning_impl(module):determine_bin_count_occupancy_impl(interface)]]
-            !! call
-        real(real64), intent(in) :: shared_residual_range_high
-            !! Upper bound of the histogram range (R_high), from the same prior call as
-            !! `shared_residual_range_low`
-            !! The minimum valid value is `shared_residual_range_low`.
-        integer(int32), intent(out) :: selected_n_bins
-            !! The largest bin count in [m_min, m_max] whose pooled histogram has every bin at or
-            !! above min_residuals_per_bin, found by exhaustive search; m_min when occupancy_failed
-        logical(c_bool), intent(out) :: occupancy_failed
-            !! `.true.` iff no candidate bin count in [m_min, m_max] satisfies the occupancy criterion
-        integer(int32), intent(out) :: min_bin_occupancy
-            !! Minimum bin count at selected_n_bins; 0 when occupancy_failed
-        real(real64), intent(out) :: mean_bin_occupancy
-            !! Mean bin count at selected_n_bins; 0 when occupancy_failed
-        integer(int32), intent(out) :: max_bin_occupancy
-            !! Maximum bin count at selected_n_bins; 0 when occupancy_failed
-        integer(int32), intent(in), optional :: m_min
-            !! Smallest candidate bin count tested (M_min)
-            !! The minimum valid value is `1_int32`.
-            !! The maximum valid value is `MAX_N_BINS`.
-            !! The default value is `3_int32`.
-        integer(int32), intent(in), optional :: m_max
-            !! Largest candidate bin count tested (M_max); raised to `m_min` if smaller
-            !! The minimum valid value is `1_int32`.
-            !! The maximum valid value is `MAX_N_BINS`.
-            !! The default value is `120_int32`.
-        integer(int32), intent(in), optional :: min_residuals_per_bin
-            !! Minimum number of pooled residuals every bin must reach for a candidate bin count to
-            !! be admissible (n_min)
-            !! The minimum valid value is `0_int32`.
-            !! The default value is `10_int32`.
-        integer(int32), intent(out) :: ierr
-            !! Error code; zero on success, non-zero on failure.
-
-        call set_ok(ierr)
-#ifndef NO_INPUT_VALIDATION
-        call validate_dimension_size(n_residuals, ierr, arg_pos=3_int32)
-        call validate_in_range_int(n_pooled_residuals, ierr, arg_pos=4_int32, min=0_int32, max=n_residuals)
-        call validate_in_range_real(shared_residual_range_low, ierr, arg_pos=5_int32)
-        call validate_in_range_real(shared_residual_range_high, ierr, arg_pos=6_int32, min=shared_residual_range_low)
-        call validate_in_range_int(m_min, ierr, arg_pos=12_int32, min=1_int32, max=MAX_N_BINS)
-        call validate_in_range_int(m_max, ierr, arg_pos=13_int32, min=1_int32, max=MAX_N_BINS)
-        call validate_in_range_int(min_residuals_per_bin, ierr, arg_pos=14_int32, min=0_int32)
-        call validate_all_in_range_real(pooled_residuals, n_residuals, ierr, arg_pos=1_int32, allow_nan=.true._c_bool)
-        call validate_all_in_range_int(pooled_residuals_perm, n_residuals, ierr, arg_pos=2_int32, min=1_int32, max=n_residuals)
-        if (is_err(ierr)) return
-#endif
-
-        call determine_bin_count_occupancy_exhaustive_impl(&
-            pooled_residuals = pooled_residuals,&
-            pooled_residuals_perm = pooled_residuals_perm,&
-            n_residuals = n_residuals,&
-            n_pooled_residuals = n_pooled_residuals,&
-            shared_residual_range_low = shared_residual_range_low,&
-            shared_residual_range_high = shared_residual_range_high,&
-            selected_n_bins = selected_n_bins,&
-            occupancy_failed = occupancy_failed,&
-            min_bin_occupancy = min_bin_occupancy,&
-            mean_bin_occupancy = mean_bin_occupancy,&
-            max_bin_occupancy = max_bin_occupancy,&
-            m_min = m_min,&
-            m_max = m_max,&
-            min_residuals_per_bin = min_residuals_per_bin&
-        )
-    end subroutine determine_bin_count_occupancy_exhaustive_expert
 
     !> summary: Validates its inputs, prepares what [[tox_data_integration_js_comp_test_binning_impl(module):determine_bin_count_stone_impl]] needs, then calls it. The entry point to reach for first; see [[tox_data_integration_js_comp_test_binning(module):determine_bin_count_stone_expert]] to prepare it yourself.
     !| Chooses the number of equal-width histogram bins for one neighborhood's pooled residuals by

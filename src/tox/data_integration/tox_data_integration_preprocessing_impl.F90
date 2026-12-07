@@ -520,7 +520,7 @@ contains
     !| [[tox_data_integration_js_comp_test_run_impl(module):run_js_comp_test_impl(interface)]] and
     !| [[tox_data_integration_js_comp_test_fixed_k_search_impl(module):run_js_comp_test_parameter_search_impl(interface)]]
     !| feed to the bin-count search, so a caller can pass the same input to
-    !| [[tox_data_integration_js_comp_test_binning_impl(module):determine_bin_count_occupancy_exhaustive_impl(interface)]]
+    !| [[tox_data_integration_js_comp_test_binning_impl(module):determine_bin_count_occupancy_exhaustive(subroutine)]]
     !| on real data.
     pure subroutine gather_pooled_neighborhood_residuals_impl(residuals, max_n_reps_all_studies, max_n_genes_all_studies, &
                                                               n_neighbors, n_studies, neighborhood_indices_point, &
@@ -903,7 +903,7 @@ contains
     !| n_studies` entries (entry `(s - 1)*G + g` is gene `g` of study `s`) and sorted ascending; NaN
     !| means take no part. A neighborhood is a contiguous run `a..b` of that order
     !| (`pooled_neighborhood_range`, the input of
-    !| [[tox_data_integration_js_comp_test_search_impl(module):check_neighborhood_overlaps_impl(interface)]]),
+    !| [[tox_data_integration_js_comp_test_search_impl(module):check_neighborhood_overlaps(subroutine)]]),
     !| and its per-study counts `n_neighbors_per_point` add up to `b - a + 1`.
     !|
     !| **Growth** around the reference point `x_star` (the mean at the seed position): entries join
