@@ -112,7 +112,7 @@
 #define M_DELTA_MAX_THRESHOLD_DEFAULT 0.10_real64
 #define M_DELTA_EPSILON_DEFAULT 1.0e-10_real64
 #define M_DELTA_MIN_CONSECUTIVE_TRANSITIONS_DEFAULT 2_int32
-! Default of `delta_abs_tolerance` (check_effect_size_plateau_condition_impl, both parameter
+! Default of `delta_abs_tolerance` (check_effect_size_plateau_condition, both parameter
 ! searches and the study-label Permutation-Test): changes of a study's JSD up to 0.0001 count as no
 ! change, so a JSD near 0 does not turn tiny absolute changes into large relative ones.
 #define M_DELTA_ABS_TOLERANCE_DEFAULT 0.0001_real64
@@ -124,6 +124,6 @@
 #define M_LOWER_RESIDUAL_RANGE_QUANTILE_ORDER_DOC Must not exceed upper_residual_range_quantile; otherwise the call fails with invalid input reported on upper_residual_range_quantile.
 
 ! The meaning of `delta_abs_tolerance`, one doc sentence for every routine that takes it
-! (check_effect_size_plateau_condition_impl, both parameter searches and the four study-label
+! (check_effect_size_plateau_condition, both parameter searches and the four study-label
 ! Permutation-Test routines), written once. It names no default: the generated docs show it.
 #define M_DELTA_ABS_TOLERANCE_DOC Changes of the JSD of a study up to this absolute amount always count as no change; above it the relative thresholds apply (0: purely relative change).

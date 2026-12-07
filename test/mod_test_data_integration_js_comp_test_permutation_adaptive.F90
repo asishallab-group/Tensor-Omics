@@ -20,13 +20,17 @@ module mod_test_data_integration_js_comp_test_permutation_adaptive
                                                                            run_js_comp_test_adaptive_permutation_impl
 
     use mod_test_data_integration_js_comp_test_permutation_common, only: make_expression, reference_means_residuals, &
-                                                                         assert_equal_array_real_nan_exact, &
                                                                          reference_adaptive, &
                                                                          reference_adaptive_search, &
                                                                          redraw_assignments, identity, &
                                                                          equal_and_not_nan, K_START, N_NULL_P_VALUES, &
                                                                          K_STEP, K_MAX, MIN_NULL_ABOVE_MINIMUM, &
-                                                                         option_set_t
+                                                                         option_set_t, &
+                                                                         REPS_4_4, REPS_4_4_4, REPS_5_4_4, &
+                                                                         REPS_5_5_5, REPS_6_5_4, NOISE_SD_05_08, &
+                                                                         NOISE_SD_05_05_05, NOISE_SD_05_05_06, NOISE_SD_05_05_20, &
+                                                                         ASSIGN_HALVES_SWAPPED_8, ASSIGN_PAIRS_SHUFFLED_8, &
+                                                                         ASSIGN_REPEATED_9_12
 
     implicit none
 
@@ -652,7 +656,7 @@ contains
         real(real64) :: reference(3), result(3)
         integer(int32) :: ierr, n_points_reference, used_ks, used_kst, used_km, n_points, n_samples
 
-        call make_expression(300_int32, [6_int32, 5_int32, 4_int32], [0.5_real64, 0.5_real64, 0.5_real64], 12_int32, &
+        call make_expression(300_int32, REPS_6_5_4, NOISE_SD_05_05_05, 12_int32, &
                              expression)
         expression(:, 7, 2) = ieee_value(1.0_real64, ieee_quiet_nan)
         n_samples = 15_int32
@@ -663,8 +667,7 @@ contains
                                                             identity(n_samples), K_START, K_STEP, K_MAX, result, used_ks, &
                                                             used_kst, used_km, n_points, ierr=ierr)
         call assert_equal_int(get_err_code(ierr), ERR_OK, name//"ierr")
-        call assert_equal_array_real_nan_exact(result, reference, size(reference, kind=int32), name//"identity equals the plain pipeline exactly")
-        call assert_no_nan_real(result, 3_int32, name//"no NaN")
+        call assert_identical_array_real(result, reference, size(reference, kind=int32), name//"identity equals the plain pipeline exactly")
         call assert_equal_int(n_points, n_points_reference, name//"n_points")
         call assert_equal_int(used_ks, K_START, name//"used_k_start")
         call assert_equal_int(used_kst, K_STEP, name//"used_k_step")
@@ -682,23 +685,23 @@ contains
         real(real64) :: observed(2), swapped(2), permuted(2)
         integer(int32) :: ierr
 
-        call make_expression(200_int32, [4_int32, 4_int32], [0.5_real64, 0.8_real64], 23_int32, expression)
+        call make_expression(200_int32, REPS_4_4, NOISE_SD_05_08, 23_int32, expression)
         call adaptive_on_assignment(expression, identity(8_int32), observed, ierr, divergence_mode=MODE_DIVERGENCE_SYMMETRIC)
         call assert_equal_int(get_err_code(ierr), ERR_OK, name//"observed ierr")
-        call adaptive_on_assignment(expression, [5_int32, 6_int32, 7_int32, 8_int32, 1_int32, 2_int32, 3_int32, 4_int32], &
+        call adaptive_on_assignment(expression, ASSIGN_HALVES_SWAPPED_8, &
                                     swapped, ierr, divergence_mode=MODE_DIVERGENCE_SYMMETRIC)
         call assert_equal_int(get_err_code(ierr), ERR_OK, name//"swapped ierr")
         call assert_true(observed(1) /= observed(2), name//"the two studies differ")
         call assert_true(swapped(1) == observed(2), name//"J1' == J2")
         call assert_true(swapped(2) == observed(1), name//"J2' == J1")
 
-        call make_expression(200_int32, [4_int32, 4_int32], [0.5_real64, 0.8_real64], 24_int32, expression, dyadic=.true._c_bool)
+        call make_expression(200_int32, REPS_4_4, NOISE_SD_05_08, 24_int32, expression, dyadic=.true._c_bool)
         call adaptive_on_assignment(expression, identity(8_int32), observed, ierr)
         call assert_equal_int(get_err_code(ierr), ERR_OK, name//"dyadic observed ierr")
-        call adaptive_on_assignment(expression, [2_int32, 4_int32, 1_int32, 3_int32, 6_int32, 5_int32, 8_int32, 7_int32], &
+        call adaptive_on_assignment(expression, ASSIGN_PAIRS_SHUFFLED_8, &
                                     permuted, ierr)
         call assert_equal_int(get_err_code(ierr), ERR_OK, name//"permuted ierr")
-        call assert_equal_array_real_nan_exact(permuted, observed, size(observed, kind=int32), name//"within-study reorder keeps the values")
+        call assert_identical_array_real(permuted, observed, size(observed, kind=int32), name//"within-study reorder keeps the values")
     end subroutine test_adaptive_swap_and_within_study_permutation
 
     !> Invalid inputs of the adaptive assignment run, and a construction with no neighborhood
@@ -716,7 +719,7 @@ contains
         real(real64) :: result(3), observed(3), p(3), null(2, 3)
         integer(int32) :: ierr, used_ks, used_kst, used_km, n_points, cap, top_k, search_cap, max_nn, status, n_failed
 
-        call make_expression(300_int32, [4_int32, 4_int32, 4_int32], [0.5_real64, 0.5_real64, 0.5_real64], 32_int32, &
+        call make_expression(300_int32, REPS_4_4_4, NOISE_SD_05_05_05, 32_int32, &
                              expression)
         empty_study = expression
         empty_study(:, :, 3) = ieee_value(1.0_real64, ieee_quiet_nan)
@@ -753,8 +756,7 @@ contains
         call assert_err(ierr, ERR_INVALID_INPUT, name//"no neighborhood built", arg_pos=0_int32)
         call assert_equal_int(n_points, 0_int32, name//"n_points 0")
         ! Plain wrapper: a repeated value.
-        call adaptive_on_assignment(expression, [1_int32, 2_int32, 3_int32, 4_int32, 5_int32, 6_int32, 7_int32, 8_int32, &
-                                                 9_int32, 9_int32, 11_int32, 12_int32], result, ierr)
+        call adaptive_on_assignment(expression, ASSIGN_REPEATED_9_12, result, ierr)
         call assert_err(ierr, ERR_INVALID_INPUT, name//"wrapper: repeated value", arg_pos=6_int32)
 
         ! A construction status other than ok, with the neighborhood count within the capacity.
@@ -789,10 +791,10 @@ contains
         character(*), parameter :: name = "test_adaptive_label_test_reproducible_rows_match_assignment_run: "
         integer(int32), parameter :: n = 5_int32, seed = 8_int32
         real(real64), allocatable :: expression(:, :, :)
-        real(real64) :: observed(3), p(3), null(n, 3), observed2(3), p2(3), null2(n, 3), row(3)
+        real(real64) :: observed(3), p(3), null(n, 3), observed2(3), p2(3), null2(n, 3), row(3), null_row(3)
         integer(int32) :: ierr, n_failed, n_failed2, assignments(15, n), i
 
-        call make_expression(300_int32, [6_int32, 5_int32, 4_int32], [0.5_real64, 0.5_real64, 0.5_real64], 42_int32, &
+        call make_expression(300_int32, REPS_6_5_4, NOISE_SD_05_05_05, 42_int32, &
                              expression)
         call run_js_comp_test_adaptive_permutation(3_int32, 300_int32, 6_int32, expression, K_START, K_STEP, &
                                                    K_MAX, n, observed, p, null, n_failed, random_seed=seed, &
@@ -802,9 +804,9 @@ contains
                                                    K_MAX, n, observed2, p2, null2, n_failed2, random_seed=seed, &
                                                    ierr=ierr)
         call assert_equal_int(get_err_code(ierr), ERR_OK, name//"second run ierr")
-        call assert_equal_array_real_nan_exact(p, p2, 3_int32, name//"reproducible p-values")
-        call assert_equal_array_real_nan_exact(observed, observed2, 3_int32, name//"reproducible observed values")
-        call assert_equal_array_real_nan_exact(reshape(null, [3*n]), reshape(null2, [3*n]), 3_int32*n, &
+        call assert_identical_array_real(p, p2, 3_int32, name//"reproducible p-values")
+        call assert_identical_array_real(observed, observed2, 3_int32, name//"reproducible observed values")
+        call assert_identical_array_real(null, null2, 3_int32*n, &
                                                name//"reproducible null rows")
         call assert_equal_int(n_failed, 0_int32, name//"no failed permutation")
         ! The p-values recounted from the null rows (no failed permutation, so n valid rows).
@@ -814,12 +816,13 @@ contains
         end do
 
         call adaptive_on_assignment(expression, identity(15_int32), row, ierr)
-        call assert_equal_array_real_nan_exact(observed, row, size(row, kind=int32), name//"observed is assignment run on the identity")
+        call assert_identical_array_real(observed, row, size(row, kind=int32), name//"observed is assignment run on the identity")
         call redraw_assignments(seed, 15_int32, n, assignments)
         do i = 1, n
             call adaptive_on_assignment(expression, assignments(:, i), row, ierr)
             call assert_equal_int(get_err_code(ierr), ERR_OK, name//"assignment run ierr")
-            call assert_equal_array_real_nan_exact([null(i, :)], row, size(row, kind=int32), &
+            null_row = null(i, :)
+            call assert_identical_array_real(null_row, row, size(row, kind=int32), &
                                                    name//"row equals assignment run on the drawn assignment")
         end do
     end subroutine test_adaptive_label_test_reproducible_rows_match_assignment_run
@@ -835,7 +838,7 @@ contains
         p_min = 1.0_real64/real(n + 1, real64)
         n_above = 0_int32
         do i_round = 1, 4
-            call make_expression(300_int32, [5_int32, 5_int32, 5_int32], [0.5_real64, 0.5_real64, 0.5_real64], &
+            call make_expression(300_int32, REPS_5_5_5, NOISE_SD_05_05_05, &
                                  200_int32 + i_round, expression)
             call run_js_comp_test_adaptive_permutation(3_int32, 300_int32, 5_int32, expression, K_START, &
                                                        K_STEP, K_MAX, n, observed, p, null, n_failed, &
@@ -847,7 +850,7 @@ contains
         call assert_true(n_above >= MIN_NULL_ABOVE_MINIMUM, name//"null p-values mostly above the minimum (got "// &
                          n_above//" of "//N_NULL_P_VALUES//")")
 
-        call make_expression(300_int32, [5_int32, 5_int32, 5_int32], [0.5_real64, 0.5_real64, 2.0_real64], 209_int32, &
+        call make_expression(300_int32, REPS_5_5_5, NOISE_SD_05_05_20, 209_int32, &
                              expression)
         call run_js_comp_test_adaptive_permutation(3_int32, 300_int32, 5_int32, expression, K_START, K_STEP, &
                                                    K_MAX, n, observed, p, null, n_failed, random_seed=5_int32, &
@@ -861,11 +864,11 @@ contains
     subroutine test_adaptive_rerun_parameter_search()
         character(*), parameter :: name = "test_adaptive_rerun_parameter_search: "
         real(real64), allocatable :: expression(:, :, :), gene_means(:, :), residuals(:, :, :)
-        real(real64) :: reference(3), result(3), observed(3), p(3), null(1, 3), null4(4, 3), row(3)
+        real(real64) :: reference(3), result(3), observed(3), p(3), null(1, 3), null4(4, 3), row(3), null_row(3)
         integer(int32) :: ierr, used_ks, used_kst, used_km, n_points, ks, kst, km, n_points_reference, n_failed, i
         integer(int32) :: assignments(13, 4)
 
-        call make_expression(300_int32, [5_int32, 4_int32, 4_int32], [0.5_real64, 0.5_real64, 0.6_real64], 52_int32, &
+        call make_expression(300_int32, REPS_5_4_4, NOISE_SD_05_05_06, 52_int32, &
                              expression)
         call reference_means_residuals(expression, gene_means, residuals)
         call reference_adaptive_search(gene_means, residuals, 20_int32, ks, kst, km)
@@ -882,7 +885,7 @@ contains
         call assert_equal_int(used_kst, kst, name//"used_k_step is the search's")
         call assert_equal_int(used_km, km, name//"used_k_max is the search's")
         call assert_equal_int(n_points, n_points_reference, name//"n_points")
-        call assert_equal_array_real_nan_exact(result, reference, size(reference, kind=int32), name//"rerun equals search + construction + run")
+        call assert_identical_array_real(result, reference, size(reference, kind=int32), name//"rerun equals search + construction + run")
 
         call run_js_comp_test_adaptive_on_sample_assignment(3_int32, 300_int32, 5_int32, expression, 13_int32, &
                                                             identity(13_int32), K_START, K_STEP, K_MAX, result, used_ks, &
@@ -905,7 +908,7 @@ contains
                                                    rerun_parameter_search=.true._c_bool, &
                                                    n_bootstraps=20_int32, ierr=ierr)
         call assert_equal_int(get_err_code(ierr), ERR_OK, name//"label test with rerun ierr")
-        call assert_equal_array_real_nan_exact(observed, result, size(result, kind=int32), name//"label test with rerun: observed value")
+        call assert_identical_array_real(observed, result, size(result, kind=int32), name//"label test with rerun: observed value")
 
         ! The null rows of the shuffled data sets, each of which reruns the search: row i is assignment run with the rerun on
         ! the i-th drawn assignment (seed 5, the same bootstrap seed), or all NaN when that run is invalid input.
@@ -921,7 +924,8 @@ contains
                                                                 rerun_parameter_search=.true._c_bool, &
                                                                 n_bootstraps=20_int32, ierr=ierr)
             if (get_err_code(ierr) == ERR_OK) then
-                call assert_equal_array_real_nan_exact([null4(i, :)], row, size(row, kind=int32), &
+                null_row = null4(i, :)
+                call assert_identical_array_real(null_row, row, size(row, kind=int32), &
                                                        name//"null row equals assignment run with the rerun")
             else
                 call assert_err(ierr, ERR_INVALID_INPUT, name//"a failing assignment run run is invalid input")
@@ -940,7 +944,7 @@ contains
         real(real64) :: observed(3), p(3), reference(3)
         integer(int32) :: ierr, n_failed, max_p, top_k, n_points
 
-        call make_expression(300_int32, [4_int32, 4_int32, 4_int32], [0.5_real64, 0.5_real64, 0.5_real64], 61_int32, &
+        call make_expression(300_int32, REPS_4_4_4, NOISE_SD_05_05_05, 61_int32, &
                              expression)
         allocate (null(0, 3))
         call calc_adaptive_js_comp_test_permutation_bounds(300_int32, 3_int32, K_START, max_n_points_candidate=max_p, &
@@ -951,7 +955,7 @@ contains
         call assert_true(all(ieee_is_nan(p)), name//"adaptive p-values NaN")
         call reference_adaptive(expression, K_START, K_STEP, K_MAX, reference, n_points, ierr)
         call assert_equal_int(get_err_code(ierr), ERR_OK, name//"adaptive reference ierr")
-        call assert_equal_array_real_nan_exact(observed, reference, size(reference, kind=int32), name//"adaptive observed")
+        call assert_identical_array_real(observed, reference, size(reference, kind=int32), name//"adaptive observed")
     end subroutine test_adaptive_label_test_zero_permutations_direct_call
 
     !> Failed permutations, a natural case: every study has 2 of its 5 samples shifted by +20, so
@@ -964,12 +968,12 @@ contains
         character(*), parameter :: name = "test_adaptive_label_test_failed_permutations_bookkeeping: "
         integer(int32), parameter :: n = 19_int32
         real(real64), allocatable :: expression(:, :, :)
-        real(real64) :: observed(3), p(3), null(n, 3), expected, row(3)
+        real(real64) :: observed(3), p(3), null(n, 3), expected, row(3), null_row(3)
         integer(int32) :: ierr, n_failed, i_study, n_valid, n_at_least, i, assignments(15, n), i_seed
         logical(c_bool) :: is_failed(n), found
         real(real64) :: null_one(1, 3)
 
-        call make_expression(300_int32, [5_int32, 5_int32, 5_int32], [0.5_real64, 0.5_real64, 0.5_real64], 71_int32, &
+        call make_expression(300_int32, REPS_5_5_5, NOISE_SD_05_05_05, 71_int32, &
                              expression)
         expression(1:2, :, :) = expression(1:2, :, :) + 20.0_real64
         call run_js_comp_test_adaptive_permutation(3_int32, 300_int32, 5_int32, expression, K_START, K_STEP, &
@@ -991,7 +995,8 @@ contains
             if (is_failed(i)) then
                 call assert_err(ierr, ERR_INVALID_INPUT, name//"failed row: assignment run rejects the assignment")
             else
-                call assert_equal_array_real_nan_exact([null(i, :)], row, size(row, kind=int32), &
+                null_row = null(i, :)
+                call assert_identical_array_real(null_row, row, size(row, kind=int32), &
                                                        name//"valid row equals assignment run")
             end if
         end do
@@ -1029,7 +1034,7 @@ contains
         real(real64) :: observed(3), p(3), null(2, 3)
         integer(int32) :: ierr, n_failed, max_p, top_k, search_cap
 
-        call make_expression(300_int32, [4_int32, 4_int32, 4_int32], [0.5_real64, 0.5_real64, 0.5_real64], 81_int32, &
+        call make_expression(300_int32, REPS_4_4_4, NOISE_SD_05_05_05, 81_int32, &
                              expression)
         empty_study = expression
         empty_study(:, :, 1) = ieee_value(1.0_real64, ieee_quiet_nan)
@@ -1069,7 +1074,7 @@ contains
         integer(int32) :: ierr, i_case, used_ks, used_kst, used_km, n_points, n_failed
 
         labels = [character(len=24) :: "tau", "mad_distance_factor", "max_pooled_residuals"]
-        call make_expression(300_int32, [6_int32, 5_int32, 4_int32], [0.5_real64, 0.5_real64, 0.5_real64], 41_int32, &
+        call make_expression(300_int32, REPS_6_5_4, NOISE_SD_05_05_05, 41_int32, &
                              expression)
         call reference_adaptive(expression, K_START, K_STEP, K_MAX, baseline, n_points, ierr, options=no_options)
         call assert_equal_int(get_err_code(ierr), ERR_OK, name//"baseline ierr")

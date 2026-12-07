@@ -35,6 +35,29 @@ module mod_test_data_integration_js_comp_test_permutation_common
     ! The fixed parameters every k-NN test uses, and the adaptive growth knobs.
     integer(int32), parameter :: N_POINTS_KNN = 10_int32, N_NEIGHBORS_KNN = 30_int32
     integer(int32), parameter :: K_START = 30_int32, K_STEP = 10_int32, K_MAX = 90_int32
+    ! Replicates per study and noise SDs of the generated expression data (`make_expression`), named by their
+    ! values: `REPS_5_4_4` = 5, 4 and 4 samples, `NOISE_SD_05_05_06` = SDs 0.5, 0.5 and 0.6.
+    integer(int32), parameter :: REPS_4_4(2) = [4_int32, 4_int32], REPS_5_4(2) = [5_int32, 4_int32], &
+                                 REPS_5_5(2) = [5_int32, 5_int32]
+    integer(int32), parameter :: REPS_4_4_4(3) = [4_int32, 4_int32, 4_int32], REPS_5_4_4(3) = [5_int32, 4_int32, 4_int32], &
+                                 REPS_5_5_5(3) = [5_int32, 5_int32, 5_int32], REPS_6_5_4(3) = [6_int32, 5_int32, 4_int32]
+    real(real64), parameter :: NOISE_SD_05_05(2) = [0.5_real64, 0.5_real64], NOISE_SD_05_08(2) = [0.5_real64, 0.8_real64]
+    real(real64), parameter :: NOISE_SD_05_05_05(3) = [0.5_real64, 0.5_real64, 0.5_real64], &
+                               NOISE_SD_05_05_06(3) = [0.5_real64, 0.5_real64, 0.6_real64], &
+                               NOISE_SD_05_05_20(3) = [0.5_real64, 0.5_real64, 2.0_real64]
+    ! Sample assignments of the wrapper tests: valid ones for 8 samples, and 12-sample ones the wrapper must reject
+    ! (a repeated value, a 0, a value 9 twice).
+    integer(int32), parameter :: ASSIGN_HALVES_SWAPPED_8(8) = [5_int32, 6_int32, 7_int32, 8_int32, &
+                                                               1_int32, 2_int32, 3_int32, 4_int32]
+    integer(int32), parameter :: ASSIGN_SHUFFLED_8(8) = [3_int32, 1_int32, 4_int32, 2_int32, 8_int32, 7_int32, 6_int32, 5_int32]
+    integer(int32), parameter :: ASSIGN_PAIRS_SHUFFLED_8(8) = [2_int32, 4_int32, 1_int32, 3_int32, &
+                                                                6_int32, 5_int32, 8_int32, 7_int32]
+    integer(int32), parameter :: ASSIGN_REPEATED_12(12) = [1_int32, 1_int32, 3_int32, 4_int32, 5_int32, 6_int32, 7_int32, 8_int32, &
+                                                           9_int32, 10_int32, 11_int32, 12_int32]
+    integer(int32), parameter :: ASSIGN_ZERO_12(12) = [0_int32, 2_int32, 3_int32, 4_int32, 5_int32, 6_int32, 7_int32, 8_int32, &
+                                                       9_int32, 10_int32, 11_int32, 12_int32]
+    integer(int32), parameter :: ASSIGN_REPEATED_9_12(12) = [1_int32, 2_int32, 3_int32, 4_int32, 5_int32, 6_int32, 7_int32, &
+                                                             8_int32, 9_int32, 9_int32, 11_int32, 12_int32]
     ! The null/batch tests: 4 null data sets of 3 studies give 12 p-values over n = 19 permutations.
     ! Under the null each p-value is uniform on {1/20, ..., 20/20}, so it sits at the minimum 1/20
     ! with probability 1/20, and the number at the minimum is about Binomial(12, 0.05): at most 3
@@ -60,24 +83,6 @@ module mod_test_data_integration_js_comp_test_permutation_common
     end type option_set_t
 
 contains
-
-    !> assert_equal_array_real, but NaN-aware: a NaN in `a` must sit exactly where `b` has one, and
-    !| every other element must be exactly equal. assert_equal_array_real alone cannot check this,
-    !| because `abs(NaN - x) > tol` is false for any `x`.
-    subroutine assert_equal_array_real_nan_exact(a, b, n, msg)
-        integer(int32), intent(in) :: n
-            !! Number of elements in `a` and `b`
-        real(real64), intent(in) :: a(n)
-            !! Actual array, possibly containing NaN
-        real(real64), intent(in) :: b(n)
-            !! Expected array, possibly containing NaN
-        character(*), intent(in) :: msg
-            !! Assertion message prefix
-
-        call assert_equal_array_logical(logical(ieee_is_nan(a), c_bool), logical(ieee_is_nan(b), c_bool), n, &
-                                        msg//" (NaN positions)")
-        call assert_true(all(ieee_is_nan(a) .or. a == b), msg//" (non-NaN values)")
-    end subroutine assert_equal_array_real_nan_exact
 
     !> Get array of all available tests.
     function get_all_tests_js_comp_test_permutation_common() result(all_tests)
@@ -178,6 +183,7 @@ contains
             !! The binning options forwarded to run_js_comp_test (absent: all defaults)
         type(option_set_t) :: active
         real(real64), allocatable :: gene_means(:, :), residuals(:, :, :), x_star(:), range_low(:), range_high(:)
+        real(real64), allocatable :: flat_means(:)
         real(real64), allocatable :: mean_occ(:), pmfs(:, :, :), mean_pmf(:, :), js(:, :), weights(:, :)
         integer(int32), allocatable :: indices(:, :, :), ranges(:, :, :), n_bins(:), n_pooled(:), min_occ(:), max_occ(:)
         integer(int32), allocatable :: sturges(:), fd(:), counts(:, :, :), included(:, :), mean_counts(:, :)
@@ -191,7 +197,9 @@ contains
         n_genes = size(expression, 2, kind=int32)
         n_studies = size(expression, 3, kind=int32)
         allocate (x_star(n_points))
-        call pool_means(reshape(gene_means, [n_genes*n_studies]), n_genes*n_studies, n_points, n_pool, x_star, ierr)
+        allocate (flat_means(n_genes*n_studies))
+        flat_means = reshape(gene_means, shape(flat_means))
+        call pool_means(flat_means, n_genes*n_studies, n_points, n_pool, x_star, ierr)
         if (is_err(ierr)) return
         allocate (indices(n_neighbors, n_points, n_studies), ranges(2, n_points, n_studies), n_bins(n_points), &
                   n_pooled(n_points), min_occ(n_points), max_occ(n_points), sturges(n_points), fd(n_points), &
@@ -473,7 +481,7 @@ contains
     end function identity
 
     !> Test helper: `.true.` iff `a` and `b` have the same size and are equal element by element; any NaN makes
-    !| it `.false.` (unlike assert_equal_array_real_nan_exact, so a comparison of two failed results cannot pass).
+    !| it `.false.` (unlike assert_identical_array_real, so a comparison of two failed results cannot pass).
     pure logical function equal_and_not_nan(a, b)
         real(real64), intent(in) :: a(:)
             !! First array
@@ -492,7 +500,7 @@ contains
         real(real64), allocatable, intent(out) :: expression(:, :, :)
             !! The data
 
-        call make_expression(KNN_GRID_GENES, [5_int32, 4_int32, 4_int32], [0.5_real64, 0.5_real64, 0.6_real64], &
+        call make_expression(KNN_GRID_GENES, REPS_5_4_4, NOISE_SD_05_05_06, &
                              KNN_GRID_SEED, expression)
     end subroutine make_knn_grid_fixture
 
@@ -604,7 +612,7 @@ contains
         integer(int32) :: ierr, used_ks, used_kst, used_km, n_points, n_points_reference, n_failed, i_tol
         integer(int32) :: ks(2), kst(2), km(2), search_np(2), search_nn(2), used_np, used_nn, n_samples
 
-        call make_expression(300_int32, [5_int32, 4_int32, 4_int32], [0.5_real64, 0.5_real64, 0.6_real64], &
+        call make_expression(300_int32, REPS_5_4_4, NOISE_SD_05_05_06, &
                              ADAPTIVE_TOLERANCE_SEED, expression)
         call reference_means_residuals(expression, gene_means, residuals)
         do i_tol = 1, 2
@@ -665,8 +673,8 @@ contains
                                                        delta_max_threshold=tiny_threshold, &
                                                        delta_abs_tolerance=tolerances(i_tol), ierr=ierr)
             call assert_equal_int(get_err_code(ierr), ERR_OK, name//"k-NN assignment run ierr")
-            call assert_equal_array_int([used_np, used_nn], [search_np(i_tol), search_nn(i_tol)], 2_int32, &
-                                        name//"k-NN: used pair is the search's")
+            call assert_equal_int(used_np, search_np(i_tol), name//"k-NN: used pair is the search's (used_np)")
+            call assert_equal_int(used_nn, search_nn(i_tol), name//"k-NN: used pair is the search's (used_nn)")
             call assert_true(equal_and_not_nan(result, reference), name//"k-NN: equals search + run")
             call run_js_comp_test_permutation(3_int32, size(expression, 2, kind=int32), size(expression, 1, kind=int32), &
                                               expression, N_POINTS_KNN, N_NEIGHBORS_KNN, 1_int32, observed, p, null, &
@@ -696,7 +704,7 @@ contains
         real(real64) :: default_values(2)
         integer(int32) :: ierr, i_mode, used_np, used_nn, used_ks, used_kst, used_km, n_points, n_failed
 
-        call make_expression(300_int32, [5_int32, 4_int32], [0.5_real64, 0.8_real64], 91_int32, expression)
+        call make_expression(300_int32, REPS_5_4, NOISE_SD_05_08, 91_int32, expression)
         do i_mode = 1, 2
             call run_js_comp_test_on_sample_assignment(2_int32, 300_int32, 5_int32, expression, N_SAMPLES_K2, &
                                                        identity(N_SAMPLES_K2), N_POINTS_KNN, N_NEIGHBORS_KNN, &
@@ -787,7 +795,7 @@ contains
         integer(int32) :: ierr, i_mode, used_np, used_nn, used_ks, used_kst, used_km, n_points, n_points_reference
         integer(int32) :: n_failed, search_np(2), search_nn(2), ks(2), kst(2), km(2), n_admissible(2)
 
-        call make_expression(N_GENES_K2, [5_int32, 4_int32], [0.5_real64, 0.8_real64], KNN_DIVERGENCE_SEED, expression)
+        call make_expression(N_GENES_K2, REPS_5_4, NOISE_SD_05_08, KNN_DIVERGENCE_SEED, expression)
         call reference_means_residuals(expression, gene_means, residuals)
         do i_mode = 1, 2
             call reference_fixed_k_search(gene_means, residuals, 20_int32, search_np(i_mode), search_nn(i_mode), &
@@ -819,8 +827,8 @@ contains
                                                        delta_abs_tolerance=tolerance, divergence_mode=modes(i_mode), &
                                                        grid_points_factor=DIVERGENCE_GRID_FACTOR, ierr=ierr)
             call assert_equal_int(get_err_code(ierr), ERR_OK, name//"k-NN assignment run ierr")
-            call assert_equal_array_int([used_np, used_nn], [search_np(i_mode), search_nn(i_mode)], 2_int32, &
-                                        name//"k-NN: used pair is the search's with the same mode")
+            call assert_equal_int(used_np, search_np(i_mode), name//"k-NN: used pair is the search's with the same mode (used_np)")
+            call assert_equal_int(used_nn, search_nn(i_mode), name//"k-NN: used pair is the search's with the same mode (used_nn)")
             call reference_knn(expression, search_np(i_mode), search_nn(i_mode), reference, ierr, &
                                divergence_mode=modes(i_mode))
             call assert_equal_int(get_err_code(ierr), ERR_OK, name//"k-NN reference ierr")
@@ -836,7 +844,7 @@ contains
             call assert_true(equal_and_not_nan(observed, result), name//"k-NN whole test forwards the mode")
         end do
 
-        call make_expression(N_GENES_K2, [5_int32, 4_int32], [0.5_real64, 0.8_real64], ADAPTIVE_DIVERGENCE_SEED, expression)
+        call make_expression(N_GENES_K2, REPS_5_4, NOISE_SD_05_08, ADAPTIVE_DIVERGENCE_SEED, expression)
         call reference_means_residuals(expression, gene_means, residuals)
         do i_mode = 1, 2
             call reference_adaptive_search(gene_means, residuals, 20_int32, ks(i_mode), kst(i_mode), km(i_mode), &
@@ -871,8 +879,10 @@ contains
                                                                 min_neighbor_overlap=0.0_real64, &
                                                                 divergence_mode=modes(i_mode), ierr=ierr)
             call assert_equal_int(get_err_code(ierr), ERR_OK, name//"adaptive assignment run ierr")
-            call assert_equal_array_int([used_ks, used_kst, used_km], [ks(i_mode), kst(i_mode), km(i_mode)], 3_int32, &
-                                        name//"adaptive: used knobs are the search's with the same mode")
+            call assert_equal_int(used_ks, ks(i_mode), name//"adaptive: used knobs are the search's with the same mode (used_ks)")
+            call assert_equal_int(used_kst, kst(i_mode), &
+                                  name//"adaptive: used knobs are the search's with the same mode (used_kst)")
+            call assert_equal_int(used_km, km(i_mode), name//"adaptive: used knobs are the search's with the same mode (used_km)")
             call reference_adaptive(expression, ks(i_mode), kst(i_mode), km(i_mode), reference, n_points_reference, ierr, &
                                     divergence_mode=modes(i_mode))
             call assert_equal_int(get_err_code(ierr), ERR_OK, name//"adaptive reference ierr")
@@ -996,7 +1006,7 @@ contains
 
         p_min = 1.0_real64/real(n + 1, real64)
         do i_case = 1, 2
-            call make_expression(300_int32, [5_int32, 5_int32], noise(:, i_case), 300_int32 + i_case, expression)
+            call make_expression(300_int32, REPS_5_5, noise(:, i_case), 300_int32 + i_case, expression)
 
             call run_js_comp_test_permutation(2_int32, 300_int32, 5_int32, expression, N_POINTS_KNN, N_NEIGHBORS_KNN, n, &
                                               observed, p, null, n_failed, random_seed=i_case, ierr=ierr)
@@ -1096,7 +1106,7 @@ contains
         character(len=40) :: label
         integer(int32) :: ierr, i_case, used_np, used_nn, used_ks, used_kst, used_km, n_points, n_failed
 
-        call make_expression(300_int32, [6_int32, 5_int32, 4_int32], [0.5_real64, 0.5_real64, 0.5_real64], 41_int32, &
+        call make_expression(300_int32, REPS_6_5_4, NOISE_SD_05_05_05, 41_int32, &
                              expression)
         call binning_case(1_int32, occupancy_only, label)
         do i_case = 1, 7

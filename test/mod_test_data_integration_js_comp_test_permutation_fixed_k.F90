@@ -22,13 +22,18 @@ module mod_test_data_integration_js_comp_test_permutation_fixed_k
                                                                           run_js_comp_test_permutation_impl
 
     use mod_test_data_integration_js_comp_test_permutation_common, only: make_expression, reference_means_residuals, &
-                                                                         assert_equal_array_real_nan_exact, &
                                                                          reference_knn, reference_fixed_k_search, &
                                                                          redraw_assignments, identity, &
                                                                          equal_and_not_nan, make_knn_grid_fixture, &
                                                                          N_POINTS_KNN, N_NULL_P_VALUES, &
                                                                          KNN_GRID_GENES, N_NEIGHBORS_KNN, &
-                                                                         MIN_NULL_ABOVE_MINIMUM, KNN_GRID_SEED
+                                                                         MIN_NULL_ABOVE_MINIMUM, KNN_GRID_SEED, &
+                                                                         REPS_4_4, REPS_4_4_4, REPS_5_4_4, &
+                                                                         REPS_5_5_5, REPS_6_5_4, NOISE_SD_05_05, &
+                                                                         NOISE_SD_05_08, NOISE_SD_05_05_05, NOISE_SD_05_05_06, &
+                                                                         NOISE_SD_05_05_20, ASSIGN_HALVES_SWAPPED_8, &
+                                                                         ASSIGN_SHUFFLED_8, &
+                                                                         ASSIGN_REPEATED_12, ASSIGN_ZERO_12
 
     implicit none
 
@@ -621,7 +626,7 @@ contains
         real(real64) :: reference(3), result(3)
         integer(int32) :: ierr, used_np, used_nn, n_samples
 
-        call make_expression(300_int32, [6_int32, 5_int32, 4_int32], [0.5_real64, 0.5_real64, 0.5_real64], 11_int32, &
+        call make_expression(300_int32, REPS_6_5_4, NOISE_SD_05_05_05, 11_int32, &
                              expression)
         expression(:, 7, 2) = ieee_value(1.0_real64, ieee_quiet_nan)
         n_samples = 15_int32
@@ -632,8 +637,7 @@ contains
                                                    identity(n_samples), N_POINTS_KNN, N_NEIGHBORS_KNN, result, used_np, &
                                                    used_nn, ierr=ierr)
         call assert_equal_int(get_err_code(ierr), ERR_OK, name//"ierr")
-        call assert_equal_array_real_nan_exact(result, reference, size(reference, kind=int32), name//"identity equals the plain pipeline exactly")
-        call assert_no_nan_real(result, 3_int32, name//"no NaN")
+        call assert_identical_array_real(result, reference, size(reference, kind=int32), name//"identity equals the plain pipeline exactly")
         call assert_equal_int(used_np, N_POINTS_KNN, name//"used_n_points")
         call assert_equal_int(used_nn, N_NEIGHBORS_KNN, name//"used_n_neighbors")
     end subroutine test_knn_identity_matches_plain_pipeline
@@ -647,10 +651,10 @@ contains
         real(real64) :: observed(2), swapped(2)
         integer(int32) :: ierr
 
-        call make_expression(200_int32, [4_int32, 4_int32], [0.5_real64, 0.8_real64], 21_int32, expression, dyadic=.true._c_bool)
+        call make_expression(200_int32, REPS_4_4, NOISE_SD_05_08, 21_int32, expression, dyadic=.true._c_bool)
         call knn_on_assignment(expression, identity(8_int32), observed, ierr, divergence_mode=MODE_DIVERGENCE_SYMMETRIC)
         call assert_equal_int(get_err_code(ierr), ERR_OK, name//"observed ierr")
-        call knn_on_assignment(expression, [5_int32, 6_int32, 7_int32, 8_int32, 1_int32, 2_int32, 3_int32, 4_int32], &
+        call knn_on_assignment(expression, ASSIGN_HALVES_SWAPPED_8, &
                                swapped, ierr, divergence_mode=MODE_DIVERGENCE_SYMMETRIC)
         call assert_equal_int(get_err_code(ierr), ERR_OK, name//"swapped ierr")
         call assert_true(observed(1) /= observed(2), name//"the two studies differ")
@@ -666,13 +670,13 @@ contains
         real(real64) :: observed(2), permuted(2)
         integer(int32) :: ierr
 
-        call make_expression(200_int32, [4_int32, 4_int32], [0.5_real64, 0.8_real64], 22_int32, expression, dyadic=.true._c_bool)
+        call make_expression(200_int32, REPS_4_4, NOISE_SD_05_08, 22_int32, expression, dyadic=.true._c_bool)
         call knn_on_assignment(expression, identity(8_int32), observed, ierr)
         call assert_equal_int(get_err_code(ierr), ERR_OK, name//"observed ierr")
-        call knn_on_assignment(expression, [3_int32, 1_int32, 4_int32, 2_int32, 8_int32, 7_int32, 6_int32, 5_int32], &
+        call knn_on_assignment(expression, ASSIGN_SHUFFLED_8, &
                                permuted, ierr)
         call assert_equal_int(get_err_code(ierr), ERR_OK, name//"permuted ierr")
-        call assert_equal_array_real_nan_exact(permuted, observed, size(observed, kind=int32), name//"values unchanged")
+        call assert_identical_array_real(permuted, observed, size(observed, kind=int32), name//"values unchanged")
     end subroutine test_knn_within_study_permutation_keeps_values
 
     !> Invalid inputs of the k-NN assignment run: through the plain wrapper and through the implementation
@@ -683,14 +687,13 @@ contains
         real(real64) :: result(3)
         integer(int32) :: ierr, used_np, used_nn, max_p, max_k, top_k
 
-        call make_expression(300_int32, [4_int32, 4_int32, 4_int32], [0.5_real64, 0.5_real64, 0.5_real64], 31_int32, &
+        call make_expression(300_int32, REPS_4_4_4, NOISE_SD_05_05_05, 31_int32, &
                              expression)
         empty_study = expression
         empty_study(:, :, 2) = ieee_value(1.0_real64, ieee_quiet_nan)
 
         ! Plain wrapper.
-        call knn_on_assignment(expression, [1_int32, 1_int32, 3_int32, 4_int32, 5_int32, 6_int32, 7_int32, 8_int32, &
-                                            9_int32, 10_int32, 11_int32, 12_int32], result, ierr)
+        call knn_on_assignment(expression, ASSIGN_REPEATED_12, result, ierr)
         call assert_err(ierr, ERR_INVALID_INPUT, name//"repeated value rejected", arg_pos=6_int32)
         call assert_true(all(ieee_is_nan(result)), name//"result NaN on error")
         call knn_on_assignment(expression, identity(11_int32), result, ierr)
@@ -699,8 +702,7 @@ contains
         call assert_err(ierr, ERR_INVALID_INPUT, name//"n_samples above the sample count rejected", arg_pos=5_int32)
         call knn_on_assignment(empty_study, identity(8_int32), result, ierr)
         call assert_err(ierr, ERR_INVALID_INPUT, name//"study without samples rejected", arg_pos=4_int32)
-        call knn_on_assignment(expression, [0_int32, 2_int32, 3_int32, 4_int32, 5_int32, 6_int32, 7_int32, 8_int32, &
-                                            9_int32, 10_int32, 11_int32, 12_int32], result, ierr)
+        call knn_on_assignment(expression, ASSIGN_ZERO_12, result, ierr)
         call assert_err(ierr, ERR_INVALID_INPUT, name//"value 0 rejected by the wrapper", arg_pos=6_int32)
 
         ! Implementation: positions, and the rerun capacity checks.
@@ -741,10 +743,10 @@ contains
         character(*), parameter :: name = "test_knn_label_test_reproducible_rows_match_assignment_run: "
         integer(int32), parameter :: n = 6_int32, seed = 7_int32
         real(real64), allocatable :: expression(:, :, :)
-        real(real64) :: observed(3), p(3), null(n, 3), observed2(3), p2(3), null2(n, 3), row(3)
+        real(real64) :: observed(3), p(3), null(n, 3), observed2(3), p2(3), null2(n, 3), row(3), null_row(3)
         integer(int32) :: ierr, n_failed, n_failed2, assignments(15, n), i
 
-        call make_expression(300_int32, [6_int32, 5_int32, 4_int32], [0.5_real64, 0.5_real64, 0.5_real64], 41_int32, &
+        call make_expression(300_int32, REPS_6_5_4, NOISE_SD_05_05_05, 41_int32, &
                              expression)
         call run_js_comp_test_permutation(3_int32, 300_int32, 6_int32, expression, N_POINTS_KNN, &
                                           N_NEIGHBORS_KNN, n, observed, p, null, n_failed, random_seed=seed, &
@@ -754,9 +756,9 @@ contains
                                           N_NEIGHBORS_KNN, n, observed2, p2, null2, n_failed2, random_seed=seed, &
                                           ierr=ierr)
         call assert_equal_int(get_err_code(ierr), ERR_OK, name//"second run ierr")
-        call assert_equal_array_real_nan_exact(p, p2, 3_int32, name//"reproducible p-values")
-        call assert_equal_array_real_nan_exact(observed, observed2, 3_int32, name//"reproducible observed values")
-        call assert_equal_array_real_nan_exact(reshape(null, [3*n]), reshape(null2, [3*n]), 3_int32*n, &
+        call assert_identical_array_real(p, p2, 3_int32, name//"reproducible p-values")
+        call assert_identical_array_real(observed, observed2, 3_int32, name//"reproducible observed values")
+        call assert_identical_array_real(null, null2, 3_int32*n, &
                                                name//"reproducible null rows")
         call assert_equal_int(n_failed, 0_int32, name//"no failed permutation")
         ! The p-values recounted from the null rows (no failed permutation, so n valid rows).
@@ -768,16 +770,17 @@ contains
         call run_js_comp_test_permutation(3_int32, 300_int32, 6_int32, expression, N_POINTS_KNN, N_NEIGHBORS_KNN, n, &
                                           observed2, p2, null2, n_failed2, random_seed=seed + 1_int32, ierr=ierr)
         call assert_equal_int(get_err_code(ierr), ERR_OK, name//"other seed ierr")
-        call assert_equal_array_real_nan_exact(observed, observed2, 3_int32, name//"other seed: same observed values")
+        call assert_identical_array_real(observed, observed2, 3_int32, name//"other seed: same observed values")
         call assert_true(any(null /= null2), name//"other seed: other null rows")
 
         call knn_on_assignment(expression, identity(15_int32), row, ierr)
-        call assert_equal_array_real_nan_exact(observed, row, size(row, kind=int32), name//"observed is assignment run on the identity")
+        call assert_identical_array_real(observed, row, size(row, kind=int32), name//"observed is assignment run on the identity")
         call redraw_assignments(seed, 15_int32, n, assignments)
         do i = 1, n
             call knn_on_assignment(expression, assignments(:, i), row, ierr)
             call assert_equal_int(get_err_code(ierr), ERR_OK, name//"assignment run ierr")
-            call assert_equal_array_real_nan_exact([null(i, :)], row, size(row, kind=int32), &
+            null_row = null(i, :)
+            call assert_identical_array_real(null_row, row, size(row, kind=int32), &
                                                    name//"row equals assignment run on the drawn assignment")
         end do
         call assert_true(any(assignments(:, 1) /= identity(15_int32)), name//"the draw is not the identity")
@@ -795,7 +798,7 @@ contains
         p_min = 1.0_real64/real(n + 1, real64)
         n_above = 0_int32
         do i_round = 1, 4
-            call make_expression(300_int32, [5_int32, 5_int32, 5_int32], [0.5_real64, 0.5_real64, 0.5_real64], &
+            call make_expression(300_int32, REPS_5_5_5, NOISE_SD_05_05_05, &
                                  100_int32 + i_round, expression)
             call run_js_comp_test_permutation(3_int32, 300_int32, 5_int32, expression, N_POINTS_KNN, &
                                               N_NEIGHBORS_KNN, n, observed, p, null, n_failed, &
@@ -807,7 +810,7 @@ contains
         call assert_true(n_above >= MIN_NULL_ABOVE_MINIMUM, name//"null p-values mostly above the minimum (got "// &
                          n_above//" of "//N_NULL_P_VALUES//")")
 
-        call make_expression(300_int32, [5_int32, 5_int32, 5_int32], [0.5_real64, 0.5_real64, 2.0_real64], 109_int32, &
+        call make_expression(300_int32, REPS_5_5_5, NOISE_SD_05_05_20, 109_int32, &
                              expression)
         call run_js_comp_test_permutation(3_int32, 300_int32, 5_int32, expression, N_POINTS_KNN, &
                                           N_NEIGHBORS_KNN, n, observed, p, null, n_failed, random_seed=5_int32, &
@@ -822,10 +825,10 @@ contains
     subroutine test_knn_rerun_parameter_search()
         character(*), parameter :: name = "test_knn_rerun_parameter_search: "
         real(real64), allocatable :: expression(:, :, :), gene_means(:, :), residuals(:, :, :)
-        real(real64) :: reference(3), result(3), fixed(3), observed(3), p(3), null(1, 3), null4(4, 3), row(3)
+        real(real64) :: reference(3), result(3), fixed(3), observed(3), p(3), null(1, 3), null4(4, 3), row(3), null_row(3)
         integer(int32) :: ierr, used_np, used_nn, search_np, search_nn, n_failed, i, assignments(13, 4)
 
-        call make_expression(300_int32, [5_int32, 4_int32, 4_int32], [0.5_real64, 0.5_real64, 0.6_real64], 51_int32, &
+        call make_expression(300_int32, REPS_5_4_4, NOISE_SD_05_05_06, 51_int32, &
                              expression)
         call reference_means_residuals(expression, gene_means, residuals)
         call reference_fixed_k_search(gene_means, residuals, 20_int32, search_np, search_nn)
@@ -838,7 +841,7 @@ contains
         call assert_equal_int(get_err_code(ierr), ERR_OK, name//"rerun ierr")
         call assert_equal_int(used_np, search_np, name//"used_n_points is the search's")
         call assert_equal_int(used_nn, search_nn, name//"used_n_neighbors is the search's")
-        call assert_equal_array_real_nan_exact(result, reference, size(reference, kind=int32), name//"rerun equals search + run")
+        call assert_identical_array_real(result, reference, size(reference, kind=int32), name//"rerun equals search + run")
 
         call run_js_comp_test_on_sample_assignment(3_int32, 300_int32, 5_int32, expression, 13_int32, identity(13_int32), &
                                                    N_POINTS_KNN, N_NEIGHBORS_KNN, fixed, used_np, used_nn, &
@@ -853,7 +856,7 @@ contains
                                           N_NEIGHBORS_KNN, 1_int32, observed, p, null, n_failed, &
                                           rerun_parameter_search=.true._c_bool, n_bootstraps=20_int32, ierr=ierr)
         call assert_equal_int(get_err_code(ierr), ERR_OK, name//"label test with rerun ierr")
-        call assert_equal_array_real_nan_exact(observed, result, size(result, kind=int32), name//"label test with rerun: observed value")
+        call assert_identical_array_real(observed, result, size(result, kind=int32), name//"label test with rerun: observed value")
 
         ! The null rows of the shuffled data sets, each of which reruns the search: row i equals assignment run with the rerun
         ! on the i-th drawn assignment (seed 5, the same bootstrap seed).
@@ -868,7 +871,8 @@ contains
                                                        random_seed=5_int32, rerun_parameter_search=.true._c_bool, &
                                                        n_bootstraps=20_int32, ierr=ierr)
             call assert_equal_int(get_err_code(ierr), ERR_OK, name//"null row assignment run ierr")
-            call assert_equal_array_real_nan_exact([null4(i, :)], row, size(row, kind=int32), &
+            null_row = null4(i, :)
+            call assert_identical_array_real(null_row, row, size(row, kind=int32), &
                                                    name//"null row equals assignment run with the rerun")
         end do
         call assert_true(any(null4(1, :) /= observed), name//"a shuffled data set gives other values than the observed one")
@@ -891,6 +895,8 @@ contains
                         null(1, 3)
         integer(int32) :: ierr, used_np, used_nn, n_large, n_small, n_failed, search_np, search_nn, large_nn, n_samples
         integer(int32) :: large_grid(2, MAX_CANDIDATE_PAIRS), small_grid(2, MAX_CANDIDATE_PAIRS)
+        logical :: shared_nn
+        integer(int32) :: i
 
         call make_knn_grid_fixture(expression)
         n_samples = count(.not. ieee_is_nan(expression(:, 1, :)), kind=int32)
@@ -902,9 +908,11 @@ contains
                                               neighborhood_size_mode=MODE_NEIGHBORHOOD_SIZE_SMALL)
         call assert_true(n_large >= MIN_GRID_CANDIDATES .and. n_small >= MIN_GRID_CANDIDATES, &
                          name//"both grids have at least three candidates")
-        call assert_true(.not. any(spread(large_grid(2, 1:n_large), 1, n_small) == &
-                                   spread(small_grid(2, 1:n_small), 2, n_large)), &
-                         name//"the two grids share no n_neighbors")
+        shared_nn = .false.
+        do i = 1, n_large
+            shared_nn = shared_nn .or. any(small_grid(2, 1:n_small) == large_grid(2, i))
+        end do
+        call assert_true(.not. shared_nn, name//"the two grids share no n_neighbors")
 
         call run_js_comp_test_on_sample_assignment(3_int32, size(expression, 2, kind=int32), &
                                                    size(expression, 1, kind=int32), expression, n_samples, &
@@ -913,8 +921,8 @@ contains
                                                    n_bootstraps=20_int32, ierr=ierr)
         call assert_equal_int(get_err_code(ierr), ERR_OK, name//"default ierr")
         call reference_fixed_k_search(gene_means, residuals, 20_int32, search_np, search_nn)
-        call assert_equal_array_int([used_np, used_nn], [search_np, search_nn], 2_int32, &
-                                    name//"default: the search's own selection")
+        call assert_equal_int(used_np, search_np, name//"default: the search's own selection (used_np)")
+        call assert_equal_int(used_nn, search_nn, name//"default: the search's own selection (used_nn)")
         call assert_true(any(large_grid(2, 1:n_large) == used_nn), name//"default: n_neighbors from the large grid")
         large_nn = used_nn
 
@@ -936,8 +944,8 @@ contains
         call assert_equal_int(get_err_code(ierr), ERR_OK, name//"small ierr")
         call reference_fixed_k_search(gene_means, residuals, 20_int32, search_np, search_nn, &
                                       neighborhood_size_mode=MODE_NEIGHBORHOOD_SIZE_SMALL)
-        call assert_equal_array_int([used_np, used_nn], [search_np, search_nn], 2_int32, &
-                                    name//"small: the search's own selection with the small mode")
+        call assert_equal_int(used_np, search_np, name//"small: the search's own selection with the small mode (used_np)")
+        call assert_equal_int(used_nn, search_nn, name//"small: the search's own selection with the small mode (used_nn)")
         call assert_true(any(small_grid(2, 1:n_small) == used_nn), name//"small: n_neighbors from the small grid")
         call assert_true(used_nn /= large_nn, name//"small selects another n_neighbors than large")
         call reference_knn(expression, used_np, used_nn, reference, ierr)
@@ -969,7 +977,7 @@ contains
         real(real64) :: default_result(3), result(3), reference(3), observed(3), p(3), null(1, 3)
         integer(int32) :: ierr, used_np, used_nn, search_np, search_nn, n_failed
 
-        call make_expression(300_int32, [5_int32, 4_int32, 4_int32], [0.5_real64, 0.5_real64, 0.6_real64], 51_int32, &
+        call make_expression(300_int32, REPS_5_4_4, NOISE_SD_05_05_06, 51_int32, &
                              expression)
         call reference_means_residuals(expression, gene_means, residuals)
 
@@ -987,8 +995,8 @@ contains
         call assert_equal_int(get_err_code(ierr), ERR_OK, name//"grid options ierr")
         call reference_fixed_k_search(gene_means, residuals, 20_int32, search_np, search_nn, &
                                       grid_points_factor=LARGER_POINTS_FACTOR, grid_min_points=LARGER_MIN_POINTS)
-        call assert_equal_array_int([used_np, used_nn], [search_np, search_nn], 2_int32, &
-                                    name//"grid options: the search's own selection with those options")
+        call assert_equal_int(used_np, search_np, name//"grid options: the search's own selection with those options (used_np)")
+        call assert_equal_int(used_nn, search_nn, name//"grid options: the search's own selection with those options (used_nn)")
         call assert_true(used_np /= DEFAULT_GRID_POINTS, name//"grid options: another n_points than the default grid's")
         call reference_knn(expression, used_np, used_nn, reference, ierr)
         call assert_equal_int(get_err_code(ierr), ERR_OK, name//"reference ierr")
@@ -1010,7 +1018,7 @@ contains
         real(real64) :: observed(3), p(3), reference(3)
         integer(int32) :: ierr, n_failed, max_p, max_k, top_k
 
-        call make_expression(300_int32, [4_int32, 4_int32, 4_int32], [0.5_real64, 0.5_real64, 0.5_real64], 61_int32, &
+        call make_expression(300_int32, REPS_4_4_4, NOISE_SD_05_05_05, 61_int32, &
                              expression)
         allocate (null(0, 3))
         call calc_js_comp_test_permutation_bounds(300_int32, N_POINTS_KNN, N_NEIGHBORS_KNN, max_n_points_candidate=max_p, &
@@ -1023,7 +1031,7 @@ contains
         call assert_equal_int(n_failed, 0_int32, name//"knn n_failed")
         call reference_knn(expression, N_POINTS_KNN, N_NEIGHBORS_KNN, reference, ierr)
         call assert_equal_int(get_err_code(ierr), ERR_OK, name//"knn reference ierr")
-        call assert_equal_array_real_nan_exact(observed, reference, size(reference, kind=int32), name//"knn observed")
+        call assert_identical_array_real(observed, reference, size(reference, kind=int32), name//"knn observed")
     end subroutine test_knn_label_test_zero_permutations_direct_call
 
     !> Whole test of the k-NN Permutation-Test rejects what does not depend on the assignment with its own
@@ -1034,7 +1042,7 @@ contains
         real(real64) :: observed(3), p(3), null(2, 3)
         integer(int32) :: ierr, n_failed, max_p, max_k, top_k
 
-        call make_expression(300_int32, [4_int32, 4_int32, 4_int32], [0.5_real64, 0.5_real64, 0.5_real64], 81_int32, &
+        call make_expression(300_int32, REPS_4_4_4, NOISE_SD_05_05_05, 81_int32, &
                              expression)
         empty_study = expression
         empty_study(:, :, 1) = ieee_value(1.0_real64, ieee_quiet_nan)
@@ -1068,7 +1076,7 @@ contains
         real(real64) :: result(2), observed(2), p(2), null(n, 2)
         integer(int32) :: ierr, used_np, used_nn, n_failed
 
-        call make_expression(2_int32, [4_int32, 4_int32], [0.5_real64, 0.5_real64], 61_int32, expression)
+        call make_expression(2_int32, REPS_4_4, NOISE_SD_05_05, 61_int32, expression)
         call run_js_comp_test_on_sample_assignment(2_int32, 2_int32, 4_int32, expression, 8_int32, identity(8_int32), &
                                                    2_int32, 2_int32, result, used_np, used_nn, &
                                                    rerun_parameter_search=.true._c_bool, n_bootstraps=5_int32, &
