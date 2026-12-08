@@ -4,6 +4,12 @@ description: 'Triggers all workflows needed when updating main branch'
 permissions:
   contents: write
 
+# Two kinds of change start this workflow: code (the test matrix, then snippets and docs) and the
+# sources of the committed PDFs under misc/ (build_pdfs). `paths` cannot say which one a push
+# was and a job's `if` cannot see the paths, so the `decide` job reads the changed files and tells
+# the others; a push of documents alone does not run the test matrix. Its list of code paths has
+# to cover exactly the paths below up to misc/**; misc/** and the two PDF tooling files are what
+# .github/scripts/committed_pdfs.sh looks at.
 on:
   push:
     branches:
@@ -23,9 +29,61 @@ on:
       - build.sh
       - build_utils.sh
       - fpm.toml
+      - misc/**
+      - .github/scripts/committed_pdfs.sh
+      - .github/workflows/build_pdfs.yml
 jobs:
-  run_tests:
+  decide:
     if: ${{ github.actor != vars.CI_BOT_NAME }}
+    runs-on: ubuntu-latest
+    outputs:
+      tests: ${{ steps.decide.outputs.tests }}
+      pdfs: ${{ steps.decide.outputs.pdfs }}
+    steps:
+      # Only the commits and .github, no file contents: the step diffs names. A push fetches its
+      # `before` by itself.
+      - uses: actions/checkout@v6
+        with:
+          filter: blob:none
+          sparse-checkout: .github
+
+      - id: decide
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          # a first push or a commit GitHub no longer has: nothing to diff against, so do everything
+          if [[ $BEFORE =~ ^0+$ ]] || ! git fetch --quiet --no-tags --depth=1 origin "$BEFORE"; then
+            pdfs=$(bash .github/scripts/committed_pdfs.sh list)
+            echo "tests=true" >> "$GITHUB_OUTPUT"
+            echo "pdfs=$pdfs" >> "$GITHUB_OUTPUT"
+            echo "no earlier commit to diff against: tests and every PDF"
+            exit 0
+          fi
+
+          # --no-renames: a file moved out of a watched directory counts as a change there.
+          # Into a file first, so a failing diff fails the step instead of reading as "no change".
+          changed_list=$(mktemp)
+          git diff -z --no-renames --name-only "$BEFORE" HEAD > "$changed_list"
+          tests=false
+          while IFS= read -r -d '' changed_file; do
+            printf 'changed: %q\n' "$changed_file"
+            case "$changed_file" in
+              .github/workflows/main_branch.yml | .github/workflows/run_tests.yml | \
+              .github/actions/install-Python/* | .github/actions/git-push/* | \
+              helper/* | r/* | python/* | src/* | test/* | test_framework/* | \
+              test_runner.sh | build.sh | build_utils.sh | fpm.toml)
+                tests=true ;;
+            esac
+          done < "$changed_list"
+          pdfs=$(bash .github/scripts/committed_pdfs.sh to-build < "$changed_list")
+
+          echo "tests=$tests" >> "$GITHUB_OUTPUT"
+          echo "pdfs=$pdfs" >> "$GITHUB_OUTPUT"
+          echo "tests: $tests; PDFs to build: ${pdfs:-none}"
+
+  run_tests:
+    needs: decide
+    if: ${{ needs.decide.outputs.tests == 'true' }}
     strategy:
       matrix:
         compiler: [ifx, gfortran]
@@ -37,9 +95,26 @@ jobs:
 
       ref: main
 
+  build_pdfs:
+    needs: decide
+    if: ${{ needs.decide.outputs.pdfs != '' }}
+    uses: ./.github/workflows/build_pdfs.yml
+    with:
+      pdfs: ${{ needs.decide.outputs.pdfs }}
+      ref: main
+
+  # The one job that commits. It waits for both: a skipped one (nothing of its kind changed) is
+  # fine, a failed or cancelled one stops the commit. `!cancelled()` makes GitHub evaluate this
+  # condition at all when a needed job was skipped; without a status function it would skip this
+  # job too.
   generate_snippets_and_docs:
-    needs: run_tests
-    if: ${{ success() && (github.actor != vars.CI_BOT_NAME ) }}
+    needs: [decide, run_tests, build_pdfs]
+    if: >-
+      ${{ !cancelled()
+          && needs.decide.result == 'success'
+          && !contains(needs.*.result, 'failure')
+          && !contains(needs.*.result, 'cancelled')
+          && (needs.decide.outputs.tests == 'true' || needs.decide.outputs.pdfs != '') }}
     runs-on: ubuntu-latest
     container:
       image: archlinux:latest
@@ -50,21 +125,33 @@ jobs:
           token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Install Python
+        if: ${{ needs.decide.outputs.tests == 'true' }}
         uses: ./.github/actions/install-Python
         with:
           packages: ford
 
       - name: Generate snippets
+        if: ${{ needs.decide.outputs.tests == 'true' }}
         run: python helper/generate_code.py --target snippets
 
       - name: Generate docs
+        if: ${{ needs.decide.outputs.tests == 'true' }}
         run: ford concise_project_info.md
+
+      # The artifact holds each PDF at its repository path, so it unpacks into place.
+      - name: Put the built PDFs in place
+        if: ${{ needs.decide.outputs.pdfs != '' }}
+        uses: actions/download-artifact@v8
+        with:
+          name: committed-pdfs
+          path: .
 
       - name: Commit
         uses: ./.github/actions/git-push
         with:
           message: Generated Snippets and Docs for ${{ github.sha }}
-          files: doc snippets
+          # only what this run made: a file it did not regenerate is the checkout's, maybe stale
+          files: ${{ needs.decide.outputs.tests == 'true' && 'doc snippets' || '' }} ${{ needs.decide.outputs.pdfs }}
           bot_name: ${{ vars.CI_BOT_NAME }}
           token: ${{ secrets.GITHUB_TOKEN }}
           branch: main
