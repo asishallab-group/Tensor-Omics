@@ -33,9 +33,9 @@ contains
         logical(c_bool), dimension(*), intent(in), target :: arr
             !! Array to be serialized
         integer(c_int), intent(in), target :: n_elements
-            !! Number of strings in `arr`
+            !! Number of elements in `arr`
         integer(c_int), dimension(n_arr_shape_elements), intent(in), target :: arr_shape
-            !! Extents of `arr`, one per dimension
+            !! Extents of `arr`, one per dimension, at most 15; their product is the number of elements
         character(len=1, kind=c_char), dimension(filename_strlen), intent(in), target :: filename
             !! Name of the file to write to
         integer(c_int), intent(out), target :: ierr

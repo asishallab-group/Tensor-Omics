@@ -190,15 +190,28 @@ contains
 
     !> Writes the `i_bad`-th broken file of BAD_FILE_NAMES to `broken_path`, made from the valid
     !| file at `valid_path`, whose header has `n_extents` extents, the first `first_extent`;
-    !| `other_type_code` is a type code the loader does not take.
+    !| `other_type_code` is a type code the loader does not take (integer, real, or a string
+    !| length). The file of another type and the one of another extent are whole files, with as
+    !| many elements as their headers say (zero bytes), so the reader's check that a header
+    !| describes its file does not refuse them first.
     subroutine write_broken_file(i_bad, broken_path, valid_path, other_type_code, n_extents, first_extent)
         integer(int32), intent(in) :: i_bad, other_type_code, n_extents, first_extent
         character(*), intent(in) :: broken_path, valid_path
         integer(int8), allocatable :: valid(:)
-        integer(int32) :: unit, status, header_size
+        integer(int32) :: unit, status, header_size, n_elements, element_size, other_element_size, i_extent, i_byte
 
         call read_file_bytes(valid_path, valid)
         header_size = 12 + 4*n_extents
+        n_elements = 1
+        do i_extent = 1, n_extents
+            n_elements = n_elements*transfer(valid(9 + 4*i_extent:12 + 4*i_extent), 0_int32)
+        end do
+        element_size = (size(valid, kind=int32) - header_size)/max(n_elements, 1_int32)
+        select case (other_type_code)
+        case (INTEGER_CODE); other_element_size = 4
+        case (REAL_CODE); other_element_size = 8
+        case default; other_element_size = other_type_code
+        end select
         call open_for_writing(broken_path, unit, status)
         if (status /= 0) return
         select case (i_bad)
@@ -219,11 +232,13 @@ contains
         case (8)
             write (unit) valid(1:header_size - 4)
         case (9)
-            write (unit) valid(1:4), other_type_code, valid(9:)
+            write (unit) valid(1:4), other_type_code, valid(9:header_size), (0_int8, i_byte = 1, n_elements*other_element_size)
         case (10)
             write (unit) valid(1:8), n_extents + 1_int32, valid(13:header_size), 1_int32, valid(header_size + 1:)
         case (11)
-            write (unit) valid(1:12), first_extent + 1_int32, valid(17:), valid(header_size + 1:)
+            ! one more slice along the first dimension: n_elements/first_extent more elements
+            write (unit) valid(1:12), first_extent + 1_int32, valid(17:), &
+                (0_int8, i_byte = 1, n_elements/first_extent*element_size)
         case default
             write (unit) valid(1:size(valid) - 1)
         end select

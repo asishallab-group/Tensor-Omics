@@ -76,7 +76,7 @@ def deserialize_real_helper(
     # work out what other procedures must supply, per DM_OUTPUT_FROM
     from .f42_serde_arrays_utils import get_array_metadata
     try:
-        _get_array_metadata_result = get_array_metadata(filename=_filename_raw, dims_out_capacity=5)
+        _get_array_metadata_result = get_array_metadata(filename=_filename_raw, dims_out_capacity=15)
     except _ToxError as _error:
         raise _consumer_error(_error, {"filename": 4}, _DESERIALIZE_REAL_HELPER_ARGUMENTS, _DESERIALIZE_REAL_HELPER_ARGUMENT_SOURCES) from None
     arr_shape = _get_array_metadata_result["dims_out"]
