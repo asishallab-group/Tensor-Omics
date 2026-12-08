@@ -7,3 +7,4 @@
 #define AUTHOR_ALEXANDER_SCHWARZPAUL author: <a href="https://gitlab.rlp.net/alexander.schwarzpaul" target="_blank" >Alexander Schwarzpaul</a>
 #define AUTHOR_LUKA_FAENSEN author: <a href="https://github.com/studfaensen" target="_blank" >Luka Faensen</a>
 #define AUTHOR_LASZLO_LANG author: <a href="https://github.com/LzLang" target="_blank" >Laszlo Lang</a>
+#define AUTHOR_SALIH_ALBAYRAK author: <a href="https://github.com/Specter1999" target="_blank" >Salih Albayrak</a>
