@@ -168,6 +168,11 @@
 
     <p>Smooths <code>y_ref</code> at <code>x_query</code> using reference points <code>x_ref</code>, <code>y_ref</code>, and kernel parameters.
 The user must pre-filter data and provide only valid indices in indices_used.</p>
+<p>A query equal to a used <code>x_ref</code> gets that point's <code>y_ref</code>. Any other query gets the mean of
+the used points within the cutoff, each weighted by exp(-(distance/kernel_sigma)**2); where
+no point has a weight (none within the cutoff, <code>kernel_sigma</code> zero, or every weight too small
+to represent) it gets the <code>y_ref</code> of its nearest used point, the first in <code>indices_used</code> order
+among equally near ones.</p>
 
 
     <h3>Arguments</h3>
@@ -183,7 +188,7 @@ The user must pre-filter data and provide only valid indices in indices_used.</p
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_total~3"></span>
+              <span class="anchor" id="variable-n_total"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -198,7 +203,7 @@ The user must pre-filter data and provide only valid indices in indices_used.</p
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_target~3"></span>
+              <span class="anchor" id="variable-n_target"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -213,7 +218,7 @@ The user must pre-filter data and provide only valid indices in indices_used.</p
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-x_ref~3"></span>
+              <span class="anchor" id="variable-x_ref"></span>
               real(kind=c_double),
             </td>
 <td>intent(in),</td>
@@ -228,7 +233,7 @@ The user must pre-filter data and provide only valid indices in indices_used.</p
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-y_ref~3"></span>
+              <span class="anchor" id="variable-y_ref"></span>
               real(kind=c_double),
             </td>
 <td>intent(in),</td>
@@ -243,7 +248,7 @@ The user must pre-filter data and provide only valid indices in indices_used.</p
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-indices_used~7"></span>
+              <span class="anchor" id="variable-indices_used"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -260,7 +265,7 @@ The maximum valid value is <code>n_total</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_used~3"></span>
+              <span class="anchor" id="variable-n_used"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -275,7 +280,7 @@ The maximum valid value is <code>n_total</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-x_query~3"></span>
+              <span class="anchor" id="variable-x_query"></span>
               real(kind=c_double),
             </td>
 <td>intent(in),</td>
@@ -290,7 +295,7 @@ The maximum valid value is <code>n_total</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-kernel_sigma~3"></span>
+              <span class="anchor" id="variable-kernel_sigma"></span>
               real(kind=c_double),
             </td>
 <td>intent(in),</td>
@@ -300,13 +305,14 @@ The maximum valid value is <code>n_total</code>.</p>
             <td>::</td>
             <td><strong>kernel_sigma</strong></td>
             <td>
-                <p>Bandwidth parameter for the kernel.
+                <p>Bandwidth parameter for the kernel. Zero switches the kernel off: every query gets
+its nearest neighbour.
 The minimum valid value is <code>0.0_real64</code>.</p>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-kernel_cutoff~3"></span>
+              <span class="anchor" id="variable-kernel_cutoff"></span>
               real(kind=c_double),
             </td>
 <td>intent(in),</td>
@@ -316,13 +322,15 @@ The minimum valid value is <code>0.0_real64</code>.</p>
             <td>::</td>
             <td><strong>kernel_cutoff</strong></td>
             <td>
-                <p>Cutoff for the kernel, not used if zero
+                <p>Cutoff for the kernel, in units of <code>kernel_sigma</code>: a point is weighted only when its
+distance to the query is at most <code>kernel_cutoff*kernel_sigma</code>. Zero weights no
+point, so every query gets its nearest neighbour.
 The minimum valid value is <code>0.0_real64</code>.</p>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-y_out~3"></span>
+              <span class="anchor" id="variable-y_out"></span>
               real(kind=c_double),
             </td>
 <td>intent(out),</td>
@@ -337,7 +345,7 @@ The minimum valid value is <code>0.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~417"></span>
+              <span class="anchor" id="variable-ierr~95"></span>
               integer(kind=c_int),
             </td>
 <td>intent(out),</td>
@@ -384,7 +392,7 @@ The minimum valid value is <code>0.0_real64</code>.</p>
             <p class="text-end">
               Documentation generated by
               <a href="https://github.com/Fortran-FOSS-Programmers/ford">FORD</a>
- on 2026-12-08 16:01 +0000             </p>
+ on 2026-12-08 16:07 +0000             </p>
           </div>
         </div>
         <br>

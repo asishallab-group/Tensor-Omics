@@ -89,7 +89,7 @@
 
             <li class="list-inline-item" id="statements"><i class="fa fa-list-ol"></i>
               <a data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-html="true"
-                 title=" 0.6% of total for modules and submodules.">148 statements</a>
+                 title=" 0.6% of total for modules and submodules.">155 statements</a>
             </li>
 
             <li class="list-inline-item" id="source-file">
@@ -183,9 +183,9 @@
             <li class="list-group-item">
               <ul class="list-inline">
                   <li class="list-inline-item"><a href='http://fortranwiki.org/fortran/show/iso_fortran_env'>iso_fortran_env</a></li>
+                  <li class="list-inline-item"><a href='f42_safeguard.html'>f42_safeguard</a></li>
                   <li class="list-inline-item"><a href='http://fortranwiki.org/fortran/show/iso_c_binding'>iso_c_binding</a></li>
                   <li class="list-inline-item"><a href='f42_sort_impl.html'>f42_sort_impl</a></li>
-                  <li class="list-inline-item"><a href='f42_safeguard.html'>f42_safeguard</a></li>
               </ul>
             </li>
         </ul>
@@ -242,7 +242,7 @@
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n~13"></span>
+              <span class="anchor" id="variable-n~24"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -413,7 +413,8 @@ The maximum valid value is <code>n_total</code>.</p>
             <td>::</td>
             <td><strong>kernel_sigma</strong></td>
             <td>
-<p>Bandwidth parameter for the kernel.
+<p>Bandwidth parameter for the kernel. Zero switches the kernel off: every query gets
+its nearest neighbour.
 The minimum valid value is <code>0.0_real64</code>.</p>
             </td>
         </tr>
@@ -429,7 +430,9 @@ The minimum valid value is <code>0.0_real64</code>.</p>
             <td>::</td>
             <td><strong>kernel_cutoff</strong></td>
             <td>
-<p>Cutoff for the kernel, not used if zero
+<p>Cutoff for the kernel, in units of <code>kernel_sigma</code>: a point is weighted only when its
+distance to the query is at most <code>kernel_cutoff*kernel_sigma</code>. Zero weights no
+point, so every query gets its nearest neighbour.
 The minimum valid value is <code>0.0_real64</code>.</p>
             </td>
         </tr>
@@ -479,7 +482,7 @@ The minimum valid value is <code>0.0_real64</code>.</p>
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-values~11"></span>
+              <span class="anchor" id="variable-values~8"></span>
               real(kind=real64),
             </td>
 <td>intent(in)</td>
@@ -494,7 +497,7 @@ The minimum valid value is <code>0.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_values~11"></span>
+              <span class="anchor" id="variable-n_values~8"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -509,7 +512,7 @@ The minimum valid value is <code>0.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-values_perm~9"></span>
+              <span class="anchor" id="variable-values_perm~4"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -603,7 +606,7 @@ The first <code>n_unique</code> elements will hold the results.</p>
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-array~33"></span>
+              <span class="anchor" id="variable-array~21"></span>
               real(kind=real64),
             </td>
 <td>intent(in)</td>
@@ -633,7 +636,7 @@ The first <code>n_unique</code> elements will hold the results.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-array_perm~3"></span>
+              <span class="anchor" id="variable-array_perm~2"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -668,7 +671,7 @@ The maximum valid value is <code>1.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-value~11"></span>
+              <span class="anchor" id="variable-value~5"></span>
               real(kind=real64),
             </td>
 <td>intent(out)</td>
@@ -733,7 +736,7 @@ The maximum valid value is <code>n_array</code>.</p>
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_genes~12"></span>
+              <span class="anchor" id="variable-n_genes~35"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -758,7 +761,7 @@ The maximum valid value is <code>n_array</code>.</p>
             <td>::</td>
             <td><strong>rdi</strong>(n_genes)</td>
             <td>
-<p>empirical distribution D</p>
+<p>The distances d to score, one per gene. A negative one is taken as invalid and gets 1.</p>
             </td>
         </tr>
         <tr>
@@ -773,12 +776,13 @@ The maximum valid value is <code>n_array</code>.</p>
             <td>::</td>
             <td><strong>sorted_rdi</strong>(n_genes)</td>
             <td>
-<p>empirical distribution D with non negative values</p>
+<p>The empirical distribution D, with non-negative values, in any order: the plain entry
+point sorts a permutation of it, the expert one takes <code>sorted_rdi_perm</code>.</p>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-sorted_rdi_perm~3"></span>
+              <span class="anchor" id="variable-sorted_rdi_perm~2"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -821,7 +825,9 @@ The maximum valid value is <code>n_genes</code>.</p>
             <td>::</td>
             <td><strong>c_const</strong></td>
             <td>
-<p>Constant used in the computation, typically 1</p>
+<p>The pseudo-count c, added to the count and to |D|; typically 1. Zero gives the plain
+fraction of D at or above d.
+The minimum valid value is <code>0.0_real64</code>.</p>
             </td>
         </tr>
     </tbody>
@@ -854,7 +860,7 @@ The maximum valid value is <code>n_genes</code>.</p>
             <p class="text-end">
               Documentation generated by
               <a href="https://github.com/Fortran-FOSS-Programmers/ford">FORD</a>
- on 2026-12-08 16:01 +0000             </p>
+ on 2026-12-08 16:07 +0000             </p>
           </div>
         </div>
         <br>

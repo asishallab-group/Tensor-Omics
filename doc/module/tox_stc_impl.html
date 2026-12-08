@@ -198,14 +198,14 @@ Both radius variants use the same density labels, seed ordering, growth rule and
             <li class="list-group-item">
               <ul class="list-inline">
                   <li class="list-inline-item"><a href='http://fortranwiki.org/fortran/show/iso_fortran_env'>iso_fortran_env</a></li>
-                  <li class="list-inline-item"><a href='f42_safeguard.html'>f42_safeguard</a></li>
-                  <li class="list-inline-item"><a href='tox_errors.html'>tox_errors</a></li>
                   <li class="list-inline-item"><a href='tox_euclidean_distance_impl.html'>tox_euclidean_distance_impl</a></li>
-                  <li class="list-inline-item"><a href='f42_stats_impl.html'>f42_stats_impl</a></li>
-                  <li class="list-inline-item"><a href='http://fortranwiki.org/fortran/show/iso_c_binding'>iso_c_binding</a></li>
-                  <li class="list-inline-item"><a href='tox_gene_centroids_impl.html'>tox_gene_centroids_impl</a></li>
                   <li class="list-inline-item"><a href='f42_sort_impl.html'>f42_sort_impl</a></li>
                   <li class="list-inline-item"><a href='f42_kd_tree_impl.html'>f42_kd_tree_impl</a></li>
+                  <li class="list-inline-item"><a href='tox_gene_centroids_impl.html'>tox_gene_centroids_impl</a></li>
+                  <li class="list-inline-item"><a href='f42_stats_impl.html'>f42_stats_impl</a></li>
+                  <li class="list-inline-item"><a href='f42_safeguard.html'>f42_safeguard</a></li>
+                  <li class="list-inline-item"><a href='http://fortranwiki.org/fortran/show/iso_c_binding'>iso_c_binding</a></li>
+                  <li class="list-inline-item"><a href='tox_errors.html'>tox_errors</a></li>
               </ul>
             </li>
         </ul>
@@ -397,7 +397,7 @@ parameter
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_vectors~41"></span>
+              <span class="anchor" id="variable-n_vectors~42"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -442,7 +442,7 @@ parameter
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_perm~31"></span>
+              <span class="anchor" id="variable-tmp_perm~35"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -505,7 +505,7 @@ The default value is <code>0.15_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~424"></span>
+              <span class="anchor" id="variable-ierr~500"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -579,7 +579,7 @@ The default value is <code>0.15_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_vectors~42"></span>
+              <span class="anchor" id="variable-n_vectors~43"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -690,7 +690,7 @@ The minimum valid value is <code>1_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~425"></span>
+              <span class="anchor" id="variable-ierr~501"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -764,7 +764,7 @@ The minimum valid value is <code>1_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_vectors~43"></span>
+              <span class="anchor" id="variable-n_vectors~44"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -813,7 +813,7 @@ The maximum valid value is <code>n_vectors - 1_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_perm~32"></span>
+              <span class="anchor" id="variable-tmp_perm~36"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -962,7 +962,7 @@ The maximum valid value is <code>n_vectors - 1_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_vectors~44"></span>
+              <span class="anchor" id="variable-n_vectors~45"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1045,7 +1045,7 @@ The maximum valid value is <code>n_vectors - 1_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_perm~33"></span>
+              <span class="anchor" id="variable-tmp_perm~37"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -1243,7 +1243,7 @@ The minimum valid value is <code>1.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_vectors~45"></span>
+              <span class="anchor" id="variable-n_vectors~46"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1258,7 +1258,7 @@ The minimum valid value is <code>1.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_perm~34"></span>
+              <span class="anchor" id="variable-tmp_perm~38"></span>
               integer(kind=int32),
             </td>
 <td>intent(inout)</td>
@@ -1374,7 +1374,7 @@ The window is the column count of <code>observables</code>, the same width <code
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_vectors~47"></span>
+              <span class="anchor" id="variable-n_vectors~48"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1579,7 +1579,7 @@ Every caller passes a history of at least two columns, so two consecutive steps 
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_vectors~48"></span>
+              <span class="anchor" id="variable-n_vectors~49"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1839,7 +1839,7 @@ The minimum valid value is <code>1_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_perm~36"></span>
+              <span class="anchor" id="variable-tmp_perm~40"></span>
               integer(kind=int32),
             </td>
 <td>intent(inout)</td>
@@ -1947,7 +1947,7 @@ Zero when there are no seeds; otherwise positive on success, because a zero valu
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~426"></span>
+              <span class="anchor" id="variable-ierr~502"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -2018,7 +2018,7 @@ half the labels are equal), which leaves no density tolerance for growth.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_vectors~49"></span>
+              <span class="anchor" id="variable-n_vectors~50"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -2198,7 +2198,7 @@ half the labels are equal), which leaves no density tolerance for growth.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_perm~37"></span>
+              <span class="anchor" id="variable-tmp_perm~41"></span>
               integer(kind=int32),
             </td>
 <td>intent(inout)</td>
@@ -2332,7 +2332,7 @@ half the labels are equal), which leaves no density tolerance for growth.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_vectors~50"></span>
+              <span class="anchor" id="variable-n_vectors~51"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -2443,7 +2443,7 @@ The first <code>n_ensembles</code> elements will hold the results.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~427"></span>
+              <span class="anchor" id="variable-ierr~503"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -2517,7 +2517,7 @@ The first <code>n_ensembles</code> elements will hold the results.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_vectors~51"></span>
+              <span class="anchor" id="variable-n_vectors~52"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -2675,7 +2675,7 @@ The default value is <code>0.5_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_perm~38"></span>
+              <span class="anchor" id="variable-tmp_perm~42"></span>
               integer(kind=int32),
             </td>
 <td>intent(inout)</td>
@@ -2720,7 +2720,7 @@ The default value is <code>0.5_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~428"></span>
+              <span class="anchor" id="variable-ierr~504"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -2796,7 +2796,7 @@ The minimum valid value is <code>1.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_vectors~52"></span>
+              <span class="anchor" id="variable-n_vectors~53"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -3047,7 +3047,7 @@ The default value is <code>0.5_real64</code>.</p>
             <p class="text-end">
               Documentation generated by
               <a href="https://github.com/Fortran-FOSS-Programmers/ford">FORD</a>
- on 2026-12-08 16:01 +0000             </p>
+ on 2026-12-08 16:07 +0000             </p>
           </div>
         </div>
         <br>

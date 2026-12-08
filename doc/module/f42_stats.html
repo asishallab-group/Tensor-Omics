@@ -176,9 +176,9 @@
             <li class="list-group-item">
               <ul class="list-inline">
                   <li class="list-inline-item"><a href='http://fortranwiki.org/fortran/show/iso_fortran_env'>iso_fortran_env</a></li>
-                  <li class="list-inline-item"><a href='f42_stats_impl.html'>f42_stats_impl</a></li>
-                  <li class="list-inline-item"><a href='f42_sort_impl.html'>f42_sort_impl</a></li>
                   <li class="list-inline-item"><a href='tox_errors.html'>tox_errors</a></li>
+                  <li class="list-inline-item"><a href='f42_sort_impl.html'>f42_sort_impl</a></li>
+                  <li class="list-inline-item"><a href='f42_stats_impl.html'>f42_stats_impl</a></li>
               </ul>
             </li>
         </ul>
@@ -217,7 +217,7 @@
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_total"></span>
+              <span class="anchor" id="variable-n_total~3"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -232,7 +232,7 @@
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_target"></span>
+              <span class="anchor" id="variable-n_target~3"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -247,7 +247,7 @@
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-x_ref"></span>
+              <span class="anchor" id="variable-x_ref~3"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -262,7 +262,7 @@
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-y_ref"></span>
+              <span class="anchor" id="variable-y_ref~3"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -277,7 +277,7 @@
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-indices_used"></span>
+              <span class="anchor" id="variable-indices_used~9"></span>
               integer(kind=int32),
             </td>
 <td>intent(in),</td>
@@ -294,7 +294,7 @@ The maximum valid value is <code>n_total</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_used"></span>
+              <span class="anchor" id="variable-n_used~3"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -309,7 +309,7 @@ The maximum valid value is <code>n_total</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-x_query"></span>
+              <span class="anchor" id="variable-x_query~3"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -324,7 +324,7 @@ The maximum valid value is <code>n_total</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-kernel_sigma"></span>
+              <span class="anchor" id="variable-kernel_sigma~3"></span>
               real(kind=real64),
             </td>
 <td>intent(in)</td>
@@ -334,13 +334,14 @@ The maximum valid value is <code>n_total</code>.</p>
             <td>::</td>
             <td><strong>kernel_sigma</strong></td>
             <td>
-<p>Bandwidth parameter for the kernel.
+<p>Bandwidth parameter for the kernel. Zero switches the kernel off: every query gets
+its nearest neighbour.
 The minimum valid value is <code>0.0_real64</code>.</p>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-kernel_cutoff"></span>
+              <span class="anchor" id="variable-kernel_cutoff~3"></span>
               real(kind=real64),
             </td>
 <td>intent(in)</td>
@@ -350,13 +351,15 @@ The minimum valid value is <code>0.0_real64</code>.</p>
             <td>::</td>
             <td><strong>kernel_cutoff</strong></td>
             <td>
-<p>Cutoff for the kernel, not used if zero
+<p>Cutoff for the kernel, in units of <code>kernel_sigma</code>: a point is weighted only when its
+distance to the query is at most <code>kernel_cutoff*kernel_sigma</code>. Zero weights no
+point, so every query gets its nearest neighbour.
 The minimum valid value is <code>0.0_real64</code>.</p>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-y_out"></span>
+              <span class="anchor" id="variable-y_out~3"></span>
               real(kind=real64),
             </td>
 <td>intent(out),</td>
@@ -371,7 +374,7 @@ The minimum valid value is <code>0.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~102"></span>
+              <span class="anchor" id="variable-ierr~493"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -411,7 +414,7 @@ The minimum valid value is <code>0.0_real64</code>.</p>
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-values~9"></span>
+              <span class="anchor" id="variable-values~28"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -426,7 +429,7 @@ The minimum valid value is <code>0.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_values~9"></span>
+              <span class="anchor" id="variable-n_values~17"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -441,7 +444,7 @@ The minimum valid value is <code>0.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-unique_values"></span>
+              <span class="anchor" id="variable-unique_values~4"></span>
               real(kind=real64),
             </td>
 <td>intent(out),</td>
@@ -457,7 +460,7 @@ The first <code>n_unique</code> elements will hold the results.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-cdf_values"></span>
+              <span class="anchor" id="variable-cdf_values~4"></span>
               real(kind=real64),
             </td>
 <td>intent(out),</td>
@@ -473,7 +476,7 @@ The first <code>n_unique</code> elements will hold the results.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_unique"></span>
+              <span class="anchor" id="variable-n_unique~4"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -488,7 +491,7 @@ The first <code>n_unique</code> elements will hold the results.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~103"></span>
+              <span class="anchor" id="variable-ierr~494"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -528,7 +531,7 @@ The first <code>n_unique</code> elements will hold the results.</p>
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-values~10"></span>
+              <span class="anchor" id="variable-values~29"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -543,7 +546,7 @@ The first <code>n_unique</code> elements will hold the results.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_values~10"></span>
+              <span class="anchor" id="variable-n_values~18"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -558,7 +561,7 @@ The first <code>n_unique</code> elements will hold the results.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-values_perm~8"></span>
+              <span class="anchor" id="variable-values_perm~12"></span>
               integer(kind=int32),
             </td>
 <td>intent(in),</td>
@@ -576,7 +579,7 @@ The maximum valid value is <code>n_values</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-unique_values~2"></span>
+              <span class="anchor" id="variable-unique_values~5"></span>
               real(kind=real64),
             </td>
 <td>intent(out),</td>
@@ -592,7 +595,7 @@ The first <code>n_unique</code> elements will hold the results.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-cdf_values~2"></span>
+              <span class="anchor" id="variable-cdf_values~5"></span>
               real(kind=real64),
             </td>
 <td>intent(out),</td>
@@ -608,7 +611,7 @@ The first <code>n_unique</code> elements will hold the results.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_unique~2"></span>
+              <span class="anchor" id="variable-n_unique~5"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -623,7 +626,7 @@ The first <code>n_unique</code> elements will hold the results.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~104"></span>
+              <span class="anchor" id="variable-ierr~495"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -663,7 +666,7 @@ The first <code>n_unique</code> elements will hold the results.</p>
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-array~31"></span>
+              <span class="anchor" id="variable-array~37"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -678,7 +681,7 @@ The first <code>n_unique</code> elements will hold the results.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_array"></span>
+              <span class="anchor" id="variable-n_array~4"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -693,7 +696,7 @@ The first <code>n_unique</code> elements will hold the results.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-level"></span>
+              <span class="anchor" id="variable-level~5"></span>
               real(kind=real64),
             </td>
 <td>intent(in)</td>
@@ -710,7 +713,7 @@ The maximum valid value is <code>1.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-value~9"></span>
+              <span class="anchor" id="variable-value~21"></span>
               real(kind=real64),
             </td>
 <td>intent(out)</td>
@@ -725,7 +728,7 @@ The maximum valid value is <code>1.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_considered"></span>
+              <span class="anchor" id="variable-n_considered~4"></span>
               integer(kind=int32),
             </td>
 <td>intent(in),</td>
@@ -746,7 +749,7 @@ The maximum valid value is <code>n_array</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~105"></span>
+              <span class="anchor" id="variable-ierr~496"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -786,7 +789,7 @@ The maximum valid value is <code>n_array</code>.</p>
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-array~32"></span>
+              <span class="anchor" id="variable-array~38"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -801,7 +804,7 @@ The maximum valid value is <code>n_array</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_array~2"></span>
+              <span class="anchor" id="variable-n_array~5"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -816,7 +819,7 @@ The maximum valid value is <code>n_array</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-array_perm~2"></span>
+              <span class="anchor" id="variable-array_perm~4"></span>
               integer(kind=int32),
             </td>
 <td>intent(in),</td>
@@ -834,7 +837,7 @@ The maximum valid value is <code>n_array</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-level~2"></span>
+              <span class="anchor" id="variable-level~6"></span>
               real(kind=real64),
             </td>
 <td>intent(in)</td>
@@ -851,7 +854,7 @@ The maximum valid value is <code>1.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-value~10"></span>
+              <span class="anchor" id="variable-value~22"></span>
               real(kind=real64),
             </td>
 <td>intent(out)</td>
@@ -866,7 +869,7 @@ The maximum valid value is <code>1.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_considered~2"></span>
+              <span class="anchor" id="variable-n_considered~5"></span>
               integer(kind=int32),
             </td>
 <td>intent(in),</td>
@@ -887,7 +890,7 @@ The maximum valid value is <code>n_array</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~106"></span>
+              <span class="anchor" id="variable-ierr~497"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -927,7 +930,7 @@ The maximum valid value is <code>n_array</code>.</p>
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_genes~10"></span>
+              <span class="anchor" id="variable-n_genes~109"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -942,7 +945,7 @@ The maximum valid value is <code>n_array</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-rdi"></span>
+              <span class="anchor" id="variable-rdi~12"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -952,12 +955,12 @@ The maximum valid value is <code>n_array</code>.</p>
             <td>::</td>
             <td><strong>rdi</strong></td>
             <td>
-<p>empirical distribution D</p>
+<p>The distances d to score, one per gene. A negative one is taken as invalid and gets 1.</p>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-sorted_rdi"></span>
+              <span class="anchor" id="variable-sorted_rdi~12"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -967,12 +970,13 @@ The maximum valid value is <code>n_array</code>.</p>
             <td>::</td>
             <td><strong>sorted_rdi</strong></td>
             <td>
-<p>empirical distribution D with non negative values</p>
+<p>The empirical distribution D, with non-negative values, in any order: the plain entry
+point sorts a permutation of it, the expert one takes <code>sorted_rdi_perm</code>.</p>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tail_probability"></span>
+              <span class="anchor" id="variable-tail_probability~12"></span>
               real(kind=real64),
             </td>
 <td>intent(out),</td>
@@ -987,7 +991,7 @@ The maximum valid value is <code>n_array</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-c_const"></span>
+              <span class="anchor" id="variable-c_const~4"></span>
               real(kind=real64),
             </td>
 <td>intent(in)</td>
@@ -997,12 +1001,14 @@ The maximum valid value is <code>n_array</code>.</p>
             <td>::</td>
             <td><strong>c_const</strong></td>
             <td>
-<p>Constant used in the computation, typically 1</p>
+<p>The pseudo-count c, added to the count and to |D|; typically 1. Zero gives the plain
+fraction of D at or above d.
+The minimum valid value is <code>0.0_real64</code>.</p>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~107"></span>
+              <span class="anchor" id="variable-ierr~498"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -1042,7 +1048,7 @@ The maximum valid value is <code>n_array</code>.</p>
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_genes~11"></span>
+              <span class="anchor" id="variable-n_genes~110"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1057,7 +1063,7 @@ The maximum valid value is <code>n_array</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-rdi~2"></span>
+              <span class="anchor" id="variable-rdi~13"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -1067,12 +1073,12 @@ The maximum valid value is <code>n_array</code>.</p>
             <td>::</td>
             <td><strong>rdi</strong></td>
             <td>
-<p>empirical distribution D</p>
+<p>The distances d to score, one per gene. A negative one is taken as invalid and gets 1.</p>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-sorted_rdi~2"></span>
+              <span class="anchor" id="variable-sorted_rdi~13"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -1082,12 +1088,13 @@ The maximum valid value is <code>n_array</code>.</p>
             <td>::</td>
             <td><strong>sorted_rdi</strong></td>
             <td>
-<p>empirical distribution D with non negative values</p>
+<p>The empirical distribution D, with non-negative values, in any order: the plain entry
+point sorts a permutation of it, the expert one takes <code>sorted_rdi_perm</code>.</p>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-sorted_rdi_perm~2"></span>
+              <span class="anchor" id="variable-sorted_rdi_perm~4"></span>
               integer(kind=int32),
             </td>
 <td>intent(in),</td>
@@ -1105,7 +1112,7 @@ The maximum valid value is <code>n_genes</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tail_probability~2"></span>
+              <span class="anchor" id="variable-tail_probability~13"></span>
               real(kind=real64),
             </td>
 <td>intent(out),</td>
@@ -1120,7 +1127,7 @@ The maximum valid value is <code>n_genes</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-c_const~2"></span>
+              <span class="anchor" id="variable-c_const~5"></span>
               real(kind=real64),
             </td>
 <td>intent(in)</td>
@@ -1130,12 +1137,14 @@ The maximum valid value is <code>n_genes</code>.</p>
             <td>::</td>
             <td><strong>c_const</strong></td>
             <td>
-<p>Constant used in the computation, typically 1</p>
+<p>The pseudo-count c, added to the count and to |D|; typically 1. Zero gives the plain
+fraction of D at or above d.
+The minimum valid value is <code>0.0_real64</code>.</p>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~108"></span>
+              <span class="anchor" id="variable-ierr~499"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -1178,7 +1187,7 @@ The maximum valid value is <code>n_genes</code>.</p>
             <p class="text-end">
               Documentation generated by
               <a href="https://github.com/Fortran-FOSS-Programmers/ford">FORD</a>
- on 2026-12-08 16:01 +0000             </p>
+ on 2026-12-08 16:07 +0000             </p>
           </div>
         </div>
         <br>
