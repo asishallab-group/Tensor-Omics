@@ -1285,7 +1285,7 @@ class TestDocLinks:
         assert not self.errors(b.module("a", doc="write `[[gone(module)]]` to link"))
 
     def test_a_link_into_a_generated_module_is_correct(self):
-        """`[[f42_binary_search_tree(module):build_bst_index]]` names the wrapper a reader can
+        """`[[f42_sorted_index(module):build_sorted_index]]` names the wrapper a reader can
         call; `emit/doc_links` turns it into that binding. Resolution therefore runs over the
         augmented project, generated modules included."""
         assert not self.errors(

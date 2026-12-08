@@ -47,11 +47,6 @@ from .error_handling import (
     ERR_UNKNOWN,
     check_err_code,
 )
-from .f42_binary_search_tree import (
-    build_bst_index,
-    bst_range_query,
-    bst_range_query_expert,
-)
 from .f42_bit_masks import (
     bitmask_n_words,
     bitmask_test,
@@ -102,6 +97,13 @@ from .f42_serde_arrays_serialize_real import (
 )
 from .f42_serde_arrays_utils import (
     get_array_metadata,
+)
+from .f42_sorted_index import (
+    sorted_index_value_at,
+    sorted_index_value_at_expert,
+    build_sorted_index,
+    sorted_index_range_query,
+    sorted_index_range_query_expert,
 )
 from .f42_stats import (
     loess_smooth_2d,
@@ -301,11 +303,9 @@ __all__ = [
     "bitmask_to_logical",
     "bitmasks_from_logical_2D",
     "bitmasks_to_logical_2D",
-    "bst_range_query",
-    "bst_range_query_expert",
-    "build_bst_index",
     "build_kd_index",
     "build_residual_histograms",
+    "build_sorted_index",
     "build_spherical_kd",
     "calc_fchange",
     "calc_neighborhood_size",
@@ -415,6 +415,10 @@ __all__ = [
     "serialize_int_helper",
     "serialize_logical_helper",
     "serialize_real_helper",
+    "sorted_index_range_query",
+    "sorted_index_range_query_expert",
+    "sorted_index_value_at",
+    "sorted_index_value_at_expert",
     "tox_loess_required_workspace",
     "validate_all_data",
     "validate_data_structure",

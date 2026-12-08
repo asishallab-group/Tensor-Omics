@@ -711,7 +711,7 @@ stops being a link in four languages at once — which is exactly what convertin
 modules did to twenty-three of them, unnoticed for a month.
 
 Resolution runs over the **augmented** project, so a link into a generated module is correct:
-`[[f42_binary_search_tree(module):build_bst_index]]` names the wrapper a reader can call, and
+`[[f42_sorted_index(module):build_sorted_index]]` names the wrapper a reader can call, and
 that is what `doc_links` turns it into. What counts as existing is what Ford would document —
 its parse is already filtered by visibility, so a link to a *private* routine warns, as it
 dangles in the rendered documentation too.

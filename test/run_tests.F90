@@ -4,7 +4,7 @@ program main
     use test_suite
     use mod_test_compute_edf, only: get_all_tests_compute_edf
     use mod_test_quantile, only: get_all_tests_quantile
-    use mod_test_bst, only: get_all_tests_bst
+    use mod_test_f42_sorted_index, only: get_all_tests_f42_sorted_index
     use mod_test_kd_tree, only: get_all_tests_kd_tree
     use mod_test_sorting, only: get_all_tests_sorting
     use mod_test_asserts, only: get_all_tests_asserts
@@ -41,7 +41,7 @@ program main
     character(len=512) :: test_list
 
     call initialize_suites()
-    call add_suite("bst", get_all_tests_bst)
+    call add_suite("f42_sorted_index", get_all_tests_f42_sorted_index)
     call add_suite("compute_edf", get_all_tests_compute_edf)
     call add_suite("quantile", get_all_tests_quantile)
     call add_suite("kd_tree", get_all_tests_kd_tree)
