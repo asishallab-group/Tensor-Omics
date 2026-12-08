@@ -4,15 +4,16 @@
 # CI builds these PDFs on main (.github/workflows/main_branch.yml, job build_pdfs) and commits
 # them in its one push. A PDF edited by hand is replaced there by one built from its sources.
 #
-#   committed_pdfs.sh list            every committed PDF, one line, space-separated
-#   committed_pdfs.sh to-build        the PDFs to rebuild for a change, one line, space-separated
-#   committed_pdfs.sh build PDF...    build PDFs into place, the way CI does
+#   committed_pdfs.sh list                every committed PDF, one line, space-separated
+#   committed_pdfs.sh to-build [--stale]  the PDFs to rebuild, one line, space-separated
+#   committed_pdfs.sh build PDF...        build PDFs into place, the way CI does
 #
-# `to-build` reads the change as NUL-separated repository paths on stdin:
-#   git diff -z --no-renames --name-only origin/main HEAD | bash .github/scripts/committed_pdfs.sh to-build
+# `to-build` reads the change as NUL-separated repository paths on stdin; --stale also selects
+# every PDF that is behind its sources in HEAD's history, whatever the change:
+#   git diff -z --no-renames --name-only origin/main HEAD | bash .github/scripts/committed_pdfs.sh to-build --stale
 #
-# Needs bash 4.4 or newer (an empty array expands under nounset); `build` also needs latexmk with pdfLaTeX, and git with the whole history
-# (it dates each PDF by the last commit to its sources).
+# Needs bash 4.4 or newer (an empty array expands under nounset). `build` also needs latexmk with
+# pdfLaTeX; `build` and `to-build --stale` need git with the whole history.
 
 set -o errexit -o nounset -o pipefail
 set -o noglob # the source patterns below are matched with [[ == ]], never expanded against files
@@ -99,8 +100,15 @@ list() {
 
 # A PDF is rebuilt when one of its sources changed, when the build tooling changed, or when the
 # PDF itself changed: a hand-built copy that reached main is replaced by one built from its sources.
+# With --stale, also when it is behind its sources (is_stale): a change whose run did not commit
+# its PDF is caught up by the next run, whatever that one changes.
 to_build() {
-  local changed_files changed_file pdf tool
+  local changed_files changed_file pdf tool with_stale=false
+  case ${1:-} in
+    '') ;;
+    --stale) with_stale=true; require_full_history "to-build --stale" ;;
+    *) die "to-build: unknown option $1" ;;
+  esac
   read_changed_files
   for changed_file in "${changed_files[@]}"; do
     for tool in "${build_tooling[@]}"; do
@@ -109,9 +117,42 @@ to_build() {
   done
   local selected=()
   for pdf in "${committed_pdfs[@]}"; do
-    if is_changed "$pdf" || has_changed_source "$pdf"; then selected+=("$pdf"); fi
+    if is_changed "$pdf" || has_changed_source "$pdf"; then
+      selected+=("$pdf")
+    elif $with_stale && is_stale "$pdf"; then
+      echo "$pdf is behind its sources" >&2
+      selected+=("$pdf")
+    fi
   done
   echo "${selected[*]}"
+}
+
+# is_stale PDF: whether a commit after the PDF's last commit, in HEAD's history, touched one of its
+# sources. A PDF never committed counts as stale. A PDF edited by hand after its sources does not
+# (its last commit is the newer one); the change that brings it is what selects it.
+is_stale() {
+  local last_pdf_commit newer_source_commit pathspecs
+  last_pdf_commit=$(git -C "$repo_root" log -1 --format=%H HEAD -- "$1") || die "$1: git log failed"
+  [[ $last_pdf_commit ]] || return 0
+  source_pathspecs "$1"
+  newer_source_commit=$(git -C "$repo_root" rev-list -1 "$last_pdf_commit..HEAD" -- "${pathspecs[@]}") ||
+    die "$1: git rev-list failed"
+  [[ $newer_source_commit ]]
+}
+
+# source_pathspecs PDF: fills the caller's array `pathspecs` with git pathspecs for PDF's sources:
+# the patterns as they are (git's default pathspecs match `*` across `/`, as [[ == ]] does), and
+# every committed PDF excluded (misc/tox-manual/* would take tox_manual.pdf in).
+source_pathspecs() {
+  local pattern committed_pdf
+  pathspecs=()
+  for pattern in ${source_patterns[$1]}; do pathspecs+=("$pattern"); done
+  for committed_pdf in "${committed_pdfs[@]}"; do pathspecs+=(":(exclude)$committed_pdf"); done
+}
+
+require_full_history() { # what needs it
+  [[ $(git -C "$repo_root" rev-parse --is-shallow-repository) == false ]] ||
+    die "$1 needs the whole history, and this clone is shallow (actions/checkout: fetch-depth: 0)"
 }
 
 # normalized PATH: PATH with its `.` and `..` segments resolved, textually.
@@ -211,14 +252,11 @@ check_sources() {
 
 # sources_epoch PDF: the commit time of the last change to PDF's sources, in seconds since 1970.
 # It dates the PDF, so a rebuild without a change to its sources (new tooling, a hand-built copy
-# replaced) gives the same bytes and nothing to commit. git's pathspecs match `*` across `/` as
-# the patterns do.
+# replaced) gives the same bytes and nothing to commit.
 sources_epoch() {
-  local pattern pathspecs=() committed_pdf epoch
-  for pattern in ${source_patterns[$1]}; do pathspecs+=("$pattern"); done
-  for committed_pdf in "${committed_pdfs[@]}"; do pathspecs+=(":(exclude)$committed_pdf"); done
-  [[ $(git -C "$repo_root" rev-parse --is-shallow-repository) == false ]] ||
-    die "$1: a shallow clone cannot date the PDF by its sources; fetch the whole history (actions/checkout: fetch-depth: 0) or set SOURCE_DATE_EPOCH"
+  local pathspecs epoch
+  source_pathspecs "$1"
+  require_full_history "$1: dating the PDF by its sources (or set SOURCE_DATE_EPOCH)"
   epoch=$(git -C "$repo_root" log -1 --format=%ct -- "${pathspecs[@]}") || die "$1: git log failed"
   [[ $epoch ]] || die "$1: no commit touches its sources"
   echo "$epoch"
@@ -274,7 +312,7 @@ build() {
 
 case ${1:-} in
   list) list ;;
-  to-build) to_build ;;
+  to-build) to_build "${2:-}" ;;
   build) shift; build "$@" ;;
-  *) die "usage: committed_pdfs.sh list | to-build | build PDF..." ;;
+  *) die "usage: committed_pdfs.sh list | to-build [--stale] | build PDF..." ;;
 esac
