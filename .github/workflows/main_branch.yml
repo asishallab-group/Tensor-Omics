@@ -131,18 +131,22 @@ jobs:
       pdfs: ${{ needs.decide.outputs.pdfs }}
       ref: main
 
-  # The one job that commits. It waits for both: a skipped one (nothing of its kind changed) is
-  # fine, a failed or cancelled one stops the commit. `!cancelled()` makes GitHub evaluate this
-  # condition at all when a needed job was skipped; without a status function it would skip this
-  # job too.
+  # The one job that commits. Tests and PDFs are decoupled:
+  # - a failed test leg stops the whole commit (snippets, docs and PDFs alike);
+  # - a failed build_pdfs keeps only the PDFs out: snippets and docs still land. The failed job
+  #   still makes the run fail, so its commit does not become the next run's base and the PDFs
+  #   are built again then;
+  # - a skipped job (nothing of its kind changed) is fine. With nothing to commit (tests skipped,
+  #   build_pdfs failed or skipped) the job does not run.
+  # `!cancelled()` makes GitHub evaluate the condition at all when a needed job was skipped or
+  # failed; without a status function it would skip this job then.
   generate_snippets_and_docs:
     needs: [decide, run_tests, build_pdfs]
     if: >-
       ${{ !cancelled()
           && needs.decide.result == 'success'
-          && !contains(needs.*.result, 'failure')
-          && !contains(needs.*.result, 'cancelled')
-          && (needs.decide.outputs.tests == 'true' || needs.decide.outputs.pdfs != '') }}
+          && (needs.run_tests.result == 'success' || needs.run_tests.result == 'skipped')
+          && (needs.run_tests.result == 'success' || needs.build_pdfs.result == 'success') }}
     runs-on: ubuntu-latest
     container:
       image: archlinux:latest
@@ -153,22 +157,22 @@ jobs:
           token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Install Python
-        if: ${{ needs.decide.outputs.tests == 'true' }}
+        if: ${{ needs.run_tests.result == 'success' }}
         uses: ./.github/actions/install-Python
         with:
           packages: ford
 
       - name: Generate snippets
-        if: ${{ needs.decide.outputs.tests == 'true' }}
+        if: ${{ needs.run_tests.result == 'success' }}
         run: python helper/generate_code.py --target snippets
 
       - name: Generate docs
-        if: ${{ needs.decide.outputs.tests == 'true' }}
+        if: ${{ needs.run_tests.result == 'success' }}
         run: ford concise_project_info.md
 
       # The artifact holds each PDF at its repository path, so it unpacks into place.
       - name: Put the built PDFs in place
-        if: ${{ needs.decide.outputs.pdfs != '' }}
+        if: ${{ needs.build_pdfs.result == 'success' }}
         uses: actions/download-artifact@v8
         with:
           name: committed-pdfs
@@ -179,7 +183,9 @@ jobs:
         with:
           message: Generated Snippets and Docs for ${{ github.sha }}
           # only what this run made: a file it did not regenerate is the checkout's, maybe stale
-          files: ${{ needs.decide.outputs.tests == 'true' && 'doc snippets' || '' }} ${{ needs.decide.outputs.pdfs }}
+          files: >-
+            ${{ needs.run_tests.result == 'success' && 'doc snippets' || '' }}
+            ${{ needs.build_pdfs.result == 'success' && needs.decide.outputs.pdfs || '' }}
           bot_name: ${{ vars.CI_BOT_NAME }}
           token: ${{ secrets.GITHUB_TOKEN }}
           branch: main
