@@ -13,6 +13,9 @@ module mod_test_kd_tree
     implicit none
     public
 
+    !> The query point of the shared line fixture's tests below: x=5, which is point index 6.
+    real(real64), parameter :: QUERY_AT_X5(2) = [5.0d0, 0.0d0]
+
 contains
 
     !> Get array of all available tests.
@@ -329,7 +332,7 @@ contains
         call build_line_fixture(vectors, kd_indices, dim_order)
 
         call kd_knn_query(vectors, 2_int32, 11_int32, kd_indices, dim_order, &
-                                [5.0d0, 0.0d0], 3_int32, neighbors, distances, ierr)
+                                QUERY_AT_X5, 3_int32, neighbors, distances, ierr)
         call assert_true(is_ok(ierr), "kd_knn_query should succeed")
 
         found = .false.
@@ -352,7 +355,7 @@ contains
         call build_line_fixture(vectors, kd_indices, dim_order)
 
         call kd_knn_query(vectors, 2_int32, 11_int32, kd_indices, dim_order, &
-                                [5.0d0, 0.0d0], 11_int32, neighbors, distances, ierr)
+                                QUERY_AT_X5, 11_int32, neighbors, distances, ierr)
         call assert_true(is_ok(ierr), "kd_knn_query with k=n_points should succeed")
         call assert_permutation(neighbors, 11_int32, "kd_knn_query with k=n_points covers every point once")
     end subroutine test_kd_knn_query_k_equals_n
@@ -367,11 +370,11 @@ contains
         call build_line_fixture(vectors, kd_indices, dim_order)
 
         call kd_knn_query(vectors, 2_int32, 11_int32, kd_indices, dim_order, &
-                                [5.0d0, 0.0d0], 0_int32, neighbors(1:0), distances(1:0), ierr)
+                                QUERY_AT_X5, 0_int32, neighbors(1:0), distances(1:0), ierr)
         call assert_true(is_err(ierr), "kd_knn_query should reject k_neighbors=0")
 
         call kd_knn_query(vectors, 2_int32, 11_int32, kd_indices, dim_order, &
-                                [5.0d0, 0.0d0], 12_int32, neighbors, distances, ierr)
+                                QUERY_AT_X5, 12_int32, neighbors, distances, ierr)
         call assert_true(is_err(ierr), "kd_knn_query should reject k_neighbors > n_points")
     end subroutine test_kd_knn_query_invalid_k
 
@@ -385,7 +388,7 @@ contains
         call build_line_fixture(vectors, kd_indices, dim_order)
 
         call kd_range_query_mask(vectors, 2_int32, 11_int32, kd_indices, dim_order, &
-                                       [5.0d0, 0.0d0], 1.5d0, in_radius_mask, ierr)
+                                       QUERY_AT_X5, 1.5d0, in_radius_mask, ierr)
         call assert_true(is_ok(ierr), "kd_range_query_mask should succeed")
 
         expected = .false.
@@ -403,7 +406,7 @@ contains
         call build_line_fixture(vectors, kd_indices, dim_order)
 
         call kd_range_query_mask(vectors, 2_int32, 11_int32, kd_indices, dim_order, &
-                                       [5.0d0, 0.0d0], -1.0d0, in_radius_mask, ierr)
+                                       QUERY_AT_X5, -1.0d0, in_radius_mask, ierr)
         call assert_true(is_err(ierr), "kd_range_query_mask should reject a negative radius")
     end subroutine test_kd_range_query_mask_negative_radius
 
@@ -418,7 +421,7 @@ contains
         call build_line_fixture(vectors, kd_indices, dim_order)
 
         call kd_range_query_list(vectors, 2_int32, 11_int32, kd_indices, dim_order, &
-                                       [5.0d0, 0.0d0], 1.5d0, neighbors, n_found, ierr)
+                                       QUERY_AT_X5, 1.5d0, neighbors, n_found, ierr)
         call assert_true(is_ok(ierr), "kd_range_query_list should succeed")
         call assert_equal_int(n_found, 3, "kd_range_query_list: 3 points within radius 1.5 of x=5")
 
@@ -439,7 +442,7 @@ contains
         call build_line_fixture(vectors, kd_indices, dim_order)
 
         call kd_range_query_list(vectors, 2_int32, 11_int32, kd_indices, dim_order, &
-                                       [5.0d0, 0.0d0], -1.0d0, neighbors, n_found, ierr)
+                                       QUERY_AT_X5, -1.0d0, neighbors, n_found, ierr)
         call assert_true(is_err(ierr), "kd_range_query_list should reject a negative radius")
     end subroutine test_kd_range_query_list_negative_radius
 
@@ -452,7 +455,7 @@ contains
         call build_line_fixture(vectors, kd_indices, dim_order)
 
         call kd_range_query_count(vectors, 2_int32, 11_int32, kd_indices, dim_order, &
-                                        [5.0d0, 0.0d0], 1.5d0, neighbor_count, ierr)
+                                        QUERY_AT_X5, 1.5d0, neighbor_count, ierr)
         call assert_true(is_ok(ierr), "kd_range_query_count should succeed")
         call assert_equal_int(neighbor_count, 3, "kd_range_query_count: 3 points within radius 1.5 of x=5")
     end subroutine test_kd_range_query_count_basic
@@ -464,24 +467,24 @@ contains
         integer(int32) :: kd_indices(11), dim_order(2)
         integer(int32) :: neighbors(11), n_found, neighbor_count, ierr
         logical(c_bool)        :: in_radius_mask(11)
-        real(real64)   :: query_x
+        real(real64)   :: query_point(2)
         integer(int32) :: qi
 
         call build_line_fixture(vectors, kd_indices, dim_order)
 
         do qi = 0, 10
-            query_x = real(qi, real64)
+            query_point = [real(qi, real64), 0.0d0]
 
             call kd_range_query_list(vectors, 2_int32, 11_int32, kd_indices, dim_order, &
-                                           [query_x, 0.0d0], 2.5d0, neighbors, n_found, ierr)
+                                           query_point, 2.5d0, neighbors, n_found, ierr)
             call assert_true(is_ok(ierr), "kd_range_query_list should succeed")
 
             call kd_range_query_count(vectors, 2_int32, 11_int32, kd_indices, dim_order, &
-                                            [query_x, 0.0d0], 2.5d0, neighbor_count, ierr)
+                                            query_point, 2.5d0, neighbor_count, ierr)
             call assert_true(is_ok(ierr), "kd_range_query_count should succeed")
 
             call kd_range_query_mask(vectors, 2_int32, 11_int32, kd_indices, dim_order, &
-                                           [query_x, 0.0d0], 2.5d0, in_radius_mask, ierr)
+                                           query_point, 2.5d0, in_radius_mask, ierr)
             call assert_true(is_ok(ierr), "kd_range_query_mask should succeed")
 
             call assert_equal_int(neighbor_count, n_found, "count must match list's n_found")

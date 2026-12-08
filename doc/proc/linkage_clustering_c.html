@@ -158,8 +158,8 @@
         <ul class="list-group list-group-flush">
             <li class="list-group-item">
               <ul class="list-inline">
-                  <li class="list-inline-item"><a href='../module/tox_clustering_impl.html'>tox_clustering_impl</a></li>
                   <li class="list-inline-item"><a href='../module/tox_clustering.html'>tox_clustering</a></li>
+                  <li class="list-inline-item"><a href='../module/tox_clustering_impl.html'>tox_clustering_impl</a></li>
               </ul>
             </li>
         </ul>
@@ -173,6 +173,20 @@
 returning, on success or on error, so the matrix comes back unchanged. There is no
 need to copy it before calling.</p>
 </div>
+<p>UPGMA and WPGMA average each pair of distances scaled by the power of two f42's rule picks
+for the larger, and Ward combines its three distances scaled for the largest of them, so for
+finite input no update overflows, and small distances beside large ones keep their value.
+Ward's distances can still exceed every input distance, as they grow with the clusters'
+sizes: a merge whose true height passes <code>huge</code> stops the run with <code>ERR_NAN_INF</code>. When an
+input exceeds <code>2**1007</code>, Ward keeps its scratch distances scaled by <code>2**-16</code>, so that one
+passing <code>huge</code> on the way is still compared right; inputs below <code>2**-1006</code> are then
+subnormal in that scratch, and read as 0 where subnormals are flushed.</p>
+<p>Every update is clamped where rounding can leave the range it lies in mathematically: an
+average into the pair it averages, a Ward update to at least the merge's height. So the
+heights never decrease, and equal distances average to themselves. Distances that need no
+scaling get the plain formulas' arithmetic, rounded as those formulas round in builds that
+do not contract a multiplication and an addition into one fused operation (FMA); a clamp
+changes such a result only where that rounding left the range.</p>
 
 
     <h3>Arguments</h3>
@@ -188,7 +202,7 @@ need to copy it before calling.</p>
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-distances"></span>
+              <span class="anchor" id="variable-distances~24"></span>
               real(kind=c_double),
             </td>
 <td>intent(inout),</td>
@@ -198,7 +212,7 @@ need to copy it before calling.</p>
             <td>::</td>
             <td><strong>distances</strong></td>
             <td>
-                <p>symmetric distance matrix, holding the positive distances between points. Distance of X-&gt;X is always zero.</p>
+                <p>symmetric distance matrix, holding the non-negative distances between points. Distance of X-&gt;X is always zero.</p>
 <div class="alert alert-info">
 <p class="alert-title h4">Note</p>
 <p>The bottom triangle is used as scratch and restored from the top triangle before
@@ -211,7 +225,7 @@ distance-matrix naming convention in the generated wrapper.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_points~2"></span>
+              <span class="anchor" id="variable-n_points~70"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -226,7 +240,7 @@ distance-matrix naming convention in the generated wrapper.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-merge_i"></span>
+              <span class="anchor" id="variable-merge_i~2"></span>
               integer(kind=c_int),
             </td>
 <td>intent(out),</td>
@@ -236,12 +250,16 @@ distance-matrix naming convention in the generated wrapper.</p>
             <td>::</td>
             <td><strong>merge_i</strong></td>
             <td>
-                <p>holds cluster labels of the merged node pair at iteration k -&gt; positives relate to leafs/data point indices, negatives to inner nodes</p>
+                <p>the first of the two clusters merged at merge k: a positive label is a point, its
+1-based index; a negative label <code>-j</code> is the cluster made by merge j. Of the two, this
+is the one whose lowest point index is the higher.</p>
+<p>The signs are the reverse of R's <code>hclust</code>, whose <code>merge</code> holds points as negative
+and merged clusters as positive numbers.</p>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-merge_j"></span>
+              <span class="anchor" id="variable-merge_j~2"></span>
               integer(kind=c_int),
             </td>
 <td>intent(out),</td>
@@ -251,12 +269,16 @@ distance-matrix naming convention in the generated wrapper.</p>
             <td>::</td>
             <td><strong>merge_j</strong></td>
             <td>
-                <p>holds cluster labels of the merged node pair at iteration k -&gt; positives relate to leafs/data point indices, negatives to inner nodes</p>
+                <p>the second of the two clusters merged at merge k, labelled as in <code>merge_i</code>: the one
+whose lowest point index is the lower.</p>
+<p>Two pairs at the same distance merge in the order of their lowest point indices: the
+pair whose lower cluster has the lowest point index first, then the one whose higher
+cluster has.</p>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-heights"></span>
+              <span class="anchor" id="variable-heights~2"></span>
               real(kind=c_double),
             </td>
 <td>intent(out),</td>
@@ -266,12 +288,13 @@ distance-matrix naming convention in the generated wrapper.</p>
             <td>::</td>
             <td><strong>heights</strong></td>
             <td>
-                <p>height of the shorter branch of the merge, e.g. if (A,B)+(C) merges to ((A,B),C), the branch to (A,B) is shorter</p>
+                <p>the linkage distance at which merge k joins its two clusters, by the method's
+criterion. The heights never decrease from one merge to the next.</p>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-cluster_sizes"></span>
+              <span class="anchor" id="variable-cluster_sizes~4"></span>
               integer(kind=c_int),
             </td>
 <td>intent(out),</td>
@@ -281,12 +304,12 @@ distance-matrix naming convention in the generated wrapper.</p>
             <td>::</td>
             <td><strong>cluster_sizes</strong></td>
             <td>
-                <p>size of cluster at iteration k</p>
+                <p>number of points in the cluster made by merge k</p>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-method"></span>
+              <span class="anchor" id="variable-method~2"></span>
               character(kind=c_char, len=1),
             </td>
 <td>intent(in),</td>
@@ -296,9 +319,7 @@ distance-matrix naming convention in the generated wrapper.</p>
             <td>::</td>
             <td><strong>method</strong></td>
             <td>
-                <p>used algorithm
-The minimum valid value is <code>0_int32</code>.
-The maximum valid value is <code>2_int32</code>.</p>
+                <p>used algorithm</p>
 <table>
 <thead>
 <tr>
@@ -325,7 +346,7 @@ The maximum valid value is <code>2_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~17"></span>
+              <span class="anchor" id="variable-ierr~322"></span>
               integer(kind=c_int),
             </td>
 <td>intent(out),</td>
@@ -335,7 +356,10 @@ The maximum valid value is <code>2_int32</code>.</p>
             <td>::</td>
             <td><strong>ierr</strong></td>
             <td>
-                <p>Error code; zero on success, non-zero on failure.</p>
+                <p>Error code; zero on success, non-zero on failure: <code>ERR_NAN_INF</code> when a merge's true
+height passes <code>huge</code>, which only Ward's can for finite input, as its distances grow
+with the clusters' sizes. The merges before it are written and right, the later ones
+are not written, and the matrix still comes back unchanged.</p>
             </td>
         </tr>
     </tbody>
@@ -372,7 +396,7 @@ The maximum valid value is <code>2_int32</code>.</p>
             <p class="text-end">
               Documentation generated by
               <a href="https://github.com/Fortran-FOSS-Programmers/ford">FORD</a>
- on 2026-11-19 11:49 +0000             </p>
+ on 2026-12-01 10:08 +0000             </p>
           </div>
         </div>
         <br>
