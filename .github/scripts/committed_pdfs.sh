@@ -11,7 +11,7 @@
 # `to-build` reads the change as NUL-separated repository paths on stdin:
 #   git diff -z --no-renames --name-only origin/main HEAD | bash .github/scripts/committed_pdfs.sh to-build
 #
-# Needs bash 4 or newer; `build` also needs latexmk with pdfLaTeX, and git with the whole history
+# Needs bash 4.4 or newer (an empty array expands under nounset); `build` also needs latexmk with pdfLaTeX, and git with the whole history
 # (it dates each PDF by the last commit to its sources).
 
 set -o errexit -o nounset -o pipefail
@@ -53,9 +53,9 @@ repo_root=${script_dir%/.github/scripts}
 build_root=$repo_root/build/committed-pdfs
 
 # GitHub turns these lines into annotations on the run; elsewhere they read as plain text.
-annotate() { # level file message
+annotate() { # level file message; an empty file annotates the run, not a file
   local message=${3//'%'/%25}
-  echo "::$1 file=$2::$message"
+  if [[ $2 ]]; then echo "::$1 file=$2::$message"; else echo "::$1::$message"; fi
 }
 
 is_committed_pdf() {
@@ -158,12 +158,14 @@ recorded_sources() {
 
 # Undefined references print as "??" in the PDF; any of them fails the build. Other warnings
 # (overfull boxes, ...) are left alone. max_print_line keeps each warning on one line of the log.
+# LaTeX's "input line" is a line of whichever file was being read, which the warning does not
+# name: the annotation goes on the run, not on a file and line it cannot know.
 check_references() { # pdf log
   local line undefined=0
   while IFS= read -r line; do
     case $line in
       'LaTeX Warning: Reference '*' undefined'* | 'LaTeX Warning: Citation '*' undefined'*)
-        annotate error "${1%.pdf}.tex" "${line#LaTeX Warning: }"
+        annotate error '' "$1: ${line#LaTeX Warning: } (the line is in ${1%.pdf}.tex or a file it inputs)"
         undefined=$((undefined + 1))
         ;;
     esac
