@@ -25,6 +25,7 @@ program main
     use mod_test_tox_clustering, only: get_all_tests_tox_clustering
     use mod_test_data_integration, only: get_all_tests_data_integration
     use mod_test_binary_search, only: get_all_tests_binary_search
+    use mod_test_stc, only: get_all_tests_stc
     use mod_test_tail_probability, only: get_all_tests_tail_probability
     use mod_test_f42_bit_masks, only: get_all_tests_f42_bit_masks
     use mod_test_f42_reductions, only: get_all_tests_f42_reductions
@@ -71,6 +72,7 @@ program main
     call add_suite("data_integration", get_all_tests_data_integration)
     call add_suite("binary_search", get_all_tests_binary_search)
     call add_suite("sorted_stats", get_all_tests_sorted_stats)
+    call add_suite("shatter_cluster_data", get_all_tests_stc)
     call add_suite("tail_probability", get_all_tests_tail_probability)
     call add_suite("f42_bit_masks", get_all_tests_f42_bit_masks)
     call add_suite("f42_reductions", get_all_tests_f42_reductions)
