@@ -220,7 +220,7 @@ After an error, the contents of every output are undefined.</p>
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-file_list"></span>
+              <span class="anchor" id="variable-file_list~2"></span>
               character(kind=c_char, len=1),
             </td>
 <td>intent(in),</td>
@@ -265,7 +265,7 @@ After an error, the contents of every output are undefined.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-gene_ids"></span>
+              <span class="anchor" id="variable-gene_ids~15"></span>
               character(kind=c_char, len=1),
             </td>
 <td>intent(in),</td>
@@ -280,7 +280,7 @@ After an error, the contents of every output are undefined.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-gene_ids_strlen"></span>
+              <span class="anchor" id="variable-gene_ids_strlen~2"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -295,7 +295,7 @@ After an error, the contents of every output are undefined.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_gene_ids_elements"></span>
+              <span class="anchor" id="variable-n_gene_ids_elements~2"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -310,7 +310,7 @@ After an error, the contents of every output are undefined.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-expression_vectors"></span>
+              <span class="anchor" id="variable-expression_vectors~28"></span>
               real(kind=c_double),
             </td>
 <td>intent(inout),</td>
@@ -355,7 +355,7 @@ After an error, the contents of every output are undefined.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_header_rows"></span>
+              <span class="anchor" id="variable-n_header_rows~3"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -370,7 +370,7 @@ After an error, the contents of every output are undefined.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-gene_col"></span>
+              <span class="anchor" id="variable-gene_col~3"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -385,7 +385,7 @@ After an error, the contents of every output are undefined.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-value_cols"></span>
+              <span class="anchor" id="variable-value_cols~2"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -415,7 +415,7 @@ After an error, the contents of every output are undefined.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-start_row"></span>
+              <span class="anchor" id="variable-start_row~2"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -430,7 +430,7 @@ After an error, the contents of every output are undefined.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-delimiter"></span>
+              <span class="anchor" id="variable-delimiter~4"></span>
               character(kind=c_char, len=1),
             </td>
 <td>intent(in),</td>
@@ -446,7 +446,7 @@ The default value is <code>char(9)</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~73"></span>
+              <span class="anchor" id="variable-ierr~467"></span>
               integer(kind=c_int),
             </td>
 <td>intent(out),</td>
@@ -486,7 +486,7 @@ The default value is <code>char(9)</code>.</p>
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-filename~20"></span>
+              <span class="anchor" id="variable-filename~97"></span>
               character(kind=c_char, len=1),
             </td>
 <td>intent(in),</td>
@@ -501,7 +501,7 @@ The default value is <code>char(9)</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-filename_strlen~2"></span>
+              <span class="anchor" id="variable-filename_strlen~12"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -516,155 +516,10 @@ The default value is <code>char(9)</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-gene_ids~2"></span>
+              <span class="anchor" id="variable-gene_ids~16"></span>
               character(kind=c_char, len=1),
             </td>
 <td>intent(out),</td>
-              <td></td>            <td>
-              dimension(gene_ids_strlen, n_gene_ids_elements), target
-            </td>
-            <td>::</td>
-            <td><strong>gene_ids</strong></td>
-            <td>
-<p>gene ids array</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-gene_ids_strlen~2"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>gene_ids_strlen</strong></td>
-            <td>
-<p>length of the strings in <code>gene_ids</code></p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-n_gene_ids_elements~2"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>n_gene_ids_elements</strong></td>
-            <td>
-<p>number of elements in <code>gene_ids</code></p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-n_header_rows~2"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>n_header_rows</strong></td>
-            <td>
-<p>number of headers to skip</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-gene_col~2"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>gene_col</strong></td>
-            <td>
-<p>Index of the column containing gene ids</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-ierr~74"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>ierr</strong></td>
-            <td>
-<p>Error code</p>
-            </td>
-        </tr>
-    </tbody>
-  </table>
-
-
-    </div>
-  </div>
-
-              <div class="card">
-    <div class="card-header codesum"><span class="anchor" id="proc-read_orthofinder_file_c"></span> <h3>public  subroutine <a href='../proc/read_orthofinder_file_c.html'>read_orthofinder_file_c</a>(filename, filename_strlen, gene_ids, gene_ids_strlen, n_gene_ids_elements, family_ids, family_ids_strlen, n_family_ids_elements, gene_to_fam, n_gene_to_fam_elements, ierr) bind(C, name="read_orthofinder_file_c")  
-</h3></div>
-    <div class="card-body">
-          
-  <p>C-wrapper for <a href="../proc/read_orthofinder_file.html">read_orthofinder_file</a></p><a href="../proc/read_orthofinder_file_c.html" class="pull-right"><emph>Read more&hellip;</emph></a>
-
-  <h4>Arguments</h4>
-      <table class="table table-striped varlist">
-    <thead>
-      <tr>
-        <th scope="col">Type</th>
-<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
-        <th scope="col"></th>
-        <th scope="col">Name</th>
-        <th scope="col"></th>
-    </thead>
-    <tbody>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-filename~21"></span>
-              character(kind=c_char, len=1),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              dimension(filename_strlen), target
-            </td>
-            <td>::</td>
-            <td><strong>filename</strong></td>
-            <td>
-<p>Name of the file</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-filename_strlen~3"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>filename_strlen</strong></td>
-            <td>
-<p>length of the strings in <code>filename</code></p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-gene_ids~3"></span>
-              character(kind=c_char, len=1),
-            </td>
-<td>intent(in),</td>
               <td></td>            <td>
               dimension(gene_ids_strlen, n_gene_ids_elements), target
             </td>
@@ -706,7 +561,152 @@ The default value is <code>char(9)</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-family_ids"></span>
+              <span class="anchor" id="variable-n_header_rows~4"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>n_header_rows</strong></td>
+            <td>
+<p>number of headers to skip</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-gene_col~4"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>gene_col</strong></td>
+            <td>
+<p>Index of the column containing gene ids</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-ierr~468"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>ierr</strong></td>
+            <td>
+<p>Error code</p>
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+
+    </div>
+  </div>
+
+              <div class="card">
+    <div class="card-header codesum"><span class="anchor" id="proc-read_orthofinder_file_c"></span> <h3>public  subroutine <a href='../proc/read_orthofinder_file_c.html'>read_orthofinder_file_c</a>(filename, filename_strlen, gene_ids, gene_ids_strlen, n_gene_ids_elements, family_ids, family_ids_strlen, n_family_ids_elements, gene_to_fam, n_gene_to_fam_elements, ierr) bind(C, name="read_orthofinder_file_c")  
+</h3></div>
+    <div class="card-body">
+          
+  <p>C-wrapper for <a href="../proc/read_orthofinder_file.html">read_orthofinder_file</a></p><a href="../proc/read_orthofinder_file_c.html" class="pull-right"><emph>Read more&hellip;</emph></a>
+
+  <h4>Arguments</h4>
+      <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-filename~98"></span>
+              character(kind=c_char, len=1),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(filename_strlen), target
+            </td>
+            <td>::</td>
+            <td><strong>filename</strong></td>
+            <td>
+<p>Name of the file</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-filename_strlen~13"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>filename_strlen</strong></td>
+            <td>
+<p>length of the strings in <code>filename</code></p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-gene_ids~17"></span>
+              character(kind=c_char, len=1),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(gene_ids_strlen, n_gene_ids_elements), target
+            </td>
+            <td>::</td>
+            <td><strong>gene_ids</strong></td>
+            <td>
+<p>gene ids array</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-gene_ids_strlen~4"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>gene_ids_strlen</strong></td>
+            <td>
+<p>length of the strings in <code>gene_ids</code></p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_gene_ids_elements~4"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>n_gene_ids_elements</strong></td>
+            <td>
+<p>number of elements in <code>gene_ids</code></p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-family_ids~10"></span>
               character(kind=c_char, len=1),
             </td>
 <td>intent(out),</td>
@@ -721,7 +721,7 @@ The default value is <code>char(9)</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-family_ids_strlen"></span>
+              <span class="anchor" id="variable-family_ids_strlen~2"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -736,7 +736,7 @@ The default value is <code>char(9)</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_family_ids_elements"></span>
+              <span class="anchor" id="variable-n_family_ids_elements~2"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -751,7 +751,7 @@ The default value is <code>char(9)</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-gene_to_fam~2"></span>
+              <span class="anchor" id="variable-gene_to_fam~36"></span>
               integer(kind=c_int),
             </td>
 <td>intent(out),</td>
@@ -781,7 +781,7 @@ The default value is <code>char(9)</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~75"></span>
+              <span class="anchor" id="variable-ierr~469"></span>
               integer(kind=c_int),
             </td>
 <td>intent(out),</td>
@@ -821,7 +821,7 @@ The default value is <code>char(9)</code>.</p>
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-gene_to_fam~3"></span>
+              <span class="anchor" id="variable-gene_to_fam~37"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -851,7 +851,7 @@ The default value is <code>char(9)</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-mask~2"></span>
+              <span class="anchor" id="variable-mask~4"></span>
               logical(kind=c_bool),
             </td>
 <td>intent(out),</td>
@@ -866,7 +866,7 @@ The default value is <code>char(9)</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_genes_kept"></span>
+              <span class="anchor" id="variable-n_genes_kept~3"></span>
               integer(kind=c_int),
             </td>
 <td>intent(out),</td>
@@ -881,7 +881,7 @@ The default value is <code>char(9)</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~76"></span>
+              <span class="anchor" id="variable-ierr~470"></span>
               integer(kind=c_int),
             </td>
 <td>intent(out),</td>
@@ -924,7 +924,7 @@ The default value is <code>char(9)</code>.</p>
             <p class="text-end">
               Documentation generated by
               <a href="https://github.com/Fortran-FOSS-Programmers/ford">FORD</a>
- on 2026-12-08 09:48 +0000             </p>
+ on 2026-12-08 14:59 +0000             </p>
           </div>
         </div>
         <br>

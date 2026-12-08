@@ -229,7 +229,7 @@ site, and each routine takes only the thresholds its own pattern needs.</p>
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-ancestors~2"></span>
+              <span class="anchor" id="variable-ancestors"></span>
               real(kind=c_double),
             </td>
 <td>intent(in),</td>
@@ -246,7 +246,7 @@ The maximum valid value is <code>1.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_families~22"></span>
+              <span class="anchor" id="variable-n_families~7"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -261,7 +261,7 @@ The maximum valid value is <code>1.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-genes~6"></span>
+              <span class="anchor" id="variable-genes~2"></span>
               real(kind=c_double),
             </td>
 <td>intent(in),</td>
@@ -278,7 +278,7 @@ The maximum valid value is <code>1.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_axes~25"></span>
+              <span class="anchor" id="variable-n_axes~7"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -293,7 +293,7 @@ The maximum valid value is <code>1.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-gene_to_fam~22"></span>
+              <span class="anchor" id="variable-gene_to_fam~12"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -311,7 +311,7 @@ The value <code>0_int32</code> is additionally accepted.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_genes~39"></span>
+              <span class="anchor" id="variable-n_genes~35"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -326,7 +326,7 @@ The value <code>0_int32</code> is additionally accepted.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-thresholds~2"></span>
+              <span class="anchor" id="variable-thresholds"></span>
               real(kind=c_double),
             </td>
 <td>intent(in),</td>
@@ -343,7 +343,7 @@ The maximum valid value is <code>1.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-neofunc~2"></span>
+              <span class="anchor" id="variable-neofunc"></span>
               logical(kind=c_bool),
             </td>
 <td>intent(out),</td>
@@ -358,7 +358,7 @@ The maximum valid value is <code>1.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~309"></span>
+              <span class="anchor" id="variable-ierr~217"></span>
               integer(kind=c_int),
             </td>
 <td>intent(out),</td>
@@ -398,6 +398,530 @@ The maximum valid value is <code>1.0_real64</code>.</p>
     <tbody>
         <tr>
             <td>
+              <span class="anchor" id="variable-ancestor"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(n_dims), target
+            </td>
+            <td>::</td>
+            <td><strong>ancestor</strong></td>
+            <td>
+<p>expression vector of ancestral ortholog. Dosage effect only: it must not be all
+zeros, which have no direction to measure a subset's angle against, and such an
+ancestor is refused with <code>ERR_INVALID_INPUT</code>; subfunctionalization takes it.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-genes~3"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(n_dims, n_genes), target
+            </td>
+            <td>::</td>
+            <td><strong>genes</strong></td>
+            <td>
+<p>expression vectors of genes. Dosage effect only: a subset whose summed vector has
+every component exactly 0.0, bit for bit, has no direction either, and is dropped
+from the search like one past <code>max_angle</code>. A sum that only rounds to near zero is
+not dropped: where its length times the ancestor's is at most 1e-12, the angle's
+computation refuses the whole detection with <code>ERR_DIVISION_BY_ZERO</code> (pending issue</p><a href="../proc/detect_dosage_effect_c.html#variable-genes~3" class="pull-right"><emph>Read more&hellip;</emph></a>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_genes~36"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>n_genes</strong></td>
+            <td>
+<p>number of vectors in <code>genes</code></p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_dims~12"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>n_dims</strong></td>
+            <td>
+<p>size of <code>ancestor</code> vector and vectors in <code>genes</code></p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-filtered_paralogs_bitmask"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(n_mask_chunks), target
+            </td>
+            <td>::</td>
+            <td><strong>filtered_paralogs_bitmask</strong></td>
+            <td>
+<p>bit mask with the genes' indices kept by this pattern set to 1, else 0. Build it with the matching <code>filter_paralogs_by_pattern_*</code> routine.
+A bit set past <code>n_genes</code> is refused with <code>ERR_INVALID_INPUT</code>; the sizing routine
+ignores such bits.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_mask_chunks"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>n_mask_chunks</strong></td>
+            <td>
+<p>number of 32 bit chunks a mask needs to encode <code>n_genes</code> genes; <code>bitmask_n_words</code> computes it
+The minimum valid value is <code>((n_genes)/32_int32 + min(1_int32, mod((n_genes), 32_int32)))</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_results"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>n_results</strong></td>
+            <td>
+<p>number of resulting subsets. They are stored as the first <code>n_results</code> elements of <code>paralog_subsets_bitmasks</code></p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-max_subset_size"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>max_subset_size</strong></td>
+            <td>
+<p>maximum subset size of checked gene subsets. Too large a value is capped to the
+maximum valid size. The bindings cap it automatically while sizing the work
+array; a Fortran caller caps it by calling
+<a href="../proc/calc_paralog_subsets_bitmasks_size_impl.html">calc_paralog_subsets_bitmasks_size_impl</a> first.
+Zero is in range and means there is no subset to check; the sizing routine reports it
+when the filter kept no gene. With fewer than two kept genes there is no pair to form:
+the sizing then reports a work array of no subsets (and a size of 1 for one kept
+gene), which this routine takes, finding nothing (<code>n_results</code> 0).
+The minimum valid value is <code>0_int32</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-paralog_subsets_bitmasks"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_mask_chunks, n_paralog_subsets), target
+            </td>
+            <td>::</td>
+            <td><strong>paralog_subsets_bitmasks</strong></td>
+            <td>
+<p>working array to hold bitmask encoded subsets for detection.</p><a href="../proc/detect_dosage_effect_c.html#variable-paralog_subsets_bitmasks" class="pull-right"><emph>Read more&hellip;</emph></a>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_paralog_subsets"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>n_paralog_subsets</strong></td>
+            <td>
+<p>number of gene subsets that can be stored in <code>paralog_subsets_bitmasks</code>. Every kept
+gene but the last starts a subset, so fewer slots than that are refused with
+<code>ERR_SIZE_MISMATCH</code> before any subset is stored, and so is a search that runs out of
+slots later; zero slots are enough when fewer than two genes are kept.
+It is <em>VERY IMPORTANT</em> to compute this argument from the <code>work_array_size</code> output produced by <a href="../proc/calc_paralog_subsets_bitmasks_size.html">calc_paralog_subsets_bitmasks_size</a>.
+The minimum valid value is <code>0_int32</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-max_angle"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>max_angle</strong></td>
+            <td>
+<p>maximum angle in radians <code>0&lt;=angle&lt;=Pi</code> that a subset candidate must not exceed, otherwise pruned
+The default value is <code>4.0_real64*atan(1.0_real64)</code>.
+The minimum valid value is <code>0.0_real64</code>.
+The maximum valid value is <code>PI</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-gain_gamma"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>gain_gamma</strong></td>
+            <td>
+<p>positive magnitude gain for dosage effect
+The default value is <code>0.1_real64</code>.
+The minimum valid value is <code>above(0.0_real64)</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-ierr~218"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>ierr</strong></td>
+            <td>
+<p>Error code</p>
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+
+    </div>
+  </div>
+
+              <div class="card">
+    <div class="card-header codesum"><span class="anchor" id="proc-detect_dosage_effect_expert_c"></span> <h3>public  subroutine <a href='../proc/detect_dosage_effect_expert_c.html'>detect_dosage_effect_expert_c</a>(ancestor, genes, n_genes, n_dims, filtered_paralogs_bitmask, n_mask_chunks, n_results, max_subset_size, paralog_subsets_bitmasks, n_paralog_subsets, tmp_active_bitmask, tmp_paralog_vector, max_angle, gain_gamma, ierr) bind(C, name="detect_dosage_effect_expert_c")  
+</h3></div>
+    <div class="card-body">
+          
+  <p>C-wrapper for <a href="../proc/detect_dosage_effect_expert.html">detect_dosage_effect_expert</a></p><a href="../proc/detect_dosage_effect_expert_c.html" class="pull-right"><emph>Read more&hellip;</emph></a>
+
+  <h4>Arguments</h4>
+      <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-ancestor~2"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(n_dims), target
+            </td>
+            <td>::</td>
+            <td><strong>ancestor</strong></td>
+            <td>
+<p>expression vector of ancestral ortholog. Dosage effect only: it must not be all
+zeros, which have no direction to measure a subset's angle against, and such an
+ancestor is refused with <code>ERR_INVALID_INPUT</code>; subfunctionalization takes it.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-genes~4"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(n_dims, n_genes), target
+            </td>
+            <td>::</td>
+            <td><strong>genes</strong></td>
+            <td>
+<p>expression vectors of genes. Dosage effect only: a subset whose summed vector has
+every component exactly 0.0, bit for bit, has no direction either, and is dropped
+from the search like one past <code>max_angle</code>. A sum that only rounds to near zero is
+not dropped: where its length times the ancestor's is at most 1e-12, the angle's
+computation refuses the whole detection with <code>ERR_DIVISION_BY_ZERO</code> (pending issue</p><a href="../proc/detect_dosage_effect_expert_c.html#variable-genes~4" class="pull-right"><emph>Read more&hellip;</emph></a>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_genes~37"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>n_genes</strong></td>
+            <td>
+<p>number of vectors in <code>genes</code></p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_dims~13"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>n_dims</strong></td>
+            <td>
+<p>size of <code>ancestor</code> vector and vectors in <code>genes</code></p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-filtered_paralogs_bitmask~2"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(n_mask_chunks), target
+            </td>
+            <td>::</td>
+            <td><strong>filtered_paralogs_bitmask</strong></td>
+            <td>
+<p>bit mask with the genes' indices kept by this pattern set to 1, else 0. Build it with the matching <code>filter_paralogs_by_pattern_*</code> routine.
+A bit set past <code>n_genes</code> is refused with <code>ERR_INVALID_INPUT</code>; the sizing routine
+ignores such bits.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_mask_chunks~2"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>n_mask_chunks</strong></td>
+            <td>
+<p>number of 32 bit chunks a mask needs to encode <code>n_genes</code> genes; <code>bitmask_n_words</code> computes it
+The minimum valid value is <code>((n_genes)/32_int32 + min(1_int32, mod((n_genes), 32_int32)))</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_results~2"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>n_results</strong></td>
+            <td>
+<p>number of resulting subsets. They are stored as the first <code>n_results</code> elements of <code>paralog_subsets_bitmasks</code></p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-max_subset_size~2"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>max_subset_size</strong></td>
+            <td>
+<p>maximum subset size of checked gene subsets. Too large a value is capped to the
+maximum valid size. The bindings cap it automatically while sizing the work
+array; a Fortran caller caps it by calling
+<a href="../proc/calc_paralog_subsets_bitmasks_size_impl.html">calc_paralog_subsets_bitmasks_size_impl</a> first.
+Zero is in range and means there is no subset to check; the sizing routine reports it
+when the filter kept no gene. With fewer than two kept genes there is no pair to form:
+the sizing then reports a work array of no subsets (and a size of 1 for one kept
+gene), which this routine takes, finding nothing (<code>n_results</code> 0).
+The minimum valid value is <code>0_int32</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-paralog_subsets_bitmasks~2"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_mask_chunks, n_paralog_subsets), target
+            </td>
+            <td>::</td>
+            <td><strong>paralog_subsets_bitmasks</strong></td>
+            <td>
+<p>working array to hold bitmask encoded subsets for detection.</p><a href="../proc/detect_dosage_effect_expert_c.html#variable-paralog_subsets_bitmasks~2" class="pull-right"><emph>Read more&hellip;</emph></a>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_paralog_subsets~2"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>n_paralog_subsets</strong></td>
+            <td>
+<p>number of gene subsets that can be stored in <code>paralog_subsets_bitmasks</code>. Every kept
+gene but the last starts a subset, so fewer slots than that are refused with
+<code>ERR_SIZE_MISMATCH</code> before any subset is stored, and so is a search that runs out of
+slots later; zero slots are enough when fewer than two genes are kept.
+It is <em>VERY IMPORTANT</em> to compute this argument from the <code>work_array_size</code> output produced by <a href="../proc/calc_paralog_subsets_bitmasks_size.html">calc_paralog_subsets_bitmasks_size</a>.
+The minimum valid value is <code>0_int32</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-tmp_active_bitmask"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_mask_chunks), target
+            </td>
+            <td>::</td>
+            <td><strong>tmp_active_bitmask</strong></td>
+            <td>
+<p>working array to hold the extended subsets</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-tmp_paralog_vector"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_dims), target
+            </td>
+            <td>::</td>
+            <td><strong>tmp_paralog_vector</strong></td>
+            <td>
+<p>vector used for pruning subsets</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-max_angle~2"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>max_angle</strong></td>
+            <td>
+<p>maximum angle in radians <code>0&lt;=angle&lt;=Pi</code> that a subset candidate must not exceed, otherwise pruned
+The default value is <code>4.0_real64*atan(1.0_real64)</code>.
+The minimum valid value is <code>0.0_real64</code>.
+The maximum valid value is <code>PI</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-gain_gamma~2"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>gain_gamma</strong></td>
+            <td>
+<p>positive magnitude gain for dosage effect
+The default value is <code>0.1_real64</code>.
+The minimum valid value is <code>above(0.0_real64)</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-ierr~219"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>ierr</strong></td>
+            <td>
+<p>Error code</p>
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+
+    </div>
+  </div>
+
+              <div class="card">
+    <div class="card-header codesum"><span class="anchor" id="proc-detect_subfunctionalization_c"></span> <h3>public  subroutine <a href='../proc/detect_subfunctionalization_c.html'>detect_subfunctionalization_c</a>(ancestor, genes, n_genes, n_dims, filtered_paralogs_bitmask, n_mask_chunks, n_results, max_subset_size, paralog_subsets_bitmasks, n_paralog_subsets, rdi_threshold, ierr) bind(C, name="detect_subfunctionalization_c")  
+</h3></div>
+    <div class="card-body">
+          
+  <p>C-wrapper for <a href="../proc/detect_subfunctionalization.html">detect_subfunctionalization</a></p><a href="../proc/detect_subfunctionalization_c.html" class="pull-right"><emph>Read more&hellip;</emph></a>
+
+  <h4>Arguments</h4>
+      <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
               <span class="anchor" id="variable-ancestor~3"></span>
               real(kind=c_double),
             </td>
@@ -415,7 +939,7 @@ ancestor is refused with <code>ERR_INVALID_INPUT</code>; subfunctionalization ta
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-genes~7"></span>
+              <span class="anchor" id="variable-genes~5"></span>
               real(kind=c_double),
             </td>
 <td>intent(in),</td>
@@ -429,12 +953,12 @@ ancestor is refused with <code>ERR_INVALID_INPUT</code>; subfunctionalization ta
 every component exactly 0.0, bit for bit, has no direction either, and is dropped
 from the search like one past <code>max_angle</code>. A sum that only rounds to near zero is
 not dropped: where its length times the ancestor's is at most 1e-12, the angle's
-computation refuses the whole detection with <code>ERR_DIVISION_BY_ZERO</code> (pending issue</p><a href="../proc/detect_dosage_effect_c.html#variable-genes~7" class="pull-right"><emph>Read more&hellip;</emph></a>
+computation refuses the whole detection with <code>ERR_DIVISION_BY_ZERO</code> (pending issue</p><a href="../proc/detect_subfunctionalization_c.html#variable-genes~5" class="pull-right"><emph>Read more&hellip;</emph></a>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_genes~40"></span>
+              <span class="anchor" id="variable-n_genes~38"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -449,7 +973,7 @@ computation refuses the whole detection with <code>ERR_DIVISION_BY_ZERO</code> (
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_dims~18"></span>
+              <span class="anchor" id="variable-n_dims~14"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -464,7 +988,7 @@ computation refuses the whole detection with <code>ERR_DIVISION_BY_ZERO</code> (
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-filtered_paralogs_bitmask~4"></span>
+              <span class="anchor" id="variable-filtered_paralogs_bitmask~3"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -481,7 +1005,7 @@ ignores such bits.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_mask_chunks~8"></span>
+              <span class="anchor" id="variable-n_mask_chunks~3"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -497,7 +1021,7 @@ The minimum valid value is <code>((n_genes)/32_int32 + min(1_int32, mod((n_genes
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_results~6"></span>
+              <span class="anchor" id="variable-n_results~3"></span>
               integer(kind=c_int),
             </td>
 <td>intent(out),</td>
@@ -545,7 +1069,7 @@ The minimum valid value is <code>0_int32</code>.</p>
             <td>::</td>
             <td><strong>paralog_subsets_bitmasks</strong></td>
             <td>
-<p>working array to hold bitmask encoded subsets for detection.</p><a href="../proc/detect_dosage_effect_c.html#variable-paralog_subsets_bitmasks~3" class="pull-right"><emph>Read more&hellip;</emph></a>
+<p>working array to hold bitmask encoded subsets for detection.</p><a href="../proc/detect_subfunctionalization_c.html#variable-paralog_subsets_bitmasks~3" class="pull-right"><emph>Read more&hellip;</emph></a>
             </td>
         </tr>
         <tr>
@@ -570,7 +1094,7 @@ The minimum valid value is <code>0_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-max_angle~2"></span>
+              <span class="anchor" id="variable-rdi_threshold"></span>
               real(kind=c_double),
             </td>
 <td>intent(in),</td>
@@ -578,34 +1102,15 @@ The minimum valid value is <code>0_int32</code>.</p>
               target
             </td>
             <td>::</td>
-            <td><strong>max_angle</strong></td>
+            <td><strong>rdi_threshold</strong></td>
             <td>
-<p>maximum angle in radians <code>0&lt;=angle&lt;=Pi</code> that a subset candidate must not exceed, otherwise pruned
-The default value is <code>4.0_real64*atan(1.0_real64)</code>.
-The minimum valid value is <code>0.0_real64</code>.
-The maximum valid value is <code>PI</code>.</p>
+<p>max allowed residual distance from <code>ancestor</code>
+The minimum valid value is <code>0.0_real64</code>.</p>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-gain_gamma~2"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>gain_gamma</strong></td>
-            <td>
-<p>positive magnitude gain for dosage effect
-The default value is <code>0.1_real64</code>.
-The minimum valid value is <code>above(0.0_real64)</code>.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-ierr~310"></span>
+              <span class="anchor" id="variable-ierr~220"></span>
               integer(kind=c_int),
             </td>
 <td>intent(out),</td>
@@ -626,11 +1131,11 @@ The minimum valid value is <code>above(0.0_real64)</code>.</p>
   </div>
 
               <div class="card">
-    <div class="card-header codesum"><span class="anchor" id="proc-detect_dosage_effect_expert_c"></span> <h3>public  subroutine <a href='../proc/detect_dosage_effect_expert_c.html'>detect_dosage_effect_expert_c</a>(ancestor, genes, n_genes, n_dims, filtered_paralogs_bitmask, n_mask_chunks, n_results, max_subset_size, paralog_subsets_bitmasks, n_paralog_subsets, tmp_active_bitmask, tmp_paralog_vector, max_angle, gain_gamma, ierr) bind(C, name="detect_dosage_effect_expert_c")  
+    <div class="card-header codesum"><span class="anchor" id="proc-detect_subfunctionalization_expert_c"></span> <h3>public  subroutine <a href='../proc/detect_subfunctionalization_expert_c.html'>detect_subfunctionalization_expert_c</a>(ancestor, genes, n_genes, n_dims, filtered_paralogs_bitmask, n_mask_chunks, n_results, max_subset_size, paralog_subsets_bitmasks, n_paralog_subsets, tmp_active_bitmask, tmp_paralog_vector, rdi_threshold, paralog_norms, paralog_norms_perm, tmp_work_array, ierr) bind(C, name="detect_subfunctionalization_expert_c")  
 </h3></div>
     <div class="card-body">
           
-  <p>C-wrapper for <a href="../proc/detect_dosage_effect_expert.html">detect_dosage_effect_expert</a></p><a href="../proc/detect_dosage_effect_expert_c.html" class="pull-right"><emph>Read more&hellip;</emph></a>
+  <p>C-wrapper for <a href="../proc/detect_subfunctionalization_expert.html">detect_subfunctionalization_expert</a></p><a href="../proc/detect_subfunctionalization_expert_c.html" class="pull-right"><emph>Read more&hellip;</emph></a>
 
   <h4>Arguments</h4>
       <table class="table table-striped varlist">
@@ -662,7 +1167,7 @@ ancestor is refused with <code>ERR_INVALID_INPUT</code>; subfunctionalization ta
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-genes~8"></span>
+              <span class="anchor" id="variable-genes~6"></span>
               real(kind=c_double),
             </td>
 <td>intent(in),</td>
@@ -676,12 +1181,12 @@ ancestor is refused with <code>ERR_INVALID_INPUT</code>; subfunctionalization ta
 every component exactly 0.0, bit for bit, has no direction either, and is dropped
 from the search like one past <code>max_angle</code>. A sum that only rounds to near zero is
 not dropped: where its length times the ancestor's is at most 1e-12, the angle's
-computation refuses the whole detection with <code>ERR_DIVISION_BY_ZERO</code> (pending issue</p><a href="../proc/detect_dosage_effect_expert_c.html#variable-genes~8" class="pull-right"><emph>Read more&hellip;</emph></a>
+computation refuses the whole detection with <code>ERR_DIVISION_BY_ZERO</code> (pending issue</p><a href="../proc/detect_subfunctionalization_expert_c.html#variable-genes~6" class="pull-right"><emph>Read more&hellip;</emph></a>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_genes~41"></span>
+              <span class="anchor" id="variable-n_genes~39"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -696,7 +1201,7 @@ computation refuses the whole detection with <code>ERR_DIVISION_BY_ZERO</code> (
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_dims~19"></span>
+              <span class="anchor" id="variable-n_dims~15"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -711,7 +1216,7 @@ computation refuses the whole detection with <code>ERR_DIVISION_BY_ZERO</code> (
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-filtered_paralogs_bitmask~5"></span>
+              <span class="anchor" id="variable-filtered_paralogs_bitmask~4"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -728,7 +1233,7 @@ ignores such bits.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_mask_chunks~9"></span>
+              <span class="anchor" id="variable-n_mask_chunks~4"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -744,7 +1249,7 @@ The minimum valid value is <code>((n_genes)/32_int32 + min(1_int32, mod((n_genes
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_results~7"></span>
+              <span class="anchor" id="variable-n_results~4"></span>
               integer(kind=c_int),
             </td>
 <td>intent(out),</td>
@@ -792,7 +1297,7 @@ The minimum valid value is <code>0_int32</code>.</p>
             <td>::</td>
             <td><strong>paralog_subsets_bitmasks</strong></td>
             <td>
-<p>working array to hold bitmask encoded subsets for detection.</p><a href="../proc/detect_dosage_effect_expert_c.html#variable-paralog_subsets_bitmasks~4" class="pull-right"><emph>Read more&hellip;</emph></a>
+<p>working array to hold bitmask encoded subsets for detection.</p><a href="../proc/detect_subfunctionalization_expert_c.html#variable-paralog_subsets_bitmasks~4" class="pull-right"><emph>Read more&hellip;</emph></a>
             </td>
         </tr>
         <tr>
@@ -832,7 +1337,7 @@ The minimum valid value is <code>0_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_paralog_vector~3"></span>
+              <span class="anchor" id="variable-tmp_paralog_vector~2"></span>
               real(kind=c_double),
             </td>
 <td>intent(out),</td>
@@ -843,253 +1348,6 @@ The minimum valid value is <code>0_int32</code>.</p>
             <td><strong>tmp_paralog_vector</strong></td>
             <td>
 <p>vector used for pruning subsets</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-max_angle~3"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>max_angle</strong></td>
-            <td>
-<p>maximum angle in radians <code>0&lt;=angle&lt;=Pi</code> that a subset candidate must not exceed, otherwise pruned
-The default value is <code>4.0_real64*atan(1.0_real64)</code>.
-The minimum valid value is <code>0.0_real64</code>.
-The maximum valid value is <code>PI</code>.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-gain_gamma~3"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>gain_gamma</strong></td>
-            <td>
-<p>positive magnitude gain for dosage effect
-The default value is <code>0.1_real64</code>.
-The minimum valid value is <code>above(0.0_real64)</code>.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-ierr~311"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>ierr</strong></td>
-            <td>
-<p>Error code</p>
-            </td>
-        </tr>
-    </tbody>
-  </table>
-
-
-    </div>
-  </div>
-
-              <div class="card">
-    <div class="card-header codesum"><span class="anchor" id="proc-detect_subfunctionalization_c"></span> <h3>public  subroutine <a href='../proc/detect_subfunctionalization_c.html'>detect_subfunctionalization_c</a>(ancestor, genes, n_genes, n_dims, filtered_paralogs_bitmask, n_mask_chunks, n_results, max_subset_size, paralog_subsets_bitmasks, n_paralog_subsets, rdi_threshold, ierr) bind(C, name="detect_subfunctionalization_c")  
-</h3></div>
-    <div class="card-body">
-          
-  <p>C-wrapper for <a href="../proc/detect_subfunctionalization.html">detect_subfunctionalization</a></p><a href="../proc/detect_subfunctionalization_c.html" class="pull-right"><emph>Read more&hellip;</emph></a>
-
-  <h4>Arguments</h4>
-      <table class="table table-striped varlist">
-    <thead>
-      <tr>
-        <th scope="col">Type</th>
-<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
-        <th scope="col"></th>
-        <th scope="col">Name</th>
-        <th scope="col"></th>
-    </thead>
-    <tbody>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-ancestor~5"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              dimension(n_dims), target
-            </td>
-            <td>::</td>
-            <td><strong>ancestor</strong></td>
-            <td>
-<p>expression vector of ancestral ortholog. Dosage effect only: it must not be all
-zeros, which have no direction to measure a subset's angle against, and such an
-ancestor is refused with <code>ERR_INVALID_INPUT</code>; subfunctionalization takes it.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-genes~9"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              dimension(n_dims, n_genes), target
-            </td>
-            <td>::</td>
-            <td><strong>genes</strong></td>
-            <td>
-<p>expression vectors of genes. Dosage effect only: a subset whose summed vector has
-every component exactly 0.0, bit for bit, has no direction either, and is dropped
-from the search like one past <code>max_angle</code>. A sum that only rounds to near zero is
-not dropped: where its length times the ancestor's is at most 1e-12, the angle's
-computation refuses the whole detection with <code>ERR_DIVISION_BY_ZERO</code> (pending issue</p><a href="../proc/detect_subfunctionalization_c.html#variable-genes~9" class="pull-right"><emph>Read more&hellip;</emph></a>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-n_genes~42"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>n_genes</strong></td>
-            <td>
-<p>number of vectors in <code>genes</code></p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-n_dims~20"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>n_dims</strong></td>
-            <td>
-<p>size of <code>ancestor</code> vector and vectors in <code>genes</code></p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-filtered_paralogs_bitmask~6"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              dimension(n_mask_chunks), target
-            </td>
-            <td>::</td>
-            <td><strong>filtered_paralogs_bitmask</strong></td>
-            <td>
-<p>bit mask with the genes' indices kept by this pattern set to 1, else 0. Build it with the matching <code>filter_paralogs_by_pattern_*</code> routine.
-A bit set past <code>n_genes</code> is refused with <code>ERR_INVALID_INPUT</code>; the sizing routine
-ignores such bits.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-n_mask_chunks~10"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>n_mask_chunks</strong></td>
-            <td>
-<p>number of 32 bit chunks a mask needs to encode <code>n_genes</code> genes; <code>bitmask_n_words</code> computes it
-The minimum valid value is <code>((n_genes)/32_int32 + min(1_int32, mod((n_genes), 32_int32)))</code>.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-n_results~8"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>n_results</strong></td>
-            <td>
-<p>number of resulting subsets. They are stored as the first <code>n_results</code> elements of <code>paralog_subsets_bitmasks</code></p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-max_subset_size~5"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>max_subset_size</strong></td>
-            <td>
-<p>maximum subset size of checked gene subsets. Too large a value is capped to the
-maximum valid size. The bindings cap it automatically while sizing the work
-array; a Fortran caller caps it by calling
-<a href="../proc/calc_paralog_subsets_bitmasks_size_impl.html">calc_paralog_subsets_bitmasks_size_impl</a> first.
-Zero is in range and means there is no subset to check; the sizing routine reports it
-when the filter kept no gene. With fewer than two kept genes there is no pair to form:
-the sizing then reports a work array of no subsets (and a size of 1 for one kept
-gene), which this routine takes, finding nothing (<code>n_results</code> 0).
-The minimum valid value is <code>0_int32</code>.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-paralog_subsets_bitmasks~5"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_mask_chunks, n_paralog_subsets), target
-            </td>
-            <td>::</td>
-            <td><strong>paralog_subsets_bitmasks</strong></td>
-            <td>
-<p>working array to hold bitmask encoded subsets for detection.</p><a href="../proc/detect_subfunctionalization_c.html#variable-paralog_subsets_bitmasks~5" class="pull-right"><emph>Read more&hellip;</emph></a>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-n_paralog_subsets~5"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>n_paralog_subsets</strong></td>
-            <td>
-<p>number of gene subsets that can be stored in <code>paralog_subsets_bitmasks</code>. Every kept
-gene but the last starts a subset, so fewer slots than that are refused with
-<code>ERR_SIZE_MISMATCH</code> before any subset is stored, and so is a search that runs out of
-slots later; zero slots are enough when fewer than two genes are kept.
-It is <em>VERY IMPORTANT</em> to compute this argument from the <code>work_array_size</code> output produced by <a href="../proc/calc_paralog_subsets_bitmasks_size.html">calc_paralog_subsets_bitmasks_size</a>.
-The minimum valid value is <code>0_int32</code>.</p>
             </td>
         </tr>
         <tr>
@@ -1110,265 +1368,7 @@ The minimum valid value is <code>0.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~312"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>ierr</strong></td>
-            <td>
-<p>Error code</p>
-            </td>
-        </tr>
-    </tbody>
-  </table>
-
-
-    </div>
-  </div>
-
-              <div class="card">
-    <div class="card-header codesum"><span class="anchor" id="proc-detect_subfunctionalization_expert_c"></span> <h3>public  subroutine <a href='../proc/detect_subfunctionalization_expert_c.html'>detect_subfunctionalization_expert_c</a>(ancestor, genes, n_genes, n_dims, filtered_paralogs_bitmask, n_mask_chunks, n_results, max_subset_size, paralog_subsets_bitmasks, n_paralog_subsets, tmp_active_bitmask, tmp_paralog_vector, rdi_threshold, paralog_norms, paralog_norms_perm, tmp_work_array, ierr) bind(C, name="detect_subfunctionalization_expert_c")  
-</h3></div>
-    <div class="card-body">
-          
-  <p>C-wrapper for <a href="../proc/detect_subfunctionalization_expert.html">detect_subfunctionalization_expert</a></p><a href="../proc/detect_subfunctionalization_expert_c.html" class="pull-right"><emph>Read more&hellip;</emph></a>
-
-  <h4>Arguments</h4>
-      <table class="table table-striped varlist">
-    <thead>
-      <tr>
-        <th scope="col">Type</th>
-<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
-        <th scope="col"></th>
-        <th scope="col">Name</th>
-        <th scope="col"></th>
-    </thead>
-    <tbody>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-ancestor~6"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              dimension(n_dims), target
-            </td>
-            <td>::</td>
-            <td><strong>ancestor</strong></td>
-            <td>
-<p>expression vector of ancestral ortholog. Dosage effect only: it must not be all
-zeros, which have no direction to measure a subset's angle against, and such an
-ancestor is refused with <code>ERR_INVALID_INPUT</code>; subfunctionalization takes it.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-genes~10"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              dimension(n_dims, n_genes), target
-            </td>
-            <td>::</td>
-            <td><strong>genes</strong></td>
-            <td>
-<p>expression vectors of genes. Dosage effect only: a subset whose summed vector has
-every component exactly 0.0, bit for bit, has no direction either, and is dropped
-from the search like one past <code>max_angle</code>. A sum that only rounds to near zero is
-not dropped: where its length times the ancestor's is at most 1e-12, the angle's
-computation refuses the whole detection with <code>ERR_DIVISION_BY_ZERO</code> (pending issue</p><a href="../proc/detect_subfunctionalization_expert_c.html#variable-genes~10" class="pull-right"><emph>Read more&hellip;</emph></a>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-n_genes~43"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>n_genes</strong></td>
-            <td>
-<p>number of vectors in <code>genes</code></p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-n_dims~21"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>n_dims</strong></td>
-            <td>
-<p>size of <code>ancestor</code> vector and vectors in <code>genes</code></p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-filtered_paralogs_bitmask~7"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              dimension(n_mask_chunks), target
-            </td>
-            <td>::</td>
-            <td><strong>filtered_paralogs_bitmask</strong></td>
-            <td>
-<p>bit mask with the genes' indices kept by this pattern set to 1, else 0. Build it with the matching <code>filter_paralogs_by_pattern_*</code> routine.
-A bit set past <code>n_genes</code> is refused with <code>ERR_INVALID_INPUT</code>; the sizing routine
-ignores such bits.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-n_mask_chunks~11"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>n_mask_chunks</strong></td>
-            <td>
-<p>number of 32 bit chunks a mask needs to encode <code>n_genes</code> genes; <code>bitmask_n_words</code> computes it
-The minimum valid value is <code>((n_genes)/32_int32 + min(1_int32, mod((n_genes), 32_int32)))</code>.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-n_results~9"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>n_results</strong></td>
-            <td>
-<p>number of resulting subsets. They are stored as the first <code>n_results</code> elements of <code>paralog_subsets_bitmasks</code></p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-max_subset_size~6"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>max_subset_size</strong></td>
-            <td>
-<p>maximum subset size of checked gene subsets. Too large a value is capped to the
-maximum valid size. The bindings cap it automatically while sizing the work
-array; a Fortran caller caps it by calling
-<a href="../proc/calc_paralog_subsets_bitmasks_size_impl.html">calc_paralog_subsets_bitmasks_size_impl</a> first.
-Zero is in range and means there is no subset to check; the sizing routine reports it
-when the filter kept no gene. With fewer than two kept genes there is no pair to form:
-the sizing then reports a work array of no subsets (and a size of 1 for one kept
-gene), which this routine takes, finding nothing (<code>n_results</code> 0).
-The minimum valid value is <code>0_int32</code>.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-paralog_subsets_bitmasks~6"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_mask_chunks, n_paralog_subsets), target
-            </td>
-            <td>::</td>
-            <td><strong>paralog_subsets_bitmasks</strong></td>
-            <td>
-<p>working array to hold bitmask encoded subsets for detection.</p><a href="../proc/detect_subfunctionalization_expert_c.html#variable-paralog_subsets_bitmasks~6" class="pull-right"><emph>Read more&hellip;</emph></a>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-n_paralog_subsets~6"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>n_paralog_subsets</strong></td>
-            <td>
-<p>number of gene subsets that can be stored in <code>paralog_subsets_bitmasks</code>. Every kept
-gene but the last starts a subset, so fewer slots than that are refused with
-<code>ERR_SIZE_MISMATCH</code> before any subset is stored, and so is a search that runs out of
-slots later; zero slots are enough when fewer than two genes are kept.
-It is <em>VERY IMPORTANT</em> to compute this argument from the <code>work_array_size</code> output produced by <a href="../proc/calc_paralog_subsets_bitmasks_size.html">calc_paralog_subsets_bitmasks_size</a>.
-The minimum valid value is <code>0_int32</code>.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-tmp_active_bitmask~3"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_mask_chunks), target
-            </td>
-            <td>::</td>
-            <td><strong>tmp_active_bitmask</strong></td>
-            <td>
-<p>working array to hold the extended subsets</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-tmp_paralog_vector~4"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_dims), target
-            </td>
-            <td>::</td>
-            <td><strong>tmp_paralog_vector</strong></td>
-            <td>
-<p>vector used for pruning subsets</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-rdi_threshold~3"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>rdi_threshold</strong></td>
-            <td>
-<p>max allowed residual distance from <code>ancestor</code>
-The minimum valid value is <code>0.0_real64</code>.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-paralog_norms~3"></span>
+              <span class="anchor" id="variable-paralog_norms"></span>
               real(kind=c_double),
             </td>
 <td>intent(in),</td>
@@ -1386,7 +1386,7 @@ It is <em>VERY IMPORTANT</em> to compute this argument from the <code>paralog_no
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-paralog_norms_perm~2"></span>
+              <span class="anchor" id="variable-paralog_norms_perm"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -1411,7 +1411,7 @@ The maximum valid value is <code>n_genes</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_work_array~2"></span>
+              <span class="anchor" id="variable-tmp_work_array"></span>
               real(kind=c_double),
             </td>
 <td>intent(out),</td>
@@ -1426,7 +1426,7 @@ The maximum valid value is <code>n_genes</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~313"></span>
+              <span class="anchor" id="variable-ierr~221"></span>
               integer(kind=c_int),
             </td>
 <td>intent(out),</td>
@@ -1452,6 +1452,158 @@ The maximum valid value is <code>n_genes</code>.</p>
     <div class="card-body">
           
   <p>C-wrapper for <a href="../proc/filter_paralogs_by_pattern_dosage_effect.html">filter_paralogs_by_pattern_dosage_effect</a></p><a href="../proc/filter_paralogs_by_pattern_dosage_effect_c.html" class="pull-right"><emph>Read more&hellip;</emph></a>
+
+  <h4>Arguments</h4>
+      <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-gene_angles"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(n_genes), target
+            </td>
+            <td>::</td>
+            <td><strong>gene_angles</strong></td>
+            <td>
+<p>vector, holding the angles between ancestor and genes (0&lt;=angle&lt;=Pi)
+The minimum valid value is <code>0.0_real64</code>.
+The maximum valid value is <code>PI</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-threshold~2"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>threshold</strong></td>
+            <td>
+<p>filter threshold</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_genes~40"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>n_genes</strong></td>
+            <td>
+<p>number of genes</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_families~8"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>n_families</strong></td>
+            <td>
+<p>number of families
+The minimum valid value is <code>1_int32</code>.
+The maximum valid value is <code>n_genes</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-gene_to_fam~13"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(n_genes), target
+            </td>
+            <td>::</td>
+            <td><strong>gene_to_fam</strong></td>
+            <td>
+<p>a mapping of gene index to family index, so gene i is related to <code>gene_angles(i)</code> and part of family <code>j=gene_to_fam(i)</code>.
+The minimum valid value is <code>1_int32</code>.
+The maximum valid value is <code>n_families</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-family_bitmasks"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_mask_chunks, n_families), target
+            </td>
+            <td>::</td>
+            <td><strong>family_bitmasks</strong></td>
+            <td>
+<p>bit mask that will have the indices of genes kept by this pattern set to 1, else 0</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_mask_chunks~5"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>n_mask_chunks</strong></td>
+            <td>
+<p>number of 32 bit chunks a mask needs to encode <code>n_genes</code> genes
+The minimum valid value is <code>((n_genes)/32_int32 + min(1_int32, mod((n_genes), 32_int32)))</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-ierr~222"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>ierr</strong></td>
+            <td>
+<p>Error code; zero on success, non-zero on failure.</p>
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+
+    </div>
+  </div>
+
+              <div class="card">
+    <div class="card-header codesum"><span class="anchor" id="proc-filter_paralogs_by_pattern_subfunctionalization_c"></span> <h3>public  subroutine <a href='../proc/filter_paralogs_by_pattern_subfunctionalization_c.html'>filter_paralogs_by_pattern_subfunctionalization_c</a>(gene_angles, threshold, n_genes, n_families, gene_to_fam, family_bitmasks, n_mask_chunks, ierr) bind(C, name="filter_paralogs_by_pattern_subfunctionalization_c")  
+</h3></div>
+    <div class="card-body">
+          
+  <p>C-wrapper for <a href="../proc/filter_paralogs_by_pattern_subfunctionalization.html">filter_paralogs_by_pattern_subfunctionalization</a></p><a href="../proc/filter_paralogs_by_pattern_subfunctionalization_c.html" class="pull-right"><emph>Read more&hellip;</emph></a>
 
   <h4>Arguments</h4>
       <table class="table table-striped varlist">
@@ -1498,7 +1650,7 @@ The maximum valid value is <code>PI</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_genes~44"></span>
+              <span class="anchor" id="variable-n_genes~41"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -1513,7 +1665,7 @@ The maximum valid value is <code>PI</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_families~23"></span>
+              <span class="anchor" id="variable-n_families~9"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -1530,7 +1682,7 @@ The maximum valid value is <code>n_genes</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-gene_to_fam~23"></span>
+              <span class="anchor" id="variable-gene_to_fam~14"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -1562,7 +1714,7 @@ The maximum valid value is <code>n_families</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_mask_chunks~12"></span>
+              <span class="anchor" id="variable-n_mask_chunks~6"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -1578,159 +1730,7 @@ The minimum valid value is <code>((n_genes)/32_int32 + min(1_int32, mod((n_genes
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~314"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>ierr</strong></td>
-            <td>
-<p>Error code; zero on success, non-zero on failure.</p>
-            </td>
-        </tr>
-    </tbody>
-  </table>
-
-
-    </div>
-  </div>
-
-              <div class="card">
-    <div class="card-header codesum"><span class="anchor" id="proc-filter_paralogs_by_pattern_subfunctionalization_c"></span> <h3>public  subroutine <a href='../proc/filter_paralogs_by_pattern_subfunctionalization_c.html'>filter_paralogs_by_pattern_subfunctionalization_c</a>(gene_angles, threshold, n_genes, n_families, gene_to_fam, family_bitmasks, n_mask_chunks, ierr) bind(C, name="filter_paralogs_by_pattern_subfunctionalization_c")  
-</h3></div>
-    <div class="card-body">
-          
-  <p>C-wrapper for <a href="../proc/filter_paralogs_by_pattern_subfunctionalization.html">filter_paralogs_by_pattern_subfunctionalization</a></p><a href="../proc/filter_paralogs_by_pattern_subfunctionalization_c.html" class="pull-right"><emph>Read more&hellip;</emph></a>
-
-  <h4>Arguments</h4>
-      <table class="table table-striped varlist">
-    <thead>
-      <tr>
-        <th scope="col">Type</th>
-<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
-        <th scope="col"></th>
-        <th scope="col">Name</th>
-        <th scope="col"></th>
-    </thead>
-    <tbody>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-gene_angles~3"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              dimension(n_genes), target
-            </td>
-            <td>::</td>
-            <td><strong>gene_angles</strong></td>
-            <td>
-<p>vector, holding the angles between ancestor and genes (0&lt;=angle&lt;=Pi)
-The minimum valid value is <code>0.0_real64</code>.
-The maximum valid value is <code>PI</code>.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-threshold~4"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>threshold</strong></td>
-            <td>
-<p>filter threshold</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-n_genes~45"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>n_genes</strong></td>
-            <td>
-<p>number of genes</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-n_families~24"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>n_families</strong></td>
-            <td>
-<p>number of families
-The minimum valid value is <code>1_int32</code>.
-The maximum valid value is <code>n_genes</code>.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-gene_to_fam~24"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              dimension(n_genes), target
-            </td>
-            <td>::</td>
-            <td><strong>gene_to_fam</strong></td>
-            <td>
-<p>a mapping of gene index to family index, so gene i is related to <code>gene_angles(i)</code> and part of family <code>j=gene_to_fam(i)</code>.
-The minimum valid value is <code>1_int32</code>.
-The maximum valid value is <code>n_families</code>.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-family_bitmasks~3"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_mask_chunks, n_families), target
-            </td>
-            <td>::</td>
-            <td><strong>family_bitmasks</strong></td>
-            <td>
-<p>bit mask that will have the indices of genes kept by this pattern set to 1, else 0</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-n_mask_chunks~13"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>n_mask_chunks</strong></td>
-            <td>
-<p>number of 32 bit chunks a mask needs to encode <code>n_genes</code> genes
-The minimum valid value is <code>((n_genes)/32_int32 + min(1_int32, mod((n_genes), 32_int32)))</code>.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-ierr~315"></span>
+              <span class="anchor" id="variable-ierr~223"></span>
               integer(kind=c_int),
             </td>
 <td>intent(out),</td>
@@ -1770,7 +1770,7 @@ The minimum valid value is <code>((n_genes)/32_int32 + min(1_int32, mod((n_genes
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-genes~11"></span>
+              <span class="anchor" id="variable-genes~7"></span>
               real(kind=c_double),
             </td>
 <td>intent(in),</td>
@@ -1785,7 +1785,7 @@ The minimum valid value is <code>((n_genes)/32_int32 + min(1_int32, mod((n_genes
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_dims~22"></span>
+              <span class="anchor" id="variable-n_dims~16"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -1800,7 +1800,7 @@ The minimum valid value is <code>((n_genes)/32_int32 + min(1_int32, mod((n_genes
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_genes~46"></span>
+              <span class="anchor" id="variable-n_genes~42"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -1815,7 +1815,7 @@ The minimum valid value is <code>((n_genes)/32_int32 + min(1_int32, mod((n_genes
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-paralog_norms~4"></span>
+              <span class="anchor" id="variable-paralog_norms~2"></span>
               real(kind=c_double),
             </td>
 <td>intent(out),</td>
@@ -1830,7 +1830,7 @@ The minimum valid value is <code>((n_genes)/32_int32 + min(1_int32, mod((n_genes
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~316"></span>
+              <span class="anchor" id="variable-ierr~224"></span>
               integer(kind=c_int),
             </td>
 <td>intent(out),</td>
@@ -1870,7 +1870,7 @@ The minimum valid value is <code>((n_genes)/32_int32 + min(1_int32, mod((n_genes
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-max_subset_size~7"></span>
+              <span class="anchor" id="variable-max_subset_size~5"></span>
               integer(kind=c_int),
             </td>
 <td>intent(inout),</td>
@@ -1882,12 +1882,12 @@ The minimum valid value is <code>((n_genes)/32_int32 + min(1_int32, mod((n_genes
             <td>
 <p>maximum size that a subset must not exceed. Zero is in range and means there is
 nothing to size a work array for, which is reported back as a size of zero.
-The minimum valid value is <code>0_int32</code>.</p><a href="../proc/calc_paralog_subsets_bitmasks_size_c.html#variable-max_subset_size~7" class="pull-right"><emph>Read more&hellip;</emph></a>
+The minimum valid value is <code>0_int32</code>.</p><a href="../proc/calc_paralog_subsets_bitmasks_size_c.html#variable-max_subset_size~5" class="pull-right"><emph>Read more&hellip;</emph></a>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_genes~47"></span>
+              <span class="anchor" id="variable-n_genes~43"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -1905,7 +1905,7 @@ The maximum valid value is <code>n_mask_chunks * 32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-work_array_size~2"></span>
+              <span class="anchor" id="variable-work_array_size"></span>
               integer(kind=c_int),
             </td>
 <td>intent(out),</td>
@@ -1921,7 +1921,7 @@ The maximum valid value is <code>n_mask_chunks * 32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-filtered_paralogs_bitmask~8"></span>
+              <span class="anchor" id="variable-filtered_paralogs_bitmask~5"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -1937,7 +1937,7 @@ a bit past them is ignored here, while the detections refuse it.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_mask_chunks~14"></span>
+              <span class="anchor" id="variable-n_mask_chunks~7"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -1952,7 +1952,7 @@ a bit past them is ignored here, while the detections refuse it.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~317"></span>
+              <span class="anchor" id="variable-ierr~225"></span>
               integer(kind=c_int),
             </td>
 <td>intent(out),</td>
@@ -1995,7 +1995,7 @@ a bit past them is ignored here, while the detections refuse it.</p>
             <p class="text-end">
               Documentation generated by
               <a href="https://github.com/Fortran-FOSS-Programmers/ford">FORD</a>
- on 2026-12-08 09:48 +0000             </p>
+ on 2026-12-08 14:59 +0000             </p>
           </div>
         </div>
         <br>
