@@ -46,8 +46,8 @@ jobs:
           # Into a file first, so a failing diff fails the step instead of reading as "no change".
           changed_list=$(mktemp)
           git diff -z --no-renames --name-only HEAD^1 HEAD > "$changed_list"
-          # The change only, no --stale: a PDF that main left behind its sources is main's to catch
-          # up (its next run does), and building it here would preview what this PR did not touch.
+          # What this pull request changes, nothing more: catching main up from its last successful
+          # run is main's job, and a preview of PDFs the pull request did not touch only costs time.
           pdfs=$(bash .github/scripts/committed_pdfs.sh to-build < "$changed_list")
           echo "pdfs=$pdfs" >> "$GITHUB_OUTPUT"
           echo "PDFs to build: ${pdfs:-none}"

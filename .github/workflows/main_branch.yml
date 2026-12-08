@@ -32,48 +32,66 @@ on:
       - misc/**
       - .github/scripts/committed_pdfs.sh
       - .github/workflows/build_pdfs.yml
-# One run at a time, and none cancelled: two runs at once could commit out of order, the older
-# run's PDFs and docs landing over the newer run's. A queued run waits and still commits. GitHub
-# keeps one waiting run per group, so a third push replaces the waiting second; the third run's
-# stale-PDF selection (decide) still builds what the second would have.
+# One run at a time, so that two runs cannot commit out of order, the older run's PDFs and docs
+# landing over the newer run's; cancel-in-progress is off, so a running run finishes. GitHub keeps
+# one waiting run per group, and a newer push replaces a waiting one. That loses nothing: decide
+# diffs from the last successful run, so the next run takes in the dropped run's changes too.
 concurrency:
   group: main-branch-commits
   cancel-in-progress: false
 
 jobs:
+  # What changed since the last run that did all it had to: the base is the commit of the last
+  # successful run of this workflow on main, not the push's `before`. A run that failed, was
+  # cancelled or was dropped while waiting moves no base, so the next run tests, regenerates and
+  # builds its changes too. A run that found nothing to do succeeds, and rightly moves the base.
   decide:
     if: ${{ github.actor != vars.CI_BOT_NAME }}
     runs-on: ubuntu-latest
+    permissions:
+      actions: read # the run list
+      contents: read
     outputs:
       tests: ${{ steps.decide.outputs.tests }}
       pdfs: ${{ steps.decide.outputs.pdfs }}
     steps:
       # The whole history, but no file contents and only .github as the work tree: the step diffs
-      # names, and `to-build --stale` compares each PDF's last commit with its sources' commits.
+      # names from the base, which may lie several pushes back, and reads who made each PDF commit.
       - uses: actions/checkout@v6
         with:
           fetch-depth: 0
           filter: blob:none
           sparse-checkout: .github
 
+      # Skipped runs (conclusion "skipped") and pushes `paths` filtered out (no run at all) are not
+      # successes; the bot's pushes start no run (GITHUB_TOKEN). Empty: no successful run yet.
+      - id: base
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          base=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow main_branch.yml --branch main \
+                   --status success --limit 1 --json headSha --jq '.[0].headSha // empty')
+          echo "sha=$base" >> "$GITHUB_OUTPUT"
+          echo "last successful run: ${base:-none}"
+
       - id: decide
         env:
-          BEFORE: ${{ github.event.before }}
+          BASE: ${{ steps.base.outputs.sha }}
+          BOT: ${{ vars.CI_BOT_NAME }}
         run: |
-          # a first push or a commit no longer in main's history (force push): nothing to diff
-          # against, so do everything
-          if [[ $BEFORE =~ ^0+$ ]] || ! git cat-file -e "$BEFORE^{commit}" 2> /dev/null; then
+          # no successful run yet, or its commit no longer in main's history (force push): do everything
+          if [[ -z $BASE ]] || ! git cat-file -e "$BASE^{commit}" 2> /dev/null; then
             pdfs=$(bash .github/scripts/committed_pdfs.sh list)
             echo "tests=true" >> "$GITHUB_OUTPUT"
             echo "pdfs=$pdfs" >> "$GITHUB_OUTPUT"
-            echo "no earlier commit to diff against: tests and every PDF"
+            echo "no base to diff against: tests and every PDF"
             exit 0
           fi
 
-          # --no-renames: a file moved out of a watched directory counts as a change there.
-          # Into a file first, so a failing diff fails the step instead of reading as "no change".
+          # Into a file first, so a failing script fails the step instead of reading as "no change".
+          # The bot's own PDF commits (from the base's run) are left out; see the script.
           changed_list=$(mktemp)
-          git diff -z --no-renames --name-only "$BEFORE" HEAD > "$changed_list"
+          bash .github/scripts/committed_pdfs.sh changed "$BASE" "$BOT" > "$changed_list"
           tests=false
           while IFS= read -r -d '' changed_file; do
             printf 'changed: %q\n' "$changed_file"
@@ -85,9 +103,7 @@ jobs:
                 tests=true ;;
             esac
           done < "$changed_list"
-          # --stale: also every PDF behind its sources, so a run that could not commit its PDF
-          # (a failed test, a cancelled run) is caught up by the next one
-          pdfs=$(bash .github/scripts/committed_pdfs.sh to-build --stale < "$changed_list")
+          pdfs=$(bash .github/scripts/committed_pdfs.sh to-build < "$changed_list")
 
           echo "tests=$tests" >> "$GITHUB_OUTPUT"
           echo "pdfs=$pdfs" >> "$GITHUB_OUTPUT"
