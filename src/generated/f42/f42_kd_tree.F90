@@ -134,6 +134,7 @@ contains
         integer(int32), dimension(n_points), intent(out) :: tmp_permutation
             !! Workspace for the fallback full sort
         integer(int32), dimension(3, 64), intent(out) :: tmp_recursion_stack
+            !! Traversal stack of [left_idx, right_idx, depth] frames, of the fixed size
             !! `src/macros.h` explains
         integer(int32), intent(out) :: ierr
             !! Error code; zero on success, non-zero on failure.
@@ -207,6 +208,7 @@ contains
         integer(int32), dimension(k_neighbors), intent(out) :: neighbors
             !! Output: indices of the k nearest neighbors (nearest-to-farthest order not guaranteed, max-heap order internally)
         real(real64), dimension(k_neighbors), intent(out) :: distances
+            !! Euclidean distances to the k nearest neighbors, as
             !! [[f42_vector_impl(module):distance(function)]] measures them
         integer(int32), intent(out) :: ierr
             !! Error code; zero on success, non-zero on failure.
@@ -286,10 +288,12 @@ contains
         real(real64), dimension(n_dimensions), intent(in) :: query_point
             !! Query point coordinates
         integer(int32), dimension(3, 64), intent(out) :: tmp_range_stack
+            !! Traversal stack of [left_idx, right_idx, depth] frames, of the fixed size
             !! `src/macros.h` explains
         integer(int32), dimension(k_neighbors), intent(out) :: neighbors
             !! Output: indices of the k nearest neighbors (nearest-to-farthest order not guaranteed, max-heap order internally)
         real(real64), dimension(k_neighbors), intent(out) :: distances
+            !! Euclidean distances to the k nearest neighbors, as
             !! [[f42_vector_impl(module):distance(function)]] measures them
         integer(int32), intent(out) :: ierr
             !! Error code; zero on success, non-zero on failure.
@@ -447,6 +451,7 @@ contains
             !! Search radius
             !! The minimum valid value is `0.0_real64`.
         integer(int32), dimension(3, 64), intent(out) :: tmp_range_stack
+            !! Traversal stack of [left_idx, right_idx, depth] frames, of the fixed size
             !! `src/macros.h` explains
         logical(c_bool), dimension(n_points), intent(out) :: in_radius_mask
             !! Output: .true. for points within `radius` of `query_point`
@@ -518,7 +523,8 @@ contains
             !! Search radius
             !! The minimum valid value is `0.0_real64`.
         integer(int32), dimension(n_points), intent(out) :: neighbors
-            !! Output: indices within `radius`, valid in `neighbors(1:n_found)`
+            !! Indices of the points within `radius`, in no particular order
+            !! The first `n_found` elements will hold the results.
         integer(int32), intent(out) :: n_found
             !! Output: number of points within `radius`
         integer(int32), intent(out) :: ierr
@@ -594,9 +600,11 @@ contains
             !! Search radius
             !! The minimum valid value is `0.0_real64`.
         integer(int32), dimension(3, 64), intent(out) :: tmp_range_stack
+            !! Traversal stack of [left_idx, right_idx, depth] frames, of the fixed size
             !! `src/macros.h` explains
         integer(int32), dimension(n_points), intent(out) :: neighbors
-            !! Output: indices within `radius`, valid in `neighbors(1:n_found)`
+            !! Indices of the points within `radius`, in no particular order
+            !! The first `n_found` elements will hold the results.
         integer(int32), intent(out) :: n_found
             !! Output: number of points within `radius`
         integer(int32), intent(out) :: ierr
@@ -733,6 +741,7 @@ contains
             !! Search radius
             !! The minimum valid value is `0.0_real64`.
         integer(int32), dimension(3, 64), intent(out) :: tmp_range_stack
+            !! Traversal stack of [left_idx, right_idx, depth] frames, of the fixed size
             !! `src/macros.h` explains
         integer(int32), intent(out) :: neighbor_count
             !! Output: number of points within `radius`

@@ -57,7 +57,8 @@ build_kd_index <- function(points, dimension_order) {
 #'   The maximum valid value is `n_points`.
 #' @return a named list with elements:
 #'   \item{neighbors}{a integer vector. Output: indices of the k nearest neighbors (nearest-to-farthest order not guaranteed, max-heap order internally)}
-#'   \item{distances}{a numeric vector. \code{distance} measures them}
+#'   \item{distances}{a numeric vector. Euclidean distances to the k nearest neighbors, as
+#'     \code{distance} measures them}
 #' @export
 kd_knn_query <- function(points, kd_indices, dimension_order, query_point, k_neighbors) {
     points <- .tox_as_double_matrix(points, "points")
@@ -161,9 +162,8 @@ kd_range_query_mask <- function(points, kd_indices, dimension_order, query_point
 #' @param query_point a numeric vector. Query point coordinates
 #' @param radius a numeric scalar. Search radius
 #'   The minimum valid value is `0.0`.
-#' @return a named list with elements:
-#'   \item{neighbors}{a integer vector. Output: indices within `radius`, valid in `neighbors(1:n_found)`}
-#'   \item{n_found}{a integer scalar. Output: number of points within `radius`}
+#' @return a integer vector. Indices of the points within `radius`, in no particular order
+#'   The first `n_found` elements will hold the results.
 #' @export
 kd_range_query_list <- function(points, kd_indices, dimension_order, query_point, radius) {
     points <- .tox_as_double_matrix(points, "points")
@@ -183,10 +183,7 @@ kd_range_query_list <- function(points, kd_indices, dimension_order, query_point
     .sources <- c(NA_character_, "points", "points", NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_)
     .status <- check_err_code(.result$ierr, .arguments, .sources)
 
-    list(
-        neighbors = .result$neighbors,
-        n_found = .result$n_found
-    )
+    utils::head(.result$neighbors, .result$n_found)
 }
 
 #' Count the points within `radius` of a query point in a pre-built k-d tree

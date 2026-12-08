@@ -45,7 +45,7 @@ contains
             !! DM_MIN(1_int32)
             !! DM_MAX(n_dimensions)
         integer(int32), dimension(M_KD_STACK_ENTRY_SIZE, M_KD_TRAVERSAL_STACK_DEPTH), intent(out) :: tmp_recursion_stack
-            !! Workspace: traversal stack of [left_idx, right_idx, depth] frames, of the fixed size
+            !! Traversal stack of [left_idx, right_idx, depth] frames, of the fixed size
             !! `src/macros.h` explains
 
         integer(int32), dimension(n_points), intent(out) :: kd_indices
@@ -305,10 +305,10 @@ contains
         integer(int32), dimension(k_neighbors), intent(out) :: neighbors
             !! Output: indices of the k nearest neighbors (nearest-to-farthest order not guaranteed, max-heap order internally)
         real(real64), dimension(k_neighbors), intent(out) :: distances
-            !! Output: Euclidean distances to the k nearest neighbors, as
+            !! Euclidean distances to the k nearest neighbors, as
             !! [[f42_vector_impl(module):distance(function)]] measures them
         integer(int32), dimension(M_KD_STACK_ENTRY_SIZE, M_KD_TRAVERSAL_STACK_DEPTH), intent(out) :: tmp_range_stack
-            !! Workspace: traversal stack of [left_idx, right_idx, depth] frames, of the fixed size
+            !! Traversal stack of [left_idx, right_idx, depth] frames, of the fixed size
             !! `src/macros.h` explains
         integer(int32) :: stack_top, left_idx, right_idx, mid_idx, current_dim, current_depth, point_idx
         integer(int32) :: found_count
@@ -509,7 +509,7 @@ contains
         logical(c_bool), dimension(n_points), intent(out) :: in_radius_mask
             !! Output: .true. for points within `radius` of `query_point`
         integer(int32), dimension(M_KD_STACK_ENTRY_SIZE, M_KD_TRAVERSAL_STACK_DEPTH), intent(out) :: tmp_range_stack
-            !! Workspace: traversal stack of [left_idx, right_idx, depth] frames, of the fixed size
+            !! Traversal stack of [left_idx, right_idx, depth] frames, of the fixed size
             !! `src/macros.h` explains
         integer(int32) :: stack_top, left_idx, right_idx, mid_idx, current_dim, current_depth, point_idx
         real(real64)   :: axis_dist
@@ -587,11 +587,12 @@ contains
             !! Search radius
             !! DM_MIN(0.0_real64)
         integer(int32), dimension(n_points), intent(out) :: neighbors
-            !! Output: indices within `radius`, valid in `neighbors(1:n_found)`
+            !! Indices of the points within `radius`, in no particular order
+            !! DM_RESULT_SIZE_IS(n_found)
         integer(int32), intent(out) :: n_found
             !! Output: number of points within `radius`
         integer(int32), dimension(M_KD_STACK_ENTRY_SIZE, M_KD_TRAVERSAL_STACK_DEPTH), intent(out) :: tmp_range_stack
-            !! Workspace: traversal stack of [left_idx, right_idx, depth] frames, of the fixed size
+            !! Traversal stack of [left_idx, right_idx, depth] frames, of the fixed size
             !! `src/macros.h` explains
         integer(int32) :: stack_top, left_idx, right_idx, mid_idx, current_dim, current_depth, point_idx
         real(real64)   :: axis_dist
@@ -671,7 +672,7 @@ contains
         integer(int32), intent(out) :: neighbor_count
             !! Output: number of points within `radius`
         integer(int32), dimension(M_KD_STACK_ENTRY_SIZE, M_KD_TRAVERSAL_STACK_DEPTH), intent(out) :: tmp_range_stack
-            !! Workspace: traversal stack of [left_idx, right_idx, depth] frames, of the fixed size
+            !! Traversal stack of [left_idx, right_idx, depth] frames, of the fixed size
             !! `src/macros.h` explains
         integer(int32) :: stack_top, left_idx, right_idx, mid_idx, current_dim, current_depth, point_idx
         real(real64)   :: axis_dist

@@ -120,6 +120,7 @@ contains
         integer(c_int), dimension(n_points), intent(out), target :: tmp_permutation
             !! Workspace for the fallback full sort
         integer(c_int), dimension(3, 64), intent(out), target :: tmp_recursion_stack
+            !! Traversal stack of [left_idx, right_idx, depth] frames, of the fixed size
             !! `src/macros.h` explains
         integer(c_int), intent(out), target :: ierr
             !! Error code; zero on success, non-zero on failure.
@@ -199,6 +200,7 @@ contains
         integer(c_int), dimension(k_neighbors), intent(out), target :: neighbors
             !! Output: indices of the k nearest neighbors (nearest-to-farthest order not guaranteed, max-heap order internally)
         real(c_double), dimension(k_neighbors), intent(out), target :: distances
+            !! Euclidean distances to the k nearest neighbors, as
             !! [[f42_vector_impl(module):distance(function)]] measures them
         integer(c_int), intent(out), target :: ierr
             !! Error code; zero on success, non-zero on failure.
@@ -277,10 +279,12 @@ contains
         real(c_double), dimension(n_dimensions), intent(in), target :: query_point
             !! Query point coordinates
         integer(c_int), dimension(3, 64), intent(out), target :: tmp_range_stack
+            !! Traversal stack of [left_idx, right_idx, depth] frames, of the fixed size
             !! `src/macros.h` explains
         integer(c_int), dimension(k_neighbors), intent(out), target :: neighbors
             !! Output: indices of the k nearest neighbors (nearest-to-farthest order not guaranteed, max-heap order internally)
         real(c_double), dimension(k_neighbors), intent(out), target :: distances
+            !! Euclidean distances to the k nearest neighbors, as
             !! [[f42_vector_impl(module):distance(function)]] measures them
         integer(c_int), intent(out), target :: ierr
             !! Error code; zero on success, non-zero on failure.
@@ -440,6 +444,7 @@ contains
             !! Search radius
             !! The minimum valid value is `0.0_real64`.
         integer(c_int), dimension(3, 64), intent(out), target :: tmp_range_stack
+            !! Traversal stack of [left_idx, right_idx, depth] frames, of the fixed size
             !! `src/macros.h` explains
         logical(c_bool), dimension(n_points), intent(out), target :: in_radius_mask
             !! Output: .true. for points within `radius` of `query_point`
@@ -514,7 +519,8 @@ contains
             !! Search radius
             !! The minimum valid value is `0.0_real64`.
         integer(c_int), dimension(n_points), intent(out), target :: neighbors
-            !! Output: indices within `radius`, valid in `neighbors(1:n_found)`
+            !! Indices of the points within `radius`, in no particular order
+            !! The first `n_found` elements will hold the results.
         integer(c_int), intent(out), target :: n_found
             !! Output: number of points within `radius`
         integer(c_int), intent(out), target :: ierr
@@ -589,9 +595,11 @@ contains
             !! Search radius
             !! The minimum valid value is `0.0_real64`.
         integer(c_int), dimension(3, 64), intent(out), target :: tmp_range_stack
+            !! Traversal stack of [left_idx, right_idx, depth] frames, of the fixed size
             !! `src/macros.h` explains
         integer(c_int), dimension(n_points), intent(out), target :: neighbors
-            !! Output: indices within `radius`, valid in `neighbors(1:n_found)`
+            !! Indices of the points within `radius`, in no particular order
+            !! The first `n_found` elements will hold the results.
         integer(c_int), intent(out), target :: n_found
             !! Output: number of points within `radius`
         integer(c_int), intent(out), target :: ierr
@@ -730,6 +738,7 @@ contains
             !! Search radius
             !! The minimum valid value is `0.0_real64`.
         integer(c_int), dimension(3, 64), intent(out), target :: tmp_range_stack
+            !! Traversal stack of [left_idx, right_idx, depth] frames, of the fixed size
             !! `src/macros.h` explains
         integer(c_int), intent(out), target :: neighbor_count
             !! Output: number of points within `radius`

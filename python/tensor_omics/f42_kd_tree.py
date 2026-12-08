@@ -235,6 +235,7 @@ def kd_knn_query(
             Output: indices of the k nearest neighbors (nearest-to-farthest order not guaranteed, max-heap order internally)
             A result is a value; call `.copy()` to obtain a modifiable array.
         distances : np.ndarray[np.float64] of shape (k_neighbors,), read-only
+            Euclidean distances to the k nearest neighbors, as
             ``distance`` measures them
             A result is a value; call `.copy()` to obtain a modifiable array.
 
@@ -443,14 +444,10 @@ def kd_range_query_list(
 
     Returns
     -------
-    dict
-        with keys:
-
-        neighbors : np.ndarray[np.int32] of shape (n_points,), read-only
-            Output: indices within `radius`, valid in `neighbors(1:n_found)`
-            A result is a value; call `.copy()` to obtain a modifiable array.
-        n_found : int
-            Output: number of points within `radius`
+    neighbors : np.ndarray[np.int32] of shape (n_points,), read-only
+        Indices of the points within `radius`, in no particular order
+        The first `n_found` elements will hold the results.
+        A result is a value; call `.copy()` to obtain a modifiable array.
 
     Raises
     ------
@@ -507,10 +504,7 @@ def kd_range_query_list(
     # a result is a value: modify a copy, not this
     neighbors.flags.writeable = False
 
-    return {
-        "neighbors": neighbors,
-        "n_found": n_found.value,
-    }
+    return neighbors[..., :n_found.value]
 
 def kd_range_query_count(
         points,
