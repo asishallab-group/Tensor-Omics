@@ -14,7 +14,7 @@ module tox_stc_impl
     use tox_euclidean_distance_impl, only: euclidean_distance_impl
     use f42_sort_impl, only: sort_array_heapsort, init_perm
     use f42_stats_impl, only: calc_quantile_impl
-    use f42_kd_tree_impl, only: vicinity_vectors_impl, vicinity_vectors_count_impl
+    use f42_kd_tree_impl, only: kd_range_query_mask_impl, kd_range_query_count_impl
     M_IMPLICIT_NONE
     private
 
@@ -162,9 +162,8 @@ contains
             if (i_tile <= tile_rem) vector_end = vector_end + 1_int32
 
             do i_vec = vector_start, vector_end
-                call vicinity_vectors_count_impl(vectors(:, i_vec), vectors, n_dimensions, n_vectors, r, &
-                                                 dimension_order, kd_indices, tmp_stack(:, :, i_tile), &
-                                                 neighbor_count)
+                call kd_range_query_count_impl(vectors, n_dimensions, n_vectors, kd_indices, dimension_order, &
+                                               vectors(:, i_vec), r, tmp_stack(:, :, i_tile), neighbor_count)
                 label_densities(i_vec) = real(neighbor_count, real64)
             end do
         end do
@@ -360,10 +359,9 @@ contains
             seed_radii(candidate_idx) = coverage_radius
 
             ! Mark the region represented by the current seed as visited.
-            call vicinity_vectors_impl(vectors(:, candidate_idx), vectors, &
-                                       n_dimensions, n_vectors, coverage_radius, &
-                                       dimension_order, kd_indices, tmp_stack, &
-                                       tmp_newly_covered_mask)
+            call kd_range_query_mask_impl(vectors, n_dimensions, n_vectors, kd_indices, dimension_order, &
+                                          vectors(:, candidate_idx), coverage_radius, tmp_stack, &
+                                          tmp_newly_covered_mask)
 
             tmp_visited_mask = tmp_visited_mask .or. tmp_newly_covered_mask
         end do
@@ -849,8 +847,8 @@ contains
             ! Query each accepted vector once before median sorting reuses tmp_perm; query new candidates only after acceptance.
             do i_frontier = 1, n_frontier
                 frontier_idx = tmp_perm(i_frontier)
-                call vicinity_vectors_impl(vectors(:, frontier_idx), vectors, n_dimensions, n_vectors, r, &
-                                           dimension_order, kd_indices, tmp_stack, tmp_vicinity_mask)
+                call kd_range_query_mask_impl(vectors, n_dimensions, n_vectors, kd_indices, dimension_order, &
+                                              vectors(:, frontier_idx), r, tmp_stack, tmp_vicinity_mask)
                 tmp_surface_mask = tmp_surface_mask .or. tmp_vicinity_mask
             end do
 
@@ -1102,8 +1100,8 @@ contains
         tmp_surface_mask = .false.
         do i_vec = 1, n_vectors
             if (.not. ensemble_mask(i_vec)) cycle
-            call vicinity_vectors_impl(vectors(:, i_vec), vectors, n_dimensions, n_vectors, r, &
-                                       dimension_order, kd_indices, tmp_stack, tmp_vicinity_mask)
+            call kd_range_query_mask_impl(vectors, n_dimensions, n_vectors, kd_indices, dimension_order, &
+                                          vectors(:, i_vec), r, tmp_stack, tmp_vicinity_mask)
             tmp_surface_mask = tmp_surface_mask .or. tmp_vicinity_mask
         end do
 

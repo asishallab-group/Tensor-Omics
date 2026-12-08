@@ -61,10 +61,10 @@ then acceptance compares consecutive heterogeneity values. Rejected trial member
 accepted membership becomes the next current mask. No backup-mask array or N-by-N vicinity matrix
 is allocated. At exit, the raw output contains the last accepted mask.
 
-Neighborhood queries, density labels and seed coverage all use f42's `vicinity_vectors` search,
-which keeps a point whose distance equals the radius inside. Seed radii are often exactly a
-neighbor's distance, so this matters: comparing squared distances against a rounded `r**2`, as
-`kd_range_query_mask` does, can drop that neighbor and change which seeds are selected.
+Neighborhood queries and seed coverage use f42's `kd_range_query_mask`, density labels
+`kd_range_query_count`. Both keep a point whose distance, as `f42_vector_impl`'s `distance` measures
+it, is at most the radius, so a seed radius that is exactly a neighbor's distance keeps that
+neighbor.
 
 The five observables are arithmetic-mean density, harmonic-mean density, their ratio,
 ensemble size, and candidate count. A full history shifts left by one column on each update.
