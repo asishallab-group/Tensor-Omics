@@ -6,7 +6,9 @@
 #' are the ones an error message reports.
 #'
 #' @param points a numeric matrix. Data points
-#' @param dimension_order a integer vector. Dimension order (by variance)
+#' @param dimension_order a integer vector. The axis to split by at each depth of the tree, cycled: depth 0 splits on
+#'   `dimension_order(1)`, depth `n_dimensions` on `dimension_order(1)` again. An axis may
+#'   appear more than once. Every query of the index has to be given the same order.
 #'   The minimum valid value is `1`.
 #'   The maximum valid value is `n_dimensions`.
 #' @return a integer vector. Output index array (k-d tree order)
@@ -31,7 +33,13 @@ build_kd_index <- function(points, dimension_order) {
 #' pruning. Requires `k_neighbors <= n_points`: every point is then guaranteed visited
 #' before the heap can still have room, so no fallback for "fewer than k found" is needed.
 #' Does not guarantee `neighbors`/`distances` are sorted nearest-to-farthest (max-heap
-#' order internally).
+#' order internally). Where several points tie for the k-th distance, any of them may be
+#' returned.
+#'
+#' The distances are \code{distance}'s, the measure the range
+#' queries compare with their radius: a distance reported here, used as the radius of
+#' \code{\link{kd_range_query_mask}} or its list and count
+#' forms, keeps this neighbour inside.
 #'
 #' Generated from the Fortran procedure \code{f42_kd_tree::kd_knn_query}, whose argument names
 #' are the ones an error message reports.
@@ -49,7 +57,7 @@ build_kd_index <- function(points, dimension_order) {
 #'   The maximum valid value is `n_points`.
 #' @return a named list with elements:
 #'   \item{neighbors}{a integer vector. Output: indices of the k nearest neighbors (nearest-to-farthest order not guaranteed, max-heap order internally)}
-#'   \item{distances}{a numeric vector. Output: Euclidean distances to the k nearest neighbors}
+#'   \item{distances}{a numeric vector. \code{distance} measures them}
 #' @export
 kd_knn_query <- function(points, kd_indices, dimension_order, query_point, k_neighbors) {
     points <- .tox_as_double_matrix(points, "points")
@@ -81,8 +89,10 @@ kd_knn_query <- function(points, kd_indices, dimension_order, query_point, k_nei
 #' Same iterative, stack-based traversal and splitting-plane pruning as
 #' \code{\link{kd_knn_query}} (the near side of each split is
 #' always explored, the far side only when it is still within `radius` of the splitting
-#' plane), with a fixed radius bound instead of a k-nearest-neighbor heap. Compares
-#' squared distances against a precomputed `radius**2` (no `sqrt` per node visited).
+#' plane), with a fixed radius bound instead of a k-nearest-neighbor heap. A point is inside
+#' when its \code{distance} from `query_point` is at most
+#' `radius`: a point at exactly the distance
+#' \code{\link{kd_knn_query}} reports for it is inside.
 #'
 #' Fits a caller that already does an O(n_points) pass over the result (e.g. merging it
 #' into an existing coverage mask via `.or.`). A caller issuing many independent range

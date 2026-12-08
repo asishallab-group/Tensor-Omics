@@ -6,6 +6,15 @@ caller-supplied, cycling dimension order, using a stack-based (non-recursive) tr
 is safe to call from `pure` procedures. The tree is stored implicitly as an in-place-permuted
 index array rather than as linked nodes.
 
+Every query measures with ``distance``: the nearest-neighbour
+query reports that distance, and the range queries keep a point whose distance is at most the
+radius, so a distance the nearest-neighbour query reports, used as a radius, keeps that
+neighbour. Coordinates of any finite magnitude are measured; a distance is Inf only where the
+true distance exceeds `huge`. The pruning is exact: a query returns what comparing every point
+would, because `distance` is never smaller than the largest coordinate difference it is
+handed, and every point a pruned side holds differs from the query on the splitting axis by at
+least the query's computed distance from the splitting plane.
+
 Python binding, generated from f42_kd_tree. Do not edit.
 """
 
@@ -156,7 +165,9 @@ def build_kd_index(
     points : np.ndarray[np.float64] of shape (n_dimensions, n_points,), column-major (order='F')
         Data points
     dimension_order : np.ndarray[np.int32] of shape (n_dimensions,)
-        Dimension order (by variance)
+        The axis to split by at each depth of the tree, cycled: depth 0 splits on
+        `dimension_order(1)`, depth `n_dimensions` on `dimension_order(1)` again. An axis may
+        appear more than once. Every query of the index has to be given the same order.
         The minimum valid value is `1`.
         The maximum valid value is `n_dimensions`.
 
@@ -224,7 +235,13 @@ def kd_knn_query(
     pruning. Requires `k_neighbors <= n_points`: every point is then guaranteed visited
     before the heap can still have room, so no fallback for "fewer than k found" is needed.
     Does not guarantee `neighbors`/`distances` are sorted nearest-to-farthest (max-heap
-    order internally).
+    order internally). Where several points tie for the k-th distance, any of them may be
+    returned.
+
+    The distances are ``distance``'s, the measure the range
+    queries compare with their radius: a distance reported here, used as the radius of
+    :func:`tensor_omics.kd_range_query_mask` or its list and count
+    forms, keeps this neighbour inside.
 
     Parameters
     ----------
@@ -254,7 +271,7 @@ def kd_knn_query(
             Output: indices of the k nearest neighbors (nearest-to-farthest order not guaranteed, max-heap order internally)
             A result is a value; call `.copy()` to obtain a modifiable array.
         distances : np.ndarray[np.float64] of shape (k_neighbors,), read-only
-            Output: Euclidean distances to the k nearest neighbors
+            ``distance`` measures them
             A result is a value; call `.copy()` to obtain a modifiable array.
 
     Raises
@@ -333,8 +350,10 @@ def kd_range_query_mask(
     Same iterative, stack-based traversal and splitting-plane pruning as
     :func:`tensor_omics.kd_knn_query` (the near side of each split is
     always explored, the far side only when it is still within `radius` of the splitting
-    plane), with a fixed radius bound instead of a k-nearest-neighbor heap. Compares
-    squared distances against a precomputed `radius**2` (no `sqrt` per node visited).
+    plane), with a fixed radius bound instead of a k-nearest-neighbor heap. A point is inside
+    when its ``distance`` from `query_point` is at most
+    `radius`: a point at exactly the distance
+    :func:`tensor_omics.kd_knn_query` reports for it is inside.
 
     Fits a caller that already does an O(n_points) pass over the result (e.g. merging it
     into an existing coverage mask via `.or.`). A caller issuing many independent range

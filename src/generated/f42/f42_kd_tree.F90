@@ -6,6 +6,15 @@
 !| is safe to call from `pure` procedures. The tree is stored implicitly as an in-place-permuted
 !| index array rather than as linked nodes.
 !|
+!| Every query measures with [[f42_vector_impl(module):distance(function)]]: the nearest-neighbour
+!| query reports that distance, and the range queries keep a point whose distance is at most the
+!| radius, so a distance the nearest-neighbour query reports, used as a radius, keeps that
+!| neighbour. Coordinates of any finite magnitude are measured; a distance is Inf only where the
+!| true distance exceeds `huge`. The pruning is exact: a query returns what comparing every point
+!| would, because `distance` is never smaller than the largest coordinate difference it is
+!| handed, and every point a pruned side holds differs from the query on the splitting axis by at
+!| least the query's computed distance from the splitting plane.
+!|
 !| Generated from [[f42_kd_tree_impl(module)]]; do not edit -- regenerate instead.
 module f42_kd_tree
     use f42_safeguard
@@ -54,7 +63,9 @@ contains
         integer(int32), dimension(n_points), intent(out) :: kd_indices
             !! Output index array (k-d tree order)
         integer(int32), dimension(n_dimensions), intent(in) :: dimension_order
-            !! Dimension order (by variance)
+            !! The axis to split by at each depth of the tree, cycled: depth 0 splits on
+            !! `dimension_order(1)`, depth `n_dimensions` on `dimension_order(1)` again. An axis may
+            !! appear more than once. Every query of the index has to be given the same order.
             !! The minimum valid value is `1_int32`.
             !! The maximum valid value is `n_dimensions`.
         integer(int32), intent(out) :: ierr
@@ -113,7 +124,9 @@ contains
         integer(int32), dimension(n_points), intent(out) :: kd_indices
             !! Output index array (k-d tree order)
         integer(int32), dimension(n_dimensions), intent(in) :: dimension_order
-            !! Dimension order (by variance)
+            !! The axis to split by at each depth of the tree, cycled: depth 0 splits on
+            !! `dimension_order(1)`, depth `n_dimensions` on `dimension_order(1)` again. An axis may
+            !! appear more than once. Every query of the index has to be given the same order.
             !! The minimum valid value is `1_int32`.
             !! The maximum valid value is `n_dimensions`.
         integer(int32), dimension(n_points), intent(out) :: tmp_workspace
@@ -156,7 +169,13 @@ contains
     !| pruning. Requires `k_neighbors <= n_points`: every point is then guaranteed visited
     !| before the heap can still have room, so no fallback for "fewer than k found" is needed.
     !| Does not guarantee `neighbors`/`distances` are sorted nearest-to-farthest (max-heap
-    !| order internally).
+    !| order internally). Where several points tie for the k-th distance, any of them may be
+    !| returned.
+    !|
+    !| The distances are [[f42_vector_impl(module):distance(function)]]'s, the measure the range
+    !| queries compare with their radius: a distance reported here, used as the radius of
+    !| [[f42_kd_tree_impl(module):kd_range_query_mask_impl(subroutine)]] or its list and count
+    !| forms, keeps this neighbour inside.
     pure subroutine kd_knn_query(&
             points,&
             n_dimensions,&
@@ -192,7 +211,7 @@ contains
         integer(int32), dimension(k_neighbors), intent(out) :: neighbors
             !! Output: indices of the k nearest neighbors (nearest-to-farthest order not guaranteed, max-heap order internally)
         real(real64), dimension(k_neighbors), intent(out) :: distances
-            !! Output: Euclidean distances to the k nearest neighbors
+            !! [[f42_vector_impl(module):distance(function)]] measures them
         integer(int32), intent(out) :: ierr
             !! Error code; zero on success, non-zero on failure.
         integer(int32), dimension(:, :), allocatable :: tmp_range_stack
@@ -230,7 +249,13 @@ contains
     !| pruning. Requires `k_neighbors <= n_points`: every point is then guaranteed visited
     !| before the heap can still have room, so no fallback for "fewer than k found" is needed.
     !| Does not guarantee `neighbors`/`distances` are sorted nearest-to-farthest (max-heap
-    !| order internally).
+    !| order internally). Where several points tie for the k-th distance, any of them may be
+    !| returned.
+    !|
+    !| The distances are [[f42_vector_impl(module):distance(function)]]'s, the measure the range
+    !| queries compare with their radius: a distance reported here, used as the radius of
+    !| [[f42_kd_tree_impl(module):kd_range_query_mask_impl(subroutine)]] or its list and count
+    !| forms, keeps this neighbour inside.
     pure subroutine kd_knn_query_expert(&
             points,&
             n_dimensions,&
@@ -269,7 +294,7 @@ contains
         integer(int32), dimension(k_neighbors), intent(out) :: neighbors
             !! Output: indices of the k nearest neighbors (nearest-to-farthest order not guaranteed, max-heap order internally)
         real(real64), dimension(k_neighbors), intent(out) :: distances
-            !! Output: Euclidean distances to the k nearest neighbors
+            !! [[f42_vector_impl(module):distance(function)]] measures them
         integer(int32), intent(out) :: ierr
             !! Error code; zero on success, non-zero on failure.
 
@@ -303,8 +328,10 @@ contains
     !| Same iterative, stack-based traversal and splitting-plane pruning as
     !| [[f42_kd_tree_impl(module):kd_knn_query_impl(subroutine)]] (the near side of each split is
     !| always explored, the far side only when it is still within `radius` of the splitting
-    !| plane), with a fixed radius bound instead of a k-nearest-neighbor heap. Compares
-    !| squared distances against a precomputed `radius**2` (no `sqrt` per node visited).
+    !| plane), with a fixed radius bound instead of a k-nearest-neighbor heap. A point is inside
+    !| when its [[f42_vector_impl(module):distance(function)]] from `query_point` is at most
+    !| `radius`: a point at exactly the distance
+    !| [[f42_kd_tree_impl(module):kd_knn_query_impl(subroutine)]] reports for it is inside.
     !|
     !| Fits a caller that already does an O(n_points) pass over the result (e.g. merging it
     !| into an existing coverage mask via `.or.`). A caller issuing many independent range
@@ -380,8 +407,10 @@ contains
     !| Same iterative, stack-based traversal and splitting-plane pruning as
     !| [[f42_kd_tree_impl(module):kd_knn_query_impl(subroutine)]] (the near side of each split is
     !| always explored, the far side only when it is still within `radius` of the splitting
-    !| plane), with a fixed radius bound instead of a k-nearest-neighbor heap. Compares
-    !| squared distances against a precomputed `radius**2` (no `sqrt` per node visited).
+    !| plane), with a fixed radius bound instead of a k-nearest-neighbor heap. A point is inside
+    !| when its [[f42_vector_impl(module):distance(function)]] from `query_point` is at most
+    !| `radius`: a point at exactly the distance
+    !| [[f42_kd_tree_impl(module):kd_knn_query_impl(subroutine)]] reports for it is inside.
     !|
     !| Fits a caller that already does an O(n_points) pass over the result (e.g. merging it
     !| into an existing coverage mask via `.or.`). A caller issuing many independent range
