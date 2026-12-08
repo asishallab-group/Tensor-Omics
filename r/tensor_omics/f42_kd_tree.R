@@ -36,8 +36,9 @@ build_kd_index <- function(points, dimension_order) {
 #' order internally). Where several points tie for the k-th distance, any of them may be
 #' returned.
 #'
-#' The distances are \code{distance}'s, the measure the range
-#' queries compare with their radius: a distance reported here, used as the radius of
+#' The distances are Euclidean, computed with the coordinate differences scaled by a power of
+#' two so they neither overflow nor underflow, exactly as the range queries compute the
+#' distances they compare with their radius: a distance reported here, used as the radius of
 #' \code{\link{kd_range_query_mask}} or its list and count
 #' forms, keeps this neighbour inside.
 #'
@@ -57,8 +58,7 @@ build_kd_index <- function(points, dimension_order) {
 #'   The maximum valid value is `n_points`.
 #' @return a named list with elements:
 #'   \item{neighbors}{a integer vector. Output: indices of the k nearest neighbors (nearest-to-farthest order not guaranteed, max-heap order internally)}
-#'   \item{distances}{a numeric vector. Euclidean distances to the k nearest neighbors, as
-#'     \code{distance} measures them}
+#'   \item{distances}{a numeric vector. Euclidean distances to the k nearest neighbors, as the range queries measure them}
 #' @export
 kd_knn_query <- function(points, kd_indices, dimension_order, query_point, k_neighbors) {
     points <- .tox_as_double_matrix(points, "points")
@@ -91,8 +91,9 @@ kd_knn_query <- function(points, kd_indices, dimension_order, query_point, k_nei
 #' \code{\link{kd_knn_query}} (the near side of each split is
 #' always explored, the far side only when it is still within `radius` of the splitting
 #' plane), with a fixed radius bound instead of a k-nearest-neighbor heap. A point is inside
-#' when its \code{distance} from `query_point` is at most
-#' `radius`: a point at exactly the distance
+#' when its Euclidean distance from `query_point` is at most `radius`, the distance computed
+#' with the coordinate differences scaled by a power of two so it neither overflows nor
+#' underflows (points of any finite magnitude are measured): a point at exactly the distance
 #' \code{\link{kd_knn_query}} reports for it is inside.
 #'
 #' Fits a caller that already does an O(n_points) pass over the result (e.g. merging it

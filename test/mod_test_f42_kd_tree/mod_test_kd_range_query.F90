@@ -218,8 +218,13 @@ contains
                                                          radius, in_radius_mask, ierr)
                                 call assert_err(ierr, ERR_OK, name//": mask ierr")
                                 do i = 1, k
-                                    call assert_true(in_radius_mask(neighbors(i)), name//", query "//i_query//", k "// &
-                                                     k//": neighbour "//neighbors(i)//" inside")
+                                    call assert_in_range_int(neighbors(i), 1_int32, n_points, name//", query "// &
+                                                             i_query//", k "//k//": neighbour "//i//" in range")
+                                    ! the guard only keeps a failing index from reading out of bounds
+                                    if (neighbors(i) >= 1 .and. neighbors(i) <= n_points) then
+                                        call assert_true(in_radius_mask(neighbors(i)), name//", query "//i_query// &
+                                                         ", k "//k//": neighbour "//neighbors(i)//" inside")
+                                    end if
                                 end do
                                 call brute_within(points, n_dimensions, n_points, query, radius, expected)
                                 call check_range(points, n_dimensions, n_points, kd_indices, order, query, radius, &

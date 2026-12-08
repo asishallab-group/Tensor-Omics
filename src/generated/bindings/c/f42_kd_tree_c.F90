@@ -8,14 +8,13 @@
 !| is safe to call from `pure` procedures. The tree is stored implicitly as an in-place-permuted
 !| index array rather than as linked nodes.
 !|
-!| Every query measures with [[f42_vector_impl(module):distance(function)]]: the nearest-neighbour
-!| query reports that distance, and the range queries keep a point whose distance is at most the
-!| radius, so a distance the nearest-neighbour query reports, used as a radius, keeps that
-!| neighbour. Coordinates of any finite magnitude are measured; a distance is Inf only where the
-!| true distance exceeds `huge`. The pruning is exact: a query returns what comparing every point
-!| would, because `distance` is never smaller than the largest coordinate difference it is
-!| handed, and every point a pruned side holds differs from the query on the splitting axis by at
-!| least the query's computed distance from the splitting plane.
+!| Every query measures the Euclidean distance, computed with the coordinate differences scaled
+!| by a power of two before they are squared, so it neither overflows nor underflows: points of
+!| any finite magnitude are measured, and a distance is Inf only where the true distance exceeds
+!| `huge`. The nearest-neighbour query reports that distance, and the range queries keep a point
+!| whose distance is at most the radius, so a distance the nearest-neighbour query reports, used
+!| as a radius, keeps that neighbour. The pruning is exact: a query returns what comparing every
+!| point with the query would.
 module f42_kd_tree_c
     use f42_safeguard
     use, intrinsic :: iso_c_binding, only: c_associated, c_bool, c_double, c_int, c_loc
@@ -159,8 +158,9 @@ contains
     !| order internally). Where several points tie for the k-th distance, any of them may be
     !| returned.
     !|
-    !| The distances are [[f42_vector_impl(module):distance(function)]]'s, the measure the range
-    !| queries compare with their radius: a distance reported here, used as the radius of
+    !| The distances are Euclidean, computed with the coordinate differences scaled by a power of
+    !| two so they neither overflow nor underflow, exactly as the range queries compute the
+    !| distances they compare with their radius: a distance reported here, used as the radius of
     !| [[f42_kd_tree_impl(module):kd_range_query_mask_impl(subroutine)]] or its list and count
     !| forms, keeps this neighbour inside.
     subroutine kd_knn_query_c(&
@@ -200,8 +200,7 @@ contains
         integer(c_int), dimension(k_neighbors), intent(out), target :: neighbors
             !! Output: indices of the k nearest neighbors (nearest-to-farthest order not guaranteed, max-heap order internally)
         real(c_double), dimension(k_neighbors), intent(out), target :: distances
-            !! Euclidean distances to the k nearest neighbors, as
-            !! [[f42_vector_impl(module):distance(function)]] measures them
+            !! Euclidean distances to the k nearest neighbors, as the range queries measure them
         integer(c_int), intent(out), target :: ierr
             !! Error code; zero on success, non-zero on failure.
 
@@ -239,8 +238,9 @@ contains
     !| order internally). Where several points tie for the k-th distance, any of them may be
     !| returned.
     !|
-    !| The distances are [[f42_vector_impl(module):distance(function)]]'s, the measure the range
-    !| queries compare with their radius: a distance reported here, used as the radius of
+    !| The distances are Euclidean, computed with the coordinate differences scaled by a power of
+    !| two so they neither overflow nor underflow, exactly as the range queries compute the
+    !| distances they compare with their radius: a distance reported here, used as the radius of
     !| [[f42_kd_tree_impl(module):kd_range_query_mask_impl(subroutine)]] or its list and count
     !| forms, keeps this neighbour inside.
     subroutine kd_knn_query_expert_c(&
@@ -284,8 +284,7 @@ contains
         integer(c_int), dimension(k_neighbors), intent(out), target :: neighbors
             !! Output: indices of the k nearest neighbors (nearest-to-farthest order not guaranteed, max-heap order internally)
         real(c_double), dimension(k_neighbors), intent(out), target :: distances
-            !! Euclidean distances to the k nearest neighbors, as
-            !! [[f42_vector_impl(module):distance(function)]] measures them
+            !! Euclidean distances to the k nearest neighbors, as the range queries measure them
         integer(c_int), intent(out), target :: ierr
             !! Error code; zero on success, non-zero on failure.
 
@@ -322,8 +321,9 @@ contains
     !| [[f42_kd_tree_impl(module):kd_knn_query_impl(subroutine)]] (the near side of each split is
     !| always explored, the far side only when it is still within `radius` of the splitting
     !| plane), with a fixed radius bound instead of a k-nearest-neighbor heap. A point is inside
-    !| when its [[f42_vector_impl(module):distance(function)]] from `query_point` is at most
-    !| `radius`: a point at exactly the distance
+    !| when its Euclidean distance from `query_point` is at most `radius`, the distance computed
+    !| with the coordinate differences scaled by a power of two so it neither overflows nor
+    !| underflows (points of any finite magnitude are measured): a point at exactly the distance
     !| [[f42_kd_tree_impl(module):kd_knn_query_impl(subroutine)]] reports for it is inside.
     !|
     !| Fits a caller that already does an O(n_points) pass over the result (e.g. merging it
@@ -399,8 +399,9 @@ contains
     !| [[f42_kd_tree_impl(module):kd_knn_query_impl(subroutine)]] (the near side of each split is
     !| always explored, the far side only when it is still within `radius` of the splitting
     !| plane), with a fixed radius bound instead of a k-nearest-neighbor heap. A point is inside
-    !| when its [[f42_vector_impl(module):distance(function)]] from `query_point` is at most
-    !| `radius`: a point at exactly the distance
+    !| when its Euclidean distance from `query_point` is at most `radius`, the distance computed
+    !| with the coordinate differences scaled by a power of two so it neither overflows nor
+    !| underflows (points of any finite magnitude are measured): a point at exactly the distance
     !| [[f42_kd_tree_impl(module):kd_knn_query_impl(subroutine)]] reports for it is inside.
     !|
     !| Fits a caller that already does an O(n_points) pass over the result (e.g. merging it
