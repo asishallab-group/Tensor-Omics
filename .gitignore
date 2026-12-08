@@ -118,3 +118,5 @@
 !/.github/actions/*/
 !/.github/workflows
 !/.github/**/*.yml
+!/.github/scripts
+!/.github/scripts/*.sh

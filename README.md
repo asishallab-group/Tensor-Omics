@@ -20,13 +20,7 @@ Designed for distributed high-performance computing, Tensor Omics is implemented
 
 Please read the manuscript `./misc/Tensor_Omics_Methods.pdf` for a detailed method description.
 
-The **user manual** is currently available in the [`general_documentation`](https://github.com/asishallab-group/Tensor-Omics/tree/general_documentation) branch at `misc/tox_manual.pdf`. To access it locally:
-
-```bash
-git fetch origin general_documentation
-git checkout general_documentation
-# open misc/tox_manual.pdf with your preferred PDF viewer
-```
+The **user manual**, a cookbook of analysis recipes, is `./misc/tox-manual/tox_manual.pdf`; CI builds it on `main` from its LaTeX sources in `misc/tox-manual/`. The older API-reference manual remains on the [`general_documentation`](https://github.com/asishallab-group/Tensor-Omics/tree/general_documentation) branch at `misc/tox_manual.pdf`.
 
 ### Project Structure
 
@@ -82,7 +76,7 @@ run_all_tests.sh    # Run the full test suite (Fortran + Python + R)
 * **`/doc`** contains auto-generated documentation built using [FORD](https://github.com/Fortran-FOSS-Programmers/ford) from annotated Fortran source files.
 * **`/external`** bundles third-party Fortran sources (e.g. the LOESS routines in `external/loess_netlib/`) that are compiled by `build.sh` into static libraries under `external/`.
 * **`/material`** holds example and reference datasets (`.tsv`) used by the tests and usage demonstrations.
-* **`/misc`** contains the team's coding guidelines (`misc/Fortran_Coding_Guides.pdf`), the detailed method description (`misc/Tensor_Omics_Methods.pdf`), and the Dockerfile (`misc/gfortran.docker`) used to compile the project without installing anything beyond Docker.
+* **`/misc`** contains the team's coding guidelines (`misc/Fortran_Coding_Guides.pdf`), the detailed method description (`misc/Tensor_Omics_Methods.pdf`), and the Dockerfile (`misc/gfortran.docker`) used to compile the project without installing anything beyond Docker. CI builds these PDFs and the user manual (`misc/tox-manual/tox_manual.pdf`) from their LaTeX sources on `main` (`.github/scripts/committed_pdfs.sh`), so edit the `.tex` files and do not commit a PDF.
 * **`/python`** includes Python scripts that coordinate analysis workflows.
 * **`/r`** includes the R package that coordinates analysis workflows.
 * **`/snippets`** includes frequently used or testable units of logic reused across development stages. Snippets expose subroutine names and their arguments. Use the `f42:` prefix for F42-compliant infrastructure and the `tox:` prefix for application-specific subroutines. See `snippets/readme.md` for details.

@@ -1,0 +1,80 @@
+name: 'Build PDFs'
+
+# Builds committed PDFs (.github/scripts/committed_pdfs.sh) and uploads them as the artifact
+# `committed-pdfs`, each at its repository path. main_branch.yml's committing job puts them in
+# place and commits them in its one push; pull_request_pdfs.yml builds a pull request's PDFs as a
+# preview.
+# A LaTeX error, an undefined reference or a file read outside the PDF's source patterns fails
+# the build.
+
+on:
+  workflow_call:
+    inputs:
+      pdfs:
+        description: 'The PDFs to build: repository paths, space-separated, as committed_pdfs.sh to-build prints them'
+        required: true
+        type: string
+      ref:
+        description: 'The git ref (branch, tag, commit SHA) to build'
+        required: true
+        type: string
+
+jobs:
+  build_pdfs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    container:
+      image: archlinux:latest
+
+    steps:
+      # git before the checkout makes it a real clone: the script dates each PDF by the last commit
+      # to its sources. TeX Live by collection, as the three documents read it (checked against
+      # their pdfTeX recorder files): latexextra brings latex, latexrecommended and pictures (tcolorbox,
+      # cleveref, enumitem, koma-script, listings, pgf); fontsrecommended has cm-super and
+      # tex-gyre, fontsextra newtx and fontawesome5 (the manual; 0.7 GB of download), plaingeneric
+      # fontname, binextra latexmk.
+      - name: Install TeX Live and git
+        run: |
+          pacman -Syu --needed --noconfirm git texlive-latexextra texlive-fontsrecommended \
+            texlive-fontsextra texlive-plaingeneric texlive-binextra
+          pacman -Scc --noconfirm
+          pdflatex --version
+          latexmk --version
+
+      # The whole history, without file contents: the script reads commit times, not old files.
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.ref }}
+          fetch-depth: 0
+          filter: blob:none
+
+      # The checkout belongs to the runner's user, the container runs as root: without
+      # safe.directory git refuses the clone as of dubious ownership.
+      - name: Build the PDFs
+        env:
+          PDFS: ${{ inputs.pdfs }}
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          bash .github/scripts/committed_pdfs.sh build $PDFS
+
+      # upload-artifact strips the common directory of what it uploads; staged under one root, the
+      # PDFs keep their repository paths, so the download lands each where it belongs.
+      - name: Stage the PDFs at their repository paths
+        env:
+          PDFS: ${{ inputs.pdfs }}
+        run: |
+          for pdf in $PDFS; do
+            mkdir -p "build/artifact/${pdf%/*}"
+            cp "$pdf" "build/artifact/$pdf"
+          done
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: committed-pdfs
+          path: build/artifact/
+          if-no-files-found: error
+          retention-days: 7
+          # a re-run of a failed attempt finds the artifact of the earlier one
+          overwrite: true

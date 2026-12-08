@@ -47,11 +47,6 @@ from .error_handling import (
     ERR_UNKNOWN,
     check_err_code,
 )
-from .f42_binary_search_tree import (
-    build_bst_index,
-    bst_range_query,
-    bst_range_query_expert,
-)
 from .f42_bit_masks import (
     bitmask_n_words,
     bitmask_test,
@@ -67,6 +62,8 @@ from .f42_kd_tree import (
     kd_range_query_mask,
     kd_range_query_list,
     kd_range_query_count,
+    vicinity_vectors,
+    vicinity_vectors_count,
 )
 from .f42_serde_arrays_deserialize_char import (
     deserialize_char_helper,
@@ -100,6 +97,13 @@ from .f42_serde_arrays_serialize_real import (
 )
 from .f42_serde_arrays_utils import (
     get_array_metadata,
+)
+from .f42_sorted_index import (
+    sorted_index_value_at,
+    sorted_index_value_at_expert,
+    build_sorted_index,
+    sorted_index_range_query,
+    sorted_index_range_query_expert,
 )
 from .f42_stats import (
     loess_smooth_2d,
@@ -215,6 +219,19 @@ from .tox_relative_axis_plane_tools import (
 from .tox_shift_vectors import (
     compute_shift_vector_field,
 )
+from .tox_stc import (
+    calculate_density_radius,
+    calculate_labels_as_density,
+    identify_ensemble_seeds_global_radius,
+    identify_ensemble_seeds,
+    compute_ambient_density_stats,
+    obtain_ensembles_global_radius,
+    obtain_ensembles_seed_radius,
+    merge_ensembles,
+    grow_ensemble,
+    compute_ensemble_observable,
+    accept_ensemble,
+)
 from .tox_tissue_versatility import (
     compute_tissue_versatility,
 )
@@ -279,17 +296,16 @@ __all__ = [
     "ERR_INTERNAL",
     "ERR_UNKNOWN",
     "check_err_code",
+    "accept_ensemble",
     "bitmask_from_logical",
     "bitmask_n_words",
     "bitmask_test",
     "bitmask_to_logical",
     "bitmasks_from_logical_2D",
     "bitmasks_to_logical_2D",
-    "bst_range_query",
-    "bst_range_query_expert",
-    "build_bst_index",
     "build_kd_index",
     "build_residual_histograms",
+    "build_sorted_index",
     "build_spherical_kd",
     "calc_fchange",
     "calc_neighborhood_size",
@@ -298,17 +314,21 @@ __all__ = [
     "calc_quantile",
     "calc_quantile_expert",
     "calc_tiss_avg",
+    "calculate_density_radius",
+    "calculate_labels_as_density",
     "clock_hand_angle_between_vectors",
     "clock_hand_angles_for_shift_vectors",
     "cluster_factor_trajectories_k_means",
     "compute_acceleration_from_velocity",
     "compute_acceleration_from_velocity_trajectory",
     "compute_all_contributions",
+    "compute_ambient_density_stats",
     "compute_baselines_factor_dependent",
     "compute_contributions",
     "compute_divergence_per_reference_point",
     "compute_edf",
     "compute_edf_expert",
+    "compute_ensemble_observable",
     "compute_family_scaling",
     "compute_gene_means",
     "compute_p_values",
@@ -351,6 +371,9 @@ __all__ = [
     "gjct_permutation_test",
     "group_centroid_all",
     "group_centroid_orthologs",
+    "grow_ensemble",
+    "identify_ensemble_seeds",
+    "identify_ensemble_seeds_global_radius",
     "identify_outliers",
     "k_means_clustering",
     "kd_knn_query",
@@ -363,12 +386,15 @@ __all__ = [
     "loess_smooth_2d",
     "log2_transformation",
     "mean_vector",
+    "merge_ensembles",
     "normalization_pipeline",
     "normalize_all_trajectories",
     "normalize_by_std_dev",
     "normalize_single_trajectory",
     "normalize_unit_length",
     "normalize_variable_timeseries",
+    "obtain_ensembles_global_radius",
+    "obtain_ensembles_seed_radius",
     "omics_field_RAP_projection",
     "omics_vector_RAP_projection",
     "perform_permutation_test",
@@ -389,6 +415,10 @@ __all__ = [
     "serialize_int_helper",
     "serialize_logical_helper",
     "serialize_real_helper",
+    "sorted_index_range_query",
+    "sorted_index_range_query_expert",
+    "sorted_index_value_at",
+    "sorted_index_value_at_expert",
     "tox_loess_required_workspace",
     "validate_all_data",
     "validate_data_structure",
@@ -397,4 +427,6 @@ __all__ = [
     "validate_gene_to_family_mapping",
     "validate_shift_vectors",
     "validate_string_array_uniqueness",
+    "vicinity_vectors",
+    "vicinity_vectors_count",
 ]

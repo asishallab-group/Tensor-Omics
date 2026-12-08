@@ -90,6 +90,31 @@
                  <td><p>Returns the next representable float greater than a value. Helpful for exclusive upper bounds in ranges. Doesn't return denormals, thus <code>above(0.0_real64)==tiny(1.0_real64)</code> and <code>above(-tiny(1.0_real64))==0.0_real64</code></p></td>
                </tr>
 			   <tr>
+                 <td><a href='../proc/accept_ensemble.html'>accept_ensemble</a></td>
+                 <td><a href='../module/tox_stc.html'>tox_stc</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Validates its inputs, then calls <a href="../proc/accept_ensemble_impl.html">accept_ensemble_impl</a>.</p><a href="../proc/accept_ensemble.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/accept_ensemble_c.html'>accept_ensemble_c</a></td>
+                 <td><a href='../module/tox_stc_c.html'>tox_stc_c</a></td>
+                 <td>Subroutine</td>
+                 <td><p>C-wrapper for <a href="../proc/accept_ensemble.html">accept_ensemble</a></p><a href="../proc/accept_ensemble_c.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/accept_ensemble_core.html'>accept_ensemble_core</a></td>
+                 <td><a href='../module/tox_stc_impl.html'>tox_stc_impl</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Apply the log fold-change acceptance rule.
+Every caller passes a history of at least two columns, so two consecutive steps always exist.</p></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/accept_ensemble_impl.html'>accept_ensemble_impl</a></td>
+                 <td><a href='../module/tox_stc_impl.html'>tox_stc_impl</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Test whether the change in ensemble observables permits a growth step.</p><a href="../proc/accept_ensemble_impl.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
                  <td><a href='../proc/add_data_to_zip.html'>add_data_to_zip</a></td>
                  <td><a href='../module/tox_data_archive.html'>tox_data_archive</a></td>
                  <td>Subroutine</td>
@@ -801,6 +826,66 @@ the set flags of a mask:</p><a href="../proc/bitmask_next.html" class="pull-righ
                  <td><p>Calculate tissue averages by averaging replicates within each tissue.</p><a href="../proc/calc_tiss_avg_impl.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
                </tr>
 			   <tr>
+                 <td><a href='../proc/calculate_density_radius.html'>calculate_density_radius</a></td>
+                 <td><a href='../module/tox_stc.html'>tox_stc</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Validates its inputs, prepares what <a href="../proc/calculate_density_radius_impl.html">calculate_density_radius_impl</a> needs, then calls it. The entry point to reach for first; see <a href="../proc/calculate_density_radius_expert.html">calculate_density_radius_expert</a> to prepare it yourself.</p><a href="../proc/calculate_density_radius.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/calculate_density_radius_c.html'>calculate_density_radius_c</a></td>
+                 <td><a href='../module/tox_stc_c.html'>tox_stc_c</a></td>
+                 <td>Subroutine</td>
+                 <td><p>C-wrapper for <a href="../proc/calculate_density_radius.html">calculate_density_radius</a></p><a href="../proc/calculate_density_radius_c.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/calculate_density_radius_expert.html'>calculate_density_radius_expert</a></td>
+                 <td><a href='../module/tox_stc.html'>tox_stc</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Validates its inputs, then calls <a href="../proc/calculate_density_radius_impl.html">calculate_density_radius_impl</a> with what you supply. The expert entry point: it allocates nothing and prepares nothing; <a href="../proc/calculate_density_radius.html">calculate_density_radius</a> does both.</p><a href="../proc/calculate_density_radius_expert.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/calculate_density_radius_expert_c.html'>calculate_density_radius_expert_c</a></td>
+                 <td><a href='../module/tox_stc_c.html'>tox_stc_c</a></td>
+                 <td>Subroutine</td>
+                 <td><p>C-wrapper for <a href="../proc/calculate_density_radius_expert.html">calculate_density_radius_expert</a></p><a href="../proc/calculate_density_radius_expert_c.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/calculate_density_radius_impl.html'>calculate_density_radius_impl</a></td>
+                 <td><a href='../module/tox_stc_impl.html'>tox_stc_impl</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Compute the density-label radius from distances to the data centroid.</p><a href="../proc/calculate_density_radius_impl.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/calculate_labels_as_density.html'>calculate_labels_as_density</a></td>
+                 <td><a href='../module/tox_stc.html'>tox_stc</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Validates its inputs, prepares what <a href="../proc/calculate_labels_as_density_impl.html">calculate_labels_as_density_impl</a> needs, then calls it. The entry point to reach for first; see <a href="../proc/calculate_labels_as_density_expert.html">calculate_labels_as_density_expert</a> to prepare it yourself.</p><a href="../proc/calculate_labels_as_density.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/calculate_labels_as_density_c.html'>calculate_labels_as_density_c</a></td>
+                 <td><a href='../module/tox_stc_c.html'>tox_stc_c</a></td>
+                 <td>Subroutine</td>
+                 <td><p>C-wrapper for <a href="../proc/calculate_labels_as_density.html">calculate_labels_as_density</a></p><a href="../proc/calculate_labels_as_density_c.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/calculate_labels_as_density_expert.html'>calculate_labels_as_density_expert</a></td>
+                 <td><a href='../module/tox_stc.html'>tox_stc</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Validates its inputs, then calls <a href="../proc/calculate_labels_as_density_impl.html">calculate_labels_as_density_impl</a> with what you supply. The expert entry point: it allocates nothing and prepares nothing; <a href="../proc/calculate_labels_as_density.html">calculate_labels_as_density</a> does both.</p><a href="../proc/calculate_labels_as_density_expert.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/calculate_labels_as_density_expert_c.html'>calculate_labels_as_density_expert_c</a></td>
+                 <td><a href='../module/tox_stc_c.html'>tox_stc_c</a></td>
+                 <td>Subroutine</td>
+                 <td><p>C-wrapper for <a href="../proc/calculate_labels_as_density_expert.html">calculate_labels_as_density_expert</a></p><a href="../proc/calculate_labels_as_density_expert_c.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/calculate_labels_as_density_impl.html'>calculate_labels_as_density_impl</a></td>
+                 <td><a href='../module/tox_stc_impl.html'>tox_stc_impl</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Count points in each Euclidean neighborhood to label local density.</p><a href="../proc/calculate_labels_as_density_impl.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
                  <td><a href='../proc/char_as_c_char.html'>char_as_c_char</a></td>
                  <td><a href='../module/tox_conversions.html'>tox_conversions</a></td>
                  <td>Subroutine</td>
@@ -997,6 +1082,36 @@ responsibility to close it.</p></td>
                  <td><p>Contribution analysis for every selected factor-dependent pair</p><a href="../proc/compute_all_contributions_impl.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
                </tr>
 			   <tr>
+                 <td><a href='../proc/compute_ambient_density_stats.html'>compute_ambient_density_stats</a></td>
+                 <td><a href='../module/tox_stc.html'>tox_stc</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Validates its inputs, prepares what <a href="../proc/compute_ambient_density_stats_impl.html">compute_ambient_density_stats_impl</a> needs, then calls it. The entry point to reach for first; see <a href="../proc/compute_ambient_density_stats_expert.html">compute_ambient_density_stats_expert</a> to prepare it yourself.</p><a href="../proc/compute_ambient_density_stats.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/compute_ambient_density_stats_c.html'>compute_ambient_density_stats_c</a></td>
+                 <td><a href='../module/tox_stc_c.html'>tox_stc_c</a></td>
+                 <td>Subroutine</td>
+                 <td><p>C-wrapper for <a href="../proc/compute_ambient_density_stats.html">compute_ambient_density_stats</a></p><a href="../proc/compute_ambient_density_stats_c.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/compute_ambient_density_stats_expert.html'>compute_ambient_density_stats_expert</a></td>
+                 <td><a href='../module/tox_stc.html'>tox_stc</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Validates its inputs, then calls <a href="../proc/compute_ambient_density_stats_impl.html">compute_ambient_density_stats_impl</a> with what you supply. The expert entry point: it allocates nothing and prepares nothing; <a href="../proc/compute_ambient_density_stats.html">compute_ambient_density_stats</a> does both.</p><a href="../proc/compute_ambient_density_stats_expert.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/compute_ambient_density_stats_expert_c.html'>compute_ambient_density_stats_expert_c</a></td>
+                 <td><a href='../module/tox_stc_c.html'>tox_stc_c</a></td>
+                 <td>Subroutine</td>
+                 <td><p>C-wrapper for <a href="../proc/compute_ambient_density_stats_expert.html">compute_ambient_density_stats_expert</a></p><a href="../proc/compute_ambient_density_stats_expert_c.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/compute_ambient_density_stats_impl.html'>compute_ambient_density_stats_impl</a></td>
+                 <td><a href='../module/tox_stc_impl.html'>tox_stc_impl</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Compute the median and median absolute deviation of the density labels.</p><a href="../proc/compute_ambient_density_stats_impl.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
                  <td><a href='../proc/compute_baselines_factor_dependent.html'>compute_baselines_factor_dependent</a></td>
                  <td><a href='../module/tox_trajectory_contribution_analysis.html'>tox_trajectory_contribution_analysis</a></td>
                  <td>Subroutine</td>
@@ -1079,6 +1194,31 @@ responsibility to close it.</p></td>
                  <td><a href='../module/f42_stats_impl.html'>f42_stats_impl</a></td>
                  <td>Subroutine</td>
                  <td><p>Compute the Empirical Distribution Function (EDF) from a sorted permutation</p><a href="../proc/compute_edf_impl.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/compute_ensemble_observable.html'>compute_ensemble_observable</a></td>
+                 <td><a href='../module/tox_stc.html'>tox_stc</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Validates its inputs, then calls <a href="../proc/compute_ensemble_observable_impl.html">compute_ensemble_observable_impl</a>.</p><a href="../proc/compute_ensemble_observable.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/compute_ensemble_observable_c.html'>compute_ensemble_observable_c</a></td>
+                 <td><a href='../module/tox_stc_c.html'>tox_stc_c</a></td>
+                 <td>Subroutine</td>
+                 <td><p>C-wrapper for <a href="../proc/compute_ensemble_observable.html">compute_ensemble_observable</a></p><a href="../proc/compute_ensemble_observable_c.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/compute_ensemble_observable_core.html'>compute_ensemble_observable_core</a></td>
+                 <td><a href='../module/tox_stc_impl.html'>tox_stc_impl</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Update the five observables in the history window.
+The window is the column count of <code>observables</code>, the same width <code>accept_ensemble_core</code> reads.</p></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/compute_ensemble_observable_impl.html'>compute_ensemble_observable_impl</a></td>
+                 <td><a href='../module/tox_stc_impl.html'>tox_stc_impl</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Update the five ensemble observables for a growth iteration.</p><a href="../proc/compute_ensemble_observable_impl.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
                </tr>
 			   <tr>
                  <td><a href='../proc/compute_factor_velocity_from_trajectories_helper.html'>compute_factor_velocity_from_trajectories_helper</a></td>
@@ -2220,6 +2360,42 @@ inside the loop that reads the archive, which is exactly that window.</p></td>
                  <td><p>C-wrapper for <a href="../proc/group_centroid_orthologs_expert.html">group_centroid_orthologs_expert</a></p><a href="../proc/group_centroid_orthologs_expert_c.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
                </tr>
 			   <tr>
+                 <td><a href='../proc/grow_ensemble.html'>grow_ensemble</a></td>
+                 <td><a href='../module/tox_stc.html'>tox_stc</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Validates its inputs, prepares what <a href="../proc/grow_ensemble_impl.html">grow_ensemble_impl</a> needs, then calls it. The entry point to reach for first; see <a href="../proc/grow_ensemble_expert.html">grow_ensemble_expert</a> to prepare it yourself.</p><a href="../proc/grow_ensemble.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/grow_ensemble_c.html'>grow_ensemble_c</a></td>
+                 <td><a href='../module/tox_stc_c.html'>tox_stc_c</a></td>
+                 <td>Subroutine</td>
+                 <td><p>C-wrapper for <a href="../proc/grow_ensemble.html">grow_ensemble</a></p><a href="../proc/grow_ensemble_c.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/grow_ensemble_expert.html'>grow_ensemble_expert</a></td>
+                 <td><a href='../module/tox_stc.html'>tox_stc</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Validates its inputs, then calls <a href="../proc/grow_ensemble_impl.html">grow_ensemble_impl</a> with what you supply. The expert entry point: it allocates nothing and prepares nothing; <a href="../proc/grow_ensemble.html">grow_ensemble</a> does both.</p><a href="../proc/grow_ensemble_expert.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/grow_ensemble_expert_c.html'>grow_ensemble_expert_c</a></td>
+                 <td><a href='../module/tox_stc_c.html'>tox_stc_c</a></td>
+                 <td>Subroutine</td>
+                 <td><p>C-wrapper for <a href="../proc/grow_ensemble_expert.html">grow_ensemble_expert</a></p><a href="../proc/grow_ensemble_expert_c.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/grow_ensemble_impl.html'>grow_ensemble_impl</a></td>
+                 <td><a href='../module/tox_stc_impl.html'>tox_stc_impl</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Grow one ensemble by one density-compatible surface step.</p><a href="../proc/grow_ensemble_impl.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/grow_single_seed.html'>grow_single_seed</a></td>
+                 <td><a href='../module/tox_stc_impl.html'>tox_stc_impl</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Grow one seed and record why it stopped.</p></td>
+               </tr>
+			   <tr>
                  <td><a href='../proc/hashmap_create.html'>hashmap_create</a></td>
                  <td><a href='../module/f42_xxh3_hashmap.html'>f42_xxh3_hashmap</a></td>
                  <td>Subroutine</td>
@@ -2310,6 +2486,66 @@ Indirectly sorts <code>array</code> using <code>perm</code>, same algorithm as <
                  <td><a href='../module/f42_sort_impl.html'>f42_sort_impl</a></td>
                  <td>Subroutine</td>
                  <td><p>Sorts indirectly using the permutation vector <code>perm</code>. Uses <code>heapify_real</code> to maintain heap property.</p></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/identify_ensemble_seeds.html'>identify_ensemble_seeds</a></td>
+                 <td><a href='../module/tox_stc.html'>tox_stc</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Validates its inputs, prepares what <a href="../proc/identify_ensemble_seeds_impl.html">identify_ensemble_seeds_impl</a> needs, then calls it. The entry point to reach for first; see <a href="../proc/identify_ensemble_seeds_expert.html">identify_ensemble_seeds_expert</a> to prepare it yourself.</p><a href="../proc/identify_ensemble_seeds.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/identify_ensemble_seeds_c.html'>identify_ensemble_seeds_c</a></td>
+                 <td><a href='../module/tox_stc_c.html'>tox_stc_c</a></td>
+                 <td>Subroutine</td>
+                 <td><p>C-wrapper for <a href="../proc/identify_ensemble_seeds.html">identify_ensemble_seeds</a></p><a href="../proc/identify_ensemble_seeds_c.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/identify_ensemble_seeds_expert.html'>identify_ensemble_seeds_expert</a></td>
+                 <td><a href='../module/tox_stc.html'>tox_stc</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Validates its inputs, then calls <a href="../proc/identify_ensemble_seeds_impl.html">identify_ensemble_seeds_impl</a> with what you supply. The expert entry point: it allocates nothing and prepares nothing; <a href="../proc/identify_ensemble_seeds.html">identify_ensemble_seeds</a> does both.</p><a href="../proc/identify_ensemble_seeds_expert.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/identify_ensemble_seeds_expert_c.html'>identify_ensemble_seeds_expert_c</a></td>
+                 <td><a href='../module/tox_stc_c.html'>tox_stc_c</a></td>
+                 <td>Subroutine</td>
+                 <td><p>C-wrapper for <a href="../proc/identify_ensemble_seeds_expert.html">identify_ensemble_seeds_expert</a></p><a href="../proc/identify_ensemble_seeds_expert_c.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/identify_ensemble_seeds_global_radius.html'>identify_ensemble_seeds_global_radius</a></td>
+                 <td><a href='../module/tox_stc.html'>tox_stc</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Validates its inputs, prepares what <a href="../proc/identify_ensemble_seeds_global_radius_impl.html">identify_ensemble_seeds_global_radius_impl</a> needs, then calls it. The entry point to reach for first; see <a href="../proc/identify_ensemble_seeds_global_radius_expert.html">identify_ensemble_seeds_global_radius_expert</a> to prepare it yourself.</p><a href="../proc/identify_ensemble_seeds_global_radius.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/identify_ensemble_seeds_global_radius_c.html'>identify_ensemble_seeds_global_radius_c</a></td>
+                 <td><a href='../module/tox_stc_c.html'>tox_stc_c</a></td>
+                 <td>Subroutine</td>
+                 <td><p>C-wrapper for <a href="../proc/identify_ensemble_seeds_global_radius.html">identify_ensemble_seeds_global_radius</a></p><a href="../proc/identify_ensemble_seeds_global_radius_c.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/identify_ensemble_seeds_global_radius_expert.html'>identify_ensemble_seeds_global_radius_expert</a></td>
+                 <td><a href='../module/tox_stc.html'>tox_stc</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Validates its inputs, then calls <a href="../proc/identify_ensemble_seeds_global_radius_impl.html">identify_ensemble_seeds_global_radius_impl</a> with what you supply. The expert entry point: it allocates nothing and prepares nothing; <a href="../proc/identify_ensemble_seeds_global_radius.html">identify_ensemble_seeds_global_radius</a> does both.</p><a href="../proc/identify_ensemble_seeds_global_radius_expert.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/identify_ensemble_seeds_global_radius_expert_c.html'>identify_ensemble_seeds_global_radius_expert_c</a></td>
+                 <td><a href='../module/tox_stc_c.html'>tox_stc_c</a></td>
+                 <td>Subroutine</td>
+                 <td><p>C-wrapper for <a href="../proc/identify_ensemble_seeds_global_radius_expert.html">identify_ensemble_seeds_global_radius_expert</a></p><a href="../proc/identify_ensemble_seeds_global_radius_expert_c.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/identify_ensemble_seeds_global_radius_impl.html'>identify_ensemble_seeds_global_radius_impl</a></td>
+                 <td><a href='../module/tox_stc_impl.html'>tox_stc_impl</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Select global-radius seeds by covering exactly k nearest other vectors.</p><a href="../proc/identify_ensemble_seeds_global_radius_impl.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/identify_ensemble_seeds_impl.html'>identify_ensemble_seeds_impl</a></td>
+                 <td><a href='../module/tox_stc_impl.html'>tox_stc_impl</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Select seeds in descending density order and compute their local radii.</p><a href="../proc/identify_ensemble_seeds_impl.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
                </tr>
 			   <tr>
                  <td><a href='../proc/identify_outliers.html'>identify_outliers</a></td>
@@ -2862,6 +3098,36 @@ happens to leave them, not fully sorted the way this partition used to be.</p><a
                  <td><p>Helper for *PGMA algorithms for updating the distance matrix on merge of two clusters</p></td>
                </tr>
 			   <tr>
+                 <td><a href='../proc/merge_ensembles.html'>merge_ensembles</a></td>
+                 <td><a href='../module/tox_stc.html'>tox_stc</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Validates its inputs, prepares what <a href="../proc/merge_ensembles_impl.html">merge_ensembles_impl</a> needs, then calls it. The entry point to reach for first; see <a href="../proc/merge_ensembles_expert.html">merge_ensembles_expert</a> to prepare it yourself.</p><a href="../proc/merge_ensembles.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/merge_ensembles_c.html'>merge_ensembles_c</a></td>
+                 <td><a href='../module/tox_stc_c.html'>tox_stc_c</a></td>
+                 <td>Subroutine</td>
+                 <td><p>C-wrapper for <a href="../proc/merge_ensembles.html">merge_ensembles</a></p><a href="../proc/merge_ensembles_c.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/merge_ensembles_expert.html'>merge_ensembles_expert</a></td>
+                 <td><a href='../module/tox_stc.html'>tox_stc</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Validates its inputs, then calls <a href="../proc/merge_ensembles_impl.html">merge_ensembles_impl</a> with what you supply. The expert entry point: it allocates nothing and prepares nothing; <a href="../proc/merge_ensembles.html">merge_ensembles</a> does both.</p><a href="../proc/merge_ensembles_expert.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/merge_ensembles_expert_c.html'>merge_ensembles_expert_c</a></td>
+                 <td><a href='../module/tox_stc_c.html'>tox_stc_c</a></td>
+                 <td>Subroutine</td>
+                 <td><p>C-wrapper for <a href="../proc/merge_ensembles_expert.html">merge_ensembles_expert</a></p><a href="../proc/merge_ensembles_expert_c.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/merge_ensembles_impl.html'>merge_ensembles_impl</a></td>
+                 <td><a href='../module/tox_stc_impl.html'>tox_stc_impl</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Merge intersecting ensembles by overlap coefficient and discard final singletons.</p><a href="../proc/merge_ensembles_impl.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
                  <td><a href='../proc/next_power_of_two.html'>next_power_of_two</a></td>
                  <td><a href='../module/f42_math_impl.html'>f42_math_impl</a></td>
                  <td>Function</td>
@@ -3028,6 +3294,60 @@ gene-wise mean expression and empirical standard deviation.</p></td>
                  <td><a href='../module/tox_trajectory_normalization_impl.html'>tox_trajectory_normalization_impl</a></td>
                  <td>Subroutine</td>
                  <td><p>Normalize a single variable across time using min-max scaling</p><a href="../proc/normalize_variable_timeseries_impl.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/obtain_ensembles_global_radius.html'>obtain_ensembles_global_radius</a></td>
+                 <td><a href='../module/tox_stc.html'>tox_stc</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Validates its inputs, prepares what <a href="../proc/obtain_ensembles_impl.html">obtain_ensembles_impl</a> needs, then calls it. The entry point to reach for first; see <a href="../proc/obtain_ensembles_global_radius_expert.html">obtain_ensembles_global_radius_expert</a> to prepare it yourself.</p><a href="../proc/obtain_ensembles_global_radius.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/obtain_ensembles_global_radius_c.html'>obtain_ensembles_global_radius_c</a></td>
+                 <td><a href='../module/tox_stc_c.html'>tox_stc_c</a></td>
+                 <td>Subroutine</td>
+                 <td><p>C-wrapper for <a href="../proc/obtain_ensembles_global_radius.html">obtain_ensembles_global_radius</a></p><a href="../proc/obtain_ensembles_global_radius_c.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/obtain_ensembles_global_radius_expert.html'>obtain_ensembles_global_radius_expert</a></td>
+                 <td><a href='../module/tox_stc.html'>tox_stc</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Validates its inputs, then calls <a href="../proc/obtain_ensembles_impl.html">obtain_ensembles_impl</a> with what you supply. The expert entry point: it allocates nothing and prepares nothing; <a href="../proc/obtain_ensembles_global_radius.html">obtain_ensembles_global_radius</a> does both.</p><a href="../proc/obtain_ensembles_global_radius_expert.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/obtain_ensembles_global_radius_expert_c.html'>obtain_ensembles_global_radius_expert_c</a></td>
+                 <td><a href='../module/tox_stc_c.html'>tox_stc_c</a></td>
+                 <td>Subroutine</td>
+                 <td><p>C-wrapper for <a href="../proc/obtain_ensembles_global_radius_expert.html">obtain_ensembles_global_radius_expert</a></p><a href="../proc/obtain_ensembles_global_radius_expert_c.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/obtain_ensembles_impl.html'>obtain_ensembles_impl</a></td>
+                 <td><a href='../module/tox_stc_impl.html'>tox_stc_impl</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Grow one raw ensemble from each seed, using a global radius or per-seed radii.</p><a href="../proc/obtain_ensembles_impl.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/obtain_ensembles_seed_radius.html'>obtain_ensembles_seed_radius</a></td>
+                 <td><a href='../module/tox_stc.html'>tox_stc</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Validates its inputs, prepares what <a href="../proc/obtain_ensembles_impl.html">obtain_ensembles_impl</a> needs, then calls it. The entry point to reach for first; see <a href="../proc/obtain_ensembles_seed_radius_expert.html">obtain_ensembles_seed_radius_expert</a> to prepare it yourself.</p><a href="../proc/obtain_ensembles_seed_radius.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/obtain_ensembles_seed_radius_c.html'>obtain_ensembles_seed_radius_c</a></td>
+                 <td><a href='../module/tox_stc_c.html'>tox_stc_c</a></td>
+                 <td>Subroutine</td>
+                 <td><p>C-wrapper for <a href="../proc/obtain_ensembles_seed_radius.html">obtain_ensembles_seed_radius</a></p><a href="../proc/obtain_ensembles_seed_radius_c.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/obtain_ensembles_seed_radius_expert.html'>obtain_ensembles_seed_radius_expert</a></td>
+                 <td><a href='../module/tox_stc.html'>tox_stc</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Validates its inputs, then calls <a href="../proc/obtain_ensembles_impl.html">obtain_ensembles_impl</a> with what you supply. The expert entry point: it allocates nothing and prepares nothing; <a href="../proc/obtain_ensembles_seed_radius.html">obtain_ensembles_seed_radius</a> does both.</p><a href="../proc/obtain_ensembles_seed_radius_expert.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/obtain_ensembles_seed_radius_expert_c.html'>obtain_ensembles_seed_radius_expert_c</a></td>
+                 <td><a href='../module/tox_stc_c.html'>tox_stc_c</a></td>
+                 <td>Subroutine</td>
+                 <td><p>C-wrapper for <a href="../proc/obtain_ensembles_seed_radius_expert.html">obtain_ensembles_seed_radius_expert</a></p><a href="../proc/obtain_ensembles_seed_radius_expert_c.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
                </tr>
 			   <tr>
                  <td><a href='../proc/omics_field_rap_projection.html'>omics_field_RAP_projection</a></td>
@@ -4051,6 +4371,66 @@ and X-&gt;Y is exactly the same as Y-&gt;X (no tolerance).</p></td>
 Closes the connected unit in case of an error</p></td>
                </tr>
 			   <tr>
+                 <td><a href='../proc/vicinity_vectors.html'>vicinity_vectors</a></td>
+                 <td><a href='../module/f42_kd_tree.html'>f42_kd_tree</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Validates its inputs, prepares what <a href="../proc/vicinity_vectors_impl.html">vicinity_vectors_impl</a> needs, then calls it. The entry point to reach for first; see <a href="../proc/vicinity_vectors_expert.html">vicinity_vectors_expert</a> to prepare it yourself.</p><a href="../proc/vicinity_vectors.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/vicinity_vectors_c.html'>vicinity_vectors_c</a></td>
+                 <td><a href='../module/f42_kd_tree_c.html'>f42_kd_tree_c</a></td>
+                 <td>Subroutine</td>
+                 <td><p>C-wrapper for <a href="../proc/vicinity_vectors.html">vicinity_vectors</a></p><a href="../proc/vicinity_vectors_c.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/vicinity_vectors_count.html'>vicinity_vectors_count</a></td>
+                 <td><a href='../module/f42_kd_tree.html'>f42_kd_tree</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Validates its inputs, prepares what <a href="../proc/vicinity_vectors_count_impl.html">vicinity_vectors_count_impl</a> needs, then calls it. The entry point to reach for first; see <a href="../proc/vicinity_vectors_count_expert.html">vicinity_vectors_count_expert</a> to prepare it yourself.</p><a href="../proc/vicinity_vectors_count.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/vicinity_vectors_count_c.html'>vicinity_vectors_count_c</a></td>
+                 <td><a href='../module/f42_kd_tree_c.html'>f42_kd_tree_c</a></td>
+                 <td>Subroutine</td>
+                 <td><p>C-wrapper for <a href="../proc/vicinity_vectors_count.html">vicinity_vectors_count</a></p><a href="../proc/vicinity_vectors_count_c.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/vicinity_vectors_count_expert.html'>vicinity_vectors_count_expert</a></td>
+                 <td><a href='../module/f42_kd_tree.html'>f42_kd_tree</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Validates its inputs, then calls <a href="../proc/vicinity_vectors_count_impl.html">vicinity_vectors_count_impl</a> with what you supply. The expert entry point: it allocates nothing and prepares nothing; <a href="../proc/vicinity_vectors_count.html">vicinity_vectors_count</a> does both.</p><a href="../proc/vicinity_vectors_count_expert.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/vicinity_vectors_count_expert_c.html'>vicinity_vectors_count_expert_c</a></td>
+                 <td><a href='../module/f42_kd_tree_c.html'>f42_kd_tree_c</a></td>
+                 <td>Subroutine</td>
+                 <td><p>C-wrapper for <a href="../proc/vicinity_vectors_count_expert.html">vicinity_vectors_count_expert</a></p><a href="../proc/vicinity_vectors_count_expert_c.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/vicinity_vectors_count_impl.html'>vicinity_vectors_count_impl</a></td>
+                 <td><a href='../module/f42_kd_tree_impl.html'>f42_kd_tree_impl</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Count the points within a radius of a query point, searching a pre-built k-d tree.</p><a href="../proc/vicinity_vectors_count_impl.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/vicinity_vectors_expert.html'>vicinity_vectors_expert</a></td>
+                 <td><a href='../module/f42_kd_tree.html'>f42_kd_tree</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Validates its inputs, then calls <a href="../proc/vicinity_vectors_impl.html">vicinity_vectors_impl</a> with what you supply. The expert entry point: it allocates nothing and prepares nothing; <a href="../proc/vicinity_vectors.html">vicinity_vectors</a> does both.</p><a href="../proc/vicinity_vectors_expert.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/vicinity_vectors_expert_c.html'>vicinity_vectors_expert_c</a></td>
+                 <td><a href='../module/f42_kd_tree_c.html'>f42_kd_tree_c</a></td>
+                 <td>Subroutine</td>
+                 <td><p>C-wrapper for <a href="../proc/vicinity_vectors_expert.html">vicinity_vectors_expert</a></p><a href="../proc/vicinity_vectors_expert_c.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/vicinity_vectors_impl.html'>vicinity_vectors_impl</a></td>
+                 <td><a href='../module/f42_kd_tree_impl.html'>f42_kd_tree_impl</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Mark the points within a radius of a query point, searching a pre-built k-d tree.</p><a href="../proc/vicinity_vectors_impl.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
                  <td><a href='../proc/which.html'>which</a></td>
                  <td><a href='../module/f42_sort_impl.html'>f42_sort_impl</a></td>
                  <td>Subroutine</td>
@@ -4153,7 +4533,7 @@ Closes the connected unit in case of an error</p></td>
             <p class="text-end">
               Documentation generated by
               <a href="https://github.com/Fortran-FOSS-Programmers/ford">FORD</a>
- on 2026-12-01 10:08 +0000             </p>
+ on 2026-12-08 14:59 +0000             </p>
           </div>
         </div>
         <br>

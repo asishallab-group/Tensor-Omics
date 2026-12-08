@@ -89,7 +89,7 @@
 
             <li class="list-inline-item" id="statements"><i class="fa fa-list-ol"></i>
               <a data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-html="true"
-                 title=" 3.7% of total for modules and submodules.">817 statements</a>
+                 title=" 3.2% of total for modules and submodules.">817 statements</a>
             </li>
 
             <li class="list-inline-item" id="source-file">
@@ -180,10 +180,10 @@ so that a family too small for a usable empirical estimate is scaled by the tren
         <ul class="list-group list-group-flush">
             <li class="list-group-item">
               <ul class="list-inline">
-                  <li class="list-inline-item"><a href='tox_conversions.html'>tox_conversions</a></li>
                   <li class="list-inline-item"><a href='f42_safeguard.html'>f42_safeguard</a></li>
-                  <li class="list-inline-item"><a href='tox_errors.html'>tox_errors</a></li>
+                  <li class="list-inline-item"><a href='tox_conversions.html'>tox_conversions</a></li>
                   <li class="list-inline-item"><a href='http://fortranwiki.org/fortran/show/iso_c_binding'>iso_c_binding</a></li>
+                  <li class="list-inline-item"><a href='tox_errors.html'>tox_errors</a></li>
               </ul>
             </li>
         </ul>
@@ -222,7 +222,7 @@ so that a family too small for a usable empirical estimate is scaled by the tren
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_genes~35"></span>
+              <span class="anchor" id="variable-n_genes~81"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -237,7 +237,7 @@ so that a family too small for a usable empirical estimate is scaled by the tren
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_families~11"></span>
+              <span class="anchor" id="variable-n_families~26"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -252,7 +252,7 @@ so that a family too small for a usable empirical estimate is scaled by the tren
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-distances~7"></span>
+              <span class="anchor" id="variable-distances~26"></span>
               real(kind=c_double),
             </td>
 <td>intent(in),</td>
@@ -267,7 +267,7 @@ so that a family too small for a usable empirical estimate is scaled by the tren
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-gene_to_fam~14"></span>
+              <span class="anchor" id="variable-gene_to_fam~24"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -282,274 +282,7 @@ so that a family too small for a usable empirical estimate is scaled by the tren
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-dscale~3"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_families), target
-            </td>
-            <td>::</td>
-            <td><strong>dscale</strong></td>
-            <td>
-<p>Array of scaling factors per family (output)</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-loess_x~4"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_families), target
-            </td>
-            <td>::</td>
-            <td><strong>loess_x</strong></td>
-            <td>
-<p>Mean distance of each family in the LOESS fit, packed at the front in the order of
-<code>indices_used</code>. The remaining slots hold <code>-1</code>.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-loess_y~4"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_families), target
-            </td>
-            <td>::</td>
-            <td><strong>loess_y</strong></td>
-            <td>
-<p>Standard deviation of the distances of each family in the LOESS fit, packed like
-<code>loess_x</code>. The remaining slots hold <code>-1</code>.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-indices_used~4"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_families), target
-            </td>
-            <td>::</td>
-            <td><strong>indices_used</strong></td>
-            <td>
-<p>Family index of each point in the LOESS fit, packed at the front. Families with a
-single member, and those with the lowest spread, are left out of the fit; the
-remaining slots hold <code>0</code>.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-span~10"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>span</strong></td>
-            <td>
-<p>Span parameter for LOESS smoothing, passed straight to
-<a href="../proc/loess_fit_plain_impl.html">loess_fit_plain_impl</a>, so it is held to that
-procedure's own range.
-The default value is <code>0.7_real64</code>.
-The minimum valid value is <code>EPS_LOESS</code>.
-The maximum valid value is <code>1.0_real64</code>.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-degree~10"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>degree</strong></td>
-            <td>
-<p>Degree of the LOESS polynomial
-The default value is <code>2_int32</code>.
-The minimum valid value is <code>0_int32</code>.
-The maximum valid value is <code>2_int32</code>.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-mode~2"></span>
-              character(kind=c_char, len=1),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              dimension(6), target
-            </td>
-            <td>::</td>
-            <td><strong>mode</strong></td>
-            <td>
-<p>Mode for LOESS fitting
-The default value is <code>'robust'</code>.</p><a href="../proc/compute_family_scaling_c.html#variable-mode~2" class="pull-right"><emph>Read more&hellip;</emph></a>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-n_iters~4"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>n_iters</strong></td>
-            <td>
-<p>Number of iterations for robust LOESS fitting
-The default value is <code>3_int32</code>.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-low_sd_cutoff~2"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>low_sd_cutoff</strong></td>
-            <td>
-<p>cutoff used to filter families with low std</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-excluded_low_sd~3"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_families), target
-            </td>
-            <td>::</td>
-            <td><strong>excluded_low_sd</strong></td>
-            <td>
-<p>Whether each family is left out of the LOESS fit: <code>0</code> for the families <code>indices_used</code>
-lists, <code>1</code> for every other one -- a family with no or a single member, or with a spread
-below <code>low_sd_cutoff</code>. With too few families for a fit, the one family with several
-members (if any) is <code>0</code>, as in <code>indices_used</code>. On an error return every family is <code>1</code>.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-ierr~139"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>ierr</strong></td>
-            <td>
-<p>Error code</p>
-            </td>
-        </tr>
-    </tbody>
-  </table>
-
-
-    </div>
-  </div>
-
-              <div class="card">
-    <div class="card-header codesum"><span class="anchor" id="proc-compute_family_scaling_expert_c"></span> <h3>public  subroutine <a href='../proc/compute_family_scaling_expert_c.html'>compute_family_scaling_expert_c</a>(n_genes, n_families, distances, gene_to_fam, dscale, loess_x, loess_y, indices_used, tmp_perm, tmp_stack_left, tmp_stack_right, tmp_int_workspace, int_workspace_size, tmp_real_workspace, real_workspace_size, tmp_diagl, tmp_weights, tmp_eval_points, tmp_robust_weights, tmp_combined_weights, tmp_residuals, tmp_permutation_indices, tmp_fitted_values, span, degree, mode, n_iters, low_sd_cutoff, excluded_low_sd, tmp_means_aux, ierr) bind(C, name="compute_family_scaling_expert_c")  
-</h3></div>
-    <div class="card-body">
-          
-  <p>C-wrapper for <a href="../proc/compute_family_scaling_expert.html">compute_family_scaling_expert</a></p><a href="../proc/compute_family_scaling_expert_c.html" class="pull-right"><emph>Read more&hellip;</emph></a>
-
-  <h4>Arguments</h4>
-      <table class="table table-striped varlist">
-    <thead>
-      <tr>
-        <th scope="col">Type</th>
-<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
-        <th scope="col"></th>
-        <th scope="col">Name</th>
-        <th scope="col"></th>
-    </thead>
-    <tbody>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-n_genes~36"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>n_genes</strong></td>
-            <td>
-<p>Total number of genes</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-n_families~12"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>n_families</strong></td>
-            <td>
-<p>Total number of gene families</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-distances~8"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              dimension(n_genes), target
-            </td>
-            <td>::</td>
-            <td><strong>distances</strong></td>
-            <td>
-<p>Array of Euclidean distances for each gene</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-gene_to_fam~15"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              dimension(n_genes), target
-            </td>
-            <td>::</td>
-            <td><strong>gene_to_fam</strong></td>
-            <td>
-<p>Index mapping -&gt; each index <code>i</code> holds the family index for the corresponding gene in <code>distances</code>, using <code>0_int32</code> for unassigned genes</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-dscale~4"></span>
+              <span class="anchor" id="variable-dscale~5"></span>
               real(kind=c_double),
             </td>
 <td>intent(out),</td>
@@ -613,234 +346,7 @@ remaining slots hold <code>0</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_perm~4"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_genes), target
-            </td>
-            <td>::</td>
-            <td><strong>tmp_perm</strong></td>
-            <td>
-<p>Permutation array for sorting gene distances</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-tmp_stack_left~10"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_genes), target
-            </td>
-            <td>::</td>
-            <td><strong>tmp_stack_left</strong></td>
-            <td>
-<p>Stack array for left indices during sorting</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-tmp_stack_right~10"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_genes), target
-            </td>
-            <td>::</td>
-            <td><strong>tmp_stack_right</strong></td>
-            <td>
-<p>Stack array for right indices during sorting</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-tmp_int_workspace~7"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(int_workspace_size), target
-            </td>
-            <td>::</td>
-            <td><strong>tmp_int_workspace</strong></td>
-            <td>
-<p>Integer workspace array</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-int_workspace_size~8"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>int_workspace_size</strong></td>
-            <td>
-<p>Length of integer workspace.
-It is <em>VERY IMPORTANT</em> to compute this argument from the <code>int_workspace_size</code> output produced by <a href="../proc/tox_loess_required_workspace.html">tox_loess_required_workspace</a>.</p><a href="../proc/compute_family_scaling_expert_c.html#variable-int_workspace_size~8" class="pull-right"><emph>Read more&hellip;</emph></a>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-tmp_real_workspace~7"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(real_workspace_size), target
-            </td>
-            <td>::</td>
-            <td><strong>tmp_real_workspace</strong></td>
-            <td>
-<p>Real workspace array</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-real_workspace_size~8"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>real_workspace_size</strong></td>
-            <td>
-<p>Length of real workspace.
-It is <em>VERY IMPORTANT</em> to compute this argument from the <code>real_workspace_size</code> output produced by <a href="../proc/tox_loess_required_workspace.html">tox_loess_required_workspace</a>.</p><a href="../proc/compute_family_scaling_expert_c.html#variable-real_workspace_size~8" class="pull-right"><emph>Read more&hellip;</emph></a>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-tmp_diagl~3"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(inout),</td>
-              <td></td>            <td>
-              dimension(n_families), target
-            </td>
-            <td>::</td>
-            <td><strong>tmp_diagl</strong></td>
-            <td>
-<p>Diagonal elements of the weight matrix</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-tmp_weights~4"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_families), target
-            </td>
-            <td>::</td>
-            <td><strong>tmp_weights</strong></td>
-            <td>
-<p>Initial weights for LOESS</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-tmp_eval_points~5"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(inout),</td>
-              <td></td>            <td>
-              dimension(n_families, 1), target
-            </td>
-            <td>::</td>
-            <td><strong>tmp_eval_points</strong></td>
-            <td>
-<p>Z matrix for LOESS fitting</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-tmp_robust_weights~6"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_families), target
-            </td>
-            <td>::</td>
-            <td><strong>tmp_robust_weights</strong></td>
-            <td>
-<p>Residuals for robust LOESS fitting</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-tmp_combined_weights~6"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_families), target
-            </td>
-            <td>::</td>
-            <td><strong>tmp_combined_weights</strong></td>
-            <td>
-<p>Working weights array</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-tmp_residuals~6"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_families), target
-            </td>
-            <td>::</td>
-            <td><strong>tmp_residuals</strong></td>
-            <td>
-<p>Residuals array</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-tmp_permutation_indices~6"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_families), target
-            </td>
-            <td>::</td>
-            <td><strong>tmp_permutation_indices</strong></td>
-            <td>
-<p>Permutation indices for robust LOESS fitting</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-tmp_fitted_values~3"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_families), target
-            </td>
-            <td>::</td>
-            <td><strong>tmp_fitted_values</strong></td>
-            <td>
-<p>Output array for LOESS predictions</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-span~11"></span>
+              <span class="anchor" id="variable-span~21"></span>
               real(kind=c_double),
             </td>
 <td>intent(in),</td>
@@ -860,7 +366,7 @@ The maximum valid value is <code>1.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-degree~11"></span>
+              <span class="anchor" id="variable-degree~22"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -878,7 +384,7 @@ The maximum valid value is <code>2_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-mode~3"></span>
+              <span class="anchor" id="variable-mode~4"></span>
               character(kind=c_char, len=1),
             </td>
 <td>intent(in),</td>
@@ -889,12 +395,12 @@ The maximum valid value is <code>2_int32</code>.</p>
             <td><strong>mode</strong></td>
             <td>
 <p>Mode for LOESS fitting
-The default value is <code>'robust'</code>.</p><a href="../proc/compute_family_scaling_expert_c.html#variable-mode~3" class="pull-right"><emph>Read more&hellip;</emph></a>
+The default value is <code>'robust'</code>.</p><a href="../proc/compute_family_scaling_c.html#variable-mode~4" class="pull-right"><emph>Read more&hellip;</emph></a>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_iters~5"></span>
+              <span class="anchor" id="variable-n_iters~6"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -911,6 +417,500 @@ The default value is <code>3_int32</code>.</p>
         <tr>
             <td>
               <span class="anchor" id="variable-low_sd_cutoff~3"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>low_sd_cutoff</strong></td>
+            <td>
+<p>cutoff used to filter families with low std</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-excluded_low_sd~3"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_families), target
+            </td>
+            <td>::</td>
+            <td><strong>excluded_low_sd</strong></td>
+            <td>
+<p>Whether each family is left out of the LOESS fit: <code>0</code> for the families <code>indices_used</code>
+lists, <code>1</code> for every other one -- a family with no or a single member, or with a spread
+below <code>low_sd_cutoff</code>. With too few families for a fit, the one family with several
+members (if any) is <code>0</code>, as in <code>indices_used</code>. On an error return every family is <code>1</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-ierr~426"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>ierr</strong></td>
+            <td>
+<p>Error code</p>
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+
+    </div>
+  </div>
+
+              <div class="card">
+    <div class="card-header codesum"><span class="anchor" id="proc-compute_family_scaling_expert_c"></span> <h3>public  subroutine <a href='../proc/compute_family_scaling_expert_c.html'>compute_family_scaling_expert_c</a>(n_genes, n_families, distances, gene_to_fam, dscale, loess_x, loess_y, indices_used, tmp_perm, tmp_stack_left, tmp_stack_right, tmp_int_workspace, int_workspace_size, tmp_real_workspace, real_workspace_size, tmp_diagl, tmp_weights, tmp_eval_points, tmp_robust_weights, tmp_combined_weights, tmp_residuals, tmp_permutation_indices, tmp_fitted_values, span, degree, mode, n_iters, low_sd_cutoff, excluded_low_sd, tmp_means_aux, ierr) bind(C, name="compute_family_scaling_expert_c")  
+</h3></div>
+    <div class="card-body">
+          
+  <p>C-wrapper for <a href="../proc/compute_family_scaling_expert.html">compute_family_scaling_expert</a></p><a href="../proc/compute_family_scaling_expert_c.html" class="pull-right"><emph>Read more&hellip;</emph></a>
+
+  <h4>Arguments</h4>
+      <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_genes~82"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>n_genes</strong></td>
+            <td>
+<p>Total number of genes</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_families~27"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>n_families</strong></td>
+            <td>
+<p>Total number of gene families</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-distances~27"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(n_genes), target
+            </td>
+            <td>::</td>
+            <td><strong>distances</strong></td>
+            <td>
+<p>Array of Euclidean distances for each gene</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-gene_to_fam~25"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(n_genes), target
+            </td>
+            <td>::</td>
+            <td><strong>gene_to_fam</strong></td>
+            <td>
+<p>Index mapping -&gt; each index <code>i</code> holds the family index for the corresponding gene in <code>distances</code>, using <code>0_int32</code> for unassigned genes</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-dscale~6"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_families), target
+            </td>
+            <td>::</td>
+            <td><strong>dscale</strong></td>
+            <td>
+<p>Array of scaling factors per family (output)</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-loess_x~6"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_families), target
+            </td>
+            <td>::</td>
+            <td><strong>loess_x</strong></td>
+            <td>
+<p>Mean distance of each family in the LOESS fit, packed at the front in the order of
+<code>indices_used</code>. The remaining slots hold <code>-1</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-loess_y~6"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_families), target
+            </td>
+            <td>::</td>
+            <td><strong>loess_y</strong></td>
+            <td>
+<p>Standard deviation of the distances of each family in the LOESS fit, packed like
+<code>loess_x</code>. The remaining slots hold <code>-1</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-indices_used~6"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_families), target
+            </td>
+            <td>::</td>
+            <td><strong>indices_used</strong></td>
+            <td>
+<p>Family index of each point in the LOESS fit, packed at the front. Families with a
+single member, and those with the lowest spread, are left out of the fit; the
+remaining slots hold <code>0</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-tmp_perm~39"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_genes), target
+            </td>
+            <td>::</td>
+            <td><strong>tmp_perm</strong></td>
+            <td>
+<p>Permutation array for sorting gene distances</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-tmp_stack_left~13"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_genes), target
+            </td>
+            <td>::</td>
+            <td><strong>tmp_stack_left</strong></td>
+            <td>
+<p>Stack array for left indices during sorting</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-tmp_stack_right~13"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_genes), target
+            </td>
+            <td>::</td>
+            <td><strong>tmp_stack_right</strong></td>
+            <td>
+<p>Stack array for right indices during sorting</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-tmp_int_workspace~20"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(int_workspace_size), target
+            </td>
+            <td>::</td>
+            <td><strong>tmp_int_workspace</strong></td>
+            <td>
+<p>Integer workspace array</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-int_workspace_size~25"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>int_workspace_size</strong></td>
+            <td>
+<p>Length of integer workspace.
+It is <em>VERY IMPORTANT</em> to compute this argument from the <code>int_workspace_size</code> output produced by <a href="../proc/tox_loess_required_workspace.html">tox_loess_required_workspace</a>.</p><a href="../proc/compute_family_scaling_expert_c.html#variable-int_workspace_size~25" class="pull-right"><emph>Read more&hellip;</emph></a>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-tmp_real_workspace~20"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(real_workspace_size), target
+            </td>
+            <td>::</td>
+            <td><strong>tmp_real_workspace</strong></td>
+            <td>
+<p>Real workspace array</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-real_workspace_size~25"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>real_workspace_size</strong></td>
+            <td>
+<p>Length of real workspace.
+It is <em>VERY IMPORTANT</em> to compute this argument from the <code>real_workspace_size</code> output produced by <a href="../proc/tox_loess_required_workspace.html">tox_loess_required_workspace</a>.</p><a href="../proc/compute_family_scaling_expert_c.html#variable-real_workspace_size~25" class="pull-right"><emph>Read more&hellip;</emph></a>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-tmp_diagl~5"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(inout),</td>
+              <td></td>            <td>
+              dimension(n_families), target
+            </td>
+            <td>::</td>
+            <td><strong>tmp_diagl</strong></td>
+            <td>
+<p>Diagonal elements of the weight matrix</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-tmp_weights~9"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_families), target
+            </td>
+            <td>::</td>
+            <td><strong>tmp_weights</strong></td>
+            <td>
+<p>Initial weights for LOESS</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-tmp_eval_points~14"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(inout),</td>
+              <td></td>            <td>
+              dimension(n_families, 1), target
+            </td>
+            <td>::</td>
+            <td><strong>tmp_eval_points</strong></td>
+            <td>
+<p>Z matrix for LOESS fitting</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-tmp_robust_weights~17"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_families), target
+            </td>
+            <td>::</td>
+            <td><strong>tmp_robust_weights</strong></td>
+            <td>
+<p>Residuals for robust LOESS fitting</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-tmp_combined_weights~17"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_families), target
+            </td>
+            <td>::</td>
+            <td><strong>tmp_combined_weights</strong></td>
+            <td>
+<p>Working weights array</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-tmp_residuals~17"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_families), target
+            </td>
+            <td>::</td>
+            <td><strong>tmp_residuals</strong></td>
+            <td>
+<p>Residuals array</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-tmp_permutation_indices~17"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_families), target
+            </td>
+            <td>::</td>
+            <td><strong>tmp_permutation_indices</strong></td>
+            <td>
+<p>Permutation indices for robust LOESS fitting</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-tmp_fitted_values~5"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_families), target
+            </td>
+            <td>::</td>
+            <td><strong>tmp_fitted_values</strong></td>
+            <td>
+<p>Output array for LOESS predictions</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-span~22"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>span</strong></td>
+            <td>
+<p>Span parameter for LOESS smoothing, passed straight to
+<a href="../proc/loess_fit_plain_impl.html">loess_fit_plain_impl</a>, so it is held to that
+procedure's own range.
+The default value is <code>0.7_real64</code>.
+The minimum valid value is <code>EPS_LOESS</code>.
+The maximum valid value is <code>1.0_real64</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-degree~23"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>degree</strong></td>
+            <td>
+<p>Degree of the LOESS polynomial
+The default value is <code>2_int32</code>.
+The minimum valid value is <code>0_int32</code>.
+The maximum valid value is <code>2_int32</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-mode~5"></span>
+              character(kind=c_char, len=1),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(6), target
+            </td>
+            <td>::</td>
+            <td><strong>mode</strong></td>
+            <td>
+<p>Mode for LOESS fitting
+The default value is <code>'robust'</code>.</p><a href="../proc/compute_family_scaling_expert_c.html#variable-mode~5" class="pull-right"><emph>Read more&hellip;</emph></a>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_iters~7"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>n_iters</strong></td>
+            <td>
+<p>Number of iterations for robust LOESS fitting
+The default value is <code>3_int32</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-low_sd_cutoff~4"></span>
               real(kind=c_double),
             </td>
 <td>intent(out),</td>
@@ -943,7 +943,7 @@ members (if any) is <code>0</code>, as in <code>indices_used</code>. On an error
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_means_aux~3"></span>
+              <span class="anchor" id="variable-tmp_means_aux~5"></span>
               real(kind=c_double),
             </td>
 <td>intent(out),</td>
@@ -958,7 +958,7 @@ members (if any) is <code>0</code>, as in <code>indices_used</code>. On an error
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~140"></span>
+              <span class="anchor" id="variable-ierr~427"></span>
               integer(kind=c_int),
             </td>
 <td>intent(out),</td>
@@ -998,7 +998,7 @@ members (if any) is <code>0</code>, as in <code>indices_used</code>. On an error
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_genes~37"></span>
+              <span class="anchor" id="variable-n_genes~83"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -1013,7 +1013,7 @@ members (if any) is <code>0</code>, as in <code>indices_used</code>. On an error
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-distances~9"></span>
+              <span class="anchor" id="variable-distances~28"></span>
               real(kind=c_double),
             </td>
 <td>intent(in),</td>
@@ -1028,7 +1028,7 @@ members (if any) is <code>0</code>, as in <code>indices_used</code>. On an error
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-gene_to_fam~16"></span>
+              <span class="anchor" id="variable-gene_to_fam~26"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -1043,7 +1043,7 @@ members (if any) is <code>0</code>, as in <code>indices_used</code>. On an error
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-dscale~5"></span>
+              <span class="anchor" id="variable-dscale~7"></span>
               real(kind=c_double),
             </td>
 <td>intent(in),</td>
@@ -1073,7 +1073,7 @@ members (if any) is <code>0</code>, as in <code>indices_used</code>. On an error
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-rdi~5"></span>
+              <span class="anchor" id="variable-rdi~7"></span>
               real(kind=c_double),
             </td>
 <td>intent(out),</td>
@@ -1088,7 +1088,7 @@ members (if any) is <code>0</code>, as in <code>indices_used</code>. On an error
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-sorted_rdi~5"></span>
+              <span class="anchor" id="variable-sorted_rdi~7"></span>
               real(kind=c_double),
             </td>
 <td>intent(out),</td>
@@ -1103,7 +1103,7 @@ members (if any) is <code>0</code>, as in <code>indices_used</code>. On an error
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-perm~22"></span>
+              <span class="anchor" id="variable-perm~23"></span>
               integer(kind=c_int),
             </td>
 <td>intent(out),</td>
@@ -1118,7 +1118,7 @@ members (if any) is <code>0</code>, as in <code>indices_used</code>. On an error
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~141"></span>
+              <span class="anchor" id="variable-ierr~428"></span>
               integer(kind=c_int),
             </td>
 <td>intent(out),</td>
@@ -1158,7 +1158,7 @@ members (if any) is <code>0</code>, as in <code>indices_used</code>. On an error
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_genes~38"></span>
+              <span class="anchor" id="variable-n_genes~84"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -1173,7 +1173,7 @@ members (if any) is <code>0</code>, as in <code>indices_used</code>. On an error
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-distances~10"></span>
+              <span class="anchor" id="variable-distances~29"></span>
               real(kind=c_double),
             </td>
 <td>intent(in),</td>
@@ -1188,7 +1188,7 @@ members (if any) is <code>0</code>, as in <code>indices_used</code>. On an error
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-gene_to_fam~17"></span>
+              <span class="anchor" id="variable-gene_to_fam~27"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -1203,7 +1203,7 @@ members (if any) is <code>0</code>, as in <code>indices_used</code>. On an error
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-dscale~6"></span>
+              <span class="anchor" id="variable-dscale~8"></span>
               real(kind=c_double),
             </td>
 <td>intent(in),</td>
@@ -1233,7 +1233,7 @@ members (if any) is <code>0</code>, as in <code>indices_used</code>. On an error
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-rdi~6"></span>
+              <span class="anchor" id="variable-rdi~8"></span>
               real(kind=c_double),
             </td>
 <td>intent(out),</td>
@@ -1248,7 +1248,7 @@ members (if any) is <code>0</code>, as in <code>indices_used</code>. On an error
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-sorted_rdi~6"></span>
+              <span class="anchor" id="variable-sorted_rdi~8"></span>
               real(kind=c_double),
             </td>
 <td>intent(out),</td>
@@ -1263,7 +1263,7 @@ members (if any) is <code>0</code>, as in <code>indices_used</code>. On an error
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-perm~23"></span>
+              <span class="anchor" id="variable-perm~24"></span>
               integer(kind=c_int),
             </td>
 <td>intent(out),</td>
@@ -1278,7 +1278,7 @@ members (if any) is <code>0</code>, as in <code>indices_used</code>. On an error
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_stack_left~11"></span>
+              <span class="anchor" id="variable-tmp_stack_left~14"></span>
               integer(kind=c_int),
             </td>
 <td>intent(out),</td>
@@ -1293,7 +1293,7 @@ members (if any) is <code>0</code>, as in <code>indices_used</code>. On an error
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_stack_right~11"></span>
+              <span class="anchor" id="variable-tmp_stack_right~14"></span>
               integer(kind=c_int),
             </td>
 <td>intent(out),</td>
@@ -1308,7 +1308,7 @@ members (if any) is <code>0</code>, as in <code>indices_used</code>. On an error
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~142"></span>
+              <span class="anchor" id="variable-ierr~429"></span>
               integer(kind=c_int),
             </td>
 <td>intent(out),</td>
@@ -1348,7 +1348,7 @@ members (if any) is <code>0</code>, as in <code>indices_used</code>. On an error
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_genes~39"></span>
+              <span class="anchor" id="variable-n_genes~85"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -1363,7 +1363,7 @@ members (if any) is <code>0</code>, as in <code>indices_used</code>. On an error
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-rdi~7"></span>
+              <span class="anchor" id="variable-rdi~9"></span>
               real(kind=c_double),
             </td>
 <td>intent(in),</td>
@@ -1378,7 +1378,7 @@ members (if any) is <code>0</code>, as in <code>indices_used</code>. On an error
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-sorted_rdi~7"></span>
+              <span class="anchor" id="variable-sorted_rdi~9"></span>
               real(kind=c_double),
             </td>
 <td>intent(in),</td>
@@ -1393,7 +1393,7 @@ members (if any) is <code>0</code>, as in <code>indices_used</code>. On an error
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-perm~24"></span>
+              <span class="anchor" id="variable-perm~25"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -1408,7 +1408,7 @@ members (if any) is <code>0</code>, as in <code>indices_used</code>. On an error
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-is_outlier~3"></span>
+              <span class="anchor" id="variable-is_outlier~4"></span>
               logical(kind=c_bool),
             </td>
 <td>intent(out),</td>
@@ -1423,7 +1423,7 @@ members (if any) is <code>0</code>, as in <code>indices_used</code>. On an error
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-threshold~4"></span>
+              <span class="anchor" id="variable-threshold~5"></span>
               real(kind=c_double),
             </td>
 <td>intent(out),</td>
@@ -1438,7 +1438,7 @@ members (if any) is <code>0</code>, as in <code>indices_used</code>. On an error
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tail_probability~5"></span>
+              <span class="anchor" id="variable-tail_probability~7"></span>
               real(kind=c_double),
             </td>
 <td>intent(out),</td>
@@ -1456,7 +1456,7 @@ upper-tail probability is used.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-quantile_level~3"></span>
+              <span class="anchor" id="variable-quantile_level~4"></span>
               real(kind=c_double),
             </td>
 <td>intent(in),</td>
@@ -1474,7 +1474,7 @@ The maximum valid value is <code>1.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~143"></span>
+              <span class="anchor" id="variable-ierr~430"></span>
               integer(kind=c_int),
             </td>
 <td>intent(out),</td>
@@ -1514,7 +1514,7 @@ The maximum valid value is <code>1.0_real64</code>.</p>
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_genes~40"></span>
+              <span class="anchor" id="variable-n_genes~86"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -1529,7 +1529,7 @@ The maximum valid value is <code>1.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_families~13"></span>
+              <span class="anchor" id="variable-n_families~28"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -1544,7 +1544,7 @@ The maximum valid value is <code>1.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-distances~11"></span>
+              <span class="anchor" id="variable-distances~30"></span>
               real(kind=c_double),
             </td>
 <td>intent(in),</td>
@@ -1559,7 +1559,7 @@ The maximum valid value is <code>1.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-gene_to_fam~18"></span>
+              <span class="anchor" id="variable-gene_to_fam~28"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -1570,538 +1570,6 @@ The maximum valid value is <code>1.0_real64</code>.</p>
             <td><strong>gene_to_fam</strong></td>
             <td>
 <p>Index mapping -&gt; each index <code>i</code> holds the family index for the corresponding gene in <code>distances</code>, using <code>0_int32</code> for unassigned genes</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-is_outlier~4"></span>
-              logical(kind=c_bool),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_genes), target
-            </td>
-            <td>::</td>
-            <td><strong>is_outlier</strong></td>
-            <td>
-<p>Output boolean array indicating outliers</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-loess_x~6"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_families), target
-            </td>
-            <td>::</td>
-            <td><strong>loess_x</strong></td>
-            <td>
-<p>Mean distance of each family in the LOESS fit of the family scaling, packed at the
-front in the order of <code>loess_n</code>. The remaining slots hold <code>-1</code>.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-loess_y~6"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_families), target
-            </td>
-            <td>::</td>
-            <td><strong>loess_y</strong></td>
-            <td>
-<p>Standard deviation of the distances of each family in that fit, packed like
-<code>loess_x</code>. The remaining slots hold <code>-1</code>.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-loess_n~2"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_families), target
-            </td>
-            <td>::</td>
-            <td><strong>loess_n</strong></td>
-            <td>
-<p>Family index of each point in that fit, packed at the front. Families with a single
-member, and those with the lowest spread, are left out of the fit; the remaining
-slots hold <code>0</code>.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-tail_probability~6"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_genes), target
-            </td>
-            <td>::</td>
-            <td><strong>tail_probability</strong></td>
-            <td>
-<p>Empirical one-sided upper-tail probability (effect-size measure) for each gene, i.e. how extreme an
-observed distance is relative to all observed distances -- NOT a null-hypothesis-testing p-value.
-Returned in the same order as the input RDI array. Because distances are non-negative, a one-sided
-upper-tail probability is used.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-quantile_level~4"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>quantile_level</strong></td>
-            <td>
-<p>Quantile level of the threshold, as a fraction in [0,1], for outlier detection.
-The default value is <code>0.95_real64</code>.
-The minimum valid value is <code>0.0_real64</code>.
-The maximum valid value is <code>1.0_real64</code>.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-ierr~144"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>ierr</strong></td>
-            <td>
-<p>Error code</p>
-            </td>
-        </tr>
-    </tbody>
-  </table>
-
-
-    </div>
-  </div>
-
-              <div class="card">
-    <div class="card-header codesum"><span class="anchor" id="proc-detect_outliers_expert_c"></span> <h3>public  subroutine <a href='../proc/detect_outliers_expert_c.html'>detect_outliers_expert_c</a>(n_genes, n_families, distances, gene_to_fam, tmp_perm, tmp_stack_left, tmp_stack_right, tmp_int_workspace, int_workspace_size, tmp_real_workspace, real_workspace_size, tmp_diagl, tmp_weights, tmp_eval_points, tmp_robust_weights, tmp_combined_weights, tmp_residuals, tmp_permutation_indices, tmp_fitted_values, tmp_means_aux, tmp_dscale, tmp_excluded_low_sd, tmp_low_sd_cutoff, tmp_rdi, tmp_sorted_rdi, tmp_threshold, is_outlier, loess_x, loess_y, loess_n, tail_probability, quantile_level, ierr) bind(C, name="detect_outliers_expert_c")  
-</h3></div>
-    <div class="card-body">
-          
-  <p>C-wrapper for <a href="../proc/detect_outliers_expert.html">detect_outliers_expert</a></p><a href="../proc/detect_outliers_expert_c.html" class="pull-right"><emph>Read more&hellip;</emph></a>
-
-  <h4>Arguments</h4>
-      <table class="table table-striped varlist">
-    <thead>
-      <tr>
-        <th scope="col">Type</th>
-<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
-        <th scope="col"></th>
-        <th scope="col">Name</th>
-        <th scope="col"></th>
-    </thead>
-    <tbody>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-n_genes~41"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>n_genes</strong></td>
-            <td>
-<p>Total number of genes</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-n_families~14"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>n_families</strong></td>
-            <td>
-<p>Total number of gene families</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-distances~12"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              dimension(n_genes), target
-            </td>
-            <td>::</td>
-            <td><strong>distances</strong></td>
-            <td>
-<p>Array of Euclidean distances for each gene to its centroid</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-gene_to_fam~19"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              dimension(n_genes), target
-            </td>
-            <td>::</td>
-            <td><strong>gene_to_fam</strong></td>
-            <td>
-<p>Index mapping -&gt; each index <code>i</code> holds the family index for the corresponding gene in <code>distances</code>, using <code>0_int32</code> for unassigned genes</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-tmp_perm~5"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_genes), target
-            </td>
-            <td>::</td>
-            <td><strong>tmp_perm</strong></td>
-            <td>
-<p>Permutation array for sorting</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-tmp_stack_left~12"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_genes), target
-            </td>
-            <td>::</td>
-            <td><strong>tmp_stack_left</strong></td>
-            <td>
-<p>Stack array for left indices during sorting</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-tmp_stack_right~12"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_genes), target
-            </td>
-            <td>::</td>
-            <td><strong>tmp_stack_right</strong></td>
-            <td>
-<p>Stack array for right indices during sorting</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-tmp_int_workspace~8"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(int_workspace_size), target
-            </td>
-            <td>::</td>
-            <td><strong>tmp_int_workspace</strong></td>
-            <td>
-<p>Integer workspace array</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-int_workspace_size~9"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>int_workspace_size</strong></td>
-            <td>
-<p>Length of integer workspace.
-It is <em>VERY IMPORTANT</em> to compute this argument from the <code>int_workspace_size</code> output produced by <a href="../proc/tox_loess_required_workspace.html">tox_loess_required_workspace</a>.</p><a href="../proc/detect_outliers_expert_c.html#variable-int_workspace_size~9" class="pull-right"><emph>Read more&hellip;</emph></a>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-tmp_real_workspace~8"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(real_workspace_size), target
-            </td>
-            <td>::</td>
-            <td><strong>tmp_real_workspace</strong></td>
-            <td>
-<p>Real workspace array</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-real_workspace_size~9"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>real_workspace_size</strong></td>
-            <td>
-<p>Length of real workspace.
-It is <em>VERY IMPORTANT</em> to compute this argument from the <code>real_workspace_size</code> output produced by <a href="../proc/tox_loess_required_workspace.html">tox_loess_required_workspace</a>.</p><a href="../proc/detect_outliers_expert_c.html#variable-real_workspace_size~9" class="pull-right"><emph>Read more&hellip;</emph></a>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-tmp_diagl~4"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_families), target
-            </td>
-            <td>::</td>
-            <td><strong>tmp_diagl</strong></td>
-            <td>
-<p>Diagonal elements of the weight matrix</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-tmp_weights~5"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_families), target
-            </td>
-            <td>::</td>
-            <td><strong>tmp_weights</strong></td>
-            <td>
-<p>Initial weights for LOESS</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-tmp_eval_points~6"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_families, 1), target
-            </td>
-            <td>::</td>
-            <td><strong>tmp_eval_points</strong></td>
-            <td>
-<p>Z matrix for LOESS fitting</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-tmp_robust_weights~7"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_families), target
-            </td>
-            <td>::</td>
-            <td><strong>tmp_robust_weights</strong></td>
-            <td>
-<p>Residuals for robust LOESS fitting</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-tmp_combined_weights~7"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_families), target
-            </td>
-            <td>::</td>
-            <td><strong>tmp_combined_weights</strong></td>
-            <td>
-<p>Working weights array</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-tmp_residuals~7"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_families), target
-            </td>
-            <td>::</td>
-            <td><strong>tmp_residuals</strong></td>
-            <td>
-<p>Residuals array</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-tmp_permutation_indices~7"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_families), target
-            </td>
-            <td>::</td>
-            <td><strong>tmp_permutation_indices</strong></td>
-            <td>
-<p>Permutation indices for robust LOESS fitting</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-tmp_fitted_values~4"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_families), target
-            </td>
-            <td>::</td>
-            <td><strong>tmp_fitted_values</strong></td>
-            <td>
-<p>Output array for LOESS predictions</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-tmp_means_aux~4"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_families), target
-            </td>
-            <td>::</td>
-            <td><strong>tmp_means_aux</strong></td>
-            <td>
-<p>Work array for saving raw means</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-tmp_dscale~2"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_families), target
-            </td>
-            <td>::</td>
-            <td><strong>tmp_dscale</strong></td>
-            <td>
-<p>Per-family scaling factors (intermediate, consumed by the RDI step)</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-tmp_excluded_low_sd~2"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_families), target
-            </td>
-            <td>::</td>
-            <td><strong>tmp_excluded_low_sd</strong></td>
-            <td>
-<p>Low-sd family mask (intermediate, discarded)</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-tmp_low_sd_cutoff~2"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>tmp_low_sd_cutoff</strong></td>
-            <td>
-<p>Low-sd cutoff (intermediate, discarded)</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-tmp_rdi~2"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_genes), target
-            </td>
-            <td>::</td>
-            <td><strong>tmp_rdi</strong></td>
-            <td>
-<p>RDI per gene (intermediate, consumed by the outlier step)</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-tmp_sorted_rdi~2"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_genes), target
-            </td>
-            <td>::</td>
-            <td><strong>tmp_sorted_rdi</strong></td>
-            <td>
-<p>Sorted RDI (intermediate, consumed by the outlier step)</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-tmp_threshold~2"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>tmp_threshold</strong></td>
-            <td>
-<p>Detection threshold (intermediate, discarded)</p>
             </td>
         </tr>
         <tr>
@@ -2170,7 +1638,7 @@ slots hold <code>0</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tail_probability~7"></span>
+              <span class="anchor" id="variable-tail_probability~8"></span>
               real(kind=c_double),
             </td>
 <td>intent(out),</td>
@@ -2206,7 +1674,539 @@ The maximum valid value is <code>1.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~145"></span>
+              <span class="anchor" id="variable-ierr~431"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>ierr</strong></td>
+            <td>
+<p>Error code</p>
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+
+    </div>
+  </div>
+
+              <div class="card">
+    <div class="card-header codesum"><span class="anchor" id="proc-detect_outliers_expert_c"></span> <h3>public  subroutine <a href='../proc/detect_outliers_expert_c.html'>detect_outliers_expert_c</a>(n_genes, n_families, distances, gene_to_fam, tmp_perm, tmp_stack_left, tmp_stack_right, tmp_int_workspace, int_workspace_size, tmp_real_workspace, real_workspace_size, tmp_diagl, tmp_weights, tmp_eval_points, tmp_robust_weights, tmp_combined_weights, tmp_residuals, tmp_permutation_indices, tmp_fitted_values, tmp_means_aux, tmp_dscale, tmp_excluded_low_sd, tmp_low_sd_cutoff, tmp_rdi, tmp_sorted_rdi, tmp_threshold, is_outlier, loess_x, loess_y, loess_n, tail_probability, quantile_level, ierr) bind(C, name="detect_outliers_expert_c")  
+</h3></div>
+    <div class="card-body">
+          
+  <p>C-wrapper for <a href="../proc/detect_outliers_expert.html">detect_outliers_expert</a></p><a href="../proc/detect_outliers_expert_c.html" class="pull-right"><emph>Read more&hellip;</emph></a>
+
+  <h4>Arguments</h4>
+      <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_genes~87"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>n_genes</strong></td>
+            <td>
+<p>Total number of genes</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_families~29"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>n_families</strong></td>
+            <td>
+<p>Total number of gene families</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-distances~31"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(n_genes), target
+            </td>
+            <td>::</td>
+            <td><strong>distances</strong></td>
+            <td>
+<p>Array of Euclidean distances for each gene to its centroid</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-gene_to_fam~29"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(n_genes), target
+            </td>
+            <td>::</td>
+            <td><strong>gene_to_fam</strong></td>
+            <td>
+<p>Index mapping -&gt; each index <code>i</code> holds the family index for the corresponding gene in <code>distances</code>, using <code>0_int32</code> for unassigned genes</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-tmp_perm~40"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_genes), target
+            </td>
+            <td>::</td>
+            <td><strong>tmp_perm</strong></td>
+            <td>
+<p>Permutation array for sorting</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-tmp_stack_left~15"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_genes), target
+            </td>
+            <td>::</td>
+            <td><strong>tmp_stack_left</strong></td>
+            <td>
+<p>Stack array for left indices during sorting</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-tmp_stack_right~15"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_genes), target
+            </td>
+            <td>::</td>
+            <td><strong>tmp_stack_right</strong></td>
+            <td>
+<p>Stack array for right indices during sorting</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-tmp_int_workspace~21"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(int_workspace_size), target
+            </td>
+            <td>::</td>
+            <td><strong>tmp_int_workspace</strong></td>
+            <td>
+<p>Integer workspace array</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-int_workspace_size~26"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>int_workspace_size</strong></td>
+            <td>
+<p>Length of integer workspace.
+It is <em>VERY IMPORTANT</em> to compute this argument from the <code>int_workspace_size</code> output produced by <a href="../proc/tox_loess_required_workspace.html">tox_loess_required_workspace</a>.</p><a href="../proc/detect_outliers_expert_c.html#variable-int_workspace_size~26" class="pull-right"><emph>Read more&hellip;</emph></a>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-tmp_real_workspace~21"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(real_workspace_size), target
+            </td>
+            <td>::</td>
+            <td><strong>tmp_real_workspace</strong></td>
+            <td>
+<p>Real workspace array</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-real_workspace_size~26"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>real_workspace_size</strong></td>
+            <td>
+<p>Length of real workspace.
+It is <em>VERY IMPORTANT</em> to compute this argument from the <code>real_workspace_size</code> output produced by <a href="../proc/tox_loess_required_workspace.html">tox_loess_required_workspace</a>.</p><a href="../proc/detect_outliers_expert_c.html#variable-real_workspace_size~26" class="pull-right"><emph>Read more&hellip;</emph></a>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-tmp_diagl~6"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_families), target
+            </td>
+            <td>::</td>
+            <td><strong>tmp_diagl</strong></td>
+            <td>
+<p>Diagonal elements of the weight matrix</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-tmp_weights~10"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_families), target
+            </td>
+            <td>::</td>
+            <td><strong>tmp_weights</strong></td>
+            <td>
+<p>Initial weights for LOESS</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-tmp_eval_points~15"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_families, 1), target
+            </td>
+            <td>::</td>
+            <td><strong>tmp_eval_points</strong></td>
+            <td>
+<p>Z matrix for LOESS fitting</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-tmp_robust_weights~18"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_families), target
+            </td>
+            <td>::</td>
+            <td><strong>tmp_robust_weights</strong></td>
+            <td>
+<p>Residuals for robust LOESS fitting</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-tmp_combined_weights~18"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_families), target
+            </td>
+            <td>::</td>
+            <td><strong>tmp_combined_weights</strong></td>
+            <td>
+<p>Working weights array</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-tmp_residuals~18"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_families), target
+            </td>
+            <td>::</td>
+            <td><strong>tmp_residuals</strong></td>
+            <td>
+<p>Residuals array</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-tmp_permutation_indices~18"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_families), target
+            </td>
+            <td>::</td>
+            <td><strong>tmp_permutation_indices</strong></td>
+            <td>
+<p>Permutation indices for robust LOESS fitting</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-tmp_fitted_values~6"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_families), target
+            </td>
+            <td>::</td>
+            <td><strong>tmp_fitted_values</strong></td>
+            <td>
+<p>Output array for LOESS predictions</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-tmp_means_aux~6"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_families), target
+            </td>
+            <td>::</td>
+            <td><strong>tmp_means_aux</strong></td>
+            <td>
+<p>Work array for saving raw means</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-tmp_dscale~3"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_families), target
+            </td>
+            <td>::</td>
+            <td><strong>tmp_dscale</strong></td>
+            <td>
+<p>Per-family scaling factors (intermediate, consumed by the RDI step)</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-tmp_excluded_low_sd~3"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_families), target
+            </td>
+            <td>::</td>
+            <td><strong>tmp_excluded_low_sd</strong></td>
+            <td>
+<p>Low-sd family mask (intermediate, discarded)</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-tmp_low_sd_cutoff~3"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>tmp_low_sd_cutoff</strong></td>
+            <td>
+<p>Low-sd cutoff (intermediate, discarded)</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-tmp_rdi~3"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_genes), target
+            </td>
+            <td>::</td>
+            <td><strong>tmp_rdi</strong></td>
+            <td>
+<p>RDI per gene (intermediate, consumed by the outlier step)</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-tmp_sorted_rdi~3"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_genes), target
+            </td>
+            <td>::</td>
+            <td><strong>tmp_sorted_rdi</strong></td>
+            <td>
+<p>Sorted RDI (intermediate, consumed by the outlier step)</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-tmp_threshold~3"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>tmp_threshold</strong></td>
+            <td>
+<p>Detection threshold (intermediate, discarded)</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-is_outlier~6"></span>
+              logical(kind=c_bool),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_genes), target
+            </td>
+            <td>::</td>
+            <td><strong>is_outlier</strong></td>
+            <td>
+<p>Output boolean array indicating outliers</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-loess_x~8"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_families), target
+            </td>
+            <td>::</td>
+            <td><strong>loess_x</strong></td>
+            <td>
+<p>Mean distance of each family in the LOESS fit of the family scaling, packed at the
+front in the order of <code>loess_n</code>. The remaining slots hold <code>-1</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-loess_y~8"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_families), target
+            </td>
+            <td>::</td>
+            <td><strong>loess_y</strong></td>
+            <td>
+<p>Standard deviation of the distances of each family in that fit, packed like
+<code>loess_x</code>. The remaining slots hold <code>-1</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-loess_n~4"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_families), target
+            </td>
+            <td>::</td>
+            <td><strong>loess_n</strong></td>
+            <td>
+<p>Family index of each point in that fit, packed at the front. Families with a single
+member, and those with the lowest spread, are left out of the fit; the remaining
+slots hold <code>0</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-tail_probability~9"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_genes), target
+            </td>
+            <td>::</td>
+            <td><strong>tail_probability</strong></td>
+            <td>
+<p>Empirical one-sided upper-tail probability (effect-size measure) for each gene, i.e. how extreme an
+observed distance is relative to all observed distances -- NOT a null-hypothesis-testing p-value.
+Returned in the same order as the input RDI array. Because distances are non-negative, a one-sided
+upper-tail probability is used.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-quantile_level~6"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>quantile_level</strong></td>
+            <td>
+<p>Quantile level of the threshold, as a fraction in [0,1], for outlier detection.
+The default value is <code>0.95_real64</code>.
+The minimum valid value is <code>0.0_real64</code>.
+The maximum valid value is <code>1.0_real64</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-ierr~432"></span>
               integer(kind=c_int),
             </td>
 <td>intent(out),</td>
@@ -2249,7 +2249,7 @@ The maximum valid value is <code>1.0_real64</code>.</p>
             <p class="text-end">
               Documentation generated by
               <a href="https://github.com/Fortran-FOSS-Programmers/ford">FORD</a>
- on 2026-12-01 10:08 +0000             </p>
+ on 2026-12-08 14:59 +0000             </p>
           </div>
         </div>
         <br>

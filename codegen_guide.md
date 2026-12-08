@@ -1364,8 +1364,9 @@ the parent's `interface`, once in the implementation) for encapsulation this alr
 
 **When** the implementation computes one value and is naturally a function.
 
-**Write** it as one, with a `result(...)` clause and a `!!` on the result as on any argument. No
-implementation in `src/` is a function yet; the worked case is `fx_total_impl` in
+**Write** it as one, with a `result(...)` clause and a `!!` on the result as on any argument. A
+function in `src/` is, for example, `sorted_index_value_at_impl` in
+`src/f42/f42_sorted_index_impl.F90`; the smallest worked case is `fx_total_impl` in
 [`helper/codegen/tests/fixtures/impl/fx_functions_impl.F90`](helper/codegen/tests/fixtures/impl/fx_functions_impl.F90):
 
 ```fortran
@@ -1505,7 +1506,7 @@ Because the procedure is not a numeric procedure of the pipeline:
   lives.
 - **`src/f42/`** — library-agnostic infrastructure: the serde family, whose procedures open files.
   Whether an f42 procedure is exported at all is a per-case judgement, which is exactly why the
-  marker stays explicit here. It is not a licence: `f42_stats`, `f42_binary_search_tree` and
+  marker stays explicit here. It is not a licence: `f42_stats`, `f42_sorted_index` and
   `f42_kd_tree` were all hand-written exports until someone asked what a wrapper around them
   would do, and the answer was "validate what they were validating by hand, and allocate and sort
   what their callers were allocating and sorting" — so all three are implementations now.
@@ -1655,8 +1656,10 @@ character(len=*), intent(in) :: gene_ids(:)     ! caller passed ['BRCA1', 'TP53'
 What that means for you:
 
 - **Use `trim` / `len_trim`, never bare `len`.** `len` gives the buffer width; `len_trim` gives
-  the string. Anything that hashes, concatenates, or writes a name needs `trim` —
-  `hashmap_put(map, trim(gene_ids(i)), i)`, not `hashmap_put(map, gene_ids(i), i)`.
+  the string. Anything that concatenates, writes or hashes a name needs `trim` —
+  `trim(dir)//'/'//trim(gene_ids(i))//'.tsv'`, not `dir//'/'//gene_ids(i)//'.tsv'`, which keeps
+  the blanks inside the path. (f42's hashmap and hashset drop trailing blanks from their keys
+  themselves, so `hashmap_put(map, gene_ids(i), i, ierr)` needs no `trim`.)
 - **Comparison is already safe.** Fortran blank-pads the shorter operand, so
   `gene_ids(i) == 'TP53'` is true regardless of the width, and `select case` works too.
 - **A filename is safe.** Fortran's `FILE=` specifier removes trailing blanks.
@@ -1730,7 +1733,7 @@ docstring and the R `.Rd` help page. So:
   `[[f42_math_impl(module):is_close(interface)]]`, not the parent that re-exports it — and note
   that a private routine counts as naming nothing, because Ford documents only what a module
   makes public. Linking to a *generated* module is right where the reader is meant to call it:
-  `[[f42_binary_search_tree(module):build_bst_index]]` becomes the Python and R binding.
+  `[[f42_sorted_index(module):build_sorted_index]]` becomes the Python and R binding.
   The two type vocabularies are **not interchangeable**: a component takes `module`, `type`,
   `subroutine`, `function`, `proc`, `interface`, `absinterface`, `submodule`, `program`,
   `block`, `file`, `namelist` (any of them `ext`-prefixed for another project); an item takes

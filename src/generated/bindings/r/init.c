@@ -60,9 +60,6 @@
 #pragma weak Rf_ScalarString
 
 // forward declarations of the .Call entry points
-SEXP build_bst_index_call(SEXP);
-SEXP bst_range_query_call(SEXP, SEXP, SEXP);
-SEXP bst_range_query_expert_call(SEXP, SEXP, SEXP, SEXP);
 SEXP bitmask_n_words_call(SEXP);
 SEXP bitmask_test_call(SEXP, SEXP, SEXP);
 SEXP bitmask_from_logical_call(SEXP, SEXP);
@@ -75,6 +72,8 @@ SEXP kd_knn_query_call(SEXP, SEXP, SEXP, SEXP, SEXP);
 SEXP kd_range_query_mask_call(SEXP, SEXP, SEXP, SEXP, SEXP);
 SEXP kd_range_query_list_call(SEXP, SEXP, SEXP, SEXP, SEXP);
 SEXP kd_range_query_count_call(SEXP, SEXP, SEXP, SEXP, SEXP);
+SEXP vicinity_vectors_call(SEXP, SEXP, SEXP, SEXP, SEXP);
+SEXP vicinity_vectors_count_call(SEXP, SEXP, SEXP, SEXP, SEXP);
 SEXP deserialize_char_helper_call(SEXP, SEXP, SEXP);
 SEXP deserialize_complex_helper_call(SEXP, SEXP);
 SEXP deserialize_int_helper_call(SEXP, SEXP);
@@ -86,6 +85,11 @@ SEXP serialize_int_helper_call(SEXP, SEXP);
 SEXP serialize_logical_helper_call(SEXP, SEXP);
 SEXP serialize_real_helper_call(SEXP, SEXP);
 SEXP get_array_metadata_call(SEXP, SEXP);
+SEXP sorted_index_value_at_call(SEXP, SEXP);
+SEXP sorted_index_value_at_expert_call(SEXP, SEXP, SEXP);
+SEXP build_sorted_index_call(SEXP);
+SEXP sorted_index_range_query_call(SEXP, SEXP, SEXP);
+SEXP sorted_index_range_query_expert_call(SEXP, SEXP, SEXP, SEXP);
 SEXP loess_smooth_2d_call(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 SEXP compute_edf_call(SEXP);
 SEXP compute_edf_expert_call(SEXP, SEXP);
@@ -164,6 +168,17 @@ SEXP compute_relative_axis_contributions_call(SEXP);
 SEXP relative_axes_changes_from_shift_vector_call(SEXP);
 SEXP relative_axes_expression_from_expression_vector_call(SEXP);
 SEXP compute_shift_vector_field_call(SEXP, SEXP, SEXP);
+SEXP calculate_density_radius_call(SEXP, SEXP);
+SEXP calculate_labels_as_density_call(SEXP, SEXP, SEXP, SEXP, SEXP);
+SEXP identify_ensemble_seeds_global_radius_call(SEXP, SEXP, SEXP);
+SEXP identify_ensemble_seeds_call(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
+SEXP compute_ambient_density_stats_call(SEXP);
+SEXP obtain_ensembles_global_radius_call(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
+SEXP obtain_ensembles_seed_radius_call(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
+SEXP merge_ensembles_call(SEXP, SEXP);
+SEXP grow_ensemble_call(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
+SEXP compute_ensemble_observable_call(SEXP, SEXP, SEXP, SEXP, SEXP);
+SEXP accept_ensemble_call(SEXP, SEXP, SEXP);
 SEXP compute_tissue_versatility_call(SEXP, SEXP, SEXP);
 SEXP perform_permutation_test_call(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 SEXP compute_p_values_call(SEXP, SEXP, SEXP, SEXP);
@@ -180,9 +195,6 @@ SEXP normalize_single_trajectory_call(SEXP);
 SEXP normalize_all_trajectories_call(SEXP);
 
 static const R_CallMethodDef CallEntries[] = {
-    {"build_bst_index_call", (DL_FUNC) &build_bst_index_call, 1},
-    {"bst_range_query_call", (DL_FUNC) &bst_range_query_call, 3},
-    {"bst_range_query_expert_call", (DL_FUNC) &bst_range_query_expert_call, 4},
     {"bitmask_n_words_call", (DL_FUNC) &bitmask_n_words_call, 1},
     {"bitmask_test_call", (DL_FUNC) &bitmask_test_call, 3},
     {"bitmask_from_logical_call", (DL_FUNC) &bitmask_from_logical_call, 2},
@@ -195,6 +207,8 @@ static const R_CallMethodDef CallEntries[] = {
     {"kd_range_query_mask_call", (DL_FUNC) &kd_range_query_mask_call, 5},
     {"kd_range_query_list_call", (DL_FUNC) &kd_range_query_list_call, 5},
     {"kd_range_query_count_call", (DL_FUNC) &kd_range_query_count_call, 5},
+    {"vicinity_vectors_call", (DL_FUNC) &vicinity_vectors_call, 5},
+    {"vicinity_vectors_count_call", (DL_FUNC) &vicinity_vectors_count_call, 5},
     {"deserialize_char_helper_call", (DL_FUNC) &deserialize_char_helper_call, 3},
     {"deserialize_complex_helper_call", (DL_FUNC) &deserialize_complex_helper_call, 2},
     {"deserialize_int_helper_call", (DL_FUNC) &deserialize_int_helper_call, 2},
@@ -206,6 +220,11 @@ static const R_CallMethodDef CallEntries[] = {
     {"serialize_logical_helper_call", (DL_FUNC) &serialize_logical_helper_call, 2},
     {"serialize_real_helper_call", (DL_FUNC) &serialize_real_helper_call, 2},
     {"get_array_metadata_call", (DL_FUNC) &get_array_metadata_call, 2},
+    {"sorted_index_value_at_call", (DL_FUNC) &sorted_index_value_at_call, 2},
+    {"sorted_index_value_at_expert_call", (DL_FUNC) &sorted_index_value_at_expert_call, 3},
+    {"build_sorted_index_call", (DL_FUNC) &build_sorted_index_call, 1},
+    {"sorted_index_range_query_call", (DL_FUNC) &sorted_index_range_query_call, 3},
+    {"sorted_index_range_query_expert_call", (DL_FUNC) &sorted_index_range_query_expert_call, 4},
     {"loess_smooth_2d_call", (DL_FUNC) &loess_smooth_2d_call, 6},
     {"compute_edf_call", (DL_FUNC) &compute_edf_call, 1},
     {"compute_edf_expert_call", (DL_FUNC) &compute_edf_expert_call, 2},
@@ -284,6 +303,17 @@ static const R_CallMethodDef CallEntries[] = {
     {"relative_axes_changes_from_shift_vector_call", (DL_FUNC) &relative_axes_changes_from_shift_vector_call, 1},
     {"relative_axes_expression_from_expression_vector_call", (DL_FUNC) &relative_axes_expression_from_expression_vector_call, 1},
     {"compute_shift_vector_field_call", (DL_FUNC) &compute_shift_vector_field_call, 3},
+    {"calculate_density_radius_call", (DL_FUNC) &calculate_density_radius_call, 2},
+    {"calculate_labels_as_density_call", (DL_FUNC) &calculate_labels_as_density_call, 5},
+    {"identify_ensemble_seeds_global_radius_call", (DL_FUNC) &identify_ensemble_seeds_global_radius_call, 3},
+    {"identify_ensemble_seeds_call", (DL_FUNC) &identify_ensemble_seeds_call, 6},
+    {"compute_ambient_density_stats_call", (DL_FUNC) &compute_ambient_density_stats_call, 1},
+    {"obtain_ensembles_global_radius_call", (DL_FUNC) &obtain_ensembles_global_radius_call, 10},
+    {"obtain_ensembles_seed_radius_call", (DL_FUNC) &obtain_ensembles_seed_radius_call, 10},
+    {"merge_ensembles_call", (DL_FUNC) &merge_ensembles_call, 2},
+    {"grow_ensemble_call", (DL_FUNC) &grow_ensemble_call, 7},
+    {"compute_ensemble_observable_call", (DL_FUNC) &compute_ensemble_observable_call, 5},
+    {"accept_ensemble_call", (DL_FUNC) &accept_ensemble_call, 3},
     {"compute_tissue_versatility_call", (DL_FUNC) &compute_tissue_versatility_call, 3},
     {"perform_permutation_test_call", (DL_FUNC) &perform_permutation_test_call, 7},
     {"compute_p_values_call", (DL_FUNC) &compute_p_values_call, 4},

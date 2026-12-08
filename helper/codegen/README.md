@@ -102,7 +102,8 @@ so it is a whole-build decision rather than one to take per call site. What surv
 - **`call set_ok(ierr)`**, which is not a check. It is what leaves `ierr` defined on the path
   where nothing goes wrong, and an implementation's own runtime errors are still reported
   through it.
-- **the C layer's null checks**, which guard against a segfault rather than a bad value.
+- **the C layer's null checks**, which guard against a segfault rather than a bad value -- in an
+  unoptimised build; an optimising one may drop them (see [`design/c-layer.md`](design/c-layer.md)).
 - **Python's and R's own validation**, which is a runtime layer and cannot be preprocessed out.
   A caller who wants the checks gone calls through C or Fortran.
 
@@ -710,7 +711,7 @@ stops being a link in four languages at once — which is exactly what convertin
 modules did to twenty-three of them, unnoticed for a month.
 
 Resolution runs over the **augmented** project, so a link into a generated module is correct:
-`[[f42_binary_search_tree(module):build_bst_index]]` names the wrapper a reader can call, and
+`[[f42_sorted_index(module):build_sorted_index]]` names the wrapper a reader can call, and
 that is what `doc_links` turns it into. What counts as existing is what Ford would document —
 its parse is already filtered by visibility, so a link to a *private* routine warns, as it
 dangles in the rendered documentation too.

@@ -2,9 +2,10 @@ source("r/load_tensor_omics.R")
 source("r/test_helpers.R")
 
 # The values are tested in Fortran. These tests check that each procedure can be called, its
-# return type and shape, and its documented errors, plus one hand-derived value per procedure:
-# it proves the binding passes the layout through unchanged. Flag i is bit mod(i-1, 32) of word
-# (i-1) %/% 32 + 1, least significant first, so the flags [T, T, F, T] are the word 0b1011 = 11.
+# return type and shape, and its documented errors with the argument each one names, plus one
+# hand-derived value per procedure: it proves the binding passes the layout through unchanged.
+# Flag i is bit mod(i-1, 32) of word (i-1) %/% 32 + 1, least significant first, so the flags
+# [T, T, F, T] are the word 0b1011 = 11.
 FLAGS_1011 <- c(TRUE, TRUE, FALSE, TRUE)
 WORD_1011 <- 11L
 
@@ -21,7 +22,7 @@ test_bitmask_n_words <- function() {
   # an empty mask takes no words, as the paralog code's mask_chunk_count did
   assert_equal_int(bitmask_n_words(0L), 0L, "0 flags take 0 words")
 
-  assert_error(bitmask_n_words(-1L), "n_bits = -1 must be rejected", ERR_INVALID_INPUT)
+  assert_error(bitmask_n_words(-1L), "n_bits = -1 must be rejected", ERR_INVALID_INPUT, "n_bits")
 }
 
 test_bitmask_from_logical <- function() {
@@ -35,11 +36,12 @@ test_bitmask_from_logical <- function() {
   assert_equal_int(bitmask_from_logical(2L, flags), c(0L, 1L), "flag 33 must be bit 0 of word 2")
 
   assert_error(bitmask_from_logical(2L, FLAGS_1011), "n_words = 2 for 4 flags must be rejected",
-               ERR_INVALID_INPUT)
+               ERR_INVALID_INPUT, "n_words")
   assert_error(bitmask_from_logical(0L, FLAGS_1011), "n_words = 0 for 4 flags must be rejected",
-               ERR_INVALID_INPUT)
+               ERR_INVALID_INPUT, "n_words")
+  # n_bits is the length of flags, so a refused n_bits names flags
   assert_error(bitmask_from_logical(0L, logical(0L)), "no flags (n_bits = 0) must be rejected",
-               ERR_INVALID_INPUT)
+               ERR_INVALID_INPUT, "flags")
 }
 
 test_bitmask_to_logical <- function() {
@@ -47,11 +49,12 @@ test_bitmask_to_logical <- function() {
   assert_true(is.logical(flags), "expected a logical vector")
   assert_true(identical(flags, FLAGS_1011), "11 must unpack to [T, T, F, T]")
 
-  assert_error(bitmask_to_logical(0L, 0L), "n_bits = 0 must be rejected", ERR_INVALID_INPUT)
+  assert_error(bitmask_to_logical(0L, 0L), "n_bits = 0 must be rejected", ERR_INVALID_INPUT, "n_bits")
+  # n_words is the length of bitmask, so a refused n_words names bitmask
   assert_error(bitmask_to_logical(4L, c(WORD_1011, 0L)), "2 words for 4 flags must be rejected",
-               ERR_INVALID_INPUT)
+               ERR_INVALID_INPUT, "bitmask")
   assert_error(bitmask_to_logical(33L, WORD_1011), "1 word for 33 flags must be rejected",
-               ERR_INVALID_INPUT)
+               ERR_INVALID_INPUT, "bitmask")
 }
 
 test_bitmask_test <- function() {
@@ -60,12 +63,13 @@ test_bitmask_test <- function() {
   assert_true(is_set, "flag 4 of 11 is set")
   assert_false(bitmask_test(4L, WORD_1011, 3L), "flag 3 of 11 is clear")
 
-  assert_error(bitmask_test(4L, WORD_1011, 0L), "i_bit = 0 must be rejected", ERR_INVALID_INPUT)
+  assert_error(bitmask_test(4L, WORD_1011, 0L), "i_bit = 0 must be rejected", ERR_INVALID_INPUT, "i_bit")
   assert_error(bitmask_test(4L, WORD_1011, 5L), "i_bit = n_bits + 1 must be rejected",
-               ERR_INVALID_INPUT)
-  assert_error(bitmask_test(0L, WORD_1011, 1L), "n_bits = 0 must be rejected", ERR_INVALID_INPUT)
+               ERR_INVALID_INPUT, "i_bit")
+  assert_error(bitmask_test(0L, WORD_1011, 1L), "n_bits = 0 must be rejected", ERR_INVALID_INPUT, "n_bits")
+  # n_words is the length of bitmask, so a refused n_words names bitmask
   assert_error(bitmask_test(4L, c(WORD_1011, 0L), 1L), "2 words for 4 flags must be rejected",
-               ERR_INVALID_INPUT)
+               ERR_INVALID_INPUT, "bitmask")
 }
 
 test_bitmasks_from_logical_2D <- function() {
@@ -82,9 +86,10 @@ test_bitmasks_from_logical_2D <- function() {
   assert_equal_int(bitmasks[, 2L], c(1L, 1L), "column 2 must be [1, 1]")
 
   assert_error(bitmasks_from_logical_2D(1L, flags), "n_words = 1 for 33 flags must be rejected",
-               ERR_INVALID_INPUT)
+               ERR_INVALID_INPUT, "n_words")
+  # n_bits is the number of rows of flags, so a refused n_bits names flags
   assert_error(bitmasks_from_logical_2D(1L, matrix(logical(0L), nrow = 0L, ncol = 2L)),
-               "no flags (n_bits = 0) must be rejected", ERR_INVALID_INPUT)
+               "no flags (n_bits = 0) must be rejected", ERR_INVALID_INPUT, "flags")
 }
 
 test_bitmasks_to_logical_2D <- function() {
@@ -103,9 +108,20 @@ test_bitmasks_to_logical_2D <- function() {
   round_trip <- bitmasks_to_logical_2D(33L, bitmasks_from_logical_2D(2L, padded_flags))
   assert_true(identical(round_trip, padded_flags), "unpacking must undo packing")
 
-  assert_error(bitmasks_to_logical_2D(0L, bitmasks), "n_bits = 0 must be rejected", ERR_INVALID_INPUT)
+  assert_error(bitmasks_to_logical_2D(0L, bitmasks), "n_bits = 0 must be rejected", ERR_INVALID_INPUT,
+               "n_bits")
+  # n_words is the number of rows of bitmasks, so a refused n_words names bitmasks
   assert_error(bitmasks_to_logical_2D(33L, bitmasks),
-               "1 word per mask for 33 flags must be rejected", ERR_INVALID_INPUT)
+               "1 word per mask for 33 flags must be rejected", ERR_INVALID_INPUT, "bitmasks")
+}
+
+test_no_masks_are_refused <- function() {
+  # n_masks is the number of columns, so no columns are no masks, refused as empty input,
+  # naming the matrix they are counted in
+  assert_error(bitmasks_from_logical_2D(1L, matrix(logical(0L), nrow = 4L, ncol = 0L)),
+               "no columns of flags must be rejected", ERR_EMPTY_INPUT, "flags")
+  assert_error(bitmasks_to_logical_2D(4L, matrix(integer(0L), nrow = 1L, ncol = 0L)),
+               "no columns of bitmasks must be rejected", ERR_EMPTY_INPUT, "bitmasks")
 }
 
 test_layout_matches_int_to_bits <- function() {

@@ -3,7 +3,7 @@ program main
     use, intrinsic :: iso_fortran_env, only: int32
     use test_suite
     use mod_test_f42_stats, only: get_all_tests_f42_stats
-    use mod_test_bst, only: get_all_tests_bst
+    use mod_test_f42_sorted_index, only: get_all_tests_f42_sorted_index
     use mod_test_kd_tree, only: get_all_tests_kd_tree
     use mod_test_sorting, only: get_all_tests_sorting
     use mod_test_asserts, only: get_all_tests_asserts
@@ -14,6 +14,7 @@ program main
     use mod_test_tox_relative_axis_plane_tools, only: get_all_tests_tox_relative_axis_plane_tools
     use mod_test_tox_tissue_versatility, only: get_all_tests_tox_tissue_versatility
     use mod_test_tox_data, only: get_all_tests_tox_data
+    use mod_test_f42_xxh3_hashmap, only: get_all_tests_f42_xxh3_hashmap
     use mod_test_tox_shift_vectors, only: get_all_tests_tox_shift_vectors
     use mod_test_tox_gene_centroids, only: get_all_tests_tox_gene_centroids
     use mod_test_conversions, only: get_all_tests_conversions
@@ -24,6 +25,7 @@ program main
     use mod_test_tox_clustering, only: get_all_tests_tox_clustering
     use mod_test_data_integration, only: get_all_tests_data_integration
     use mod_test_binary_search, only: get_all_tests_binary_search
+    use mod_test_stc, only: get_all_tests_stc
     use mod_test_f42_bit_masks, only: get_all_tests_f42_bit_masks
     use mod_test_f42_reductions, only: get_all_tests_f42_reductions
     use mod_test_tox_data_tools, only: get_all_tests_tox_data_tools
@@ -37,8 +39,8 @@ program main
     character(len=512) :: test_list
 
     call initialize_suites()
-    call add_suite("bst", get_all_tests_bst)
     call add_suite("f42_stats", get_all_tests_f42_stats)
+    call add_suite("f42_sorted_index", get_all_tests_f42_sorted_index)
     call add_suite("kd_tree", get_all_tests_kd_tree)
     call add_suite("sorting", get_all_tests_sorting)
     call add_suite("asserts", get_all_tests_asserts)
@@ -49,6 +51,7 @@ program main
     call add_suite("tox_relative_axis_plane_tools", get_all_tests_tox_relative_axis_plane_tools)
     call add_suite("tox_tissue_versatility", get_all_tests_tox_tissue_versatility)
     call add_suite("tox_data", get_all_tests_tox_data)
+    call add_suite("f42_xxh3_hashmap", get_all_tests_f42_xxh3_hashmap)
     call add_suite("tox_shift_vectors", get_all_tests_tox_shift_vectors)
     call add_suite("arrays", get_all_tests_arrays)
     call add_suite("tox_gene_centroids", get_all_tests_tox_gene_centroids)
@@ -59,6 +62,7 @@ program main
     call add_suite("tox_clustering", get_all_tests_tox_clustering)
     call add_suite("data_integration", get_all_tests_data_integration)
     call add_suite("binary_search", get_all_tests_binary_search)
+    call add_suite("shatter_cluster_data", get_all_tests_stc)
     call add_suite("f42_bit_masks", get_all_tests_f42_bit_masks)
     call add_suite("f42_reductions", get_all_tests_f42_reductions)
     call add_suite("tox_data_tools", get_all_tests_tox_data_tools)

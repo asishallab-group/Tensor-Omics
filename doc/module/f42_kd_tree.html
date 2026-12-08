@@ -89,7 +89,7 @@
 
             <li class="list-inline-item" id="statements"><i class="fa fa-list-ol"></i>
               <a data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-html="true"
-                 title=" 1.5% of total for modules and submodules.">341 statements</a>
+                 title=" 1.7% of total for modules and submodules.">443 statements</a>
             </li>
 
             <li class="list-inline-item" id="source-file">
@@ -153,6 +153,10 @@
             <a class="list-group-item" href="../module/f42_kd_tree.html#proc-kd_range_query_list_expert">kd_range_query_list_expert</a>
             <a class="list-group-item" href="../module/f42_kd_tree.html#proc-kd_range_query_count">kd_range_query_count</a>
             <a class="list-group-item" href="../module/f42_kd_tree.html#proc-kd_range_query_count_expert">kd_range_query_count_expert</a>
+            <a class="list-group-item" href="../module/f42_kd_tree.html#proc-vicinity_vectors">vicinity_vectors</a>
+            <a class="list-group-item" href="../module/f42_kd_tree.html#proc-vicinity_vectors_expert">vicinity_vectors_expert</a>
+            <a class="list-group-item" href="../module/f42_kd_tree.html#proc-vicinity_vectors_count">vicinity_vectors_count</a>
+            <a class="list-group-item" href="../module/f42_kd_tree.html#proc-vicinity_vectors_count_expert">vicinity_vectors_count_expert</a>
         </div>
       </div>
     </div>
@@ -186,8 +190,8 @@ index array rather than as linked nodes.</p>
                   <li class="list-inline-item"><a href='http://fortranwiki.org/fortran/show/iso_fortran_env'>iso_fortran_env</a></li>
                   <li class="list-inline-item"><a href='f42_kd_tree_impl.html'>f42_kd_tree_impl</a></li>
                   <li class="list-inline-item"><a href='f42_safeguard.html'>f42_safeguard</a></li>
-                  <li class="list-inline-item"><a href='tox_errors.html'>tox_errors</a></li>
                   <li class="list-inline-item"><a href='http://fortranwiki.org/fortran/show/iso_c_binding'>iso_c_binding</a></li>
+                  <li class="list-inline-item"><a href='tox_errors.html'>tox_errors</a></li>
               </ul>
             </li>
         </ul>
@@ -226,7 +230,7 @@ index array rather than as linked nodes.</p>
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-points~10"></span>
+              <span class="anchor" id="variable-points~17"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -241,7 +245,7 @@ index array rather than as linked nodes.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_dimensions~9"></span>
+              <span class="anchor" id="variable-n_dimensions~24"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -256,7 +260,7 @@ index array rather than as linked nodes.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_points~48"></span>
+              <span class="anchor" id="variable-n_points~71"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -271,7 +275,7 @@ index array rather than as linked nodes.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-kd_indices~10"></span>
+              <span class="anchor" id="variable-kd_indices~22"></span>
               integer(kind=int32),
             </td>
 <td>intent(out),</td>
@@ -286,7 +290,7 @@ index array rather than as linked nodes.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-dimension_order~7"></span>
+              <span class="anchor" id="variable-dimension_order~22"></span>
               integer(kind=int32),
             </td>
 <td>intent(in),</td>
@@ -303,7 +307,7 @@ The maximum valid value is <code>n_dimensions</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~214"></span>
+              <span class="anchor" id="variable-ierr~271"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -343,7 +347,7 @@ The maximum valid value is <code>n_dimensions</code>.</p>
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-points~11"></span>
+              <span class="anchor" id="variable-points~18"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -358,7 +362,7 @@ The maximum valid value is <code>n_dimensions</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_dimensions~10"></span>
+              <span class="anchor" id="variable-n_dimensions~25"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -373,7 +377,7 @@ The maximum valid value is <code>n_dimensions</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_points~49"></span>
+              <span class="anchor" id="variable-n_points~72"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -388,7 +392,7 @@ The maximum valid value is <code>n_dimensions</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-kd_indices~11"></span>
+              <span class="anchor" id="variable-kd_indices~23"></span>
               integer(kind=int32),
             </td>
 <td>intent(out),</td>
@@ -403,7 +407,7 @@ The maximum valid value is <code>n_dimensions</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-dimension_order~8"></span>
+              <span class="anchor" id="variable-dimension_order~23"></span>
               integer(kind=int32),
             </td>
 <td>intent(in),</td>
@@ -420,7 +424,7 @@ The maximum valid value is <code>n_dimensions</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_workspace~6"></span>
+              <span class="anchor" id="variable-tmp_workspace~4"></span>
               integer(kind=int32),
             </td>
 <td>intent(out),</td>
@@ -437,7 +441,7 @@ back to a full sort of a subrange</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_value_buffer~6"></span>
+              <span class="anchor" id="variable-tmp_value_buffer~4"></span>
               real(kind=real64),
             </td>
 <td>intent(out),</td>
@@ -452,7 +456,7 @@ back to a full sort of a subrange</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_permutation~6"></span>
+              <span class="anchor" id="variable-tmp_permutation~4"></span>
               integer(kind=int32),
             </td>
 <td>intent(out),</td>
@@ -482,7 +486,7 @@ back to a full sort of a subrange</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~215"></span>
+              <span class="anchor" id="variable-ierr~272"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -522,7 +526,7 @@ back to a full sort of a subrange</p>
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-points~12"></span>
+              <span class="anchor" id="variable-points~19"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -537,7 +541,7 @@ back to a full sort of a subrange</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_dimensions~11"></span>
+              <span class="anchor" id="variable-n_dimensions~26"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -552,7 +556,7 @@ back to a full sort of a subrange</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_points~50"></span>
+              <span class="anchor" id="variable-n_points~73"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -567,7 +571,7 @@ back to a full sort of a subrange</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-kd_indices~12"></span>
+              <span class="anchor" id="variable-kd_indices~24"></span>
               integer(kind=int32),
             </td>
 <td>intent(out),</td>
@@ -582,7 +586,7 @@ back to a full sort of a subrange</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-dimension_order~9"></span>
+              <span class="anchor" id="variable-dimension_order~24"></span>
               integer(kind=int32),
             </td>
 <td>intent(in),</td>
@@ -599,7 +603,7 @@ The maximum valid value is <code>n_dimensions</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~216"></span>
+              <span class="anchor" id="variable-ierr~273"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -639,7 +643,7 @@ The maximum valid value is <code>n_dimensions</code>.</p>
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-points~13"></span>
+              <span class="anchor" id="variable-points~20"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -654,7 +658,7 @@ The maximum valid value is <code>n_dimensions</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_dimensions~12"></span>
+              <span class="anchor" id="variable-n_dimensions~27"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -669,7 +673,7 @@ The maximum valid value is <code>n_dimensions</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_points~51"></span>
+              <span class="anchor" id="variable-n_points~74"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -684,7 +688,7 @@ The maximum valid value is <code>n_dimensions</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-kd_indices~13"></span>
+              <span class="anchor" id="variable-kd_indices~25"></span>
               integer(kind=int32),
             </td>
 <td>intent(out),</td>
@@ -699,7 +703,7 @@ The maximum valid value is <code>n_dimensions</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-dimension_order~10"></span>
+              <span class="anchor" id="variable-dimension_order~25"></span>
               integer(kind=int32),
             </td>
 <td>intent(in),</td>
@@ -716,7 +720,7 @@ The maximum valid value is <code>n_dimensions</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_workspace~8"></span>
+              <span class="anchor" id="variable-tmp_workspace~6"></span>
               integer(kind=int32),
             </td>
 <td>intent(out),</td>
@@ -731,7 +735,7 @@ The maximum valid value is <code>n_dimensions</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_value_buffer~8"></span>
+              <span class="anchor" id="variable-tmp_value_buffer~6"></span>
               real(kind=real64),
             </td>
 <td>intent(out),</td>
@@ -746,7 +750,7 @@ The maximum valid value is <code>n_dimensions</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_permutation~8"></span>
+              <span class="anchor" id="variable-tmp_permutation~6"></span>
               integer(kind=int32),
             </td>
 <td>intent(out),</td>
@@ -776,7 +780,7 @@ The maximum valid value is <code>n_dimensions</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~217"></span>
+              <span class="anchor" id="variable-ierr~274"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -816,7 +820,7 @@ The maximum valid value is <code>n_dimensions</code>.</p>
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-points~14"></span>
+              <span class="anchor" id="variable-points~21"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -831,7 +835,7 @@ The maximum valid value is <code>n_dimensions</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_dimensions~13"></span>
+              <span class="anchor" id="variable-n_dimensions~28"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -846,7 +850,7 @@ The maximum valid value is <code>n_dimensions</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_points~52"></span>
+              <span class="anchor" id="variable-n_points~75"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -861,7 +865,7 @@ The maximum valid value is <code>n_dimensions</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-kd_indices~14"></span>
+              <span class="anchor" id="variable-kd_indices~26"></span>
               integer(kind=int32),
             </td>
 <td>intent(in),</td>
@@ -878,7 +882,7 @@ The maximum valid value is <code>n_points</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-dimension_order~11"></span>
+              <span class="anchor" id="variable-dimension_order~26"></span>
               integer(kind=int32),
             </td>
 <td>intent(in),</td>
@@ -895,7 +899,7 @@ The maximum valid value is <code>n_dimensions</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-query_point~5"></span>
+              <span class="anchor" id="variable-query_point~13"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -910,7 +914,7 @@ The maximum valid value is <code>n_dimensions</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-k_neighbors~2"></span>
+              <span class="anchor" id="variable-k_neighbors~3"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -957,7 +961,7 @@ The maximum valid value is <code>n_points</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~218"></span>
+              <span class="anchor" id="variable-ierr~275"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -997,7 +1001,7 @@ The maximum valid value is <code>n_points</code>.</p>
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-points~15"></span>
+              <span class="anchor" id="variable-points~22"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -1012,7 +1016,7 @@ The maximum valid value is <code>n_points</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_dimensions~14"></span>
+              <span class="anchor" id="variable-n_dimensions~29"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1027,7 +1031,7 @@ The maximum valid value is <code>n_points</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_points~53"></span>
+              <span class="anchor" id="variable-n_points~76"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1042,7 +1046,7 @@ The maximum valid value is <code>n_points</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-kd_indices~15"></span>
+              <span class="anchor" id="variable-kd_indices~27"></span>
               integer(kind=int32),
             </td>
 <td>intent(in),</td>
@@ -1059,7 +1063,7 @@ The maximum valid value is <code>n_points</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-dimension_order~12"></span>
+              <span class="anchor" id="variable-dimension_order~27"></span>
               integer(kind=int32),
             </td>
 <td>intent(in),</td>
@@ -1076,7 +1080,7 @@ The maximum valid value is <code>n_dimensions</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-query_point~6"></span>
+              <span class="anchor" id="variable-query_point~14"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -1091,7 +1095,7 @@ The maximum valid value is <code>n_dimensions</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-k_neighbors~3"></span>
+              <span class="anchor" id="variable-k_neighbors~4"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1153,7 +1157,7 @@ The maximum valid value is <code>n_points</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~219"></span>
+              <span class="anchor" id="variable-ierr~276"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -1193,7 +1197,7 @@ The maximum valid value is <code>n_points</code>.</p>
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-points~16"></span>
+              <span class="anchor" id="variable-points~23"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -1208,7 +1212,7 @@ The maximum valid value is <code>n_points</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_dimensions~15"></span>
+              <span class="anchor" id="variable-n_dimensions~30"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1223,7 +1227,7 @@ The maximum valid value is <code>n_points</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_points~54"></span>
+              <span class="anchor" id="variable-n_points~77"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1238,7 +1242,7 @@ The maximum valid value is <code>n_points</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-kd_indices~16"></span>
+              <span class="anchor" id="variable-kd_indices~28"></span>
               integer(kind=int32),
             </td>
 <td>intent(in),</td>
@@ -1255,7 +1259,7 @@ The maximum valid value is <code>n_points</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-dimension_order~13"></span>
+              <span class="anchor" id="variable-dimension_order~28"></span>
               integer(kind=int32),
             </td>
 <td>intent(in),</td>
@@ -1272,7 +1276,7 @@ The maximum valid value is <code>n_dimensions</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-query_point~7"></span>
+              <span class="anchor" id="variable-query_point~15"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -1287,7 +1291,7 @@ The maximum valid value is <code>n_dimensions</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-radius~4"></span>
+              <span class="anchor" id="variable-radius~8"></span>
               real(kind=real64),
             </td>
 <td>intent(in)</td>
@@ -1303,7 +1307,7 @@ The minimum valid value is <code>0.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-in_radius_mask~2"></span>
+              <span class="anchor" id="variable-in_radius_mask~3"></span>
               logical(kind=c_bool),
             </td>
 <td>intent(out),</td>
@@ -1318,7 +1322,7 @@ The minimum valid value is <code>0.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~220"></span>
+              <span class="anchor" id="variable-ierr~277"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -1358,7 +1362,7 @@ The minimum valid value is <code>0.0_real64</code>.</p>
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-points~17"></span>
+              <span class="anchor" id="variable-points~24"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -1373,7 +1377,7 @@ The minimum valid value is <code>0.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_dimensions~16"></span>
+              <span class="anchor" id="variable-n_dimensions~31"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1388,7 +1392,7 @@ The minimum valid value is <code>0.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_points~55"></span>
+              <span class="anchor" id="variable-n_points~78"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1403,7 +1407,7 @@ The minimum valid value is <code>0.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-kd_indices~17"></span>
+              <span class="anchor" id="variable-kd_indices~29"></span>
               integer(kind=int32),
             </td>
 <td>intent(in),</td>
@@ -1420,7 +1424,7 @@ The maximum valid value is <code>n_points</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-dimension_order~14"></span>
+              <span class="anchor" id="variable-dimension_order~29"></span>
               integer(kind=int32),
             </td>
 <td>intent(in),</td>
@@ -1437,7 +1441,7 @@ The maximum valid value is <code>n_dimensions</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-query_point~8"></span>
+              <span class="anchor" id="variable-query_point~16"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -1452,7 +1456,7 @@ The maximum valid value is <code>n_dimensions</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-radius~5"></span>
+              <span class="anchor" id="variable-radius~9"></span>
               real(kind=real64),
             </td>
 <td>intent(in)</td>
@@ -1483,7 +1487,7 @@ The minimum valid value is <code>0.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-in_radius_mask~3"></span>
+              <span class="anchor" id="variable-in_radius_mask~4"></span>
               logical(kind=c_bool),
             </td>
 <td>intent(out),</td>
@@ -1498,7 +1502,7 @@ The minimum valid value is <code>0.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~221"></span>
+              <span class="anchor" id="variable-ierr~278"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -1538,7 +1542,7 @@ The minimum valid value is <code>0.0_real64</code>.</p>
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-points~18"></span>
+              <span class="anchor" id="variable-points~25"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -1553,7 +1557,7 @@ The minimum valid value is <code>0.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_dimensions~17"></span>
+              <span class="anchor" id="variable-n_dimensions~32"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1568,7 +1572,7 @@ The minimum valid value is <code>0.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_points~56"></span>
+              <span class="anchor" id="variable-n_points~79"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1583,7 +1587,7 @@ The minimum valid value is <code>0.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-kd_indices~18"></span>
+              <span class="anchor" id="variable-kd_indices~30"></span>
               integer(kind=int32),
             </td>
 <td>intent(in),</td>
@@ -1600,7 +1604,7 @@ The maximum valid value is <code>n_points</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-dimension_order~15"></span>
+              <span class="anchor" id="variable-dimension_order~30"></span>
               integer(kind=int32),
             </td>
 <td>intent(in),</td>
@@ -1617,7 +1621,7 @@ The maximum valid value is <code>n_dimensions</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-query_point~9"></span>
+              <span class="anchor" id="variable-query_point~17"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -1632,7 +1636,7 @@ The maximum valid value is <code>n_dimensions</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-radius~6"></span>
+              <span class="anchor" id="variable-radius~10"></span>
               real(kind=real64),
             </td>
 <td>intent(in)</td>
@@ -1663,7 +1667,7 @@ The minimum valid value is <code>0.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_found~2"></span>
+              <span class="anchor" id="variable-n_found~3"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -1678,7 +1682,7 @@ The minimum valid value is <code>0.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~222"></span>
+              <span class="anchor" id="variable-ierr~279"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -1718,7 +1722,7 @@ The minimum valid value is <code>0.0_real64</code>.</p>
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-points~19"></span>
+              <span class="anchor" id="variable-points~26"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -1733,7 +1737,7 @@ The minimum valid value is <code>0.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_dimensions~18"></span>
+              <span class="anchor" id="variable-n_dimensions~33"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1748,7 +1752,7 @@ The minimum valid value is <code>0.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_points~57"></span>
+              <span class="anchor" id="variable-n_points~80"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1763,7 +1767,7 @@ The minimum valid value is <code>0.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-kd_indices~19"></span>
+              <span class="anchor" id="variable-kd_indices~31"></span>
               integer(kind=int32),
             </td>
 <td>intent(in),</td>
@@ -1780,7 +1784,7 @@ The maximum valid value is <code>n_points</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-dimension_order~16"></span>
+              <span class="anchor" id="variable-dimension_order~31"></span>
               integer(kind=int32),
             </td>
 <td>intent(in),</td>
@@ -1797,7 +1801,7 @@ The maximum valid value is <code>n_dimensions</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-query_point~10"></span>
+              <span class="anchor" id="variable-query_point~18"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -1812,7 +1816,7 @@ The maximum valid value is <code>n_dimensions</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-radius~7"></span>
+              <span class="anchor" id="variable-radius~11"></span>
               real(kind=real64),
             </td>
 <td>intent(in)</td>
@@ -1858,7 +1862,7 @@ The minimum valid value is <code>0.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_found~3"></span>
+              <span class="anchor" id="variable-n_found~4"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -1873,7 +1877,7 @@ The minimum valid value is <code>0.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~223"></span>
+              <span class="anchor" id="variable-ierr~280"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -1913,7 +1917,7 @@ The minimum valid value is <code>0.0_real64</code>.</p>
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-points~20"></span>
+              <span class="anchor" id="variable-points~27"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -1928,7 +1932,7 @@ The minimum valid value is <code>0.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_dimensions~19"></span>
+              <span class="anchor" id="variable-n_dimensions~34"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1943,7 +1947,7 @@ The minimum valid value is <code>0.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_points~58"></span>
+              <span class="anchor" id="variable-n_points~81"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1958,7 +1962,7 @@ The minimum valid value is <code>0.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-kd_indices~20"></span>
+              <span class="anchor" id="variable-kd_indices~32"></span>
               integer(kind=int32),
             </td>
 <td>intent(in),</td>
@@ -1975,7 +1979,7 @@ The maximum valid value is <code>n_points</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-dimension_order~17"></span>
+              <span class="anchor" id="variable-dimension_order~32"></span>
               integer(kind=int32),
             </td>
 <td>intent(in),</td>
@@ -1992,7 +1996,7 @@ The maximum valid value is <code>n_dimensions</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-query_point~11"></span>
+              <span class="anchor" id="variable-query_point~19"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -2007,7 +2011,7 @@ The maximum valid value is <code>n_dimensions</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-radius~8"></span>
+              <span class="anchor" id="variable-radius~12"></span>
               real(kind=real64),
             </td>
 <td>intent(in)</td>
@@ -2023,7 +2027,7 @@ The minimum valid value is <code>0.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-neighbor_count~2"></span>
+              <span class="anchor" id="variable-neighbor_count~4"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -2038,7 +2042,7 @@ The minimum valid value is <code>0.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~224"></span>
+              <span class="anchor" id="variable-ierr~281"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -2078,7 +2082,7 @@ The minimum valid value is <code>0.0_real64</code>.</p>
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-points~21"></span>
+              <span class="anchor" id="variable-points~28"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -2093,7 +2097,7 @@ The minimum valid value is <code>0.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_dimensions~20"></span>
+              <span class="anchor" id="variable-n_dimensions~35"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -2108,7 +2112,7 @@ The minimum valid value is <code>0.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_points~59"></span>
+              <span class="anchor" id="variable-n_points~82"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -2123,7 +2127,7 @@ The minimum valid value is <code>0.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-kd_indices~21"></span>
+              <span class="anchor" id="variable-kd_indices~33"></span>
               integer(kind=int32),
             </td>
 <td>intent(in),</td>
@@ -2140,7 +2144,7 @@ The maximum valid value is <code>n_points</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-dimension_order~18"></span>
+              <span class="anchor" id="variable-dimension_order~33"></span>
               integer(kind=int32),
             </td>
 <td>intent(in),</td>
@@ -2157,7 +2161,7 @@ The maximum valid value is <code>n_dimensions</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-query_point~12"></span>
+              <span class="anchor" id="variable-query_point~20"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -2172,7 +2176,7 @@ The maximum valid value is <code>n_dimensions</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-radius~9"></span>
+              <span class="anchor" id="variable-radius~13"></span>
               real(kind=real64),
             </td>
 <td>intent(in)</td>
@@ -2203,7 +2207,7 @@ The minimum valid value is <code>0.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-neighbor_count~3"></span>
+              <span class="anchor" id="variable-neighbor_count~5"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -2218,7 +2222,697 @@ The minimum valid value is <code>0.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~225"></span>
+              <span class="anchor" id="variable-ierr~282"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(out)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>ierr</strong></td>
+            <td>
+<p>Error code; zero on success, non-zero on failure.</p>
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+
+    </div>
+  </div>
+
+              <div class="card">
+    <div class="card-header codesum"><span class="anchor" id="proc-vicinity_vectors"></span> <h3>public pure subroutine <a href='../proc/vicinity_vectors.html'>vicinity_vectors</a>(query_point, points, n_dimensions, n_points, r, dimension_order, kd_indices, vicinity_mask, ierr)  
+</h3></div>
+    <div class="card-body">
+          
+  <p>Validates its inputs, prepares what <a href="../proc/vicinity_vectors_impl.html">vicinity_vectors_impl</a> needs, then calls it. The entry point to reach for first; see <a href="../proc/vicinity_vectors_expert.html">vicinity_vectors_expert</a> to prepare it yourself.</p><a href="../proc/vicinity_vectors.html" class="pull-right"><emph>Read more&hellip;</emph></a>
+
+  <h4>Arguments</h4>
+      <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-query_point~21"></span>
+              real(kind=real64),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(n_dimensions)
+            </td>
+            <td>::</td>
+            <td><strong>query_point</strong></td>
+            <td>
+<p>Coordinate vector used as the center of the search</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-points~29"></span>
+              real(kind=real64),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(n_dimensions, n_points)
+            </td>
+            <td>::</td>
+            <td><strong>points</strong></td>
+            <td>
+<p>Ambient point matrix</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_dimensions~36"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>n_dimensions</strong></td>
+            <td>
+<p>Number of dimensions</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_points~83"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>n_points</strong></td>
+            <td>
+<p>Total number of points organized in the k-d tree</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-r~9"></span>
+              real(kind=real64),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>r</strong></td>
+            <td>
+<p>Search radius; a point at exactly this distance is inside
+The minimum valid value is <code>0.0_real64</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-dimension_order~34"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(n_dimensions)
+            </td>
+            <td>::</td>
+            <td><strong>dimension_order</strong></td>
+            <td>
+<p>Sequence of k-d tree split dimensions
+The minimum valid value is <code>1_int32</code>.
+The maximum valid value is <code>n_dimensions</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-kd_indices~34"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(n_points)
+            </td>
+            <td>::</td>
+            <td><strong>kd_indices</strong></td>
+            <td>
+<p>K-d tree index sequence
+The minimum valid value is <code>1_int32</code>.
+The maximum valid value is <code>n_points</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-vicinity_mask~3"></span>
+              logical(kind=c_bool),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_points)
+            </td>
+            <td>::</td>
+            <td><strong>vicinity_mask</strong></td>
+            <td>
+<p>Mask indicating points within the search radius</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-ierr~283"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(out)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>ierr</strong></td>
+            <td>
+<p>Error code; zero on success, non-zero on failure.</p>
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+
+    </div>
+  </div>
+
+              <div class="card">
+    <div class="card-header codesum"><span class="anchor" id="proc-vicinity_vectors_expert"></span> <h3>public pure subroutine <a href='../proc/vicinity_vectors_expert.html'>vicinity_vectors_expert</a>(query_point, points, n_dimensions, n_points, r, dimension_order, kd_indices, tmp_stack, vicinity_mask, ierr)  
+</h3></div>
+    <div class="card-body">
+          
+  <p>Validates its inputs, then calls <a href="../proc/vicinity_vectors_impl.html">vicinity_vectors_impl</a> with what you supply. The expert entry point: it allocates nothing and prepares nothing; <a href="../proc/vicinity_vectors.html">vicinity_vectors</a> does both.</p><a href="../proc/vicinity_vectors_expert.html" class="pull-right"><emph>Read more&hellip;</emph></a>
+
+  <h4>Arguments</h4>
+      <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-query_point~22"></span>
+              real(kind=real64),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(n_dimensions)
+            </td>
+            <td>::</td>
+            <td><strong>query_point</strong></td>
+            <td>
+<p>Coordinate vector used as the center of the search</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-points~30"></span>
+              real(kind=real64),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(n_dimensions, n_points)
+            </td>
+            <td>::</td>
+            <td><strong>points</strong></td>
+            <td>
+<p>Ambient point matrix</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_dimensions~37"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>n_dimensions</strong></td>
+            <td>
+<p>Number of dimensions</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_points~84"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>n_points</strong></td>
+            <td>
+<p>Total number of points organized in the k-d tree</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-r~10"></span>
+              real(kind=real64),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>r</strong></td>
+            <td>
+<p>Search radius; a point at exactly this distance is inside
+The minimum valid value is <code>0.0_real64</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-dimension_order~35"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(n_dimensions)
+            </td>
+            <td>::</td>
+            <td><strong>dimension_order</strong></td>
+            <td>
+<p>Sequence of k-d tree split dimensions
+The minimum valid value is <code>1_int32</code>.
+The maximum valid value is <code>n_dimensions</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-kd_indices~35"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(n_points)
+            </td>
+            <td>::</td>
+            <td><strong>kd_indices</strong></td>
+            <td>
+<p>K-d tree index sequence
+The minimum valid value is <code>1_int32</code>.
+The maximum valid value is <code>n_points</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-tmp_stack~9"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(inout),</td>
+              <td></td>            <td>
+              dimension(3, 64)
+            </td>
+            <td>::</td>
+            <td><strong>tmp_stack</strong></td>
+            <td>
+<p>Preallocated k-d tree traversal stack</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-vicinity_mask~4"></span>
+              logical(kind=c_bool),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_points)
+            </td>
+            <td>::</td>
+            <td><strong>vicinity_mask</strong></td>
+            <td>
+<p>Mask indicating points within the search radius</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-ierr~284"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(out)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>ierr</strong></td>
+            <td>
+<p>Error code; zero on success, non-zero on failure.</p>
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+
+    </div>
+  </div>
+
+              <div class="card">
+    <div class="card-header codesum"><span class="anchor" id="proc-vicinity_vectors_count"></span> <h3>public pure subroutine <a href='../proc/vicinity_vectors_count.html'>vicinity_vectors_count</a>(query_point, points, n_dimensions, n_points, r, dimension_order, kd_indices, n_neighbors, ierr)  
+</h3></div>
+    <div class="card-body">
+          
+  <p>Validates its inputs, prepares what <a href="../proc/vicinity_vectors_count_impl.html">vicinity_vectors_count_impl</a> needs, then calls it. The entry point to reach for first; see <a href="../proc/vicinity_vectors_count_expert.html">vicinity_vectors_count_expert</a> to prepare it yourself.</p><a href="../proc/vicinity_vectors_count.html" class="pull-right"><emph>Read more&hellip;</emph></a>
+
+  <h4>Arguments</h4>
+      <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-query_point~23"></span>
+              real(kind=real64),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(n_dimensions)
+            </td>
+            <td>::</td>
+            <td><strong>query_point</strong></td>
+            <td>
+<p>Coordinate vector used as the center of the search</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-points~31"></span>
+              real(kind=real64),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(n_dimensions, n_points)
+            </td>
+            <td>::</td>
+            <td><strong>points</strong></td>
+            <td>
+<p>Ambient point matrix</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_dimensions~38"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>n_dimensions</strong></td>
+            <td>
+<p>Number of dimensions</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_points~85"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>n_points</strong></td>
+            <td>
+<p>Total number of points organized in the k-d tree</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-r~11"></span>
+              real(kind=real64),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>r</strong></td>
+            <td>
+<p>Search radius; a point at exactly this distance is counted
+The minimum valid value is <code>0.0_real64</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-dimension_order~36"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(n_dimensions)
+            </td>
+            <td>::</td>
+            <td><strong>dimension_order</strong></td>
+            <td>
+<p>Sequence of k-d tree split dimensions
+The minimum valid value is <code>1_int32</code>.
+The maximum valid value is <code>n_dimensions</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-kd_indices~36"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(n_points)
+            </td>
+            <td>::</td>
+            <td><strong>kd_indices</strong></td>
+            <td>
+<p>K-d tree index sequence
+The minimum valid value is <code>1_int32</code>.
+The maximum valid value is <code>n_points</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_neighbors~28"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(out)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>n_neighbors</strong></td>
+            <td>
+<p>Number of points within the search radius</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-ierr~285"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(out)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>ierr</strong></td>
+            <td>
+<p>Error code; zero on success, non-zero on failure.</p>
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+
+    </div>
+  </div>
+
+              <div class="card">
+    <div class="card-header codesum"><span class="anchor" id="proc-vicinity_vectors_count_expert"></span> <h3>public pure subroutine <a href='../proc/vicinity_vectors_count_expert.html'>vicinity_vectors_count_expert</a>(query_point, points, n_dimensions, n_points, r, dimension_order, kd_indices, tmp_stack, n_neighbors, ierr)  
+</h3></div>
+    <div class="card-body">
+          
+  <p>Validates its inputs, then calls <a href="../proc/vicinity_vectors_count_impl.html">vicinity_vectors_count_impl</a> with what you supply. The expert entry point: it allocates nothing and prepares nothing; <a href="../proc/vicinity_vectors_count.html">vicinity_vectors_count</a> does both.</p><a href="../proc/vicinity_vectors_count_expert.html" class="pull-right"><emph>Read more&hellip;</emph></a>
+
+  <h4>Arguments</h4>
+      <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-query_point~24"></span>
+              real(kind=real64),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(n_dimensions)
+            </td>
+            <td>::</td>
+            <td><strong>query_point</strong></td>
+            <td>
+<p>Coordinate vector used as the center of the search</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-points~32"></span>
+              real(kind=real64),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(n_dimensions, n_points)
+            </td>
+            <td>::</td>
+            <td><strong>points</strong></td>
+            <td>
+<p>Ambient point matrix</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_dimensions~39"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>n_dimensions</strong></td>
+            <td>
+<p>Number of dimensions</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_points~86"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>n_points</strong></td>
+            <td>
+<p>Total number of points organized in the k-d tree</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-r~12"></span>
+              real(kind=real64),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>r</strong></td>
+            <td>
+<p>Search radius; a point at exactly this distance is counted
+The minimum valid value is <code>0.0_real64</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-dimension_order~37"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(n_dimensions)
+            </td>
+            <td>::</td>
+            <td><strong>dimension_order</strong></td>
+            <td>
+<p>Sequence of k-d tree split dimensions
+The minimum valid value is <code>1_int32</code>.
+The maximum valid value is <code>n_dimensions</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-kd_indices~37"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(n_points)
+            </td>
+            <td>::</td>
+            <td><strong>kd_indices</strong></td>
+            <td>
+<p>K-d tree index sequence
+The minimum valid value is <code>1_int32</code>.
+The maximum valid value is <code>n_points</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-tmp_stack~11"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(inout),</td>
+              <td></td>            <td>
+              dimension(3, 64)
+            </td>
+            <td>::</td>
+            <td><strong>tmp_stack</strong></td>
+            <td>
+<p>Preallocated k-d tree traversal stack</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_neighbors~29"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(out)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>n_neighbors</strong></td>
+            <td>
+<p>Number of points within the search radius</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-ierr~286"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -2261,7 +2955,7 @@ The minimum valid value is <code>0.0_real64</code>.</p>
             <p class="text-end">
               Documentation generated by
               <a href="https://github.com/Fortran-FOSS-Programmers/ford">FORD</a>
- on 2026-12-01 10:08 +0000             </p>
+ on 2026-12-08 14:59 +0000             </p>
           </div>
         </div>
         <br>
