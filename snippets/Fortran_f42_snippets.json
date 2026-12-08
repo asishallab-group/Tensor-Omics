@@ -965,7 +965,7 @@
   },
   "compute_edf (call)": {
     "prefix": "f42:compute_edf",
-    "description": "Returns the sorted unique values and their cumulative frequencies in [0,1].",
+    "description": "Returns the sorted unique values and the fraction of `values` at or below each.",
     "body": [
       "call compute_edf( &",
       "    values=${1:values}, &",
@@ -978,7 +978,7 @@
   },
   "compute_edf (call, checked)": {
     "prefix": "f42:compute_edf.checked",
-    "description": "Returns the sorted unique values and their cumulative frequencies in [0,1]. (with error check)",
+    "description": "Returns the sorted unique values and the fraction of `values` at or below each. (with error check)",
     "body": [
       "call compute_edf( &",
       "    values=${1:values}, &",
@@ -992,7 +992,7 @@
   },
   "compute_edf_expert (call)": {
     "prefix": "f42:compute_edf_expert",
-    "description": "Returns the sorted unique values and their cumulative frequencies in [0,1].",
+    "description": "Returns the sorted unique values and the fraction of `values` at or below each.",
     "body": [
       "call compute_edf_expert( &",
       "    values=${1:values}, &",
@@ -1006,7 +1006,7 @@
   },
   "compute_edf_expert (call, checked)": {
     "prefix": "f42:compute_edf_expert.checked",
-    "description": "Returns the sorted unique values and their cumulative frequencies in [0,1]. (with error check)",
+    "description": "Returns the sorted unique values and the fraction of `values` at or below each. (with error check)",
     "body": [
       "call compute_edf_expert( &",
       "    values=${1:values}, &",

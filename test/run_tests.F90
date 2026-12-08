@@ -2,8 +2,7 @@
 program main
     use, intrinsic :: iso_fortran_env, only: int32
     use test_suite
-    use mod_test_compute_edf, only: get_all_tests_compute_edf
-    use mod_test_quantile, only: get_all_tests_quantile
+    use mod_test_f42_stats, only: get_all_tests_f42_stats
     use mod_test_f42_sorted_index, only: get_all_tests_f42_sorted_index
     use mod_test_kd_tree, only: get_all_tests_kd_tree
     use mod_test_sorting, only: get_all_tests_sorting
@@ -27,7 +26,6 @@ program main
     use mod_test_data_integration, only: get_all_tests_data_integration
     use mod_test_binary_search, only: get_all_tests_binary_search
     use mod_test_stc, only: get_all_tests_stc
-    use mod_test_tail_probability, only: get_all_tests_tail_probability
     use mod_test_f42_serde_json_serialize, only: get_all_tests_f42_serde_json_serialize
     use mod_test_tox_data_flyer_json, only: get_all_tests_tox_data_flyer_json
     use mod_test_f42_bit_masks, only: get_all_tests_f42_bit_masks
@@ -43,9 +41,8 @@ program main
     character(len=512) :: test_list
 
     call initialize_suites()
+    call add_suite("f42_stats", get_all_tests_f42_stats)
     call add_suite("f42_sorted_index", get_all_tests_f42_sorted_index)
-    call add_suite("compute_edf", get_all_tests_compute_edf)
-    call add_suite("quantile", get_all_tests_quantile)
     call add_suite("kd_tree", get_all_tests_kd_tree)
     call add_suite("sorting", get_all_tests_sorting)
     call add_suite("asserts", get_all_tests_asserts)
@@ -68,7 +65,6 @@ program main
     call add_suite("data_integration", get_all_tests_data_integration)
     call add_suite("binary_search", get_all_tests_binary_search)
     call add_suite("shatter_cluster_data", get_all_tests_stc)
-    call add_suite("tail_probability", get_all_tests_tail_probability)
     call add_suite("f42_serde_json_serialize", get_all_tests_f42_serde_json_serialize)
     call add_suite("tox_data_flyer_json", get_all_tests_tox_data_flyer_json)
     call add_suite("f42_bit_masks", get_all_tests_f42_bit_masks)

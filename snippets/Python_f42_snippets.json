@@ -466,7 +466,7 @@
   },
   "compute_edf (call)": {
     "prefix": "f42:compute_edf",
-    "description": "Returns the sorted unique values and their cumulative frequencies in [0,1].",
+    "description": "Returns the sorted unique values and the fraction of `values` at or below each.",
     "body": [
       "${1:result} = compute_edf(",
       "    values=${2:values},",
@@ -475,7 +475,7 @@
   },
   "compute_edf_expert (call)": {
     "prefix": "f42:compute_edf_expert",
-    "description": "Returns the sorted unique values and their cumulative frequencies in [0,1].",
+    "description": "Returns the sorted unique values and the fraction of `values` at or below each.",
     "body": [
       "${1:result} = compute_edf_expert(",
       "    values=${2:values},",
