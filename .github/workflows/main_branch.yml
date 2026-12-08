@@ -32,6 +32,14 @@ on:
       - misc/**
       - .github/scripts/committed_pdfs.sh
       - .github/workflows/build_pdfs.yml
+# One run at a time, and none cancelled: two runs at once could commit out of order, the older
+# run's PDFs and docs landing over the newer run's. A queued run waits and still commits. GitHub
+# keeps one waiting run per group, so a third push replaces the waiting second; the third run's
+# stale-PDF selection (decide) still builds what the second would have.
+concurrency:
+  group: main-branch-commits
+  cancel-in-progress: false
+
 jobs:
   decide:
     if: ${{ github.actor != vars.CI_BOT_NAME }}
