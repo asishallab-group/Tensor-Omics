@@ -5,7 +5,7 @@ module mod_test_serialize_real_helper
     use, intrinsic :: iso_fortran_env, only: int32, real64
     use test_suite, only: test_case
     use scratch_directory
-    use file_contents, only: assert_no_file
+    use file_contents, only: assert_file_equals, assert_no_file
     use tox_errors, only: ERR_OK, ERR_FILE_OPEN, ERR_INVALID_INPUT, ERR_SIZE_MISMATCH
     use f42_serde_arrays_serialize_real
     use mod_test_f42_serde_arrays_fixtures
@@ -42,19 +42,19 @@ contains
 
         call serialize_real_1d(REAL_RANK_1, filename, ierr)
         call assert_err(ierr, ERR_OK, "test_serialize_real_ranks_1_to_5: rank 1")
-        call assert_file_bytes(filename, real_ranks_image(1), "test_serialize_real_ranks_1_to_5: rank 1")
+        call assert_file_equals(filename, real_ranks_image(1), "test_serialize_real_ranks_1_to_5: rank 1")
         call serialize_real_2d(REAL_RANK_2, filename, ierr)
         call assert_err(ierr, ERR_OK, "test_serialize_real_ranks_1_to_5: rank 2")
-        call assert_file_bytes(filename, real_ranks_image(2), "test_serialize_real_ranks_1_to_5: rank 2")
+        call assert_file_equals(filename, real_ranks_image(2), "test_serialize_real_ranks_1_to_5: rank 2")
         call serialize_real_3d(REAL_RANK_3, filename, ierr)
         call assert_err(ierr, ERR_OK, "test_serialize_real_ranks_1_to_5: rank 3")
-        call assert_file_bytes(filename, real_ranks_image(3), "test_serialize_real_ranks_1_to_5: rank 3")
+        call assert_file_equals(filename, real_ranks_image(3), "test_serialize_real_ranks_1_to_5: rank 3")
         call serialize_real_4d(REAL_RANK_4, filename, ierr)
         call assert_err(ierr, ERR_OK, "test_serialize_real_ranks_1_to_5: rank 4")
-        call assert_file_bytes(filename, real_ranks_image(4), "test_serialize_real_ranks_1_to_5: rank 4")
+        call assert_file_equals(filename, real_ranks_image(4), "test_serialize_real_ranks_1_to_5: rank 4")
         call serialize_real_5d(REAL_RANK_5, filename, ierr)
         call assert_err(ierr, ERR_OK, "test_serialize_real_ranks_1_to_5: rank 5")
-        call assert_file_bytes(filename, real_ranks_image(5), "test_serialize_real_ranks_1_to_5: rank 5")
+        call assert_file_equals(filename, real_ranks_image(5), "test_serialize_real_ranks_1_to_5: rank 5")
         call remove_scratch_directory(scratch)
     end subroutine test_serialize_real_ranks_1_to_5
 
@@ -69,8 +69,8 @@ contains
         filename = scratch_file(scratch, "rank_0.bin")
         call serialize_real_helper(SCALAR, 1, no_extents, filename, ierr)
         call assert_err(ierr, ERR_OK, "test_serialize_real_helper_rank_0")
-        call assert_file_bytes(filename, header_bytes(REAL_CODE, no_extents)//real64_bytes(0.25_real64), &
-                               "test_serialize_real_helper_rank_0")
+        call assert_file_equals(filename, header_bytes(REAL_CODE, no_extents)//real64_bytes(0.25_real64), &
+                                "test_serialize_real_helper_rank_0")
         call remove_scratch_directory(scratch)
     end subroutine test_serialize_real_helper_rank_0
 
@@ -85,9 +85,9 @@ contains
         filename = scratch_file(scratch, "rank_15.bin")
         call serialize_real_helper(VALUES, 6, SHAPE_RANK_15, filename, ierr)
         call assert_err(ierr, ERR_OK, "test_serialize_real_helper_rank_15")
-        call assert_file_bytes(filename, header_bytes(REAL_CODE, SHAPE_RANK_15)//real64_bytes(1.5_real64) &
-                               //real64_bytes(2.5_real64)//real64_bytes(3.5_real64)//real64_bytes(4.5_real64) &
-                               //real64_bytes(5.5_real64)//real64_bytes(6.5_real64), "test_serialize_real_helper_rank_15")
+        call assert_file_equals(filename, header_bytes(REAL_CODE, SHAPE_RANK_15)//real64_bytes(1.5_real64) &
+                                //real64_bytes(2.5_real64)//real64_bytes(3.5_real64)//real64_bytes(4.5_real64) &
+                                //real64_bytes(5.5_real64)//real64_bytes(6.5_real64), "test_serialize_real_helper_rank_15")
         call remove_scratch_directory(scratch)
     end subroutine test_serialize_real_helper_rank_15
 
@@ -103,10 +103,10 @@ contains
         filename = scratch_file(scratch, "empty.bin")
         call serialize_real_1d(empty_1d, filename, ierr)
         call assert_err(ierr, ERR_OK, "test_serialize_real_empty: length 0")
-        call assert_file_bytes(filename, header_bytes(REAL_CODE, SHAPE_EMPTY_1D), "test_serialize_real_empty: length 0")
+        call assert_file_equals(filename, header_bytes(REAL_CODE, SHAPE_EMPTY_1D), "test_serialize_real_empty: length 0")
         call serialize_real_2d(empty_2d, filename, ierr)
         call assert_err(ierr, ERR_OK, "test_serialize_real_empty: 0x3")
-        call assert_file_bytes(filename, header_bytes(REAL_CODE, SHAPE_EMPTY_2D), "test_serialize_real_empty: 0x3")
+        call assert_file_equals(filename, header_bytes(REAL_CODE, SHAPE_EMPTY_2D), "test_serialize_real_empty: 0x3")
         call remove_scratch_directory(scratch)
     end subroutine test_serialize_real_empty
 
@@ -129,7 +129,7 @@ contains
         do i_value = 1, N_SPECIAL_REALS
             expected = expected//int64_bytes(SPECIAL_REAL_BITS(i_value))
         end do
-        call assert_file_bytes(filename, expected, "test_serialize_real_special_values")
+        call assert_file_equals(filename, expected, "test_serialize_real_special_values")
         call remove_scratch_directory(scratch)
     end subroutine test_serialize_real_special_values
 
@@ -187,7 +187,7 @@ contains
         call assert_no_file(filename, "test_serialize_real_shape_must_hold_n: -1x-2")
         call serialize_real_helper(VALUES, 0, TWO_BY_ZERO, filename, ierr)
         call assert_err(ierr, ERR_OK, "test_serialize_real_shape_must_hold_n: 2x0 for none")
-        call assert_file_bytes(filename, header_bytes(REAL_CODE, TWO_BY_ZERO), "test_serialize_real_shape_must_hold_n: 2x0 for none")
+        call assert_file_equals(filename, header_bytes(REAL_CODE, TWO_BY_ZERO), "test_serialize_real_shape_must_hold_n: 2x0 for none")
         call remove_scratch_directory(scratch)
     end subroutine test_serialize_real_shape_must_hold_n
 

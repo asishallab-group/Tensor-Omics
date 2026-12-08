@@ -6,7 +6,7 @@ module mod_test_serialize_char_helper
     use, intrinsic :: iso_fortran_env, only: int32
     use test_suite, only: test_case
     use scratch_directory
-    use file_contents, only: assert_no_file
+    use file_contents, only: assert_file_equals, assert_no_file
     use tox_errors, only: ERR_OK, ERR_FILE_OPEN, ERR_INVALID_INPUT, ERR_SIZE_MISMATCH
     use f42_serde_arrays_serialize_char
     use mod_test_f42_serde_arrays_fixtures
@@ -44,19 +44,19 @@ contains
 
         call serialize_char_1d(CHAR_RANK_1, filename, ierr)
         call assert_err(ierr, ERR_OK, "test_serialize_char_ranks_1_to_5: rank 1")
-        call assert_file_bytes(filename, char_ranks_image(1), "test_serialize_char_ranks_1_to_5: rank 1")
+        call assert_file_equals(filename, char_ranks_image(1), "test_serialize_char_ranks_1_to_5: rank 1")
         call serialize_char_2d(CHAR_RANK_2, filename, ierr)
         call assert_err(ierr, ERR_OK, "test_serialize_char_ranks_1_to_5: rank 2")
-        call assert_file_bytes(filename, char_ranks_image(2), "test_serialize_char_ranks_1_to_5: rank 2")
+        call assert_file_equals(filename, char_ranks_image(2), "test_serialize_char_ranks_1_to_5: rank 2")
         call serialize_char_3d(CHAR_RANK_3, filename, ierr)
         call assert_err(ierr, ERR_OK, "test_serialize_char_ranks_1_to_5: rank 3")
-        call assert_file_bytes(filename, char_ranks_image(3), "test_serialize_char_ranks_1_to_5: rank 3")
+        call assert_file_equals(filename, char_ranks_image(3), "test_serialize_char_ranks_1_to_5: rank 3")
         call serialize_char_4d(CHAR_RANK_4, filename, ierr)
         call assert_err(ierr, ERR_OK, "test_serialize_char_ranks_1_to_5: rank 4")
-        call assert_file_bytes(filename, char_ranks_image(4), "test_serialize_char_ranks_1_to_5: rank 4")
+        call assert_file_equals(filename, char_ranks_image(4), "test_serialize_char_ranks_1_to_5: rank 4")
         call serialize_char_5d(CHAR_RANK_5, filename, ierr)
         call assert_err(ierr, ERR_OK, "test_serialize_char_ranks_1_to_5: rank 5")
-        call assert_file_bytes(filename, char_ranks_image(5), "test_serialize_char_ranks_1_to_5: rank 5")
+        call assert_file_equals(filename, char_ranks_image(5), "test_serialize_char_ranks_1_to_5: rank 5")
         call remove_scratch_directory(scratch)
     end subroutine test_serialize_char_ranks_1_to_5
 
@@ -71,7 +71,7 @@ contains
         filename = scratch_file(scratch, "rank_0.bin")
         call serialize_char_helper(SCALAR, 1, no_extents, filename, ierr)
         call assert_err(ierr, ERR_OK, "test_serialize_char_helper_rank_0")
-        call assert_file_bytes(filename, header_bytes(2, no_extents)//"ab", "test_serialize_char_helper_rank_0")
+        call assert_file_equals(filename, header_bytes(2, no_extents)//"ab", "test_serialize_char_helper_rank_0")
         call remove_scratch_directory(scratch)
     end subroutine test_serialize_char_helper_rank_0
 
@@ -86,7 +86,7 @@ contains
         filename = scratch_file(scratch, "rank_15.bin")
         call serialize_char_helper(VALUES, 6, SHAPE_RANK_15, filename, ierr)
         call assert_err(ierr, ERR_OK, "test_serialize_char_helper_rank_15")
-        call assert_file_bytes(filename, header_bytes(2, SHAPE_RANK_15)//"s1s2s3s4s5s6", "test_serialize_char_helper_rank_15")
+        call assert_file_equals(filename, header_bytes(2, SHAPE_RANK_15)//"s1s2s3s4s5s6", "test_serialize_char_helper_rank_15")
         call remove_scratch_directory(scratch)
     end subroutine test_serialize_char_helper_rank_15
 
@@ -102,10 +102,10 @@ contains
         filename = scratch_file(scratch, "empty.bin")
         call serialize_char_1d(empty_1d, filename, ierr)
         call assert_err(ierr, ERR_OK, "test_serialize_char_empty: length 0")
-        call assert_file_bytes(filename, header_bytes(4, SHAPE_EMPTY_1D), "test_serialize_char_empty: length 0")
+        call assert_file_equals(filename, header_bytes(4, SHAPE_EMPTY_1D), "test_serialize_char_empty: length 0")
         call serialize_char_2d(empty_2d, filename, ierr)
         call assert_err(ierr, ERR_OK, "test_serialize_char_empty: 0x3")
-        call assert_file_bytes(filename, header_bytes(4, SHAPE_EMPTY_2D), "test_serialize_char_empty: 0x3")
+        call assert_file_equals(filename, header_bytes(4, SHAPE_EMPTY_2D), "test_serialize_char_empty: 0x3")
         call remove_scratch_directory(scratch)
     end subroutine test_serialize_char_empty
 
@@ -121,7 +121,7 @@ contains
         filename = scratch_file(scratch, "length_0.bin")
         call serialize_char_1d(empty_strings, filename, ierr)
         call assert_err(ierr, ERR_OK, "test_serialize_char_length_0")
-        call assert_file_bytes(filename, header_bytes(0, SHAPE_TWO), "test_serialize_char_length_0")
+        call assert_file_equals(filename, header_bytes(0, SHAPE_TWO), "test_serialize_char_length_0")
         call remove_scratch_directory(scratch)
     end subroutine test_serialize_char_length_0
 
@@ -179,7 +179,7 @@ contains
         call assert_no_file(filename, "test_serialize_char_shape_must_hold_n: -1x-2")
         call serialize_char_helper(VALUES, 0, TWO_BY_ZERO, filename, ierr)
         call assert_err(ierr, ERR_OK, "test_serialize_char_shape_must_hold_n: 2x0 for none")
-        call assert_file_bytes(filename, header_bytes(3, TWO_BY_ZERO), "test_serialize_char_shape_must_hold_n: 2x0 for none")
+        call assert_file_equals(filename, header_bytes(3, TWO_BY_ZERO), "test_serialize_char_shape_must_hold_n: 2x0 for none")
         call remove_scratch_directory(scratch)
     end subroutine test_serialize_char_shape_must_hold_n
 

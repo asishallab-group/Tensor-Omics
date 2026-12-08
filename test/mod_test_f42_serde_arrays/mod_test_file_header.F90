@@ -6,7 +6,7 @@ module mod_test_file_header
     use, intrinsic :: iso_fortran_env, only: int32
     use test_suite, only: test_case
     use scratch_directory
-    use file_contents, only: assert_no_file
+    use file_contents, only: assert_file_equals, assert_no_file
     use tox_errors, only: ERR_OK, ERR_FILE_OPEN, ERR_TYPE_MISMATCH, ERR_DIM_MISMATCH
     use f42_serde_arrays_utils, only: write_file_header, read_file_header_helper, check_file_header, ARRAY_FILE_MAGIC, &
                                       INTEGER_TYPE_CODE, REAL_TYPE_CODE, LOGICAL_TYPE_CODE, COMPLEX_TYPE_CODE, MAX_ARRAY_RANK
@@ -44,7 +44,7 @@ contains
         inquire (unit=unit, opened=connected)
         call assert_true(connected, "test_write_file_header_layout: the unit is left open")
         if (connected) close (unit)
-        call assert_file_bytes(filename, header_bytes(REAL_CODE, SHAPE_RANK_2), "test_write_file_header_layout")
+        call assert_file_equals(filename, header_bytes(REAL_CODE, SHAPE_RANK_2), "test_write_file_header_layout")
         call remove_scratch_directory(scratch)
     end subroutine test_write_file_header_layout
 

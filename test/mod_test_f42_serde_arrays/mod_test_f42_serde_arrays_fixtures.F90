@@ -1,6 +1,6 @@
 !> What the children of the `f42_serde_arrays` suite share: the published file layout spelled out
 !| byte by byte, independently of the serde code; the arrays the ranks cases write and read; and
-!| the checks that compare a file, or an array read from one, byte for byte.
+!| the checks that compare an array read from a file exactly.
 !|
 !| A file is an unformatted stream of int32 words and elements: the magic number 1178677808 (hex
 !| 46413230), the type code (-1 integer, -2 real, -3 logical, -4 complex, a string length for
@@ -13,14 +13,15 @@
 !| `header_bytes` and the `*_bytes` element builders make such an image one value at a time, with
 !| a scalar `transfer`; the `*_ranks_image` functions spell out the image of each `*_RANK_<n>`
 !| array, element by element in column-major order. A serialize case compares the file it wrote
-!| with the image; a deserialize case writes the image and compares the array it reads with the
-!| named constant. The values are coded by position: element `(i, j)` of a 2-d array holds `10*i
-!| + j`, so a transposition or a lost dimension shows in the first wrong value.
+!| with the image (`assert_file_equals`, which shows a binary difference in hex); a deserialize
+!| case writes the image and compares the array it reads with the named constant. The values are
+!| coded by position: element `(i, j)` of a 2-d array holds `10*i + j`, so a transposition or a
+!| lost dimension shows in the first wrong value.
 module mod_test_f42_serde_arrays_fixtures
     use asserts
     use, intrinsic :: iso_fortran_env, only: int8, int32, int64, real64
     use, intrinsic :: iso_c_binding, only: c_bool
-    use file_contents, only: read_whole_file
+    use file_contents, only: hex
     implicit none
     private
     public :: MAGIC, INTEGER_CODE, REAL_CODE, LOGICAL_CODE, COMPLEX_CODE, MOST_NEGATIVE_INT32
@@ -31,10 +32,10 @@ module mod_test_f42_serde_arrays_fixtures
     public :: LOGICAL_RANK_1, LOGICAL_RANK_2, LOGICAL_RANK_3, LOGICAL_RANK_4, LOGICAL_RANK_5
     public :: CHAR_RANK_1, CHAR_RANK_2, CHAR_RANK_3, CHAR_RANK_4, CHAR_RANK_5
     public :: N_SPECIAL_REALS, SPECIAL_REAL_BITS, SPECIAL_REAL_NAMES
-    public :: int32_bytes, int64_bytes, real64_bytes, complex_bytes, flag_byte, byte_char, header_bytes, zero_bytes, hex
+    public :: int32_bytes, int64_bytes, real64_bytes, complex_bytes, flag_byte, byte_char, header_bytes, zero_bytes
     public :: int_ranks_image, real_ranks_image, complex_ranks_image, logical_ranks_image, char_ranks_image
     public :: other_type_file, element_width, special_reals
-    public :: assert_file_bytes, assert_same_bits_real, assert_same_bits_complex, assert_same_flags
+    public :: assert_same_bits_real, assert_same_bits_complex, assert_same_flags
 
     !> The magic number every array file starts with.
     integer(int32), parameter :: MAGIC = 1178677808
@@ -233,22 +234,6 @@ contains
         text = header_bytes(type_code, TWO_ELEMENTS)//zero_bytes(2*element_width(type_code))
     end function other_type_file
 
-    !> The bytes as hex pairs, for a failure message.
-    function hex(text) result(pairs)
-        character(len=*), intent(in) :: text
-        character(len=:), allocatable :: pairs
-        character(len=*), parameter :: DIGITS = "0123456789ABCDEF"
-        integer :: i_byte, code
-
-        pairs = ""
-        do i_byte = 1, len(text)
-            code = ichar(text(i_byte:i_byte))
-            if (code < 0) code = code + 256
-            pairs = pairs//DIGITS(code/16 + 1:code/16 + 1)//DIGITS(mod(code, 16) + 1:mod(code, 16) + 1)
-            if (i_byte < len(text)) pairs = pairs//" "
-        end do
-    end function hex
-
     !> The special values as reals, made from their bit patterns at run time.
     subroutine special_reals(values)
         real(real64), intent(out) :: values(N_SPECIAL_REALS)
@@ -382,32 +367,6 @@ contains
     end function char_ranks_image
 
     ! ---- checks ----
-
-    !> Fails unless `filename` holds exactly `expected`; shows both in hex from the first difference.
-    subroutine assert_file_bytes(filename, expected, msg)
-        character(len=*), intent(in) :: filename, expected, msg
-        character(len=:), allocatable :: content
-        logical :: found
-        integer :: first_difference
-
-        call read_whole_file(filename, content, found)
-        if (.not. found) then
-            call assert_true(.false., msg//": no file '"//filename//"'")
-            return
-        end if
-        if (len(content) == len(expected)) then
-            if (content == expected) return
-        end if
-        first_difference = 1
-        do while (first_difference <= min(len(content), len(expected)))
-            if (content(first_difference:first_difference) /= expected(first_difference:first_difference)) exit
-            first_difference = first_difference + 1
-        end do
-        call assert_true(.false., msg//": the file differs from byte "//first_difference//" (length " &
-                         //len(content)//", expected "//len(expected)//"): got " &
-                         //hex(content(first_difference:min(len(content), first_difference + 23)))//", expected " &
-                         //hex(expected(first_difference:min(len(expected), first_difference + 23))))
-    end subroutine assert_file_bytes
 
     !> Fails unless the reals have the same bits: NaNs and the sign of zero included.
     subroutine assert_same_bits_real(actual, expected, n, msg)

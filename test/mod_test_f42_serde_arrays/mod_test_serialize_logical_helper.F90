@@ -7,7 +7,7 @@ module mod_test_serialize_logical_helper
     use, intrinsic :: iso_c_binding, only: c_bool
     use test_suite, only: test_case
     use scratch_directory
-    use file_contents, only: assert_no_file
+    use file_contents, only: assert_file_equals, assert_no_file
     use tox_errors, only: ERR_OK, ERR_FILE_OPEN, ERR_INVALID_INPUT, ERR_SIZE_MISMATCH
     use f42_serde_arrays_serialize_logical
     use mod_test_f42_serde_arrays_fixtures
@@ -45,19 +45,19 @@ contains
 
         call serialize_logical_1d(LOGICAL_RANK_1, filename, ierr)
         call assert_err(ierr, ERR_OK, "test_serialize_logical_ranks_1_to_5: rank 1")
-        call assert_file_bytes(filename, logical_ranks_image(1), "test_serialize_logical_ranks_1_to_5: rank 1")
+        call assert_file_equals(filename, logical_ranks_image(1), "test_serialize_logical_ranks_1_to_5: rank 1")
         call serialize_logical_2d(LOGICAL_RANK_2, filename, ierr)
         call assert_err(ierr, ERR_OK, "test_serialize_logical_ranks_1_to_5: rank 2")
-        call assert_file_bytes(filename, logical_ranks_image(2), "test_serialize_logical_ranks_1_to_5: rank 2")
+        call assert_file_equals(filename, logical_ranks_image(2), "test_serialize_logical_ranks_1_to_5: rank 2")
         call serialize_logical_3d(LOGICAL_RANK_3, filename, ierr)
         call assert_err(ierr, ERR_OK, "test_serialize_logical_ranks_1_to_5: rank 3")
-        call assert_file_bytes(filename, logical_ranks_image(3), "test_serialize_logical_ranks_1_to_5: rank 3")
+        call assert_file_equals(filename, logical_ranks_image(3), "test_serialize_logical_ranks_1_to_5: rank 3")
         call serialize_logical_4d(LOGICAL_RANK_4, filename, ierr)
         call assert_err(ierr, ERR_OK, "test_serialize_logical_ranks_1_to_5: rank 4")
-        call assert_file_bytes(filename, logical_ranks_image(4), "test_serialize_logical_ranks_1_to_5: rank 4")
+        call assert_file_equals(filename, logical_ranks_image(4), "test_serialize_logical_ranks_1_to_5: rank 4")
         call serialize_logical_5d(LOGICAL_RANK_5, filename, ierr)
         call assert_err(ierr, ERR_OK, "test_serialize_logical_ranks_1_to_5: rank 5")
-        call assert_file_bytes(filename, logical_ranks_image(5), "test_serialize_logical_ranks_1_to_5: rank 5")
+        call assert_file_equals(filename, logical_ranks_image(5), "test_serialize_logical_ranks_1_to_5: rank 5")
         call remove_scratch_directory(scratch)
     end subroutine test_serialize_logical_ranks_1_to_5
 
@@ -72,8 +72,8 @@ contains
         filename = scratch_file(scratch, "rank_0.bin")
         call serialize_logical_helper(SCALAR, 1, no_extents, filename, ierr)
         call assert_err(ierr, ERR_OK, "test_serialize_logical_helper_rank_0")
-        call assert_file_bytes(filename, header_bytes(LOGICAL_CODE, no_extents)//achar(1), &
-                               "test_serialize_logical_helper_rank_0")
+        call assert_file_equals(filename, header_bytes(LOGICAL_CODE, no_extents)//achar(1), &
+                                "test_serialize_logical_helper_rank_0")
         call remove_scratch_directory(scratch)
     end subroutine test_serialize_logical_helper_rank_0
 
@@ -89,8 +89,8 @@ contains
         filename = scratch_file(scratch, "rank_15.bin")
         call serialize_logical_helper(VALUES, 6, SHAPE_RANK_15, filename, ierr)
         call assert_err(ierr, ERR_OK, "test_serialize_logical_helper_rank_15")
-        call assert_file_bytes(filename, header_bytes(LOGICAL_CODE, SHAPE_RANK_15)//achar(1)//achar(0)//achar(0) &
-                               //achar(1)//achar(1)//achar(0), "test_serialize_logical_helper_rank_15")
+        call assert_file_equals(filename, header_bytes(LOGICAL_CODE, SHAPE_RANK_15)//achar(1)//achar(0)//achar(0) &
+                                //achar(1)//achar(1)//achar(0), "test_serialize_logical_helper_rank_15")
         call remove_scratch_directory(scratch)
     end subroutine test_serialize_logical_helper_rank_15
 
@@ -106,10 +106,10 @@ contains
         filename = scratch_file(scratch, "empty.bin")
         call serialize_logical_1d(empty_1d, filename, ierr)
         call assert_err(ierr, ERR_OK, "test_serialize_logical_empty: length 0")
-        call assert_file_bytes(filename, header_bytes(LOGICAL_CODE, SHAPE_EMPTY_1D), "test_serialize_logical_empty: length 0")
+        call assert_file_equals(filename, header_bytes(LOGICAL_CODE, SHAPE_EMPTY_1D), "test_serialize_logical_empty: length 0")
         call serialize_logical_2d(empty_2d, filename, ierr)
         call assert_err(ierr, ERR_OK, "test_serialize_logical_empty: 0x3")
-        call assert_file_bytes(filename, header_bytes(LOGICAL_CODE, SHAPE_EMPTY_2D), "test_serialize_logical_empty: 0x3")
+        call assert_file_equals(filename, header_bytes(LOGICAL_CODE, SHAPE_EMPTY_2D), "test_serialize_logical_empty: 0x3")
         call remove_scratch_directory(scratch)
     end subroutine test_serialize_logical_empty
 
@@ -141,8 +141,8 @@ contains
         end do
         call serialize_logical_1d(flags, filename, ierr)
         call assert_err(ierr, ERR_OK, "test_serialize_logical_flag_bytes")
-        call assert_file_bytes(filename, header_bytes(LOGICAL_CODE, SHAPE_FLAGS)//achar(1)//achar(1)//achar(0)//achar(1) &
-                               //achar(1)//achar(1)//achar(1), "test_serialize_logical_flag_bytes")
+        call assert_file_equals(filename, header_bytes(LOGICAL_CODE, SHAPE_FLAGS)//achar(1)//achar(1)//achar(0)//achar(1) &
+                                //achar(1)//achar(1)//achar(1), "test_serialize_logical_flag_bytes")
         call remove_scratch_directory(scratch)
     end subroutine test_serialize_logical_flag_bytes
 
@@ -200,7 +200,7 @@ contains
         call assert_no_file(filename, "test_serialize_logical_shape_must_hold_n: -1x-2")
         call serialize_logical_helper(VALUES, 0, TWO_BY_ZERO, filename, ierr)
         call assert_err(ierr, ERR_OK, "test_serialize_logical_shape_must_hold_n: 2x0 for none")
-        call assert_file_bytes(filename, header_bytes(LOGICAL_CODE, TWO_BY_ZERO), "test_serialize_logical_shape_must_hold_n: 2x0 for none")
+        call assert_file_equals(filename, header_bytes(LOGICAL_CODE, TWO_BY_ZERO), "test_serialize_logical_shape_must_hold_n: 2x0 for none")
         call remove_scratch_directory(scratch)
     end subroutine test_serialize_logical_shape_must_hold_n
 
@@ -242,7 +242,7 @@ contains
             do i_flag = 1, COUNTS(i_count)
                 expected = expected//flag_byte(logical(mod(i_flag, 3) == 0, c_bool))
             end do
-            call assert_file_bytes(filename, expected, "test_serialize_logical_chunk_boundaries: "//COUNTS(i_count)//" flags")
+            call assert_file_equals(filename, expected, "test_serialize_logical_chunk_boundaries: "//COUNTS(i_count)//" flags")
         end do
         call remove_scratch_directory(scratch)
     end subroutine test_serialize_logical_chunk_boundaries

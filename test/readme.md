@@ -163,10 +163,12 @@ unique within the suite.
   bytes with `write_scratch_file`, and ends with `remove_scratch_directory`, which fails if
   anything unexpected is left (`test_framework/src/scratch_directory.F90`). It reads a file back
   with `read_whole_file`, or checks it with `assert_file_equals` and `assert_no_file`
-  (`test_framework/src/file_contents.F90`). A case where the procedure fails to open a file
-  calls `clear_stack` before and `check_error_unit_connected` after, which catches a close of a
-  unit that was never opened. The content of a file a case reads is spelled out in the case, so
-  its expected values can be read off it.
+  (`test_framework/src/file_contents.F90`). `assert_file_equals` shows the bytes around the
+  first difference as text, or as hex pairs when they are not all text, so it serves binary
+  files too. A case where the procedure fails to open a file calls `clear_stack` before and
+  `check_error_unit_connected` after, which catches a close of a unit that was never opened. The
+  content of a file a case reads is spelled out in the case, so its expected values can be read
+  off it.
 
 ### Assertions
 
