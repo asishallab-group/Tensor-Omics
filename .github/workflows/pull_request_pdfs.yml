@@ -1,0 +1,61 @@
+name: 'PDF preview for Pull Requests'
+
+# A preview: main_branch.yml builds the PDFs that get committed, and nothing depends on this file.
+# A pull request that changes a committed PDF's sources (misc/) gets the PDFs built from its head:
+# an artifact `committed-pdfs` to read, and a LaTeX error, an undefined reference or a file read
+# outside the PDF's source patterns fails here instead of after the merge. It never refuses a
+# pull request for editing a PDF: the build on main replaces any edited PDF anyway.
+#
+# A workflow of its own rather than a job in pull_requests.yml: that one's `paths` would have to
+# take misc/**, and then a `decide` job would have to keep a document-only pull request from
+# running the test matrix.
+
+permissions:
+  contents: read
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/pull_request_pdfs.yml
+      - .github/workflows/build_pdfs.yml
+      - .github/scripts/committed_pdfs.sh
+      - misc/**
+
+# A new push to a pull request makes its older preview pointless.
+concurrency:
+  group: pull-request-pdfs-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  decide:
+    runs-on: ubuntu-latest
+    outputs:
+      pdfs: ${{ steps.decide.outputs.pdfs }}
+    steps:
+      # Only the commits and .github, no file contents. A pull request checks out its merge commit
+      # with the base branch as first parent, so depth 2 is enough to diff what it changes.
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 2
+          filter: blob:none
+          sparse-checkout: .github
+
+      - id: decide
+        run: |
+          # --no-renames: a file moved out of a watched directory counts as a change there.
+          # Into a file first, so a failing diff fails the step instead of reading as "no change".
+          changed_list=$(mktemp)
+          git diff -z --no-renames --name-only HEAD^1 HEAD > "$changed_list"
+          # What this pull request changes, nothing more: catching main up from its last successful
+          # run is main's job, and a preview of PDFs the pull request did not touch only costs time.
+          pdfs=$(bash .github/scripts/committed_pdfs.sh to-build < "$changed_list")
+          echo "pdfs=$pdfs" >> "$GITHUB_OUTPUT"
+          echo "PDFs to build: ${pdfs:-none}"
+
+  build_pdfs:
+    needs: decide
+    if: ${{ needs.decide.outputs.pdfs != '' }}
+    uses: ./.github/workflows/build_pdfs.yml
+    with:
+      pdfs: ${{ needs.decide.outputs.pdfs }}
+      ref: ${{ github.event.pull_request.head.sha }}
