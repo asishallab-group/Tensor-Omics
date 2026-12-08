@@ -12,7 +12,7 @@ module tox_data_validation
     use f42_safeguard
     use iso_fortran_env, only: real64, int32
     use iso_c_binding, only: c_bool
-    use tox_errors, only: set_ok, is_ok, set_err_once, ERR_INVALID_INPUT, ERR_SIZE_MISMATCH
+    use tox_errors, only: set_ok, is_ok, is_err, set_err_once, clear_err_arg_pos, ERR_INVALID_INPUT, ERR_SIZE_MISMATCH
     use f42_config, only: DEBUG
     use f42_array_checks_impl, only: any_below, any_above, all_equal
     M_IMPLICIT_NONE
@@ -406,12 +406,18 @@ contains
         type(hashset_type) :: temp_set
 
         call set_ok(ierr)
-        call hashset_create(temp_set, initial_size=size(str_arr))
+        call hashset_create(temp_set, initial_size=size(str_arr), ierr=ierr)
+        if (is_err(ierr)) then
+            ! the position would number the hashset's arguments, not this procedure's
+            call clear_err_arg_pos(ierr)
+            return
+        end if
 
         do i = 1, size(str_arr)
             call hashset_put(temp_set, str_arr(i), ierr)
             if (.not. is_ok(ierr)) then
                 if (DEBUG) write (*, *) 'Error: Duplicate string found: ', str_arr(i)
+                call clear_err_arg_pos(ierr)
                 call hashset_destroy(temp_set)
                 return
             end if
