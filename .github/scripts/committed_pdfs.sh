@@ -5,15 +5,17 @@
 # them in its one push. A PDF edited by hand is replaced there by one built from its sources.
 #
 #   committed_pdfs.sh list                every committed PDF, one line, space-separated
-#   committed_pdfs.sh to-build [--stale]  the PDFs to rebuild, one line, space-separated
+#   committed_pdfs.sh changed BASE [BOT]  the paths changed from BASE to HEAD, NUL-separated,
+#                                         without the PDFs only BOT changed
+#   committed_pdfs.sh to-build            the PDFs to rebuild, one line, space-separated
 #   committed_pdfs.sh build PDF...        build PDFs into place, the way CI does
 #
-# `to-build` reads the change as NUL-separated repository paths on stdin; --stale also selects
-# every PDF that is behind its sources in HEAD's history, whatever the change:
-#   git diff -z --no-renames --name-only origin/main HEAD | bash .github/scripts/committed_pdfs.sh to-build --stale
+# `to-build` reads the change as NUL-separated repository paths on stdin, as `changed` (or
+# `git diff -z --no-renames --name-only`) writes them:
+#   bash .github/scripts/committed_pdfs.sh changed origin/main | bash .github/scripts/committed_pdfs.sh to-build
 #
 # Needs bash 4.4 or newer (an empty array expands under nounset). `build` also needs latexmk with
-# pdfLaTeX; `build` and `to-build --stale` need git with the whole history.
+# pdfLaTeX; `build` and `changed` need git with the whole history.
 
 set -o errexit -o nounset -o pipefail
 set -o noglob # the source patterns below are matched with [[ == ]], never expanded against files
@@ -100,15 +102,8 @@ list() {
 
 # A PDF is rebuilt when one of its sources changed, when the build tooling changed, or when the
 # PDF itself changed: a hand-built copy that reached main is replaced by one built from its sources.
-# With --stale, also when it is behind its sources (is_stale): a change whose run did not commit
-# its PDF is caught up by the next run, whatever that one changes.
 to_build() {
-  local changed_files changed_file pdf tool with_stale=false
-  case ${1:-} in
-    '') ;;
-    --stale) with_stale=true; require_full_history "to-build --stale" ;;
-    *) die "to-build: unknown option $1" ;;
-  esac
+  local changed_files changed_file pdf tool
   read_changed_files
   for changed_file in "${changed_files[@]}"; do
     for tool in "${build_tooling[@]}"; do
@@ -117,27 +112,38 @@ to_build() {
   done
   local selected=()
   for pdf in "${committed_pdfs[@]}"; do
-    if is_changed "$pdf" || has_changed_source "$pdf"; then
-      selected+=("$pdf")
-    elif $with_stale && is_stale "$pdf"; then
-      echo "$pdf is behind its sources" >&2
-      selected+=("$pdf")
-    fi
+    if is_changed "$pdf" || has_changed_source "$pdf"; then selected+=("$pdf"); fi
   done
   echo "${selected[*]}"
 }
 
-# is_stale PDF: whether a commit after the PDF's last commit, in HEAD's history, touched one of its
-# sources. A PDF never committed counts as stale. A PDF edited by hand after its sources does not
-# (its last commit is the newer one); the change that brings it is what selects it.
-is_stale() {
-  local last_pdf_commit newer_source_commit pathspecs
-  last_pdf_commit=$(git -C "$repo_root" log -1 --format=%H HEAD -- "$1") || die "$1: git log failed"
-  [[ $last_pdf_commit ]] || return 0
-  source_pathspecs "$1"
-  newer_source_commit=$(git -C "$repo_root" rev-list -1 "$last_pdf_commit..HEAD" -- "${pathspecs[@]}") ||
-    die "$1: git rev-list failed"
-  [[ $newer_source_commit ]]
+# changed BASE [BOT]: every path that differs between BASE and HEAD, NUL-separated (--no-renames:
+# a file moved out of a watched directory counts as a change there). A committed PDF is left out
+# when every commit in BASE..HEAD that touched it is BOT's: CI's own rebuild is no reason to build
+# it again, while a hand-edited copy, alone or beside the bot's, still counts. On main, BASE is the
+# commit of the last successful run, so the range holds the bot commit that run made.
+changed() {
+  local base=${1:-} bot=${2:-} changed_file author by_someone_else
+  local -a changed_paths authors
+  [[ $base ]] || die "changed: name the base commit"
+  require_full_history "changed"
+  git -C "$repo_root" cat-file -e "$base^{commit}" 2> /dev/null || die "changed: $base is not a commit here"
+  # BASE is checked above, so the diff in the process substitution has nothing left to fail on.
+  mapfile -d '' -t changed_paths < <(git -C "$repo_root" diff -z --no-renames --name-only "$base" HEAD)
+  for changed_file in "${changed_paths[@]}"; do
+    if [[ $bot ]] && is_committed_pdf "$changed_file"; then
+      mapfile -t authors < <(git -C "$repo_root" log --format=%an "$base..HEAD" -- "$changed_file")
+      # no commit found (a change git log simplifies away) counts as someone else's
+      by_someone_else=true
+      ((${#authors[@]} == 0)) || by_someone_else=false
+      for author in "${authors[@]}"; do [[ $author == "$bot" ]] || by_someone_else=true; done
+      if ! $by_someone_else; then
+        echo "$changed_file: changed only by $bot since ${base:0:9}" >&2
+        continue
+      fi
+    fi
+    printf '%s\0' "$changed_file"
+  done
 }
 
 # source_pathspecs PDF: fills the caller's array `pathspecs` with git pathspecs for PDF's sources:
@@ -312,7 +318,8 @@ build() {
 
 case ${1:-} in
   list) list ;;
-  to-build) to_build "${2:-}" ;;
+  changed) changed "${2:-}" "${3:-}" ;;
+  to-build) to_build ;;
   build) shift; build "$@" ;;
-  *) die "usage: committed_pdfs.sh list | to-build [--stale] | build PDF..." ;;
+  *) die "usage: committed_pdfs.sh list | changed BASE [BOT] | to-build | build PDF..." ;;
 esac
