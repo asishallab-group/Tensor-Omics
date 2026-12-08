@@ -76,3 +76,5 @@ jobs:
           path: build/artifact/
           if-no-files-found: error
           retention-days: 7
+          # a re-run of a failed attempt finds the artifact of the earlier one
+          overwrite: true
