@@ -148,7 +148,7 @@ contains
         real(real64) :: vectors(n_dims, n_vecs), label_densities(n_vecs), tmp_val_buf(n_vecs)
         integer(int32) :: dimension_order(n_dims), kd_indices(n_vecs), tmp_stack(3, 64, 1)
         integer(int32) :: tmp_workspace(n_vecs), tmp_perm_kd(n_vecs)
-        integer(int32) :: tmp_rec_stack(3, n_vecs), ierr, i_chk
+        integer(int32) :: tmp_rec_stack(KD_STACK_ENTRY_SIZE, KD_TRAVERSAL_STACK_DEPTH), ierr, i_chk
         character(len=128) :: assert_msg
 
         vectors(:, 1) = [0.0_real64, 0.0_real64]
@@ -284,7 +284,7 @@ contains
         real(real64) :: vectors(n_dims, n_vecs), label_densities(n_vecs), tmp_val_buf(n_vecs)
         integer(int32) :: dimension_order(n_dims), kd_indices(n_vecs), tmp_stack(3, 64, 1)
         integer(int32) :: tmp_workspace(n_vecs), tmp_perm_kd(n_vecs)
-        integer(int32) :: tmp_rec_stack(3, n_vecs), ierr, i_chk
+        integer(int32) :: tmp_rec_stack(KD_STACK_ENTRY_SIZE, KD_TRAVERSAL_STACK_DEPTH), ierr, i_chk
         character(len=128) :: assert_msg
 
         vectors(:, 1) = [0.0_real64, 0.0_real64]
@@ -322,7 +322,7 @@ contains
         real(real64) :: vectors(n_dims, n_vecs), label_densities(n_vecs), tmp_val_buf(n_vecs)
         integer(int32) :: dimension_order(n_dims), kd_indices(n_vecs), tmp_stack(3, 64, 1)
         integer(int32) :: tmp_workspace(n_vecs), tmp_perm_kd(n_vecs)
-        integer(int32) :: tmp_rec_stack(3, n_vecs), ierr
+        integer(int32) :: tmp_rec_stack(KD_STACK_ENTRY_SIZE, KD_TRAVERSAL_STACK_DEPTH), ierr
 
         vectors(:, 1) = [1.0_real64, 2.0_real64]
         dimension_order = [1_int32, 2_int32]
@@ -347,7 +347,7 @@ contains
         real(real64) :: vectors(n_dims, n_vecs), label_densities(n_vecs), tmp_val_buf(n_vecs)
         integer(int32) :: dimension_order(n_dims), kd_indices(n_vecs), tmp_stack(3, 64, 1)
         integer(int32) :: tmp_workspace(n_vecs), tmp_perm_kd(n_vecs)
-        integer(int32) :: tmp_rec_stack(3, n_vecs), ierr, i_chk
+        integer(int32) :: tmp_rec_stack(KD_STACK_ENTRY_SIZE, KD_TRAVERSAL_STACK_DEPTH), ierr, i_chk
         character(len=128) :: assert_msg
 
         do i_chk = 1, n_vecs
@@ -395,7 +395,7 @@ contains
         real(real64) :: vectors(n_dims, n_vecs), label_densities(n_vecs), tmp_val_buf(n_vecs)
         integer(int32) :: dimension_order(n_dims), kd_indices(n_vecs)
         integer(int32) :: tmp_workspace(n_vecs), tmp_perm_kd(n_vecs)
-        integer(int32) :: tmp_rec_stack(3, n_vecs), ierr, i_chk
+        integer(int32) :: tmp_rec_stack(KD_STACK_ENTRY_SIZE, KD_TRAVERSAL_STACK_DEPTH), ierr, i_chk
         character(len=128) :: assert_msg
 
         vectors(:, 1) = [0.0_real64, 0.0_real64]
@@ -437,7 +437,7 @@ contains
         real(real64), parameter :: radii(3) = [0.0_real64, 1.0_real64, 100.0_real64]
         real(real64) :: vectors(n_dims, n_vecs), labels(n_vecs), expected(n_vecs), tmp_values(n_vecs)
         integer(int32) :: dimension_order(n_dims), kd_indices(n_vecs), tmp_workspace(n_vecs)
-        integer(int32) :: tmp_perm(n_vecs), tmp_rec_stack(3, n_vecs)
+        integer(int32) :: tmp_perm(n_vecs), tmp_rec_stack(KD_STACK_ENTRY_SIZE, KD_TRAVERSAL_STACK_DEPTH)
         integer(int32), allocatable :: tmp_stack(:, :, :)
         integer(int32) :: ierr, i_vec, i_neighbor, i_radius, i_case, n_tiles
 
@@ -520,7 +520,7 @@ contains
         real(real64) :: member_densities(n_vecs), center_density, swap_density
         real(real64), allocatable :: history(:, :), reference_history(:, :)
         integer(int32) :: dimension_order(n_dims), kd_indices(n_vecs), tmp_workspace(n_vecs)
-        integer(int32) :: tmp_perm(n_vecs), tmp_rec_stack(3, n_vecs)
+        integer(int32) :: tmp_perm(n_vecs), tmp_rec_stack(KD_STACK_ENTRY_SIZE, KD_TRAVERSAL_STACK_DEPTH)
         integer(int32) :: tmp_stack(KD_STACK_ENTRY_SIZE, KD_TRAVERSAL_STACK_DEPTH)
         integer(int32) :: ierr, i_seed, i_window, i_threshold, i_factor, n_cols
         integer(int32) :: i_vec, i_member, i_sort, n_members, n_candidates, i_iter, stop_reason, reference_stop
@@ -634,7 +634,8 @@ contains
         integer(int32), parameter :: n_dims = 1_int32, n_vecs = 6_int32
         real(real64) :: vectors(n_dims, n_vecs), densities(n_vecs), tmp_values(n_vecs), tmp_abs_diff(n_vecs)
         real(real64) :: history(5, 3), expected_trial(5)
-        integer(int32) :: kd_indices(n_vecs), tmp_workspace(n_vecs), tmp_perm(n_vecs), tmp_rec_stack(3, n_vecs)
+        integer(int32) :: kd_indices(n_vecs), tmp_workspace(n_vecs), tmp_perm(n_vecs)
+        integer(int32) :: tmp_rec_stack(KD_STACK_ENTRY_SIZE, KD_TRAVERSAL_STACK_DEPTH)
         integer(int32) :: tmp_stack(KD_STACK_ENTRY_SIZE, KD_TRAVERSAL_STACK_DEPTH), ierr, stop_reason
         logical(c_bool) :: tmp_vicinity(n_vecs), tmp_surface(n_vecs), current_mask(n_vecs), result_mask(n_vecs)
 
@@ -664,7 +665,8 @@ contains
         integer(int32), parameter :: n_dims = 1_int32, n_vecs = 6_int32
         real(real64) :: vectors(n_dims, n_vecs), densities(n_vecs), tmp_values(n_vecs), tmp_abs_diff(n_vecs)
         real(real64) :: history(5, n_vecs)
-        integer(int32) :: kd_indices(n_vecs), tmp_workspace(n_vecs), tmp_perm(n_vecs), tmp_rec_stack(3, n_vecs)
+        integer(int32) :: kd_indices(n_vecs), tmp_workspace(n_vecs), tmp_perm(n_vecs)
+        integer(int32) :: tmp_rec_stack(KD_STACK_ENTRY_SIZE, KD_TRAVERSAL_STACK_DEPTH)
         integer(int32) :: tmp_stack(KD_STACK_ENTRY_SIZE, KD_TRAVERSAL_STACK_DEPTH), ierr, stop_reason
         logical(c_bool) :: tmp_vicinity(n_vecs), tmp_surface(n_vecs), current_mask(n_vecs), result_mask(n_vecs)
 
@@ -701,7 +703,7 @@ contains
         integer(int32) :: dimension_order(n_dims), kd_indices(n_vecs), tmp_stack(3, 64)
         integer(int32) :: tmp_perm(n_vecs), sorted_perm(n_vecs), n_seeds, ierr
         integer(int32) :: tmp_workspace(n_vecs), tmp_perm_kd(n_vecs)
-        integer(int32) :: tmp_rec_stack(3, n_vecs)
+        integer(int32) :: tmp_rec_stack(KD_STACK_ENTRY_SIZE, KD_TRAVERSAL_STACK_DEPTH)
         logical(c_bool) :: tmp_visited_mask(n_vecs), tmp_newly_covered_mask(n_vecs), seed_mask(n_vecs)
         real(real64) :: seed_radii(n_vecs)
 
@@ -758,7 +760,7 @@ contains
         integer(int32) :: dimension_order(n_dims), kd_indices(n_vecs), tmp_stack(3, 64)
         integer(int32) :: tmp_perm(n_vecs), sorted_perm(n_vecs), n_seeds_small, n_seeds_large, ierr
         integer(int32) :: tmp_workspace(n_vecs), tmp_perm_kd(n_vecs)
-        integer(int32) :: tmp_rec_stack(3, n_vecs)
+        integer(int32) :: tmp_rec_stack(KD_STACK_ENTRY_SIZE, KD_TRAVERSAL_STACK_DEPTH)
         logical(c_bool) :: tmp_visited_mask(n_vecs), tmp_newly_covered_mask(n_vecs)
         logical(c_bool) :: seed_mask_small(n_vecs), seed_mask_large(n_vecs)
         real(real64) :: seed_radii(n_vecs)
@@ -850,7 +852,7 @@ contains
         real(real64) :: vectors(n_dims, n_vecs), density_labels(n_vecs), tmp_val_buf(n_vecs)
         integer(int32) :: dimension_order(n_dims), kd_indices(n_vecs), sorted_perm(n_vecs)
         integer(int32) :: tmp_workspace(n_vecs), tmp_perm_kd(n_vecs)
-        integer(int32) :: tmp_rec_stack(3, n_vecs), n_seeds, ierr
+        integer(int32) :: tmp_rec_stack(KD_STACK_ENTRY_SIZE, KD_TRAVERSAL_STACK_DEPTH), n_seeds, ierr
         logical(c_bool) :: seed_mask(n_vecs)
         real(real64) :: seed_radii(n_vecs)
 
@@ -968,7 +970,7 @@ contains
         integer(int32) :: dimension_order(n_dims), kd_indices(n_vecs), tmp_stack(3, 64)
         integer(int32) :: tmp_perm(n_vecs), sorted_perm(n_vecs), n_seeds, ierr
         integer(int32) :: tmp_workspace(n_vecs), tmp_perm_kd(n_vecs)
-        integer(int32) :: tmp_rec_stack(3, n_vecs)
+        integer(int32) :: tmp_rec_stack(KD_STACK_ENTRY_SIZE, KD_TRAVERSAL_STACK_DEPTH)
         logical(c_bool) :: tmp_visited_mask(n_vecs), tmp_newly_covered_mask(n_vecs), seed_mask(n_vecs)
         real(real64) :: seed_radii(n_vecs)
 
@@ -1011,7 +1013,7 @@ contains
         real(real64) :: vectors(n_dims, n_vecs), density_labels(n_vecs), tmp_val_buf(n_vecs), tmp_abs_diff(n_vecs)
         integer(int32) :: dimension_order(n_dims), kd_indices(n_vecs), tmp_stack(3, 64), tmp_perm(n_vecs)
         integer(int32) :: tmp_workspace(n_vecs), tmp_perm_kd(n_vecs)
-        integer(int32) :: tmp_rec_stack(3, n_vecs), ierr
+        integer(int32) :: tmp_rec_stack(KD_STACK_ENTRY_SIZE, KD_TRAVERSAL_STACK_DEPTH), ierr
         logical(c_bool) :: ensemble_mask(n_vecs), tmp_vicinity_mask(n_vecs), tmp_surface_mask(n_vecs)
         logical(c_bool) :: grown_mask(n_vecs)
 
@@ -1048,7 +1050,7 @@ contains
         real(real64) :: vectors(n_dims, n_vecs), density_labels(n_vecs), tmp_val_buf(n_vecs), tmp_abs_diff(n_vecs)
         integer(int32) :: dimension_order(n_dims), kd_indices(n_vecs), tmp_stack(3, 64), tmp_perm(n_vecs)
         integer(int32) :: tmp_workspace(n_vecs), tmp_perm_kd(n_vecs)
-        integer(int32) :: tmp_rec_stack(3, n_vecs), ierr
+        integer(int32) :: tmp_rec_stack(KD_STACK_ENTRY_SIZE, KD_TRAVERSAL_STACK_DEPTH), ierr
         logical(c_bool) :: ensemble_mask(n_vecs), tmp_vicinity_mask(n_vecs), tmp_surface_mask(n_vecs)
         logical(c_bool) :: grown_mask(n_vecs)
 
@@ -1113,7 +1115,7 @@ contains
         real(real64) :: vectors(n_dims, n_vecs), density_labels(n_vecs), tmp_val_buf(n_vecs)
         integer(int32) :: dimension_order(n_dims), kd_indices(n_vecs)
         integer(int32) :: tmp_workspace(n_vecs), tmp_perm_kd(n_vecs)
-        integer(int32) :: tmp_rec_stack(3, n_vecs), ierr
+        integer(int32) :: tmp_rec_stack(KD_STACK_ENTRY_SIZE, KD_TRAVERSAL_STACK_DEPTH), ierr
         logical(c_bool) :: ensemble_mask(n_vecs)
         logical(c_bool) :: grown_mask(n_vecs)
         real(real64) :: density_radius
@@ -1177,7 +1179,7 @@ contains
         real(real64) :: vectors(n_dims, n_vecs), density_labels(n_vecs), tmp_val_buf(n_vecs)
         integer(int32) :: dimension_order(n_dims), kd_indices(n_vecs)
         integer(int32) :: tmp_workspace(n_vecs), tmp_perm_kd(n_vecs)
-        integer(int32) :: tmp_rec_stack(3, n_vecs), ierr
+        integer(int32) :: tmp_rec_stack(KD_STACK_ENTRY_SIZE, KD_TRAVERSAL_STACK_DEPTH), ierr
         logical(c_bool) :: ensemble_mask(n_vecs)
         logical(c_bool) :: grown_mask(n_vecs)
 
@@ -1217,7 +1219,7 @@ contains
         real(real64) :: vectors(n_dims, n_vecs), density_labels(n_vecs), tmp_val_buf(n_vecs), tmp_abs_diff(n_vecs)
         integer(int32) :: dimension_order(n_dims), kd_indices(n_vecs), tmp_stack(3, 64), tmp_perm(n_vecs)
         integer(int32) :: tmp_workspace(n_vecs), tmp_perm_kd(n_vecs)
-        integer(int32) :: tmp_rec_stack(3, n_vecs), ierr
+        integer(int32) :: tmp_rec_stack(KD_STACK_ENTRY_SIZE, KD_TRAVERSAL_STACK_DEPTH), ierr
         logical(c_bool) :: ensemble_mask(n_vecs), tmp_vicinity_mask(n_vecs), tmp_surface_mask(n_vecs)
         logical(c_bool) :: grown_mask(n_vecs)
 
@@ -1256,7 +1258,7 @@ contains
         real(real64) :: vectors(n_dims, n_vecs), density_labels(n_vecs), tmp_val_buf(n_vecs), tmp_abs_diff(n_vecs)
         integer(int32) :: dimension_order(n_dims), kd_indices(n_vecs), tmp_stack(3, 64), tmp_perm(n_vecs)
         integer(int32) :: tmp_workspace(n_vecs), tmp_perm_kd(n_vecs)
-        integer(int32) :: tmp_rec_stack(3, n_vecs), ierr
+        integer(int32) :: tmp_rec_stack(KD_STACK_ENTRY_SIZE, KD_TRAVERSAL_STACK_DEPTH), ierr
         logical(c_bool) :: ensemble_mask(n_vecs), tmp_vicinity_mask(n_vecs), tmp_surface_mask(n_vecs)
         logical(c_bool) :: grown_mask(n_vecs)
 
@@ -1307,7 +1309,7 @@ contains
         real(real64) :: vectors(n_dims, n_vecs), density_labels(n_vecs), tmp_val_buf(n_vecs), tmp_abs_diff(n_vecs)
         integer(int32) :: dimension_order(n_dims), kd_indices(n_vecs), tmp_stack(3, 64), tmp_perm(n_vecs)
         integer(int32) :: tmp_workspace(n_vecs), tmp_perm_kd(n_vecs)
-        integer(int32) :: tmp_rec_stack(3, n_vecs), ierr
+        integer(int32) :: tmp_rec_stack(KD_STACK_ENTRY_SIZE, KD_TRAVERSAL_STACK_DEPTH), ierr
         logical(c_bool) :: ensemble_mask(n_vecs), tmp_vicinity_mask(n_vecs), tmp_surface_mask(n_vecs)
         logical(c_bool) :: grown_mask(n_vecs)
 
@@ -1513,7 +1515,7 @@ contains
         logical(c_bool) :: ensemble_mask(n_vecs), is_accepted, ensemble_matrix(n_vecs, n_seeds)
         integer(int32) :: ierr, n_ensembles, seed_indices(n_seeds), stop_reasons(n_seeds)
         integer(int32) :: dimension_order(n_dims), kd_indices(n_vecs), tmp_workspace(n_vecs), tmp_perm_kd(n_vecs)
-        integer(int32) :: tmp_rec_stack(3, n_vecs)
+        integer(int32) :: tmp_rec_stack(KD_STACK_ENTRY_SIZE, KD_TRAVERSAL_STACK_DEPTH)
 
         density_labels = [6.0_real64, 6.0_real64, 4.0_real64, 4.0_real64]
         ensemble_mask = [.true., .false., .false., .false.]
@@ -1742,7 +1744,7 @@ contains
         real(real64) :: vectors(n_dims, n_vecs), density_labels(n_vecs), tmp_val_buf(n_vecs)
         integer(int32) :: dimension_order(n_dims), kd_indices(n_vecs)
         integer(int32) :: tmp_workspace(n_vecs), tmp_perm_kd(n_vecs)
-        integer(int32) :: tmp_rec_stack(3, n_vecs), ierr, n_raw, n_merged
+        integer(int32) :: tmp_rec_stack(KD_STACK_ENTRY_SIZE, KD_TRAVERSAL_STACK_DEPTH), ierr, n_raw, n_merged
         integer(int32) :: seed_indices(n_seeds)
         logical(c_bool), allocatable :: raw_matrix(:, :)
         logical(c_bool) :: merged_matrix(n_vecs, n_seeds)
@@ -1795,7 +1797,7 @@ contains
         real(real64) :: vectors(n_dims, n_vecs), density_labels(n_vecs), tmp_val_buf(n_vecs)
         integer(int32) :: dimension_order(n_dims), kd_indices(n_vecs)
         integer(int32) :: tmp_workspace(n_vecs), tmp_perm_kd(n_vecs)
-        integer(int32) :: tmp_rec_stack(3, n_vecs)
+        integer(int32) :: tmp_rec_stack(KD_STACK_ENTRY_SIZE, KD_TRAVERSAL_STACK_DEPTH)
         integer(int32) :: seed_indices(n_seeds), ierr, n_ensembles
         logical(c_bool) :: ensemble_matrix(n_vecs, n_seeds)
         real(real64) :: mad_ambient
@@ -1911,7 +1913,7 @@ contains
         real(real64) :: angle, radius
         integer(int32) :: dimension_order(n_dims), kd_indices(n_vecs)
         integer(int32) :: tmp_workspace(n_vecs), tmp_perm_kd(n_vecs)
-        integer(int32) :: tmp_rec_stack(3, n_vecs)
+        integer(int32) :: tmp_rec_stack(KD_STACK_ENTRY_SIZE, KD_TRAVERSAL_STACK_DEPTH)
         integer(int32) :: ierr, n_raw, n_merged, i_vec
         integer(int32) :: seed_indices(n_seeds)
         logical(c_bool), allocatable :: raw_matrix(:, :)
@@ -2189,7 +2191,7 @@ contains
         real(real64) :: vectors(n_dims, n_vecs), density_labels(n_vecs), tmp_val_buf(n_vecs)
         integer(int32) :: dimension_order(n_dims), kd_indices(n_vecs)
         integer(int32) :: tmp_workspace(n_vecs), tmp_perm_kd(n_vecs)
-        integer(int32) :: tmp_rec_stack(3, n_vecs), ierr, n_ensembles
+        integer(int32) :: tmp_rec_stack(KD_STACK_ENTRY_SIZE, KD_TRAVERSAL_STACK_DEPTH), ierr, n_ensembles
         integer(int32) :: seed_indices(n_seeds), i_vec, i_tiles
         logical(c_bool) :: reference_matrix(n_vecs, n_seeds), tiled_matrix(n_vecs, n_seeds)
         real(real64) :: mad_ambient
@@ -2259,7 +2261,7 @@ contains
         real(real64) :: vectors(n_dims, n_vecs), density_labels(n_vecs), tmp_val_buf(n_vecs)
         integer(int32) :: dimension_order(n_dims), kd_indices(n_vecs)
         integer(int32) :: tmp_workspace(n_vecs), tmp_perm_kd(n_vecs)
-        integer(int32) :: tmp_rec_stack(3, n_vecs), ierr, n_ensembles
+        integer(int32) :: tmp_rec_stack(KD_STACK_ENTRY_SIZE, KD_TRAVERSAL_STACK_DEPTH), ierr, n_ensembles
         integer(int32) :: seed_indices(n_seeds)
         logical(c_bool) :: ensemble_matrix(n_vecs, n_seeds)
         real(real64) :: mad_ambient
@@ -2310,7 +2312,7 @@ contains
         real(real64) :: vectors(n_dims, n_vecs), density_labels(n_vecs), tmp_val_buf(n_vecs)
         integer(int32) :: dimension_order(n_dims), kd_indices(n_vecs)
         integer(int32) :: tmp_workspace(n_vecs), tmp_perm_kd(n_vecs)
-        integer(int32) :: tmp_rec_stack(3, n_vecs), ierr, n_ensembles, n_ensembles_alloc
+        integer(int32) :: tmp_rec_stack(KD_STACK_ENTRY_SIZE, KD_TRAVERSAL_STACK_DEPTH), ierr, n_ensembles, n_ensembles_alloc
         integer(int32) :: seed_indices(n_seeds), i_vec
 
         integer(int32) :: tmp_stack(3, 64, n_tiles), tmp_perm(n_vecs, n_tiles)
@@ -2373,7 +2375,7 @@ contains
         real(real64) :: vectors(n_dims, n_vecs), density_labels(n_vecs), tmp_val_buf(n_vecs), tmp_abs_diff(n_vecs)
         integer(int32) :: dimension_order(n_dims), kd_indices(n_vecs), tmp_stack(3, 64), tmp_perm(n_vecs)
         integer(int32) :: tmp_workspace(n_vecs), tmp_perm_kd(n_vecs)
-        integer(int32) :: tmp_rec_stack(3, n_vecs), ierr
+        integer(int32) :: tmp_rec_stack(KD_STACK_ENTRY_SIZE, KD_TRAVERSAL_STACK_DEPTH), ierr
         logical(c_bool) :: ensemble_mask(n_vecs), tmp_vicinity_mask(n_vecs), tmp_surface_mask(n_vecs)
         logical(c_bool) :: grown_mask(n_vecs)
 
@@ -2478,7 +2480,7 @@ contains
         real(real64) :: vectors(n_dims, n_vecs), density_labels(n_vecs), tmp_val_buf(n_vecs)
         integer(int32) :: dimension_order(n_dims), kd_indices(n_vecs)
         integer(int32) :: tmp_workspace(n_vecs), tmp_perm_kd(n_vecs)
-        integer(int32) :: tmp_rec_stack(3, n_vecs), ierr, n_ensembles
+        integer(int32) :: tmp_rec_stack(KD_STACK_ENTRY_SIZE, KD_TRAVERSAL_STACK_DEPTH), ierr, n_ensembles
         integer(int32) :: seed_indices(n_seeds)
 
         integer(int32) :: tmp_stack(3, 64, n_tiles), tmp_perm(n_vecs, n_tiles)
@@ -2531,7 +2533,7 @@ contains
         real(real64) :: vectors(n_dims, n_vecs), density_labels(n_vecs), tmp_val_buf(n_vecs)
         integer(int32) :: dimension_order(n_dims), kd_indices(n_vecs)
         integer(int32) :: tmp_workspace(n_vecs), tmp_perm_kd(n_vecs)
-        integer(int32) :: tmp_rec_stack(3, n_vecs), ierr, n_raw
+        integer(int32) :: tmp_rec_stack(KD_STACK_ENTRY_SIZE, KD_TRAVERSAL_STACK_DEPTH), ierr, n_raw
         integer(int32) :: seed_indices(n_seeds), stop_reasons(n_seeds)
         logical(c_bool) :: raw_matrix(n_vecs, n_seeds)
         real(real64) :: mad_ambient
@@ -2613,7 +2615,7 @@ contains
         real(real64) :: vectors(n_dims, n_vecs), density_labels(n_vecs), tmp_val_buf(n_vecs)
         integer(int32) :: dimension_order(n_dims), kd_indices(n_vecs)
         integer(int32) :: tmp_workspace(n_vecs), tmp_perm_kd(n_vecs)
-        integer(int32) :: tmp_rec_stack(3, n_vecs), ierr, n_ensembles
+        integer(int32) :: tmp_rec_stack(KD_STACK_ENTRY_SIZE, KD_TRAVERSAL_STACK_DEPTH), ierr, n_ensembles
         integer(int32) :: seed_indices(n_seeds), stop_reasons(n_seeds)
 
         integer(int32) :: tmp_stack(3, 64, n_tiles), tmp_perm(n_vecs, n_tiles)
@@ -2673,7 +2675,7 @@ contains
         real(real64) :: vectors(n_dims, n_vecs), density_labels(n_vecs), tmp_val_buf(n_vecs)
         integer(int32) :: dimension_order(n_dims), kd_indices(n_vecs)
         integer(int32) :: tmp_workspace(n_vecs), tmp_perm_kd(n_vecs)
-        integer(int32) :: tmp_rec_stack(3, n_vecs), ierr, n_raw
+        integer(int32) :: tmp_rec_stack(KD_STACK_ENTRY_SIZE, KD_TRAVERSAL_STACK_DEPTH), ierr, n_raw
         integer(int32) :: seed_indices(n_seeds)
         real(real64) :: mad_ambient, mad_quarter, mad_full
         logical(c_bool) :: raw_matrix(n_vecs, n_seeds), quarter_matrix(n_vecs, n_seeds)
@@ -2772,7 +2774,7 @@ contains
         real(real64) :: vectors(n_dims, n_vecs), density_labels(n_vecs), tmp_val_buf(n_vecs)
         real(real64) :: tmp_distances(n_vecs), seed_radii(n_vecs)
         integer(int32) :: dimension_order(n_dims), kd_indices(n_vecs)
-        integer(int32) :: tmp_workspace(n_vecs), tmp_perm_kd(n_vecs), tmp_rec_stack(3, n_vecs)
+        integer(int32) :: tmp_workspace(n_vecs), tmp_perm_kd(n_vecs), tmp_rec_stack(KD_STACK_ENTRY_SIZE, KD_TRAVERSAL_STACK_DEPTH)
         integer(int32) :: tmp_perm(n_vecs), sorted_perm(n_vecs), n_seeds, ierr, i_vec
         integer(int32) :: tmp_stack(KD_STACK_ENTRY_SIZE, KD_TRAVERSAL_STACK_DEPTH)
         logical(c_bool) :: tmp_visited_mask(n_vecs), tmp_newly_covered_mask(n_vecs), seed_mask(n_vecs)
@@ -2825,7 +2827,7 @@ contains
         real(real64) :: vectors(n_dims, n_vecs), density_labels(n_vecs), tmp_val_buf(n_vecs)
         real(real64) :: seed_radii(n_vecs)
         integer(int32) :: dimension_order(n_dims), kd_indices(n_vecs)
-        integer(int32) :: tmp_workspace(n_vecs), tmp_perm_kd(n_vecs), tmp_rec_stack(3, n_vecs)
+        integer(int32) :: tmp_workspace(n_vecs), tmp_perm_kd(n_vecs), tmp_rec_stack(KD_STACK_ENTRY_SIZE, KD_TRAVERSAL_STACK_DEPTH)
         integer(int32) :: sorted_perm(n_vecs), n_seeds, ierr
         logical(c_bool) :: seed_mask(n_vecs)
 
@@ -2866,7 +2868,7 @@ contains
         real(real64) :: vectors(n_dims, n_vecs), density_labels(n_vecs), tmp_val_buf(n_vecs)
         real(real64) :: per_seed_radii(n_seeds)
         integer(int32) :: dimension_order(n_dims), kd_indices(n_vecs)
-        integer(int32) :: tmp_workspace(n_vecs), tmp_perm_kd(n_vecs), tmp_rec_stack(3, n_vecs)
+        integer(int32) :: tmp_workspace(n_vecs), tmp_perm_kd(n_vecs), tmp_rec_stack(KD_STACK_ENTRY_SIZE, KD_TRAVERSAL_STACK_DEPTH)
         integer(int32) :: seed_indices(n_seeds), ierr, n_ensembles
         logical(c_bool) :: ensemble_matrix(n_vecs, n_seeds), generated_matrix(n_vecs, n_seeds)
         integer(int32) :: stop_reasons(n_seeds), generated_stops(n_seeds), generated_count

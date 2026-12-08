@@ -5,13 +5,21 @@
 !| caller-supplied, cycling dimension order, using a stack-based (non-recursive) traversal so it
 !| is safe to call from `pure` procedures. The tree is stored implicitly as an in-place-permuted
 !| index array rather than as linked nodes.
+!|
+!| Every query measures the Euclidean distance, computed with the coordinate differences scaled
+!| by a power of two before they are squared, so it neither overflows nor underflows: points of
+!| any finite magnitude are measured, and a distance is Inf only where the true distance exceeds
+!| `huge`. The nearest-neighbour query reports that distance, and the range queries keep a point
+!| whose distance is at most the radius, so a distance the nearest-neighbour query reports, used
+!| as a radius, keeps that neighbour. The pruning is exact: a query returns what comparing every
+!| point with the query would.
 module f42_kd_tree_impl
     use f42_sort_impl, only: sort_array_heapsort, init_perm
+    use f42_vector_impl, only: distance
     use, intrinsic :: iso_fortran_env, only: int32, real64
     use f42_safeguard
     use, intrinsic :: iso_c_binding, only: c_bool
     use tox_errors, only: set_ok, validate_in_range_int, is_err
-    use tox_euclidean_distance_impl, only: euclidean_distance_impl
     M_IMPLICIT_NONE
 
     integer(int32), parameter :: KD_STACK_ENTRY_SIZE = M_KD_STACK_ENTRY_SIZE
@@ -30,11 +38,14 @@ contains
         real(real64), dimension(n_dimensions, n_points), intent(in) :: points
             !! Data points
         integer(int32), dimension(n_dimensions), intent(in) :: dimension_order
-            !! Dimension order (by variance)
+            !! The axis to split by at each depth of the tree, cycled: depth 0 splits on
+            !! `dimension_order(1)`, depth `n_dimensions` on `dimension_order(1)` again. An axis may
+            !! appear more than once. Every query of the index has to be given the same order.
             !! DM_MIN(1_int32)
             !! DM_MAX(n_dimensions)
-        integer(int32), dimension(3, n_points), intent(out) :: tmp_recursion_stack
-            !! Stack for l, r, depth
+        integer(int32), dimension(M_KD_STACK_ENTRY_SIZE, M_KD_TRAVERSAL_STACK_DEPTH), intent(out) :: tmp_recursion_stack
+            !! Traversal stack of [left_idx, right_idx, depth] frames, of the fixed size
+            !! `src/macros.h` explains
 
         integer(int32), dimension(n_points), intent(out) :: kd_indices
             !! Output index array (k-d tree order)
@@ -129,16 +140,16 @@ contains
             !! size of points
         real(real64), dimension(n_dimensions, n_points), intent(in) :: points
             !! Input points array
-        integer(int32), dimension(:), intent(out) :: kd_indices
+        integer(int32), dimension(n_points), intent(inout) :: kd_indices
             !! Index array to modify
-        integer(int32), dimension(:), intent(out) :: tmp_workspace
+        integer(int32), dimension(n_points), intent(out) :: tmp_workspace
             !! Workspace array, used only on fallback
-        real(real64), dimension(:), intent(out) :: tmp_value_buffer
+        real(real64), dimension(n_points), intent(out) :: tmp_value_buffer
             !! Buffer for dimension values, used only on fallback
-        integer(int32), dimension(:), intent(out) :: tmp_permutation
+        integer(int32), dimension(n_points), intent(out) :: tmp_permutation
             !! Permutation array, used only on fallback
 
-        integer(int32) :: n_sliced_elements, budget, budget_probe, rounds, lo, hi, i, j, tmp_idx
+        integer(int32) :: n_sliced_elements, budget, rounds, lo, hi, i, j, tmp_idx
         real(real64)   :: pivot_val
 
         n_sliced_elements = right_idx - left_idx + 1
@@ -148,13 +159,9 @@ contains
         ! ample for a well-behaved quickselect (whose window roughly halves each round), while
         ! still bounding the total worst-case work spent here (each round costs at most
         ! O(window size), so `budget` rounds cost at most O(n log n)) before giving up on it.
-        budget = 0
-        budget_probe = 1
-        do while (budget_probe < n_sliced_elements + 1)
-            budget_probe = budget_probe*2
-            budget = budget + 1
-        end do
-        budget = 2*budget
+        ! ceil(log2(n + 1)) is the number of binary digits of n, which no power-of-two probe
+        ! has to reach: doubling one would overflow for a window of 2**30 points or more.
+        budget = 2*(bit_size(n_sliced_elements) - leadz(n_sliced_elements))
 
         rounds = 0
         lo = left_idx
@@ -167,8 +174,9 @@ contains
                 return
             end if
 
-            ! Hoare partition of kd_indices(lo:hi) around a middle-index pivot.
-            pivot_val = points(dim, kd_indices((lo + hi)/2))
+            ! Hoare partition of kd_indices(lo:hi) around a middle-index pivot (lo + (hi - lo)/2,
+            ! as (lo + hi)/2 overflows for hi above 2**30).
+            pivot_val = points(dim, kd_indices(lo + (hi - lo)/2))
             i = lo
             j = hi
             do
@@ -226,13 +234,13 @@ contains
             !! size of points
         real(real64), dimension(n_dimensions, n_points), intent(in) :: points
             !! Input points array
-        integer(int32), dimension(:), intent(out) :: kd_indices
+        integer(int32), dimension(n_points), intent(inout) :: kd_indices
             !! Index array to modify
-        integer(int32), dimension(:), intent(out) :: tmp_workspace
+        integer(int32), dimension(n_points), intent(out) :: tmp_workspace
             !! Workspace array
-        real(real64), dimension(:), intent(out) :: tmp_value_buffer
+        real(real64), dimension(n_points), intent(out) :: tmp_value_buffer
             !! Buffer for dimension values
-        integer(int32), dimension(:), intent(out) :: tmp_permutation
+        integer(int32), dimension(n_points), intent(out) :: tmp_permutation
             !! Permutation array
 
         integer(int32) :: n_sliced_elements, i_sliced_element
@@ -258,68 +266,20 @@ contains
         end do
     end subroutine full_sort_fallback_by_dimension_helper
 
-    !> summary: Build a k-d tree index over points on the unit sphere (unit vectors)
-    !| AUTHOR_AARON_SCHROEDER
-    !| This is a thin, semantically-named wrapper: partitioning is identical to
-    !| [[f42_kd_tree_impl(module):build_kd_index_impl(subroutine)]] (plain per-axis median splits);
-    !| callers are responsible for ensuring `points` are actually unit-normalized beforehand.
-    pure subroutine build_spherical_kd_impl(points, n_dimensions, n_points, kd_indices, dimension_order, &
-                                            tmp_workspace, tmp_value_buffer, tmp_permutation, tmp_recursion_stack)
-        integer(int32), intent(in) :: n_dimensions
-            !! Number of dimensions
-        integer(int32), intent(in) :: n_points
-            !! Number of points
-        real(real64), dimension(n_dimensions, n_points), intent(in) :: points
-            !! Data points
-        integer(int32), dimension(n_dimensions), intent(in) :: dimension_order
-            !! Dimension order (by variance)
-            !! DM_MIN(1_int32)
-            !! DM_MAX(n_dimensions)
-        integer(int32), dimension(n_points), intent(out) :: kd_indices
-            !! Output index array (k-d tree order)
-        integer(int32), dimension(n_points), intent(out) :: tmp_workspace
-            !! Workspace array
-        real(real64), dimension(n_points), intent(out) :: tmp_value_buffer
-            !! Workspace for sorting
-        integer(int32), dimension(n_points), intent(out) :: tmp_permutation
-            !! Workspace for sorting
-        integer(int32), dimension(3, n_points), intent(out) :: tmp_recursion_stack
-            !! Stack for l, r, depth
-
-        call build_kd_index_impl(points, n_dimensions, n_points, kd_indices, dimension_order, &
-                                 tmp_workspace, tmp_value_buffer, tmp_permutation, tmp_recursion_stack)
-    end subroutine build_spherical_kd_impl
-
-    !> AUTHOR_AARON_SCHROEDER
-    !| Retrieves the coordinate vector of the point stored at a given position of a built k-d
-    !| index, i.e. `point_values = points(:, kd_indices(position))`.
-    pure subroutine get_kd_point(points, kd_indices, position, point_values, ierr)
-        real(real64), dimension(:, :), intent(in) :: points
-            !! Input points
-        integer(int32), dimension(:), intent(in) :: kd_indices
-            !! KD index array
-            !! DM_MIN(1_int32)
-            !! DM_MAX(size(points, dim=2, kind=int32))
-        integer(int32), intent(in) :: position
-            !! Position in index
-            !! DM_MIN(1_int32)
-            !! DM_MAX(size(kd_indices, kind=int32))
-        real(real64), dimension(size(points, dim=1, kind=int32)), intent(out) :: point_values
-            !! Output point values
-        integer(int32), intent(out) :: ierr
-            !! Error code
-
-        call set_ok(ierr)
-        point_values = points(:, kd_indices(position))
-    end subroutine get_kd_point
-
     !> summary: Find the k nearest neighbors of a query point in a pre-built k-d tree
     !| AUTHOR_ASIS_HALLAB
     !| Via a bounded max-heap kept directly in `neighbors`/`distances` and splitting-plane
     !| pruning. Requires `k_neighbors <= n_points`: every point is then guaranteed visited
     !| before the heap can still have room, so no fallback for "fewer than k found" is needed.
     !| Does not guarantee `neighbors`/`distances` are sorted nearest-to-farthest (max-heap
-    !| order internally).
+    !| order internally). Where several points tie for the k-th distance, any of them may be
+    !| returned.
+    !|
+    !| The distances are Euclidean, computed with the coordinate differences scaled by a power of
+    !| two so they neither overflow nor underflow, exactly as the range queries compute the
+    !| distances they compare with their radius: a distance reported here, used as the radius of
+    !| [[f42_kd_tree_impl(module):kd_range_query_mask_impl(subroutine)]] or its list and count
+    !| forms, keeps this neighbour inside.
     pure subroutine kd_knn_query_impl(points, n_dimensions, n_points, kd_indices, dimension_order, &
                                       query_point, k_neighbors, tmp_range_stack, neighbors, distances)
         integer(int32), intent(in) :: n_dimensions
@@ -345,12 +305,13 @@ contains
         integer(int32), dimension(k_neighbors), intent(out) :: neighbors
             !! Output: indices of the k nearest neighbors (nearest-to-farthest order not guaranteed, max-heap order internally)
         real(real64), dimension(k_neighbors), intent(out) :: distances
-            !! Output: Euclidean distances to the k nearest neighbors
-        integer(int32), dimension(3, n_points), intent(out) :: tmp_range_stack
-            !! Workspace: traversal stack for [left_idx, right_idx, depth] frames
+            !! Euclidean distances to the k nearest neighbors, as the range queries measure them
+        integer(int32), dimension(M_KD_STACK_ENTRY_SIZE, M_KD_TRAVERSAL_STACK_DEPTH), intent(out) :: tmp_range_stack
+            !! Traversal stack of [left_idx, right_idx, depth] frames, of the fixed size
+            !! `src/macros.h` explains
         integer(int32) :: stack_top, left_idx, right_idx, mid_idx, current_dim, current_depth, point_idx
-        integer(int32) :: found_count, i
-        real(real64)   :: dist_sq, diff_val, max_dist_in_heap, axis_dist
+        integer(int32) :: found_count
+        real(real64)   :: point_distance, max_dist_in_heap, axis_dist
         logical(c_bool)        :: explore_left, explore_right
 
         found_count = 0
@@ -373,32 +334,37 @@ contains
             mid_idx = left_idx + (right_idx - left_idx)/2
             point_idx = kd_indices(mid_idx)
 
-            dist_sq = 0.0_real64
-            do i = 1, n_dimensions
-                diff_val = query_point(i) - points(i, point_idx)
-                dist_sq = dist_sq + diff_val*diff_val
-            end do
+            point_distance = distance(query_point, points(:, point_idx))
 
             if (found_count < k_neighbors) then
                 found_count = found_count + 1
                 neighbors(found_count) = point_idx
-                distances(found_count) = dist_sq
+                distances(found_count) = point_distance
                 call kd_knn_heapify_up(distances, neighbors, found_count)
                 max_dist_in_heap = distances(1)
-            else if (dist_sq < max_dist_in_heap) then
+            else if (point_distance < max_dist_in_heap) then
                 neighbors(1) = point_idx
-                distances(1) = dist_sq
+                distances(1) = point_distance
                 call kd_knn_heapify_down(distances, neighbors, k_neighbors)
                 max_dist_in_heap = distances(1)
             end if
 
             axis_dist = query_point(current_dim) - points(current_dim, point_idx)
 
+            ! A side is pruned only when none of its points could enter the heap. Each of them
+            ! differs from the query on this axis by at least |axis_dist| (rounding is monotone),
+            ! and `distance` never returns less than the largest coordinate difference L it is
+            ! handed, so its distance is >= |axis_dist| >= max_dist_in_heap, and the heap admits
+            ! only distances below that. Why distance >= L in every IEEE build: L is scaled by an
+            ! exact power of two into a range where its square neither overflows nor underflows;
+            ! sqrt(RN(x*x)) = |x| in binary floating point; adding non-negative terms, fused or
+            ! not and in any order, never lowers a sum; and scaling back is exact. No margin is
+            ! needed, and none is applied.
             explore_left = .true.
             explore_right = .true.
             if (found_count >= k_neighbors) then
-                if (axis_dist > 0.0_real64 .and. axis_dist*axis_dist >= max_dist_in_heap) explore_left = .false.
-                if (axis_dist < 0.0_real64 .and. axis_dist*axis_dist >= max_dist_in_heap) explore_right = .false.
+                if (axis_dist > 0.0_real64 .and. axis_dist >= max_dist_in_heap) explore_left = .false.
+                if (axis_dist < 0.0_real64 .and. -axis_dist >= max_dist_in_heap) explore_right = .false.
             end if
 
             ! Push the far side first, near side last (so the near side pops
@@ -431,10 +397,6 @@ contains
                     tmp_range_stack(3, stack_top) = current_depth + 1
                 end if
             end if
-        end do
-
-        do i = 1, k_neighbors
-            distances(i) = sqrt(distances(i))
         end do
     end subroutine kd_knn_query_impl
 
@@ -514,8 +476,11 @@ contains
     !| Same iterative, stack-based traversal and splitting-plane pruning as
     !| [[f42_kd_tree_impl(module):kd_knn_query_impl(subroutine)]] (the near side of each split is
     !| always explored, the far side only when it is still within `radius` of the splitting
-    !| plane), with a fixed radius bound instead of a k-nearest-neighbor heap. Compares
-    !| squared distances against a precomputed `radius**2` (no `sqrt` per node visited).
+    !| plane), with a fixed radius bound instead of a k-nearest-neighbor heap. A point is inside
+    !| when its Euclidean distance from `query_point` is at most `radius`, the distance computed
+    !| with the coordinate differences scaled by a power of two so it neither overflows nor
+    !| underflows (points of any finite magnitude are measured): a point at exactly the distance
+    !| [[f42_kd_tree_impl(module):kd_knn_query_impl(subroutine)]] reports for it is inside.
     !|
     !| Fits a caller that already does an O(n_points) pass over the result (e.g. merging it
     !| into an existing coverage mask via `.or.`). A caller issuing many independent range
@@ -547,12 +512,12 @@ contains
             !! DM_MIN(0.0_real64)
         logical(c_bool), dimension(n_points), intent(out) :: in_radius_mask
             !! Output: .true. for points within `radius` of `query_point`
-        integer(int32), dimension(3, n_points), intent(out) :: tmp_range_stack
-            !! Workspace: traversal stack for [left_idx, right_idx, depth] frames
-        integer(int32) :: stack_top, left_idx, right_idx, mid_idx, current_dim, current_depth, point_idx, i
-        real(real64)   :: dist_sq, radius_sq, axis_dist, diff_val
+        integer(int32), dimension(M_KD_STACK_ENTRY_SIZE, M_KD_TRAVERSAL_STACK_DEPTH), intent(out) :: tmp_range_stack
+            !! Traversal stack of [left_idx, right_idx, depth] frames, of the fixed size
+            !! `src/macros.h` explains
+        integer(int32) :: stack_top, left_idx, right_idx, mid_idx, current_dim, current_depth, point_idx
+        real(real64)   :: axis_dist
 
-        radius_sq = radius*radius
         in_radius_mask = .false.
 
         stack_top = 1
@@ -572,15 +537,14 @@ contains
             mid_idx = left_idx + (right_idx - left_idx)/2
             point_idx = kd_indices(mid_idx)
 
-            dist_sq = 0.0_real64
-            do i = 1, n_dimensions
-                diff_val = query_point(i) - points(i, point_idx)
-                dist_sq = dist_sq + diff_val*diff_val
-            end do
-            if (dist_sq <= radius_sq) in_radius_mask(point_idx) = .true.
+            if (distance(query_point, points(:, point_idx)) <= radius) in_radius_mask(point_idx) = .true.
 
             axis_dist = query_point(current_dim) - points(current_dim, point_idx)
 
+            ! A side is pruned only when the query lies farther than `radius` from the splitting
+            ! plane: every point there then differs from the query on this axis by more than
+            ! `radius`, and `distance` never returns less than that difference (see
+            ! kd_knn_query_impl's pruning).
             if (axis_dist <= radius .and. left_idx < mid_idx) then
                 stack_top = stack_top + 1
                 tmp_range_stack(1, stack_top) = left_idx
@@ -627,15 +591,16 @@ contains
             !! Search radius
             !! DM_MIN(0.0_real64)
         integer(int32), dimension(n_points), intent(out) :: neighbors
-            !! Output: indices within `radius`, valid in `neighbors(1:n_found)`
+            !! Indices of the points within `radius`, in no particular order
+            !! DM_RESULT_SIZE_IS(n_found)
         integer(int32), intent(out) :: n_found
             !! Output: number of points within `radius`
-        integer(int32), dimension(3, n_points), intent(out) :: tmp_range_stack
-            !! Workspace: traversal stack for [left_idx, right_idx, depth] frames
-        integer(int32) :: stack_top, left_idx, right_idx, mid_idx, current_dim, current_depth, point_idx, i
-        real(real64)   :: dist_sq, radius_sq, axis_dist, diff_val
+        integer(int32), dimension(M_KD_STACK_ENTRY_SIZE, M_KD_TRAVERSAL_STACK_DEPTH), intent(out) :: tmp_range_stack
+            !! Traversal stack of [left_idx, right_idx, depth] frames, of the fixed size
+            !! `src/macros.h` explains
+        integer(int32) :: stack_top, left_idx, right_idx, mid_idx, current_dim, current_depth, point_idx
+        real(real64)   :: axis_dist
 
-        radius_sq = radius*radius
         n_found = 0
 
         stack_top = 1
@@ -655,18 +620,17 @@ contains
             mid_idx = left_idx + (right_idx - left_idx)/2
             point_idx = kd_indices(mid_idx)
 
-            dist_sq = 0.0_real64
-            do i = 1, n_dimensions
-                diff_val = query_point(i) - points(i, point_idx)
-                dist_sq = dist_sq + diff_val*diff_val
-            end do
-            if (dist_sq <= radius_sq) then
+            if (distance(query_point, points(:, point_idx)) <= radius) then
                 n_found = n_found + 1
                 neighbors(n_found) = point_idx
             end if
 
             axis_dist = query_point(current_dim) - points(current_dim, point_idx)
 
+            ! A side is pruned only when the query lies farther than `radius` from the splitting
+            ! plane: every point there then differs from the query on this axis by more than
+            ! `radius`, and `distance` never returns less than that difference (see
+            ! kd_knn_query_impl's pruning).
             if (axis_dist <= radius .and. left_idx < mid_idx) then
                 stack_top = stack_top + 1
                 tmp_range_stack(1, stack_top) = left_idx
@@ -711,12 +675,12 @@ contains
             !! DM_MIN(0.0_real64)
         integer(int32), intent(out) :: neighbor_count
             !! Output: number of points within `radius`
-        integer(int32), dimension(3, n_points), intent(out) :: tmp_range_stack
-            !! Workspace: traversal stack for [left_idx, right_idx, depth] frames
-        integer(int32) :: stack_top, left_idx, right_idx, mid_idx, current_dim, current_depth, point_idx, i
-        real(real64)   :: dist_sq, radius_sq, axis_dist, diff_val
+        integer(int32), dimension(M_KD_STACK_ENTRY_SIZE, M_KD_TRAVERSAL_STACK_DEPTH), intent(out) :: tmp_range_stack
+            !! Traversal stack of [left_idx, right_idx, depth] frames, of the fixed size
+            !! `src/macros.h` explains
+        integer(int32) :: stack_top, left_idx, right_idx, mid_idx, current_dim, current_depth, point_idx
+        real(real64)   :: axis_dist
 
-        radius_sq = radius*radius
         neighbor_count = 0
 
         stack_top = 1
@@ -736,15 +700,14 @@ contains
             mid_idx = left_idx + (right_idx - left_idx)/2
             point_idx = kd_indices(mid_idx)
 
-            dist_sq = 0.0_real64
-            do i = 1, n_dimensions
-                diff_val = query_point(i) - points(i, point_idx)
-                dist_sq = dist_sq + diff_val*diff_val
-            end do
-            if (dist_sq <= radius_sq) neighbor_count = neighbor_count + 1
+            if (distance(query_point, points(:, point_idx)) <= radius) neighbor_count = neighbor_count + 1
 
             axis_dist = query_point(current_dim) - points(current_dim, point_idx)
 
+            ! A side is pruned only when the query lies farther than `radius` from the splitting
+            ! plane: every point there then differs from the query on this axis by more than
+            ! `radius`, and `distance` never returns less than that difference (see
+            ! kd_knn_query_impl's pruning).
             if (axis_dist <= radius .and. left_idx < mid_idx) then
                 stack_top = stack_top + 1
                 tmp_range_stack(1, stack_top) = left_idx
@@ -759,177 +722,5 @@ contains
             end if
         end do
     end subroutine kd_range_query_count_impl
-
-    !> summary: Mark the points within a radius of a query point, searching a pre-built k-d tree.
-    !| AUTHOR_SALIH_ALBAYRAK
-    !| Walks the tree with the same splitting-plane pruning as
-    !| [[f42_kd_tree_impl(module):kd_range_query_mask_impl(subroutine)]]. Its traversal stack has
-    !| a fixed size (see `src/macros.h`), so the expert workspace does not grow with `n_points`.
-    !|
-    !| A point is inside when its Euclidean distance, as computed by
-    !| [[tox_euclidean_distance_impl(module):euclidean_distance_impl(subroutine)]], is at most `r`.
-    !| Comparing the distance itself, not its square against `r**2`, keeps a point whose distance
-    !| *is* `r` inside: a radius taken from a neighbor's distance therefore always includes that
-    !| neighbor, which rounding `r**2` can otherwise break.
-    pure subroutine vicinity_vectors_impl(query_point, points, n_dimensions, n_points, r, &
-                                          dimension_order, kd_indices, tmp_stack, vicinity_mask)
-
-        integer(int32), intent(in) :: n_dimensions
-            !! Number of dimensions
-        integer(int32), intent(in) :: n_points
-            !! Total number of points organized in the k-d tree
-        real(real64), intent(in) :: query_point(n_dimensions)
-            !! Coordinate vector used as the center of the search
-        real(real64), intent(in) :: points(n_dimensions, n_points)
-            !! Ambient point matrix
-        real(real64), intent(in) :: r
-            !! Search radius; a point at exactly this distance is inside
-            !! DM_MIN(0.0_real64)
-        integer(int32), intent(in) :: dimension_order(n_dimensions)
-            !! Sequence of k-d tree split dimensions
-            !! DM_MIN(1_int32)
-            !! DM_MAX(n_dimensions)
-        integer(int32), intent(in) :: kd_indices(n_points)
-            !! K-d tree index sequence
-            !! DM_MIN(1_int32)
-            !! DM_MAX(n_points)
-        integer(int32), intent(inout) :: tmp_stack( &
-                                         M_KD_STACK_ENTRY_SIZE, M_KD_TRAVERSAL_STACK_DEPTH)
-            !! Preallocated k-d tree traversal stack
-        logical(c_bool), intent(out) :: vicinity_mask(n_points)
-            !! Mask indicating points within the search radius
-
-        integer(int32) :: stack_top, left_idx, right_idx, mid_idx, current_dim, current_depth, point_idx
-        real(real64) :: distance, axis_delta
-
-        vicinity_mask = .false.
-        stack_top = 1_int32
-
-        tmp_stack(1, 1) = 1_int32
-        tmp_stack(2, 1) = n_points
-        tmp_stack(3, 1) = 0_int32
-
-        do while (stack_top > 0_int32)
-            left_idx = tmp_stack(1, stack_top)
-            right_idx = tmp_stack(2, stack_top)
-            current_depth = tmp_stack(3, stack_top)
-            stack_top = stack_top - 1_int32
-
-            if (right_idx < left_idx) cycle
-
-            current_dim = dimension_order(mod(current_depth, n_dimensions) + 1_int32)
-            mid_idx = left_idx + (right_idx - left_idx)/2_int32
-            point_idx = kd_indices(mid_idx)
-
-            call euclidean_distance_impl(query_point, points(:, point_idx), &
-                                          n_dimensions, distance)
-
-            if (distance <= r) vicinity_mask(point_idx) = .true.
-
-            axis_delta = query_point(current_dim) - points(current_dim, point_idx)
-
-            if (axis_delta - r <= 0.0_real64) then
-                if (left_idx <= mid_idx - 1_int32) then
-                    stack_top = stack_top + 1_int32
-                    tmp_stack(1, stack_top) = left_idx
-                    tmp_stack(2, stack_top) = mid_idx - 1_int32
-                    tmp_stack(3, stack_top) = current_depth + 1_int32
-                end if
-            end if
-
-            if (axis_delta + r >= 0.0_real64) then
-                if (mid_idx + 1_int32 <= right_idx) then
-                    stack_top = stack_top + 1_int32
-                    tmp_stack(1, stack_top) = mid_idx + 1_int32
-                    tmp_stack(2, stack_top) = right_idx
-                    tmp_stack(3, stack_top) = current_depth + 1_int32
-                end if
-            end if
-        end do
-
-    end subroutine vicinity_vectors_impl
-
-    !> summary: Count the points within a radius of a query point, searching a pre-built k-d tree.
-    !| AUTHOR_SALIH_ALBAYRAK
-    !| Same traversal, fixed-size stack and inclusive distance test as
-    !| [[f42_kd_tree_impl(module):vicinity_vectors_impl(subroutine)]], but writes only the count,
-    !| so it never touches an `n_points`-sized mask.
-    pure subroutine vicinity_vectors_count_impl(query_point, points, n_dimensions, n_points, r, &
-                                                dimension_order, kd_indices, tmp_stack, n_neighbors)
-
-        integer(int32), intent(in) :: n_dimensions
-            !! Number of dimensions
-        integer(int32), intent(in) :: n_points
-            !! Total number of points organized in the k-d tree
-        real(real64), intent(in) :: query_point(n_dimensions)
-            !! Coordinate vector used as the center of the search
-        real(real64), intent(in) :: points(n_dimensions, n_points)
-            !! Ambient point matrix
-        real(real64), intent(in) :: r
-            !! Search radius; a point at exactly this distance is counted
-            !! DM_MIN(0.0_real64)
-        integer(int32), intent(in) :: dimension_order(n_dimensions)
-            !! Sequence of k-d tree split dimensions
-            !! DM_MIN(1_int32)
-            !! DM_MAX(n_dimensions)
-        integer(int32), intent(in) :: kd_indices(n_points)
-            !! K-d tree index sequence
-            !! DM_MIN(1_int32)
-            !! DM_MAX(n_points)
-        integer(int32), intent(inout) :: tmp_stack( &
-                                         M_KD_STACK_ENTRY_SIZE, M_KD_TRAVERSAL_STACK_DEPTH)
-            !! Preallocated k-d tree traversal stack
-        integer(int32), intent(out) :: n_neighbors
-            !! Number of points within the search radius
-
-        integer(int32) :: stack_top, left_idx, right_idx, mid_idx, current_dim, current_depth, point_idx
-        real(real64) :: distance, axis_delta
-
-        n_neighbors = 0_int32
-        stack_top = 1_int32
-
-        tmp_stack(1, 1) = 1_int32
-        tmp_stack(2, 1) = n_points
-        tmp_stack(3, 1) = 0_int32
-
-        do while (stack_top > 0_int32)
-            left_idx = tmp_stack(1, stack_top)
-            right_idx = tmp_stack(2, stack_top)
-            current_depth = tmp_stack(3, stack_top)
-            stack_top = stack_top - 1_int32
-
-            if (right_idx < left_idx) cycle
-
-            current_dim = dimension_order(mod(current_depth, n_dimensions) + 1_int32)
-            mid_idx = left_idx + (right_idx - left_idx)/2_int32
-            point_idx = kd_indices(mid_idx)
-
-            call euclidean_distance_impl(query_point, points(:, point_idx), &
-                                          n_dimensions, distance)
-
-            if (distance <= r) n_neighbors = n_neighbors + 1_int32
-
-            axis_delta = query_point(current_dim) - points(current_dim, point_idx)
-
-            if (axis_delta - r <= 0.0_real64) then
-                if (left_idx <= mid_idx - 1_int32) then
-                    stack_top = stack_top + 1_int32
-                    tmp_stack(1, stack_top) = left_idx
-                    tmp_stack(2, stack_top) = mid_idx - 1_int32
-                    tmp_stack(3, stack_top) = current_depth + 1_int32
-                end if
-            end if
-
-            if (axis_delta + r >= 0.0_real64) then
-                if (mid_idx + 1_int32 <= right_idx) then
-                    stack_top = stack_top + 1_int32
-                    tmp_stack(1, stack_top) = mid_idx + 1_int32
-                    tmp_stack(2, stack_top) = right_idx
-                    tmp_stack(3, stack_top) = current_depth + 1_int32
-                end if
-            end if
-        end do
-
-    end subroutine vicinity_vectors_count_impl
 
 end module f42_kd_tree_impl

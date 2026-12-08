@@ -59,13 +59,10 @@ from .f42_bit_masks import (
 )
 from .f42_kd_tree import (
     build_kd_index,
-    build_spherical_kd,
     kd_knn_query,
     kd_range_query_mask,
     kd_range_query_list,
     kd_range_query_count,
-    vicinity_vectors,
-    vicinity_vectors_count,
 )
 from .f42_serde_arrays_deserialize_char import (
     deserialize_char_helper,
@@ -313,7 +310,6 @@ __all__ = [
     "build_kd_index",
     "build_residual_histograms",
     "build_sorted_index",
-    "build_spherical_kd",
     "calc_fchange",
     "calc_neighborhood_size",
     "calc_paralog_norms",
@@ -435,6 +431,4 @@ __all__ = [
     "validate_gene_to_family_mapping",
     "validate_shift_vectors",
     "validate_string_array_uniqueness",
-    "vicinity_vectors",
-    "vicinity_vectors_count",
 ]

@@ -75,11 +75,12 @@
 #define M_GENE_TO_FAM_DOC(GENES_TARGET_ARG) Index mapping -> each index `i` holds the family index for the corresponding gene in `GENES_TARGET_ARG`, using `M_GENE_TO_FAM_SENTINEL` for unassigned genes
 
 ! Extents of a k-d tree traversal stack, `tmp_stack(M_KD_STACK_ENTRY_SIZE, M_KD_TRAVERSAL_STACK_DEPTH)`:
-! each entry holds a subtree's index range and depth. Shared by f42_kd_tree_impl and every
-! implementation that hands a traversal stack to it, so the two cannot disagree on its shape.
-! The depth of 64 is an assumption, not checked at run time. It is safe because the tree is
-! split at the median: each subtree holds at most half its parent's points, so a tree over
-! any int32 point count has at most 32 levels and the stack never holds more than 32 entries.
+! each entry holds a subtree's index range and depth. The build and every query of
+! f42_kd_tree_impl take one, and so does every implementation that hands a stack to them, so
+! none can disagree on its shape. The depth of 64 is an assumption, not checked at run time. It
+! is safe because the tree is split at the median: each subtree holds at most half its parent's
+! points, so a tree over any int32 point count has at most 32 levels, and a traversal that pops
+! a subtree and pushes at most its two halves never holds more than 32 entries.
 #define M_KD_STACK_ENTRY_SIZE 3
 #define M_KD_TRAVERSAL_STACK_DEPTH 64
 

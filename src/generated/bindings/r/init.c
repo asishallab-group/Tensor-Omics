@@ -67,13 +67,10 @@ SEXP bitmask_to_logical_call(SEXP, SEXP);
 SEXP bitmasks_from_logical_2D_call(SEXP, SEXP);
 SEXP bitmasks_to_logical_2D_call(SEXP, SEXP);
 SEXP build_kd_index_call(SEXP, SEXP);
-SEXP build_spherical_kd_call(SEXP, SEXP);
 SEXP kd_knn_query_call(SEXP, SEXP, SEXP, SEXP, SEXP);
 SEXP kd_range_query_mask_call(SEXP, SEXP, SEXP, SEXP, SEXP);
 SEXP kd_range_query_list_call(SEXP, SEXP, SEXP, SEXP, SEXP);
 SEXP kd_range_query_count_call(SEXP, SEXP, SEXP, SEXP, SEXP);
-SEXP vicinity_vectors_call(SEXP, SEXP, SEXP, SEXP, SEXP);
-SEXP vicinity_vectors_count_call(SEXP, SEXP, SEXP, SEXP, SEXP);
 SEXP deserialize_char_helper_call(SEXP, SEXP, SEXP);
 SEXP deserialize_complex_helper_call(SEXP, SEXP);
 SEXP deserialize_int_helper_call(SEXP, SEXP);
@@ -203,13 +200,10 @@ static const R_CallMethodDef CallEntries[] = {
     {"bitmasks_from_logical_2D_call", (DL_FUNC) &bitmasks_from_logical_2D_call, 2},
     {"bitmasks_to_logical_2D_call", (DL_FUNC) &bitmasks_to_logical_2D_call, 2},
     {"build_kd_index_call", (DL_FUNC) &build_kd_index_call, 2},
-    {"build_spherical_kd_call", (DL_FUNC) &build_spherical_kd_call, 2},
     {"kd_knn_query_call", (DL_FUNC) &kd_knn_query_call, 5},
     {"kd_range_query_mask_call", (DL_FUNC) &kd_range_query_mask_call, 5},
     {"kd_range_query_list_call", (DL_FUNC) &kd_range_query_list_call, 5},
     {"kd_range_query_count_call", (DL_FUNC) &kd_range_query_count_call, 5},
-    {"vicinity_vectors_call", (DL_FUNC) &vicinity_vectors_call, 5},
-    {"vicinity_vectors_count_call", (DL_FUNC) &vicinity_vectors_count_call, 5},
     {"deserialize_char_helper_call", (DL_FUNC) &deserialize_char_helper_call, 3},
     {"deserialize_complex_helper_call", (DL_FUNC) &deserialize_complex_helper_call, 2},
     {"deserialize_int_helper_call", (DL_FUNC) &deserialize_int_helper_call, 2},

@@ -32,8 +32,8 @@ For a radius \(r\ge0\),
 The ball is closed: a point whose computed Euclidean distance equals \(r\) is inside. The
 search compares the distance itself with \(r\), not its square with \(r^2\), so that a
 radius taken from a neighbor's distance always contains that neighbor (rounding \(r^2\) can
-otherwise exclude it). Every query uses \texttt{vicinity\_vectors} from the f42 k-d tree
-module.
+otherwise exclude it). Every query uses \texttt{kd\_range\_query\_mask} or
+\texttt{kd\_range\_query\_count} from the f42 k-d tree module.
 
 \subsubsection{Quantile convention}
 For values sorted as \(a_{(1)}\le\cdots\le a_{(m)}\) and a

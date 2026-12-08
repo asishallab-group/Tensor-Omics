@@ -4,7 +4,7 @@ program main
     use test_suite
     use mod_test_f42_stats, only: get_all_tests_f42_stats
     use mod_test_f42_sorted_index, only: get_all_tests_f42_sorted_index
-    use mod_test_kd_tree, only: get_all_tests_kd_tree
+    use mod_test_f42_kd_tree, only: get_all_tests_f42_kd_tree
     use mod_test_sorting, only: get_all_tests_sorting
     use mod_test_asserts, only: get_all_tests_asserts
     use mod_test_get_outliers, only: get_all_tests_get_outliers
@@ -43,7 +43,7 @@ program main
     call initialize_suites()
     call add_suite("f42_stats", get_all_tests_f42_stats)
     call add_suite("f42_sorted_index", get_all_tests_f42_sorted_index)
-    call add_suite("kd_tree", get_all_tests_kd_tree)
+    call add_suite("f42_kd_tree", get_all_tests_f42_kd_tree)
     call add_suite("sorting", get_all_tests_sorting)
     call add_suite("asserts", get_all_tests_asserts)
     call add_suite("get_outliers", get_all_tests_get_outliers)

@@ -430,6 +430,8 @@ from the caller and called the same helper; both validated identically. That is 
 tiers and renaming the helper to `build_kd_index_impl` reproduced them exactly. Same for
 `build_spherical_kd`, which is not a triple but a delegation — its implementation is one call to
 `build_kd_index_impl`, and it earns its own pair for the same reason it earned its own name.
+(It was deleted later, with Fortran's `get_kd_point`, in #194's k-d tree batch: the name promised
+something spherical that the delegation never did.)
 
 **The published surface does not move**, which is the point worth recording: `build_kd_index` and
 `build_spherical_kd` keep their Python and R signatures byte-for-byte. The `_expert` forms differ
