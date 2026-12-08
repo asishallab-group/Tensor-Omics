@@ -115,6 +115,34 @@ list; `test_ctypes_loads_the_r_bundled_library` catches an omission (its eager l
 
 ---
 
+## Decision: a NULL for a required argument is the caller's error; the checks only help debugging
+
+A C caller that passes `NULL` for a required argument breaks the Fortran standard ("A nonoptional
+dummy argument shall be present", F2018 15.5.2.12), so the compiler may assume that it does not
+happen. It does: gfortran types a nonoptional scalar dummy as a reference
+(`integer(kind=4) & ierr` in `-fdump-tree-original`), and at any optimisation level (seen at `-O1`
+and `-O2`) its early jump threading resolves `ierr == 0B` to false and removes the branch, whichever
+way round the test is written. In a gfortran library built with `--max-performance`, a `NULL` scalar
+-- `ierr`, an input, an output -- therefore crashes the call instead of returning `ERR_POINTER_NULL`; the default `-O0` build and
+`--diagnostics` keep the tests (2026-12-01: the crash probed on the real library, the unoptimised
+builds on wrappers of the same shape). An extent or string length that sizes another dummy can be
+read on entry, before any test, even in an unoptimised build. ifx's `--max-performance`
+library kept the tests (`ERR_POINTER_NULL`); its code calls `c_associated` out of line.
+
+The ABI stays as it is, and the checks stay: in an unoptimised build they turn a crash into an
+error code, and they cost nothing where the compiler drops them. Python and R never pass `NULL`
+for a required argument; a C caller who hits a crash rebuilds with `--diagnostics` and debugs.
+Rejected, each moving the contract rather than removing it:
+
+- **Required input scalars by value.** It moves the contract into the prototype, which no shipped
+  header states: a wrong prototype goes unnoticed, and `_Bool` takes `NULL` silently as false.
+- **`optional` on `ierr` and the outputs, tested with `present()`.** It would allow something only
+  to refuse it, and a required argument could no longer be told from an optional one.
+- **`type(c_ptr)` arguments converted with `c_f_pointer`.** The caller would have to match a type
+  the signature no longer states.
+- **Dropping the checks.** They still mean something in an unoptimised build.
+- **A build feature adding `-fno-delete-null-pointer-checks`.** Considered, not pursued.
+
 ## Decision: the null-check order is `ierr`, scalars, arrays
 
 This is the fix for the standing `TODO codegen` in `src/macros.h`.
@@ -131,7 +159,9 @@ So:
    silently rather than dereferencing it to say so.
 2. **`call set_ok(ierr)`.** A procedure that declares no `ierr` of its own will never set
    it, and the wrapper would return whatever was on the stack.
-3. **Every scalar**, which includes every extent and every string length.
+3. **Every scalar**, which includes every extent and every string length. The order does not
+   protect an extent or length that sizes another dummy: that one can be read on entry (see the
+   decision above).
 4. **The arrays**, each guarded by the element count that step 3 has just made safe to
    read:
 

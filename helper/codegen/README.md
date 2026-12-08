@@ -102,7 +102,8 @@ so it is a whole-build decision rather than one to take per call site. What surv
 - **`call set_ok(ierr)`**, which is not a check. It is what leaves `ierr` defined on the path
   where nothing goes wrong, and an implementation's own runtime errors are still reported
   through it.
-- **the C layer's null checks**, which guard against a segfault rather than a bad value.
+- **the C layer's null checks**, which guard against a segfault rather than a bad value -- in an
+  unoptimised build; an optimising one may drop them (see [`design/c-layer.md`](design/c-layer.md)).
 - **Python's and R's own validation**, which is a runtime layer and cannot be preprocessed out.
   A caller who wants the checks gone calls through C or Fortran.
 

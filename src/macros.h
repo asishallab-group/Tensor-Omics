@@ -1,5 +1,14 @@
 #include <authors.h>
 
+! The null checks below are a debugging aid, not a guarantee. A C caller passing NULL for a
+! required argument breaks the Fortran standard ("A nonoptional dummy argument shall be present",
+! F2018 15.5.2.12), so a compiler may assume the test is always false: gfortran types a
+! nonoptional scalar dummy as a reference and drops these tests at any optimisation level (early
+! jump threading; seen at -O1 and -O2), so a gfortran --max-performance library keeps none of the
+! scalar checks; the default -O0 build and --diagnostics keep them. An extent or string length
+! that sizes another dummy can be read on entry, before any of these run, even in an unoptimised
+! build. design/c-layer.md records why the ABI stays as it is.
+
 ! `ierr` is the only channel available to report an error back to the caller, so if its own
 ! pointer is null there is no way to signal failure at all -- just return silently instead of
 ! risking a null dereference by calling set_err(ierr, ...).
