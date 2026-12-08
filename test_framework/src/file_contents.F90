@@ -61,8 +61,8 @@ contains
 
     !> Assert that a file holds exactly `expected`, showing the first difference otherwise: the
     !| bytes from 20 before it to 60 after it, of the file and of `expected`. They are shown as
-    !| text, or as hex pairs, with a `|` before the first differing byte, when either holds a byte
-    !| that is not printable ASCII, a tab, a line feed or a carriage return.
+    !| text unless either holds a byte that is not printable ASCII, a tab, a line feed or a
+    !| carriage return; then as hex pairs, with a `|` before the first differing byte.
     subroutine assert_file_equals(filename, expected, msg)
         character(len=*), intent(in) :: filename, expected, msg
         character(len=:), allocatable :: content

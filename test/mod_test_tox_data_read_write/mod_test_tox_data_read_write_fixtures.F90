@@ -160,7 +160,7 @@ contains
         logical :: found
 
         call read_whole_file(expected_path, expected, found)
-        call assert_true(found, msg//": the expected file '"//expected_path//"' exists")
+        call assert_true(found, msg//": the expected file '"//expected_path//"' does not exist")
         if (.not. found) return
         call assert_file_equals(actual_path, expected, msg)
     end subroutine check_same_file
