@@ -5,9 +5,9 @@
 !| records why this module is a set of procedures on plain words rather than a derived type.
 !|
 !| **Layout.** Flag `i` (counting from 1) is bit `mod(i - 1, 32)` of word `(i - 1)/32 + 1`, the
-!| least significant bit first, so `n_bits` flags take `ceiling(n_bits/32)` words. This is
-!| the order numpy's `np.unpackbits(words.view(np.uint8), bitorder="little")` and R's
-!| `intToBits(words)` decode.
+!| least significant bit first, so a mask takes one word per 32 flags, the last one possibly
+!| partial (`bitmask_n_words(n_bits)`). This is the order numpy's
+!| `np.unpackbits(words.view(np.uint8), bitorder="little")` and R's `intToBits(words)` decode.
 !|
 !| **All 32 bits are used.** A word whose bit 31 is set is negative, so a word is tested against
 !| zero with `/= 0`, never with `> 0`.

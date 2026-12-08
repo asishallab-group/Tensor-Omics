@@ -8,9 +8,9 @@
 !| records why this module is a set of procedures on plain words rather than a derived type.
 !|
 !| **Layout.** Flag `i` (counting from 1) is bit `mod(i - 1, 32)` of word `(i - 1)/32 + 1`, the
-!| least significant bit first, so `n_bits` flags take `ceiling(n_bits/32)` words. This is
-!| the order numpy's `np.unpackbits(words.view(np.uint8), bitorder="little")` and R's
-!| `intToBits(words)` decode.
+!| least significant bit first, so a mask takes one word per 32 flags, the last one possibly
+!| partial (`bitmask_n_words(n_bits)`). This is the order numpy's
+!| `np.unpackbits(words.view(np.uint8), bitorder="little")` and R's `intToBits(words)` decode.
 !|
 !| **All 32 bits are used.** A word whose bit 31 is set is negative, so a word is tested against
 !| zero with `/= 0`, never with `> 0`.
@@ -131,10 +131,15 @@ contains
         logical(c_bool), dimension(n_bits), intent(out) :: flags
             !! `flags(i)` is `.true.` where flag `i` of the mask is set
 
-        integer(int32) :: i_bit
+        integer(int32) :: i_word, n_flags_before, i_flag
 
-        do concurrent(i_bit=1:n_bits) shared(bitmask, flags)
-            flags(i_bit) = M_BIT_MASK_TEST(bitmask, i_bit)
+        ! word by word, as bitmask_from_logical_impl packs, so no index runs past n_words or 32: a
+        ! loop over the flags up to n_bits = huge(0_int32) does not stop at huge in -O0 builds
+        do i_word = 1, n_words
+            n_flags_before = (i_word - 1_int32)*M_BIT_MASK_WORD_BITS
+            do i_flag = 1, min(M_BIT_MASK_WORD_BITS, n_bits - n_flags_before)
+                flags(n_flags_before + i_flag) = logical(btest(bitmask(i_word), i_flag - 1_int32), c_bool)
+            end do
         end do
     end subroutine bitmask_to_logical_impl
 
@@ -225,7 +230,7 @@ contains
         integer(int32), intent(in) :: n_bits
             !! number of flags in the mask
         integer(int32), intent(in) :: n_words
-            !! number of words of the mask, `ceiling(n_bits/32)`
+            !! number of words of the mask, one per 32 flags, the last one possibly partial (`bitmask_n_words(n_bits)`)
         integer(int32), dimension(n_words), intent(out) :: bitmask
             !! the mask
         logical(c_bool), intent(in) :: state
@@ -310,7 +315,7 @@ contains
         integer(int32), intent(in) :: n_bits
             !! number of flags in the mask
         integer(int32), intent(in) :: n_words
-            !! number of words of the mask, `ceiling(n_bits/32)`
+            !! number of words of the mask, one per 32 flags, the last one possibly partial (`bitmask_n_words(n_bits)`)
         integer(int32), dimension(n_words), intent(inout) :: bitmask
             !! the mask
 
@@ -377,7 +382,7 @@ contains
         integer(int32), intent(in) :: n_bits
             !! number of flags in the mask
         integer(int32), intent(in) :: n_words
-            !! number of words of the mask, `ceiling(n_bits/32)`
+            !! number of words of the mask, one per 32 flags, the last one possibly partial (`bitmask_n_words(n_bits)`)
         integer(int32), dimension(n_words), intent(in) :: bitmask
             !! the mask
 
@@ -525,12 +530,13 @@ contains
     !> AUTHOR_FRANZ_ERIC_SILL
     !| The indices of the set flags, in ascending order. With `n_set` from
     !| [[f42_bit_masks_impl(module):bitmask_count(function)]] that is all of them; a smaller
-    !| `n_set` gives the first `n_set`, and a larger one fills the rest of `indices` with 0.
+    !| `n_set` gives the first `n_set`, and a larger one fills the rest of `indices` with 0. An
+    !| `n_set` of 0 collects nothing, and so does a negative one.
     pure subroutine bitmask_indices(n_words, n_set, bitmask, indices)
         integer(int32), intent(in) :: n_words
             !! number of words of the mask
         integer(int32), intent(in) :: n_set
-            !! number of indices to collect
+            !! number of indices to collect; 0 or less collects none
         integer(int32), dimension(n_words), intent(in) :: bitmask
             !! the mask
         integer(int32), dimension(n_set), intent(out) :: indices
@@ -542,7 +548,7 @@ contains
         do i_word = 1, n_words
             word = bitmask(i_word)
             do while (word /= 0_int32)
-                if (i_index == n_set) return
+                if (i_index >= n_set) return
                 position = trailing_zeros(word)
                 i_index = i_index + 1_int32
                 indices(i_index) = (i_word - 1_int32)*M_BIT_MASK_WORD_BITS + position + 1_int32
