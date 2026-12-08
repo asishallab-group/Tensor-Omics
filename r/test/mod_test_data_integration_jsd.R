@@ -500,10 +500,8 @@ test_calc_pmf <- function() {
   )
 }
 
-# test_gjct_permutation_test was removed here: gjct_permutation_test was replaced by a K-study,
-# consensus-based version (see tox_data_integration_js_comp_test) -- the old 2-study test that
-# lived in this file was removed rather than adapted, since the signature is unrelated. Its own
-# direct test coverage now lives in mod_test_data_integration_stats.R.
+# The old 2-study permutation test that lived in this file is gone; the significance test of the
+# JS-Comp-Test is the study-label Permutation-Test (run_js_comp_test_permutation).
 
 # an optional mask was compared with nothing, and a 1x1 one read past (#221 attack-shape F1);
 # adapted to this branch's signature: build_residual_histograms takes the range bounds and the

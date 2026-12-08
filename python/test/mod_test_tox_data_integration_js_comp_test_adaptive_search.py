@@ -58,7 +58,8 @@ def test_run_js_comp_test_adaptive_parameter_search():
                                                         max_n_points_candidate=capacity, min_residuals_per_bin=0,
                                                         min_neighbor_overlap=0.0, plateau_mode='plateau_both',
                                                         tau=0.1, mad_distance_factor=1.0, max_pooled_residuals=0,
-                                                        min_study_neighbors=1, random_seed=1)
+                                                        min_study_neighbors=1, random_seed=1, delta_abs_tolerance=0.001,
+                                                        divergence_mode='divergence_symmetric')
     assert isinstance(result, dict), f"expected a dict, got {type(result)}"
     for key in ("k_start", "k_step", "k_max", "n_points"):
         assert isinstance(result[key], (int, np.integer)), f"{key}: expected an int, got {type(result[key])}"
@@ -116,6 +117,11 @@ def test_run_js_comp_test_adaptive_parameter_search():
                                                                     max_n_points_candidate=capacity,
                                                                     bin_count_mode="nonsense"),
                  "expected an unknown bin_count_mode string to be rejected before Fortran")
+    assert_error(lambda: run_js_comp_test_adaptive_parameter_search(gene_means, residuals, n_bootstraps=10,
+                                                                    join_method='join_min',
+                                                                    max_n_points_candidate=capacity,
+                                                                    divergence_mode="nonsense"),
+                 "expected an unknown divergence_mode string to be rejected before Fortran")
 
 
 def main():

@@ -13,12 +13,19 @@ BIN_COUNT_MODES <- c("bin_count_occupancy", "bin_count_stone_equal", "bin_count_
                      "bin_count_stone_pooled")
 
 test_calc_js_comp_test_candidate_bounds <- function() {
-  # Cross-check against the already-verified candidate-grid collapse fixture: with
-  # max_n_genes_all_studies=8742 the grid's first (largest) n_points candidate is 374 (see
-  # test_generate_js_comp_test_candidates in the Fortran suite), and `max_n_points_candidate` is
-  # documented as being exactly that value.
+  # The bounds of the grid of the Fortran candidate-grid tests (8742 genes): the first
+  # n_points 374 and floor(8742/(0.25*200)) = 174 neighbors at the floor; with
+  # grid_min_points = 300 the neighbor bound is 116, with grid_points_factor = 8 the first
+  # n_points is ceiling(8*sqrt(8742)) = 748.
   bounds <- calc_js_comp_test_candidate_bounds(8742L)
   assert_equal_int(as.integer(bounds$max_n_points_candidate), 374L, "expected max_n_points_candidate=374")
+  assert_equal_int(as.integer(bounds$max_n_neighbors_candidate), 174L, "expected max_n_neighbors_candidate=174")
+
+  floor_300 <- calc_js_comp_test_candidate_bounds(8742L, grid_min_points = 300L)
+  assert_equal_int(as.integer(c(floor_300$max_n_points_candidate, floor_300$max_n_neighbors_candidate)),
+                   c(374L, 116L), "grid_min_points = 300")
+  factor_8 <- calc_js_comp_test_candidate_bounds(8742L, grid_points_factor = 8.0)
+  assert_equal_int(as.integer(factor_8$max_n_points_candidate), 748L, "grid_points_factor = 8")
 
   assert_error(calc_js_comp_test_candidate_bounds(0L),
                "expected ERR_INVALID_INPUT for max_n_genes_all_studies=0", ERR_INVALID_INPUT)
@@ -40,7 +47,9 @@ test_run_js_comp_test_parameter_search <- function() {
 
   # ============================================================
   # Test 1 -- no candidate ever plateaus (min_residuals_per_bin impossibly high): falls back to
-  # the FIRST (finest-resolution) candidate, (n_points, n_neighbors)=(300, 26), and resets
+  # the FIRST (finest-resolution) candidate, (n_points, n_neighbors)=(200, 40): the default grid of
+  # 2000 genes is that single candidate (ceiling(4*sqrt(2000)) = 179 clamped up to the floor 200,
+  # floor(2000/(0.25*200)) = 40), and resets
   # best_candidate_pair_confidence_interval to -1.0 throughout
   # (test_param_search_no_plateau_falls_back_to_finest).
   # ============================================================
@@ -52,15 +61,16 @@ test_run_js_comp_test_parameter_search <- function() {
                                                min_residuals_per_bin = 1000000L,
                                                random_seed = 1L)
 
-  assert_equal_int(as.integer(result$n_points), 300L, "expected n_points=300")
-  assert_equal_int(as.integer(result$n_neighbors), 26L, "expected n_neighbors=26")
+  assert_equal_int(as.integer(result$n_points), 200L, "expected n_points=200")
+  assert_equal_int(as.integer(result$n_neighbors), 40L, "expected n_neighbors=40")
   assert_false(result$plateau_established, "no candidate ever plateaus here")
   assert_equal_numeric(result$best_candidate_pair_confidence_interval[, 1], c(-1.0, -1.0), TOL, "study 1 CI reset")
   assert_equal_numeric(result$best_candidate_pair_confidence_interval[, 2], c(-1.0, -1.0), TOL, "study 2 CI reset")
 
   # ============================================================
   # Test 2 -- the GAMMA-decay grid collapses to exactly ONE candidate at
-  # max_n_genes_all_studies=100 ((n_points, n_neighbors)=(300, 1)); with both admissibility
+  # max_n_genes_all_studies=100 ((n_points, n_neighbors)=(200, 2): the floor 200 and
+  # floor(100/(0.25*200)) = 2); with both admissibility
   # gates relaxed, the sole candidate is returned regardless of plateau, and the bootstrap
   # actually runs (test_param_search_single_candidate_bypasses_plateau).
   # ============================================================
@@ -82,8 +92,8 @@ test_run_js_comp_test_parameter_search <- function() {
                                                 min_residuals_per_bin = 0L, min_neighbor_overlap = 0.0,
                                                 random_seed = 1L)
 
-  assert_equal_int(as.integer(result2$n_points), 300L, "expected n_points=300")
-  assert_equal_int(as.integer(result2$n_neighbors), 1L, "expected n_neighbors=1")
+  assert_equal_int(as.integer(result2$n_points), 200L, "expected n_points=200")
+  assert_equal_int(as.integer(result2$n_neighbors), 2L, "expected n_neighbors=2")
   assert_true(result2$plateau_established, "the single-candidate bypass counts as established")
   ci <- result2$best_candidate_pair_confidence_interval
   assert_true(ci[1, 1] >= 0.0 && ci[2, 1] <= 1.0,
@@ -128,7 +138,7 @@ test_run_js_comp_test_parameter_search <- function() {
   # Test 4 -- callability/shape coverage for the Issue #187 per-point outputs added by this
   # signature change: n_bins_per_point (replacing the old scalar n_bins) and the 8 new trace_*
   # diagnostics from determine_bin_count_occupancy. Numerical correctness of the occupancy search
-  # itself is Fortran-only (test/mod_test_tox_data_integration_js_comp_test_fixed_k_search/'s
+  # itself is Fortran-only (mod_test_data_integration_js_comp_test.F90's
   # test_param_search_occupancy_failure_rejects_candidate/
   # test_param_search_different_neighborhoods_different_m_j/
   # test_param_search_final_n_bins_matches_selected_trace_column).
@@ -160,7 +170,7 @@ test_run_js_comp_test_parameter_search <- function() {
     assert_true(all(dim(result2[[key]]) == dim(result2$trace_selected_n_bins)),
                 paste0(key, " shape mismatch"))
   }
-  # n_points=300 leading entries of n_bins_per_point must match the sole admissible candidate's
+  # The n_points leading entries of n_bins_per_point must match the sole admissible candidate's
   # own trace_selected_n_bins column (test_param_search_final_n_bins_matches_selected_trace_column
   # is the Fortran suite's rigorous version of this same wiring check).
   n_points_2 <- result2$n_points
@@ -197,12 +207,102 @@ test_run_js_comp_test_parameter_search <- function() {
                                                  max_n_neighbors_candidate = bounds_2$max_n_neighbors_candidate,
                                                  bin_count_mode = "nonsense"),
                "expected an unknown bin_count_mode string to be rejected before Fortran")
+
+  # ============================================================
+  # Test 6 -- neighborhood_size_mode: every mode string is accepted (type/shape only; the Fortran
+  # suite's test_param_search_neighborhood_size_mode checks the grid it walks).
+  # ============================================================
+  for (mode in c("neighborhood_size_large", "neighborhood_size_small")) {
+    result_size <- run_js_comp_test_parameter_search(gene_means, residuals, n_bootstraps = 10L, join_method = "join_min",
+                                                     max_n_points_candidate = bounds$max_n_points_candidate,
+                                                     max_n_neighbors_candidate = bounds$max_n_neighbors_candidate,
+                                                     min_residuals_per_bin = 1000000L, random_seed = 1L,
+                                                     neighborhood_size_mode = mode)
+    assert_true(result_size$n_points >= 1L, paste(mode, "n_points"))
+    assert_true(result_size$n_neighbors >= 1L, paste(mode, "n_neighbors"))
+    assert_equal_int(length(result_size$n_bins_per_point), bounds$max_n_points_candidate, paste(mode, "length"))
+  }
+  assert_error(run_js_comp_test_parameter_search(gene_means, residuals, n_bootstraps = 10L, join_method = "join_min",
+                                                 max_n_points_candidate = bounds$max_n_points_candidate,
+                                                 max_n_neighbors_candidate = bounds$max_n_neighbors_candidate,
+                                                 neighborhood_size_mode = "nonsense"),
+               "expected an unknown neighborhood_size_mode string to be rejected before Fortran")
+
+  # ============================================================
+  # Test 7 -- delta_abs_tolerance is accepted (call + shape; test_param_search_delta_abs_tolerance
+  # is the Fortran check), a negative one rejected. Reuses Test 2's single-candidate setup.
+  # ============================================================
+  result_tol <- run_js_comp_test_parameter_search(gene_means_2, residuals_2, n_bootstraps = 5L, join_method = "join_min",
+                                                  max_n_points_candidate = bounds_2$max_n_points_candidate,
+                                                  max_n_neighbors_candidate = bounds_2$max_n_neighbors_candidate,
+                                                  min_residuals_per_bin = 0L, min_neighbor_overlap = 0.0,
+                                                  random_seed = 1L, delta_abs_tolerance = 0.001)
+  assert_true(result_tol$n_points >= 1L && result_tol$n_neighbors >= 1L, "tolerance: a candidate")
+  assert_equal_int(dim(result_tol$trace_delta), c(2L, 1L), "tolerance: trace_delta shape")
+  assert_error(run_js_comp_test_parameter_search(gene_means_2, residuals_2, n_bootstraps = 5L, join_method = "join_min",
+                                                 max_n_points_candidate = bounds_2$max_n_points_candidate,
+                                                 max_n_neighbors_candidate = bounds_2$max_n_neighbors_candidate,
+                                                 delta_abs_tolerance = -0.1),
+               "expected a negative delta_abs_tolerance to be rejected", ERR_INVALID_INPUT)
+
+  # ============================================================
+  # Test 8 -- divergence_mode: both strings accepted (call + shape; the values are the Fortran
+  # suite's job), an unknown one rejected before Fortran. Reuses Test 2's setup.
+  # ============================================================
+  for (mode in c("divergence_symmetric", "divergence_pairwise_k2")) {
+    result_div <- run_js_comp_test_parameter_search(gene_means_2, residuals_2, n_bootstraps = 5L,
+                                                    join_method = "join_min",
+                                                    max_n_points_candidate = bounds_2$max_n_points_candidate,
+                                                    max_n_neighbors_candidate = bounds_2$max_n_neighbors_candidate,
+                                                    min_residuals_per_bin = 0L, min_neighbor_overlap = 0.0,
+                                                    random_seed = 1L, divergence_mode = mode)
+    assert_equal_int(dim(result_div$best_candidate_pair_confidence_interval), c(2L, 2L), paste(mode, "CI shape"))
+    assert_equal_int(dim(result_div$trace_global_js_divergence), c(2L, 1L), paste(mode, "trace shape"))
+  }
+  assert_error(run_js_comp_test_parameter_search(gene_means_2, residuals_2, n_bootstraps = 5L, join_method = "join_min",
+                                                 max_n_points_candidate = bounds_2$max_n_points_candidate,
+                                                 max_n_neighbors_candidate = bounds_2$max_n_neighbors_candidate,
+                                                 divergence_mode = "no_such_mode"),
+               "expected an unknown divergence_mode to be rejected before Fortran")
+
+  # ============================================================
+  # Test 9 -- grid_points_factor and grid_min_points: factor 6.7 and floor 240 give the 2000-gene
+  # grid (300, 26), (240, 33); no candidate is admissible, so the first is returned. Capacities
+  # sized for the default grid are too small for it: invalid input naming no argument.
+  # ============================================================
+  bounds_grid <- calc_js_comp_test_candidate_bounds(max_n_genes_all_studies, grid_points_factor = 6.7,
+                                                    grid_min_points = 240L)
+  assert_equal_int(as.integer(c(bounds_grid$max_n_points_candidate, bounds_grid$max_n_neighbors_candidate)),
+                   c(300L, 33L), "grid options: bounds")
+  result_grid <- run_js_comp_test_parameter_search(gene_means, residuals, n_bootstraps = 10L, join_method = "join_min",
+                                                   max_n_points_candidate = bounds_grid$max_n_points_candidate,
+                                                   max_n_neighbors_candidate = bounds_grid$max_n_neighbors_candidate,
+                                                   min_residuals_per_bin = 1000000L, random_seed = 1L,
+                                                   grid_points_factor = 6.7, grid_min_points = 240L)
+  assert_equal_int(as.integer(c(result_grid$n_points, result_grid$n_neighbors)), c(300L, 26L),
+                   "grid options: the first candidate")
+  undersized <- function() {
+    run_js_comp_test_parameter_search(gene_means, residuals, n_bootstraps = 10L, join_method = "join_min",
+                                      max_n_points_candidate = bounds$max_n_points_candidate,
+                                      max_n_neighbors_candidate = bounds$max_n_neighbors_candidate,
+                                      min_residuals_per_bin = 1000000L, random_seed = 1L,
+                                      grid_points_factor = 6.7, grid_min_points = 240L)
+  }
+  assert_error(undersized(), "expected ERR_INVALID_INPUT for capacities below the optioned grid", ERR_INVALID_INPUT)
+  err <- tryCatch({ undersized(); NULL }, error = function(e) e)
+  assert_true(identical(err$argument, "max_n_points_candidate"), "expected the points capacity named")
+  assert_error(run_js_comp_test_parameter_search(gene_means, residuals, n_bootstraps = 10L, join_method = "join_min",
+                                                 max_n_points_candidate = bounds$max_n_points_candidate,
+                                                 max_n_neighbors_candidate = bounds$max_n_neighbors_candidate,
+                                                 grid_points_factor = -1.0),
+               "expected ERR_INVALID_INPUT for a negative grid_points_factor", ERR_INVALID_INPUT)
 }
 
 test_run_js_comp_test_parameter_search_rejects_undersized_bounds <- function() {
   # A max_n_points_candidate or max_n_neighbors_candidate one below what
-  # calc_js_comp_test_candidate_bounds returns for the gene count (299 and 3 for 300 genes) is
-  # rejected with invalid input instead of being written past
+  # calc_js_comp_test_candidate_bounds returns for the gene count (199 and 5 for 300 genes: the
+  # default grid is the single candidate (200, 6)) is rejected with invalid input, checked by the
+  # search against the grid options, instead of being written past
   # (test_param_search_rejects_undersized_max_n_points_candidate and
   # test_param_search_rejects_undersized_max_n_neighbors_candidate).
   n_genes <- 300L

@@ -370,7 +370,7 @@ def test_integration():
 def test_gather_pooled_neighborhood_residuals():
     # Call-ability and return type/shape only, per this project's testing philosophy
     # (Fortran_Coding_Guides.pdf Sec 17.1) -- numerical correctness is the Fortran suite's job
-    # (mod_test_data_integration.F90's own test_gather_pooled_residuals_* tests).
+    # (mod_test_data_integration_js_comp_test.F90's own test_gather_pooled_residuals_* tests).
     # max_n_reps_all_studies/max_n_genes_all_studies/n_neighbors/n_studies must all auto-derive
     # from residuals'/neighborhood_indices_point's own shapes, per calc_work_arr_paralog_subsets_size's
     # precedent -- not asked of the caller.

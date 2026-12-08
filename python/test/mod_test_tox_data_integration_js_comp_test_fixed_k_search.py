@@ -13,7 +13,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 
 from test_helpers import run_all_tests, assert_error
 from tensor_omics import (
-    calc_js_comp_test_candidate_bounds, run_js_comp_test_parameter_search,
+    ToxError, calc_js_comp_test_candidate_bounds, run_js_comp_test_parameter_search,
 )
 from tensor_omics.error_handling import (
     ERR_INVALID_INPUT,
@@ -26,13 +26,21 @@ BIN_COUNT_MODES = ("bin_count_occupancy", "bin_count_stone_equal", "bin_count_st
 
 
 def test_calc_js_comp_test_candidate_bounds():
-    # Cross-check against the already-verified candidate-grid collapse fixture: with
-    # max_n_genes_all_studies=8742 the grid's first (largest) n_points candidate is 374
-    # (see test_generate_js_comp_test_candidates in the Fortran suite), and `max_n_points_candidate`
-    # is documented as being exactly that value.
+    # The bounds of the grid of the Fortran candidate-grid tests (8742 genes): the first
+    # n_points 374, and floor(8742/(0.25*200)) = 174 neighbors at the floor; with
+    # grid_min_points=300 the neighbor bound is floor(8742/(0.25*300)) = 116, and with
+    # grid_points_factor=8 the first n_points is ceil(8*sqrt(8742)) = 748.
     bounds = calc_js_comp_test_candidate_bounds(8742)
     assert bounds["max_n_points_candidate"] == 374, \
         f"expected max_n_points_candidate=374, got {bounds['max_n_points_candidate']}"
+    assert bounds["max_n_neighbors_candidate"] == 174, \
+        f"expected max_n_neighbors_candidate=174, got {bounds['max_n_neighbors_candidate']}"
+
+    floor_300 = calc_js_comp_test_candidate_bounds(8742, grid_min_points=300)
+    assert (floor_300["max_n_points_candidate"], floor_300["max_n_neighbors_candidate"]) == (374, 116), \
+        f"grid_min_points=300: got {floor_300}"
+    factor_8 = calc_js_comp_test_candidate_bounds(8742, grid_points_factor=8.0)
+    assert factor_8["max_n_points_candidate"] == 748, f"grid_points_factor=8: got {factor_8}"
 
     assert_error(lambda: calc_js_comp_test_candidate_bounds(0),
                  "expected ERR_INVALID_INPUT for max_n_genes_all_studies=0", ERR_INVALID_INPUT)
@@ -53,8 +61,9 @@ def test_run_js_comp_test_parameter_search():
     # Test 1 -- no candidate ever plateaus (min_residuals_per_bin impossibly high), so the
     # search falls back to the FIRST (finest-resolution) candidate and resets
     # best_candidate_pair_confidence_interval to -1.0 throughout
-    # (test_param_search_no_plateau_falls_back_to_finest). Both n_points=300 and n_neighbors=26
-    # are derived purely from the GAMMA-decay constants and max_n_genes_all_studies=2000.
+    # (test_param_search_no_plateau_falls_back_to_finest). With max_n_genes_all_studies=2000 the
+    # default grid is the single candidate (200, 40): ceil(4*sqrt(2000)) = 179 is clamped up to the
+    # floor 200, and floor(2000/(0.25*200)) = 40.
     # ============================================================
     bounds = calc_js_comp_test_candidate_bounds(max_n_genes_all_studies)
     result = run_js_comp_test_parameter_search(gene_means, residuals, n_bootstraps=10,
@@ -64,8 +73,8 @@ def test_run_js_comp_test_parameter_search():
                                                 min_residuals_per_bin=1000000,
                                                 random_seed=1)
 
-    assert result["n_points"] == 300, f"expected n_points=300, got {result['n_points']}"
-    assert result["n_neighbors"] == 26, f"expected n_neighbors=26, got {result['n_neighbors']}"
+    assert result["n_points"] == 200, f"expected n_points=200, got {result['n_points']}"
+    assert result["n_neighbors"] == 40, f"expected n_neighbors=40, got {result['n_neighbors']}"
     assert result["plateau_established"] == False, "no candidate ever plateaus here"
     np.testing.assert_array_almost_equal(result["best_candidate_pair_confidence_interval"][:, 0], [-1.0, -1.0],
                                           decimal=12)
@@ -74,7 +83,8 @@ def test_run_js_comp_test_parameter_search():
 
     # ============================================================
     # Test 2 -- the GAMMA-decay grid collapses to exactly ONE candidate at
-    # max_n_genes_all_studies=100 ((n_points, n_neighbors)=(300, 1)); with both admissibility
+    # max_n_genes_all_studies=100 ((n_points, n_neighbors)=(200, 2): the floor 200 and
+    # floor(100/(0.25*200)) = 2); with both admissibility
     # gates relaxed to their most permissive settings the sole candidate is returned regardless
     # of plateau, and the bootstrap actually runs, giving a real (not -1.0) confidence interval
     # (test_param_search_single_candidate_bypasses_plateau).
@@ -94,8 +104,8 @@ def test_run_js_comp_test_parameter_search():
                                                  min_residuals_per_bin=0, min_neighbor_overlap=0.0,
                                                  random_seed=1)
 
-    assert result2["n_points"] == 300, f"expected n_points=300, got {result2['n_points']}"
-    assert result2["n_neighbors"] == 1, f"expected n_neighbors=1, got {result2['n_neighbors']}"
+    assert result2["n_points"] == 200, f"expected n_points=200, got {result2['n_points']}"
+    assert result2["n_neighbors"] == 2, f"expected n_neighbors=2, got {result2['n_neighbors']}"
     assert result2["plateau_established"] == True, "the single-candidate bypass counts as established"
     ci = result2["best_candidate_pair_confidence_interval"]
     assert ci[0, 0] >= 0.0 and ci[1, 0] <= 1.0, \
@@ -143,7 +153,7 @@ def test_run_js_comp_test_parameter_search():
     # Test 4 -- callability/shape coverage for the Issue #187 per-point outputs added by this
     # signature change: n_bins_per_point (replacing the old scalar n_bins) and the 8 new
     # trace_* diagnostics from determine_bin_count_occupancy. Numerical correctness of the
-    # occupancy search itself is Fortran-only (test/mod_test_tox_data_integration_js_comp_test_fixed_k_search/'s
+    # occupancy search itself is Fortran-only (mod_test_data_integration_js_comp_test.F90's
     # test_param_search_occupancy_failure_rejects_candidate/
     # test_param_search_different_neighborhoods_different_m_j/
     # test_param_search_final_n_bins_matches_selected_trace_column).
@@ -171,7 +181,7 @@ def test_run_js_comp_test_parameter_search():
     assert result2["trace_shared_residual_range_low"].dtype == np.float64
     assert result2["trace_shared_residual_range_low"].shape == result2["trace_selected_n_bins"].shape
     assert result2["trace_shared_residual_range_high"].shape == result2["trace_selected_n_bins"].shape
-    # n_points=300 leading entries of n_bins_per_point must match the sole admissible candidate's
+    # The n_points leading entries of n_bins_per_point must match the sole admissible candidate's
     # own trace_selected_n_bins column (test_param_search_final_n_bins_matches_selected_trace_column
     # is the Fortran suite's rigorous version of this same wiring check).
     n_points_2 = result2["n_points"]
@@ -208,11 +218,109 @@ def test_run_js_comp_test_parameter_search():
                                                            bin_count_mode="nonsense"),
                  "expected an unknown bin_count_mode string to be rejected before Fortran")
 
+    # ============================================================
+    # Test 6 -- neighborhood_size_mode: every mode string is accepted (type/shape only; the
+    # Fortran suite's test_param_search_neighborhood_size_mode checks the grid it walks).
+    # ============================================================
+    for mode in ("neighborhood_size_large", "neighborhood_size_small"):
+        result_size = run_js_comp_test_parameter_search(gene_means, residuals, n_bootstraps=10, join_method='join_min',
+                                                        max_n_points_candidate=bounds["max_n_points_candidate"],
+                                                        max_n_neighbors_candidate=bounds["max_n_neighbors_candidate"],
+                                                        min_residuals_per_bin=1000000, random_seed=1,
+                                                        neighborhood_size_mode=mode)
+        assert int(result_size["n_points"]) >= 1, f"{mode}: n_points"
+        assert int(result_size["n_neighbors"]) >= 1, f"{mode}: n_neighbors"
+        assert result_size["n_bins_per_point"].shape == (bounds["max_n_points_candidate"],), f"{mode}: shape"
+    assert_error(lambda: run_js_comp_test_parameter_search(gene_means, residuals, n_bootstraps=10, join_method='join_min',
+                                                           max_n_points_candidate=bounds["max_n_points_candidate"],
+                                                           max_n_neighbors_candidate=bounds["max_n_neighbors_candidate"],
+                                                           neighborhood_size_mode="nonsense"),
+                 "expected an unknown neighborhood_size_mode string to be rejected before Fortran")
+
+    # ============================================================
+    # Test 7 -- delta_abs_tolerance is accepted (call + shape; test_param_search_delta_abs_tolerance
+    # is the Fortran check), a negative one rejected. Reuses Test 2's single-candidate setup.
+    # ============================================================
+    result_tol = run_js_comp_test_parameter_search(gene_means_2, residuals_2, n_bootstraps=5, join_method='join_min',
+                                                   max_n_points_candidate=bounds_2["max_n_points_candidate"],
+                                                   max_n_neighbors_candidate=bounds_2["max_n_neighbors_candidate"],
+                                                   min_residuals_per_bin=0, min_neighbor_overlap=0.0, random_seed=1,
+                                                   delta_abs_tolerance=0.001)
+    assert int(result_tol["n_points"]) >= 1 and int(result_tol["n_neighbors"]) >= 1, "tolerance: a candidate"
+    assert result_tol["trace_delta"].shape == (2, 1), f"tolerance: trace_delta shape {result_tol['trace_delta'].shape}"
+    assert_error(lambda: run_js_comp_test_parameter_search(gene_means_2, residuals_2, n_bootstraps=5,
+                                                           join_method='join_min',
+                                                           max_n_points_candidate=bounds_2["max_n_points_candidate"],
+                                                           max_n_neighbors_candidate=bounds_2["max_n_neighbors_candidate"],
+                                                           delta_abs_tolerance=-0.1),
+                 "expected a negative delta_abs_tolerance to be rejected", ERR_INVALID_INPUT)
+
+    # ============================================================
+    # Test 8 -- divergence_mode: both mode strings are accepted (call + shape; the values are the
+    # Fortran suite's job), an unknown one rejected before Fortran. Reuses Test 2's setup.
+    # ============================================================
+    for mode in ("divergence_symmetric", "divergence_pairwise_k2"):
+        result_div = run_js_comp_test_parameter_search(gene_means_2, residuals_2, n_bootstraps=5, join_method='join_min',
+                                                       max_n_points_candidate=bounds_2["max_n_points_candidate"],
+                                                       max_n_neighbors_candidate=bounds_2["max_n_neighbors_candidate"],
+                                                       min_residuals_per_bin=0, min_neighbor_overlap=0.0, random_seed=1,
+                                                       divergence_mode=mode)
+        ci_div = result_div["best_candidate_pair_confidence_interval"]
+        assert ci_div.dtype == np.float64 and ci_div.shape == (2, 2), f"{mode}: CI shape {ci_div.shape}"
+        assert result_div["trace_global_js_divergence"].shape == (2, 1), f"{mode}: trace shape"
+    assert_error(lambda: run_js_comp_test_parameter_search(gene_means_2, residuals_2, n_bootstraps=5,
+                                                           join_method='join_min',
+                                                           max_n_points_candidate=bounds_2["max_n_points_candidate"],
+                                                           max_n_neighbors_candidate=bounds_2["max_n_neighbors_candidate"],
+                                                           divergence_mode='no_such_mode'),
+                 "expected an unknown divergence_mode to be rejected before Fortran")
+
+    # ============================================================
+    # Test 9 -- grid_points_factor and grid_min_points: with factor 6.7 and floor 240 the
+    # 2000-gene grid is (300, 26), (240, 33) (ceil(6.7*sqrt(2000)) = 300, 0.8*300 = 240 = the
+    # floor); no candidate is admissible here, so the search returns the first one. Capacities
+    # sized for the default grid (200, 40) are too small for it and are rejected with invalid
+    # input naming no argument (the search checks them against the options).
+    # ============================================================
+    bounds_grid = calc_js_comp_test_candidate_bounds(max_n_genes_all_studies, grid_points_factor=6.7,
+                                                     grid_min_points=240)
+    assert (bounds_grid["max_n_points_candidate"], bounds_grid["max_n_neighbors_candidate"]) == (300, 33), \
+        f"grid options: bounds {bounds_grid}"
+    result_grid = run_js_comp_test_parameter_search(gene_means, residuals, n_bootstraps=10, join_method='join_min',
+                                                    max_n_points_candidate=bounds_grid["max_n_points_candidate"],
+                                                    max_n_neighbors_candidate=bounds_grid["max_n_neighbors_candidate"],
+                                                    min_residuals_per_bin=1000000, random_seed=1,
+                                                    grid_points_factor=6.7, grid_min_points=240)
+    assert (result_grid["n_points"], result_grid["n_neighbors"]) == (300, 26), \
+        f"grid options: expected the first candidate (300, 26), got {result_grid['n_points']}, {result_grid['n_neighbors']}"
+    assert result_grid["n_bins_per_point"].shape == (300,), "grid options: n_bins_per_point shape"
+
+    def undersized_for_options():
+        run_js_comp_test_parameter_search(gene_means, residuals, n_bootstraps=10, join_method='join_min',
+                                          max_n_points_candidate=bounds["max_n_points_candidate"],
+                                          max_n_neighbors_candidate=bounds["max_n_neighbors_candidate"],
+                                          min_residuals_per_bin=1000000, random_seed=1,
+                                          grid_points_factor=6.7, grid_min_points=240)
+
+    assert_error(undersized_for_options, "expected ERR_INVALID_INPUT for capacities below the optioned grid",
+                 ERR_INVALID_INPUT)
+    try:
+        undersized_for_options()
+    except ToxError as error:
+        assert error.argument == "max_n_points_candidate", f"expected the points capacity named, got {error.argument!r}"
+    assert_error(lambda: run_js_comp_test_parameter_search(gene_means, residuals, n_bootstraps=10,
+                                                           join_method='join_min',
+                                                           max_n_points_candidate=bounds["max_n_points_candidate"],
+                                                           max_n_neighbors_candidate=bounds["max_n_neighbors_candidate"],
+                                                           grid_points_factor=-1.0),
+                 "expected ERR_INVALID_INPUT for a negative grid_points_factor", ERR_INVALID_INPUT)
+
 
 def test_run_js_comp_test_parameter_search_rejects_undersized_bounds():
     # A max_n_points_candidate or max_n_neighbors_candidate one below what
-    # calc_js_comp_test_candidate_bounds returns for the gene count (299 and 3 for 300 genes) is
-    # rejected with invalid input instead of being written past
+    # calc_js_comp_test_candidate_bounds returns for the gene count (199 and 5 for 300 genes: the
+    # default grid is the single candidate (200, 6)) is rejected with invalid input, checked by the
+    # search against the grid options, instead of being written past
     # (test_param_search_rejects_undersized_max_n_points_candidate and
     # test_param_search_rejects_undersized_max_n_neighbors_candidate).
     n_genes, n_reps, n_studies = 300, 3, 2

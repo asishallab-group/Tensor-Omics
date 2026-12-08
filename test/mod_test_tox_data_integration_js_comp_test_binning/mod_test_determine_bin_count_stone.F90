@@ -28,7 +28,7 @@ contains
     function get_all_tests_determine_bin_count_stone() result(all_tests)
         type(test_case), allocatable :: all_tests(:)
 
-        allocate (all_tests(20))
+        allocate (all_tests(21))
         all_tests(1) = test_case("test_stone_theorem2_hand_computed_per_mode", &
                                   test_stone_theorem2_hand_computed_per_mode)
         all_tests(2) = test_case("test_stone_matches_brute_force_leave_one_out", &
@@ -52,13 +52,15 @@ contains
         all_tests(15) = test_case("test_stone_m_max_at_max_n_bins", test_stone_m_max_at_max_n_bins)
         all_tests(16) = test_case("test_group_sorted_perm_matches_sort_per_block", &
                                   test_group_sorted_perm_matches_sort_per_block)
-        all_tests(17) = test_case("test_run_js_comp_test_stone_matches_standalone", &
+        all_tests(17) = test_case("test_run_js_comp_test_bin_count_mode_default_is_stone_equal", &
+                                  test_run_js_comp_test_bin_count_mode_default_is_stone_equal)
+        all_tests(18) = test_case("test_run_js_comp_test_stone_matches_standalone", &
                                   test_run_js_comp_test_stone_matches_standalone)
-        all_tests(18) = test_case("test_run_js_comp_test_stone_ignores_gamma", &
+        all_tests(19) = test_case("test_run_js_comp_test_stone_ignores_gamma", &
                                   test_run_js_comp_test_stone_ignores_gamma)
-        all_tests(19) = test_case("test_stone_matches_brute_force_with_outside_values", &
+        all_tests(20) = test_case("test_stone_matches_brute_force_with_outside_values", &
                                   test_stone_matches_brute_force_with_outside_values)
-        all_tests(20) = test_case("test_stone_rejects_reversed_residual_range_quantiles", &
+        all_tests(21) = test_case("test_stone_rejects_reversed_residual_range_quantiles", &
                                   test_stone_rejects_reversed_residual_range_quantiles)
     end function get_all_tests_determine_bin_count_stone
 
@@ -608,6 +610,46 @@ contains
         end do
     end subroutine test_group_sorted_perm_matches_sort_per_block
 
+    !> run_js_comp_test with `bin_count_mode` omitted and with MODE_BIN_COUNT_STONE_EQUAL passed
+    !| explicitly gives identical outputs, exactly (golden fixture, floor 3) -- and not the
+    !| occupancy search's golden bin counts 6/5/3, so a default that fell back to occupancy fails.
+    subroutine test_run_js_comp_test_bin_count_mode_default_is_stone_equal()
+        character(len=*), parameter :: name = "test_run_js_comp_test_bin_count_mode_default_is_stone_equal: "
+        integer(int32) :: idx_a(4, 3, 3), idx_b(4, 3, 3), bins_a(3), bins_b(3), pooled_a(3), pooled_b(3)
+        integer(int32) :: min_a(3), min_b(3), max_a(3), max_b(3), st_a(3), st_b(3), fd_a(3), fd_b(3)
+        integer(int32) :: counts_a(3, MAX_N_BINS, 3), counts_b(3, MAX_N_BINS, 3), ierr_a, ierr_b
+        logical(c_bool) :: failed_a(3), failed_b(3)
+        real(real64) :: low_a(3), low_b(3), high_a(3), high_b(3), mean_a(3), mean_b(3)
+        real(real64) :: pmfs_a(3, MAX_N_BINS, 3), pmfs_b(3, MAX_N_BINS, 3), js_a(3, 3), js_b(3, 3), w_a(3, 3), w_b(3, 3)
+        real(real64) :: g_a(3), g_b(3)
+
+        call run_golden_with_mode(idx_a, bins_a, failed_a, low_a, high_a, pooled_a, min_a, mean_a, max_a, st_a, fd_a, &
+                                  pmfs_a, counts_a, js_a, w_a, g_a, ierr_a, 3_int32)
+        call run_golden_with_mode(idx_b, bins_b, failed_b, low_b, high_b, pooled_b, min_b, mean_b, max_b, st_b, fd_b, &
+                                  pmfs_b, counts_b, js_b, w_b, g_b, ierr_b, 3_int32, &
+                                  bin_count_mode=MODE_BIN_COUNT_STONE_EQUAL)
+        call assert_equal_int(get_err_code(ierr_a), ERR_OK, name//"omitted: ierr")
+        call assert_equal_int(get_err_code(ierr_b), ERR_OK, name//"explicit: ierr")
+        call assert_true(logical(any(bins_a /= [6, 5, 3]), kind=c_bool), &
+                         name//"omitted: not the occupancy search's golden bin counts")
+        call assert_equal_array_int(bins_b, bins_a, 3_int32, name//"n_bins_per_point")
+        call assert_equal_array_logical(failed_b, failed_a, 3_int32, name//"occupancy_failed")
+        call assert_equal_array_real(low_b, low_a, 3_int32, 0.0_real64, name//"R_low")
+        call assert_equal_array_real(high_b, high_a, 3_int32, 0.0_real64, name//"R_high")
+        call assert_equal_array_int(pooled_b, pooled_a, 3_int32, name//"n_pooled_residuals")
+        call assert_equal_array_int(min_b, min_a, 3_int32, name//"min occupancy")
+        call assert_equal_array_real(mean_b, mean_a, 3_int32, 0.0_real64, name//"mean occupancy")
+        call assert_equal_array_int(max_b, max_a, 3_int32, name//"max occupancy")
+        call assert_equal_array_int(st_b, st_a, 3_int32, name//"Sturges")
+        call assert_equal_array_int(fd_b, fd_a, 3_int32, name//"Freedman-Diaconis")
+        ! Rows past the widest bin count are never written, so only rows 1:6 are compared.
+        call assert_equal_array_int([counts_b(:, 1:6, :)], [counts_a(:, 1:6, :)], 6_int32*9_int32, name//"counts")
+        call assert_equal_array_real([pmfs_b(:, 1:6, :)], [pmfs_a(:, 1:6, :)], 6_int32*9_int32, 0.0_real64, name//"pmfs")
+        call assert_equal_array_real(js_b, js_a, 9_int32, 0.0_real64, name//"js_divergences")
+        call assert_equal_array_real(w_b, w_a, 9_int32, 0.0_real64, name//"weights")
+        call assert_equal_array_real(g_b, g_a, 3_int32, 0.0_real64, name//"global_js_divergence")
+    end subroutine test_run_js_comp_test_bin_count_mode_default_is_stone_equal
+
     !> run_js_comp_test in every Stone mode: each point's bin count, failure flag, range and
     !| occupancy diagnostics equal determine_bin_count_stone on that point's pool, for the floors
     !| 0, 3, 5 and 50 (golden fixture, m in [2, 12]). The floor binds through the entry point: with
@@ -623,7 +665,7 @@ contains
             counts(3, MAX_N_BINS, 3)
         integer(int32) :: ierr, i_mode, i_floor, i_point, bins_floor0(3)
         logical(c_bool) :: failed(3)
-        real(real64) :: low(3), high(3), mean_occ(3), pmfs(3, MAX_N_BINS, 3), js(3, 3), w(3, 3), g(3), p(3), po(3)
+        real(real64) :: low(3), high(3), mean_occ(3), pmfs(3, MAX_N_BINS, 3), js(3, 3), w(3, 3), g(3)
         real(real64) :: gene_means(10, 3), residuals(4, 10, 3), x_star(3)
         integer(int32) :: gene_means_perms(10, 3)
         type(stone_outputs) :: ref
@@ -634,7 +676,7 @@ contains
             do i_floor = 1, 4
                 write (case_text, '(a,i0,a,i0,a)') "mode ", modes(i_mode), ", floor ", floors(i_floor), ": "
                 call run_golden_with_mode(idx, bins, failed, low, high, pooled, min_occ, mean_occ, max_occ, st, fd, &
-                                          pmfs, counts, js, w, g, p, po, ierr, floors(i_floor), 0_int32, &
+                                          pmfs, counts, js, w, g, ierr, floors(i_floor), &
                                           bin_count_mode=modes(i_mode))
                 call assert_equal_int(get_err_code(ierr), ERR_OK, name//trim(case_text)//"ierr")
                 do i_point = 1, 3
@@ -660,13 +702,13 @@ contains
                              name//"a Stone pick differs from the occupancy search")
         end do
         call run_golden_with_mode(idx, bins, failed, low, high, pooled, min_occ, mean_occ, max_occ, st, fd, &
-                                  pmfs, counts, js, w, g, p, po, ierr, 0_int32, 0_int32, &
+                                  pmfs, counts, js, w, g, ierr, 0_int32, &
                                   bin_count_mode=MODE_BIN_COUNT_STONE_EQUAL)
         call assert_equal_array_int(bins, [5, 4, 2], 3_int32, name//"equal weights, floor 0: 5/4/2")
     end subroutine test_run_js_comp_test_stone_matches_standalone
 
     !> In a Stone mode `gamma_occupancy` has no effect: run_js_comp_test with gamma 1.05 and 4.0
-    !| (floor 5, size-weighted, 300 permutations) gives identical outputs, p-values included.
+    !| (floor 5, size-weighted) gives identical outputs.
     subroutine test_run_js_comp_test_stone_ignores_gamma()
         character(len=*), parameter :: name = "test_run_js_comp_test_stone_ignores_gamma: "
         integer(int32) :: idx_a(4, 3, 3), idx_b(4, 3, 3), bins_a(3), bins_b(3), pooled_a(3), pooled_b(3)
@@ -675,13 +717,13 @@ contains
         logical(c_bool) :: failed_a(3), failed_b(3)
         real(real64) :: low_a(3), low_b(3), high_a(3), high_b(3), mean_a(3), mean_b(3)
         real(real64) :: pmfs_a(3, MAX_N_BINS, 3), pmfs_b(3, MAX_N_BINS, 3), js_a(3, 3), js_b(3, 3), w_a(3, 3), w_b(3, 3)
-        real(real64) :: g_a(3), g_b(3), p_a(3), p_b(3), po_a(3), po_b(3)
+        real(real64) :: g_a(3), g_b(3)
 
         call run_golden_with_mode(idx_a, bins_a, failed_a, low_a, high_a, pooled_a, min_a, mean_a, max_a, st_a, fd_a, &
-                                  pmfs_a, counts_a, js_a, w_a, g_a, p_a, po_a, ierr_a, 5_int32, 300_int32, &
+                                  pmfs_a, counts_a, js_a, w_a, g_a, ierr_a, 5_int32, &
                                   gamma_occupancy=1.05_real64, bin_count_mode=MODE_BIN_COUNT_STONE_SIZE_WEIGHTED)
         call run_golden_with_mode(idx_b, bins_b, failed_b, low_b, high_b, pooled_b, min_b, mean_b, max_b, st_b, fd_b, &
-                                  pmfs_b, counts_b, js_b, w_b, g_b, p_b, po_b, ierr_b, 5_int32, 300_int32, &
+                                  pmfs_b, counts_b, js_b, w_b, g_b, ierr_b, 5_int32, &
                                   gamma_occupancy=4.0_real64, bin_count_mode=MODE_BIN_COUNT_STONE_SIZE_WEIGHTED)
         call assert_equal_int(get_err_code(ierr_a), ERR_OK, name//"gamma 1.05: ierr")
         call assert_equal_int(get_err_code(ierr_b), ERR_OK, name//"gamma 4.0: ierr")
@@ -699,8 +741,6 @@ contains
             call assert_equal_array_int(counts_slab_b, counts_slab_a, 3_int32*9_int32, name//"counts")
         end block
         call assert_equal_array_real(g_b, g_a, 3_int32, 0.0_real64, name//"global_js_divergence")
-        call assert_equal_array_real(p_b, p_a, 3_int32, 0.0_real64, name//"p_values")
-        call assert_equal_array_real(po_b, po_a, 3_int32, 0.0_real64, name//"p_values_observed_consensus")
     end subroutine test_run_js_comp_test_stone_ignores_gamma
 
     !> As test_stone_matches_brute_force_leave_one_out, but with the default 5 %/95 % range, so

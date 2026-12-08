@@ -10,17 +10,22 @@ module mod_test_run_js_comp_test_adaptive_parameter_search
     use tox_data_integration_js_comp_test_adaptive_search_impl, only: generate_adaptive_js_comp_test_candidates
     use tox_data_integration_preprocessing, only: construct_adaptive_neighborhoods
     use tox_data_integration_js_comp_test_impl, only: MODE_PLATEAU_CI_OVERLAP, MODE_PLATEAU_EFFECT_SIZE, &
-                                                      MODE_PLATEAU_BOTH, MODE_BIN_COUNT_OCCUPANCY, &
-                                                      MODE_BIN_COUNT_STONE_EQUAL, MODE_BIN_COUNT_STONE_SIZE_WEIGHTED, &
-                                                      MODE_BIN_COUNT_STONE_POOLED, MAX_CANDIDATE_PAIRS
+                                                      MODE_PLATEAU_BOTH, MODE_BIN_COUNT_STONE_EQUAL, &
+                                                      MODE_BIN_COUNT_STONE_SIZE_WEIGHTED, MODE_BIN_COUNT_STONE_POOLED, &
+                                                      MAX_CANDIDATE_PAIRS
+    use tox_data_integration_js_comp_test_fixed_k_search_impl, only: generate_js_comp_test_candidates, &
+                                                                     MODE_NEIGHBORHOOD_SIZE_LARGE
     use tox_data_integration_preprocessing_impl, only: ADAPTIVE_MIN_VALID_RESIDUALS
+    use tox_data_integration_jsd_impl, only: MODE_DIVERGENCE_SYMMETRIC, MODE_DIVERGENCE_PAIRWISE_K2
     use tox_errors
     use mod_test_js_comp_test_adaptive_search_fixtures, only: adaptive_residual_column, adaptive_search_outputs, &
                                                               assert_adaptive_nothing_admissible, &
                                                               assert_adaptive_points, &
                                                               assert_adaptive_points_match_stone, &
-                                                              assert_adaptive_selection, assert_search_padding_zero, &
-                                                              assert_traced_bins_equal, build_adaptive_search_fixture, &
+                                                              assert_adaptive_searches_identical, &
+                                                              assert_adaptive_selection, assert_bits_equal, &
+                                                              assert_search_padding_zero, assert_traced_bins_equal, &
+                                                              build_adaptive_search_fixture, &
                                                               build_adaptive_stone_fixture, &
                                                               check_adaptive_no_plateau_fallback, &
                                                               check_adaptive_round_trip, replay_fractional_overlap, &
@@ -37,7 +42,7 @@ contains
     function get_all_tests_run_js_comp_test_adaptive_parameter_search() result(all_tests)
         type(test_case), allocatable :: all_tests(:)
 
-        allocate (all_tests(63))
+        allocate (all_tests(66))
         all_tests(1) = test_case("test_adaptive_candidates_small_n_does_not_collapse", &
                                   test_adaptive_candidates_small_n_does_not_collapse)
         all_tests(2) = test_case("test_adaptive_candidates_strictly_decreasing_and_formulas", &
@@ -143,8 +148,8 @@ contains
                                   test_adaptive_search_single_rejected_clamped_to_capacity)
         all_tests(58) = test_case("test_adaptive_search_ci_plateau_keeps_earlier_best", &
                                   test_adaptive_search_ci_plateau_keeps_earlier_best)
-        all_tests(59) = test_case("test_adaptive_search_bin_count_mode_default_is_occupancy", &
-                                  test_adaptive_search_bin_count_mode_default_is_occupancy)
+        all_tests(59) = test_case("test_adaptive_search_bin_count_mode_default_is_stone_equal", &
+                                  test_adaptive_search_bin_count_mode_default_is_stone_equal)
         all_tests(60) = test_case("test_adaptive_search_stone_matches_standalone", &
                                   test_adaptive_search_stone_matches_standalone)
         all_tests(61) = test_case("test_adaptive_search_stone_ignores_gamma", &
@@ -153,6 +158,12 @@ contains
                                   test_adaptive_search_nan_residuals_study_not_admissible)
         all_tests(63) = test_case("test_adaptive_search_pads_unused_per_point_slots_with_zero", &
                                   test_adaptive_search_pads_unused_per_point_slots_with_zero)
+        all_tests(64) = test_case("test_adaptive_search_plateau_mode_default_is_effect_size", &
+                                  test_adaptive_search_plateau_mode_default_is_effect_size)
+        all_tests(65) = test_case("test_adaptive_search_delta_abs_tolerance", &
+                                  test_adaptive_search_delta_abs_tolerance)
+        all_tests(66) = test_case("test_adaptive_search_divergence_mode_default_is_pairwise", &
+                                  test_adaptive_search_divergence_mode_default_is_pairwise)
     end function get_all_tests_run_js_comp_test_adaptive_parameter_search
 
     !> Issue #217 (D1), the small-N collapse criterion. `G=2000`, `S=2`: `N=4000`,
@@ -161,11 +172,11 @@ contains
     !| (32.768), 26 (26.2144), 20 (20.97), 16 (16.78), 13 (13.42), 10 (10.74), then 8 (8.59) < 10
     !| stops -> 10 candidates. `k_step=max(1,ceil(k/4))`: 20,16,13,10,8,7,5,4,4,3. `k_max=4k`:
     !| 320,256,204,160,128,104,80,64,52,40.
-    !| Contrast (asserted below): the fixed-k grid at `max_n_genes_all_studies=2000` has
-    !| `n_points_high=clamp(ceil(4*sqrt(2000))=179, 300, 1500)=300`, `n_points_low=max(300, 60)=300`,
-    !| and `300*0.8=240 < 300` ends the grid after its first `n_points`: 2 pairs
-    !| (`n_neighbors = floor(2000/(0.25*300)) = 26` and `floor(2000/(0.5*300)) = 13`), but only
-    !| ONE distinct `n_points` value (300) -- the collapse this sequence must not have.
+    !| Contrast (asserted below): the default fixed-k grid at `max_n_genes_all_studies=2000` has
+    !| `n_points_high=clamp(ceil(4*sqrt(2000))=179, 200, 1500)=200`, `n_points_low=max(200, 40)=200`,
+    !| and `200*0.8=160 < 200` ends the grid after its first `n_points`, which already is the floor:
+    !| the single pair (200, `floor(2000/(0.25*200)) = 40`), ONE distinct `n_points` value -- the
+    !| collapse this sequence must not have.
     subroutine test_adaptive_candidates_small_n_does_not_collapse()
         integer(int32) :: candidates(3, MAX_CANDIDATE_PAIRS), n_candidates, ierr
         integer(int32) :: fixed_candidates(2, MAX_CANDIDATE_PAIRS), n_fixed_candidates
@@ -182,12 +193,13 @@ contains
         call assert_equal_array_int(candidates(:, 1:10), expected, 30_int32, &
                                     "test_adaptive_candidates_small_n_does_not_collapse: full sequence", n_rows=3_int32)
 
-        call generate_js_comp_test_candidates(2000_int32, fixed_candidates, n_fixed_candidates)
-        call assert_equal_int(n_fixed_candidates, 2_int32, &
-                              "test_adaptive_candidates_small_n_does_not_collapse: fixed-k gives 2 pairs")
-        call assert_equal_int(count(fixed_candidates(1, 1:n_fixed_candidates) == 300_int32), 2_int32, &
-                              "test_adaptive_candidates_small_n_does_not_collapse: "// &
-                              "fixed-k pairs share the single n_points=300")
+        call generate_js_comp_test_candidates(2000_int32, fixed_candidates, n_fixed_candidates, MODE_NEIGHBORHOOD_SIZE_LARGE, &
+                                              4.0_real64, 200_int32)
+        call assert_equal_int(n_fixed_candidates, 1_int32, &
+                              "test_adaptive_candidates_small_n_does_not_collapse: fixed-k gives 1 pair")
+        call assert_equal_array_int(fixed_candidates(:, 1), [200_int32, 40_int32], 2_int32, &
+                                    "test_adaptive_candidates_small_n_does_not_collapse: "// &
+                                    "the fixed-k pair is (200, 40), a single n_points")
     end subroutine test_adaptive_candidates_small_n_does_not_collapse
 
     !> Issue #217 (D2), on a Kidney-sized case `G=26097`, `S=6`: `N=156582`,
@@ -1151,7 +1163,7 @@ contains
                                     [2.0_real64, 0.0_real64, 0.0_real64])
     end subroutine test_adaptive_seed_beyond_tie_run_takes_first
 
-    !> E1: fixture A, CI-overlap mode (default), gates relaxed (`min_residuals_per_bin = 0`). As in
+    !> E1: fixture A, CI-overlap mode (run_adaptive_search's default), gates relaxed (`min_residuals_per_bin = 0`). As in
     !| test_param_search_finds_plateau_mid_grid: candidate 1's [0,0] interval against the initial
     !| [-1,-1] best overlaps nothing and becomes the best; candidate 2's [0,0] then overlaps it by
     !| 1.0 >= 0.9 in both studies, so the search stops at candidate 2 = (16, 4, 64) with 91 points,
@@ -1587,8 +1599,12 @@ contains
     end subroutine test_adaptive_search_single_rejected_clamped_to_capacity
 
     !> CI-overlap plateau whose best candidate is EARLIER than the one the loop stops at: fixture B,
-    !| default CI-overlap mode with METHOD_JOIN_MIN and 0.9, seed 1 (found by running it: the search
-    !| stops at candidate 3 while candidate 2 is the best). The expected best is replayed here from
+    !| CI-overlap mode with METHOD_JOIN_MIN and 0.9, the symmetric divergence, seed 7 (a pinned seed,
+    !| found by running seeds 1, 2, ... with the per-study bootstrap: the search stops at candidate 3
+    !| while candidate 2 is the best). The symmetric divergence is passed explicitly: with two
+    !| studies the default pairwise divergence gives both studies the same interval, so the number
+    !| of studies passing the overlap is 0 or 2 and a best with exactly one passing study, which
+    !| this case needs, cannot occur. The expected best is replayed here from
     !| the traced intervals with the documented rule: a candidate whose number of studies with
     !| overlap >= 0.9 against the running best is smaller than the best's own stops the search and
     !| keeps the best; otherwise it becomes the best, and all studies passing stops the search.
@@ -1602,7 +1618,8 @@ contains
         real(real64) :: ci_row(2)
 
         call build_adaptive_search_fixture(500_int32, 2_int32, 3_int32, .true._c_bool, 500_int32, gene_means, residuals)
-        call run_adaptive_search(gene_means, residuals, out, ierr)
+        call run_adaptive_search(gene_means, residuals, out, ierr, random_seed=7_int32, &
+                                 divergence_mode=MODE_DIVERGENCE_SYMMETRIC)
         call assert_equal_int(get_err_code(ierr), ERR_OK, name//"ierr")
         call assert_true(out%plateau, name//"plateau established")
         call assert_equal_array_int(out%cand_status(1:out%n_tried), [(ERR_OK, t=1, out%n_tried)], &
@@ -1648,10 +1665,10 @@ contains
     end subroutine test_adaptive_search_ci_plateau_keeps_earlier_best
 
     !> run_js_comp_test_adaptive_parameter_search with `bin_count_mode` omitted and with
-    !| MODE_BIN_COUNT_OCCUPANCY passed explicitly gives identical outputs, exactly (fixture B,
+    !| MODE_BIN_COUNT_STONE_EQUAL passed explicitly gives identical outputs, exactly (fixture B,
     !| effect size with loose thresholds, as test_adaptive_search_final_bins_match_selected_trace).
-    subroutine test_adaptive_search_bin_count_mode_default_is_occupancy()
-        character(len=*), parameter :: name = "test_adaptive_search_bin_count_mode_default_is_occupancy: "
+    subroutine test_adaptive_search_bin_count_mode_default_is_stone_equal()
+        character(len=*), parameter :: name = "test_adaptive_search_bin_count_mode_default_is_stone_equal: "
         real(real64) :: gene_means(500, 2), residuals(3, 500, 2)
         type(adaptive_search_outputs) :: a, b
         integer(int32) :: ierr_a, ierr_b
@@ -1661,7 +1678,7 @@ contains
                                  delta_median_threshold=10.0_real64, delta_max_threshold=10.0_real64)
         call run_adaptive_search(gene_means, residuals, b, ierr_b, plateau_mode=MODE_PLATEAU_EFFECT_SIZE, &
                                  delta_median_threshold=10.0_real64, delta_max_threshold=10.0_real64, &
-                                 bin_count_mode=MODE_BIN_COUNT_OCCUPANCY)
+                                 bin_count_mode=MODE_BIN_COUNT_STONE_EQUAL)
         call assert_equal_int(get_err_code(ierr_a), ERR_OK, name//"omitted: ierr")
         call assert_equal_int(get_err_code(ierr_b), ERR_OK, name//"explicit: ierr")
         call assert_equal_array_int([b%k_start, b%k_step, b%k_max, b%n_points, b%n_admissible, b%n_tried], &
@@ -1678,7 +1695,7 @@ contains
         ! whatever the caller's buffer held, which differs between two calls under -O3
         call assert_equal_array_int(b%cand_status(1:a%n_tried), a%cand_status(1:a%n_tried), a%n_tried, &
                                     name//"candidate_status")
-    end subroutine test_adaptive_search_bin_count_mode_default_is_occupancy
+    end subroutine test_adaptive_search_bin_count_mode_default_is_stone_equal
 
     !> run_js_comp_test_adaptive_parameter_search in every Stone mode (adaptive Stone fixture,
     !| effect size with tiny thresholds so every candidate gets a trace column): for every traced
@@ -1858,5 +1875,111 @@ contains
                                         out%trace_fd, out%trace_range_low, out%trace_range_high, &
                                         name//"nothing admissible: ")
     end subroutine test_adaptive_search_pads_unused_per_point_slots_with_zero
+
+    !> run_js_comp_test_adaptive_parameter_search without `plateau_mode` returns exactly what it
+    !| returns with MODE_PLATEAU_EFFECT_SIZE passed explicitly, every output compared exactly, and
+    !| differs from MODE_PLATEAU_CI_OVERLAP on fixture A (gates relaxed): candidate 3 = (12, 3, 48)
+    !| with 125 points, as E2, instead of candidate 2 = (16, 4, 64) with 91 points, as E1.
+    subroutine test_adaptive_search_plateau_mode_default_is_effect_size()
+        character(len=*), parameter :: name = "test_adaptive_search_plateau_mode_default_is_effect_size: "
+        real(real64) :: gene_means(500, 2), residuals(3, 500, 2)
+        type(adaptive_search_outputs) :: omitted, effect_size, ci_overlap
+        integer(int32) :: ierr_omitted, ierr_effect_size, ierr_ci_overlap
+
+        call build_adaptive_search_fixture(500_int32, 2_int32, 3_int32, .false._c_bool, 500_int32, gene_means, residuals)
+        call run_adaptive_search(gene_means, residuals, omitted, ierr_omitted, min_residuals_per_bin=0_int32, &
+                                 omit_plateau_mode=.true._c_bool)
+        call run_adaptive_search(gene_means, residuals, effect_size, ierr_effect_size, min_residuals_per_bin=0_int32, &
+                                 plateau_mode=MODE_PLATEAU_EFFECT_SIZE)
+        call run_adaptive_search(gene_means, residuals, ci_overlap, ierr_ci_overlap, min_residuals_per_bin=0_int32, &
+                                 plateau_mode=MODE_PLATEAU_CI_OVERLAP)
+        call assert_equal_int(get_err_code(ierr_omitted), ERR_OK, name//"omitted: ierr")
+        call assert_equal_int(get_err_code(ierr_effect_size), ERR_OK, name//"effect size: ierr")
+        call assert_equal_int(get_err_code(ierr_ci_overlap), ERR_OK, name//"CI overlap: ierr")
+
+        call assert_adaptive_searches_identical(name//"omitted vs effect size: ", effect_size, omitted)
+
+        call assert_true(omitted%plateau, name//"omitted: plateau established")
+        call assert_equal_array_int([omitted%k_start, omitted%k_step, omitted%k_max, omitted%n_points], &
+                                    [12_int32, 3_int32, 48_int32, 125_int32], 4_int32, name//"omitted: candidate 3")
+        call assert_true(ci_overlap%plateau, name//"CI overlap: plateau established")
+        call assert_equal_array_int([ci_overlap%k_start, ci_overlap%k_step, ci_overlap%k_max, ci_overlap%n_points], &
+                                    [16_int32, 4_int32, 64_int32, 91_int32], 4_int32, name//"CI overlap: candidate 2")
+    end subroutine test_adaptive_search_plateau_mode_default_is_effect_size
+
+    !> The adaptive search passes `delta_abs_tolerance` through (fixture B as in E4b: all four
+    !| candidates (20, 16, 12, 10) admissible, effect-size thresholds 1e-300, seed 39). Omitted
+    !| equals the documented default 0.0001 passed explicitly, in every output. Tolerance 0
+    !| (explicit) also equals omitted here, because every JSD change of this fixture is above
+    !| 0.0001: no plateau, four admissible candidates.
+    !| Tolerance 1: every delta 0, so the two consecutive transitions the default needs are
+    !| complete at the earliest possible candidate, the third, `k_start` 12.
+    subroutine test_adaptive_search_delta_abs_tolerance()
+        character(len=*), parameter :: name = "test_adaptive_search_delta_abs_tolerance: "
+        real(real64) :: gene_means(500, 2), residuals(3, 500, 2)
+        real(real64), parameter :: DEFAULT_DELTA_ABS_TOLERANCE = 1.0e-4_real64
+            !! The documented default of `delta_abs_tolerance`
+        type(adaptive_search_outputs) :: omitted, zero, huge_tolerance, explicit_default
+        integer(int32) :: ierr_omitted, ierr_zero, ierr_huge, ierr_default
+
+        call build_adaptive_search_fixture(500_int32, 2_int32, 3_int32, .true._c_bool, 500_int32, gene_means, residuals)
+        call run_adaptive_search(gene_means, residuals, omitted, ierr_omitted, plateau_mode=MODE_PLATEAU_EFFECT_SIZE, &
+                                 delta_median_threshold=1.0e-300_real64, delta_max_threshold=1.0e-300_real64, &
+                                 random_seed=39_int32)
+        call run_adaptive_search(gene_means, residuals, zero, ierr_zero, plateau_mode=MODE_PLATEAU_EFFECT_SIZE, &
+                                 delta_median_threshold=1.0e-300_real64, delta_max_threshold=1.0e-300_real64, &
+                                 random_seed=39_int32, delta_abs_tolerance=0.0_real64)
+        call run_adaptive_search(gene_means, residuals, huge_tolerance, ierr_huge, plateau_mode=MODE_PLATEAU_EFFECT_SIZE, &
+                                 delta_median_threshold=1.0e-300_real64, delta_max_threshold=1.0e-300_real64, &
+                                 random_seed=39_int32, delta_abs_tolerance=1.0_real64)
+        call run_adaptive_search(gene_means, residuals, explicit_default, ierr_default, plateau_mode=MODE_PLATEAU_EFFECT_SIZE, &
+                                 delta_median_threshold=1.0e-300_real64, delta_max_threshold=1.0e-300_real64, &
+                                 random_seed=39_int32, delta_abs_tolerance=DEFAULT_DELTA_ABS_TOLERANCE)
+        call assert_err(ierr_default, ERR_OK, name//"explicit default: ierr")
+        call assert_adaptive_searches_identical(name//"omitted vs explicit 0.0001: ", explicit_default, omitted)
+        call assert_err(ierr_omitted, ERR_OK, name//"omitted: ierr")
+        call assert_err(ierr_zero, ERR_OK, name//"tolerance 0: ierr")
+        call assert_err(ierr_huge, ERR_OK, name//"tolerance 1: ierr")
+
+        call assert_adaptive_searches_identical(name//"omitted vs tolerance 0: ", omitted, zero)
+        call assert_false(zero%plateau, name//"tolerance 0: no plateau")
+        call assert_equal_int(zero%n_admissible, 4_int32, name//"tolerance 0: four admissible candidates")
+
+        call assert_true(huge_tolerance%plateau, name//"tolerance 1: plateau")
+        call assert_equal_int(huge_tolerance%n_admissible, 3_int32, name//"tolerance 1: stops at the third")
+        call assert_equal_int(huge_tolerance%k_start, 12_int32, name//"tolerance 1: k_start of candidate 3")
+        call assert_equal_array_real(huge_tolerance%trace_delta(:, 2:3), [0.0_real64, 0.0_real64, 0.0_real64, 0.0_real64], &
+                                     4_int32, 0.0_real64, name//"tolerance 1: every change counts as none")
+        call assert_equal_array_real(huge_tolerance%trace_jsd(:, 1:3), zero%trace_jsd(:, 1:3), 6_int32, 0.0_real64, &
+                                     name//"the tolerance changes no observed JSD")
+    end subroutine test_adaptive_search_delta_abs_tolerance
+
+    !> run_js_comp_test_adaptive_parameter_search's `divergence_mode` defaults to the pairwise
+    !| divergence: on fixture B with two studies (500 genes, 3 replicates, the fixture of
+    !| test_adaptive_search_ci_plateau_keeps_earlier_best) omitted equals
+    !| `MODE_DIVERGENCE_PAIRWISE_K2` passed explicitly in every output, both studies share each
+    !| traced JSD, and `MODE_DIVERGENCE_SYMMETRIC` traces other JSDs (so the comparison can fail).
+    subroutine test_adaptive_search_divergence_mode_default_is_pairwise()
+        character(len=*), parameter :: name = "test_adaptive_search_divergence_mode_default_is_pairwise: "
+        real(real64) :: gene_means(500, 2), residuals(3, 500, 2)
+        type(adaptive_search_outputs) :: omitted, pairwise, symmetric
+        integer(int32) :: ierr_omitted, ierr_pairwise, ierr_symmetric
+
+        call build_adaptive_search_fixture(500_int32, 2_int32, 3_int32, .true._c_bool, 500_int32, gene_means, residuals)
+        call run_adaptive_search(gene_means, residuals, omitted, ierr_omitted)
+        call run_adaptive_search(gene_means, residuals, pairwise, ierr_pairwise, divergence_mode=MODE_DIVERGENCE_PAIRWISE_K2)
+        call run_adaptive_search(gene_means, residuals, symmetric, ierr_symmetric, divergence_mode=MODE_DIVERGENCE_SYMMETRIC)
+        call assert_err(ierr_omitted, ERR_OK, name//"omitted: ierr")
+        call assert_err(ierr_pairwise, ERR_OK, name//"pairwise: ierr")
+        call assert_err(ierr_symmetric, ERR_OK, name//"symmetric: ierr")
+        call assert_adaptive_searches_identical(name//"omitted vs explicit pairwise: ", pairwise, omitted)
+        call assert_true(pairwise%n_admissible >= 1_int32, name//"some candidate traced")
+        call assert_bits_equal([pairwise%trace_jsd(1, 1:pairwise%n_admissible)], &
+                               [pairwise%trace_jsd(2, 1:pairwise%n_admissible)], &
+                               pairwise%n_admissible, name//"pairwise: both studies share the traced JSD")
+        call assert_true(symmetric%n_admissible >= 1_int32, name//"symmetric: some candidate traced")
+        call assert_true(abs(symmetric%trace_jsd(1, 1) - pairwise%trace_jsd(1, 1)) > 0.0_real64, &
+                         name//"symmetric traces another JSD")
+    end subroutine test_adaptive_search_divergence_mode_default_is_pairwise
 
 end module mod_test_run_js_comp_test_adaptive_parameter_search

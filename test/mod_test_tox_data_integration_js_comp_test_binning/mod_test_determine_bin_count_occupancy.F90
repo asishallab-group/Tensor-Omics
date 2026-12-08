@@ -8,9 +8,10 @@ module mod_test_determine_bin_count_occupancy
     use tox_data_integration_js_comp_test, only: determine_bin_count_occupancy, determine_bin_count_occupancy_expert, &
                                                  run_js_comp_test
     use tox_data_integration_js_comp_test_impl, only: MODE_BIN_COUNT_OCCUPANCY, MODE_BIN_COUNT_STONE_EQUAL, MAX_N_BINS
+    use tox_data_integration_jsd_impl, only: MODE_DIVERGENCE_SYMMETRIC
     use tox_errors
-    use mod_test_js_comp_test_binning_fixtures, only: exhaustive_occupancy_sorted, logistic_fixture, &
-                                                      run_golden_with_mode, run_stone, stone_outputs, TOL
+    use mod_test_js_comp_test_binning_fixtures, only: exhaustive_occupancy_sorted, logistic_fixture, run_stone, &
+                                                      stone_outputs, TOL
     use test_suite, only: test_case
     implicit none
     private
@@ -22,7 +23,7 @@ contains
     function get_all_tests_determine_bin_count_occupancy() result(all_tests)
         type(test_case), allocatable :: all_tests(:)
 
-        allocate (all_tests(23))
+        allocate (all_tests(22))
         all_tests(1) = test_case("test_determine_bin_count_occupancy_finds_valid_below_m_max", &
                                   test_occupancy_finds_valid_below_m_max)
         all_tests(2) = test_case("test_determine_bin_count_occupancy_reaches_m_max_validly", &
@@ -57,16 +58,14 @@ contains
                                   test_occupancy_exhaustive_hand_computed_own_correctness)
         all_tests(17) = test_case("test_stone_diagnostics_match_occupancy_routine", &
                                   test_stone_diagnostics_match_occupancy_routine)
-        all_tests(18) = test_case("test_run_js_comp_test_bin_count_mode_default_is_occupancy", &
-                                  test_run_js_comp_test_bin_count_mode_default_is_occupancy)
-        all_tests(19) = test_case("test_occupancy_rejects_reversed_residual_range_quantiles", &
+        all_tests(18) = test_case("test_occupancy_rejects_reversed_residual_range_quantiles", &
                                   test_occupancy_rejects_reversed_residual_range_quantiles)
-        all_tests(20) = test_case("test_occupancy_accepts_equal_residual_range_quantiles", &
+        all_tests(19) = test_case("test_occupancy_accepts_equal_residual_range_quantiles", &
                                   test_occupancy_accepts_equal_residual_range_quantiles)
-        all_tests(21) = test_case("test_occupancy_upper_quantile_only", test_occupancy_upper_quantile_only)
-        all_tests(22) = test_case("test_occupancy_expert_rejects_reversed_residual_range_quantiles", &
+        all_tests(20) = test_case("test_occupancy_upper_quantile_only", test_occupancy_upper_quantile_only)
+        all_tests(21) = test_case("test_occupancy_expert_rejects_reversed_residual_range_quantiles", &
                                   test_occupancy_expert_rejects_reversed_residual_range_quantiles)
-        all_tests(23) = test_case("test_occupancy_known_limitation_lower_only_above_default_upper", &
+        all_tests(22) = test_case("test_occupancy_known_limitation_lower_only_above_default_upper", &
                                   test_occupancy_known_limitation_lower_only_above_default_upper)
     end function get_all_tests_determine_bin_count_occupancy
 
@@ -730,6 +729,9 @@ contains
     !| `0.5*0.0 + 0.5*point_2_jsd_study_i` per study -- clearly different from `0.0` alone, which is
     !| what would happen if point 2's occupancy-failed contribution were instead silently rejected
     !| or zero-weighted.
+    !| The occupancy bin-count search and the symmetric divergence (the defaults before Stone-equal and
+    !| pairwise K = 2 became the defaults) are passed explicitly, because the expected values above were
+    !| derived for them.
     subroutine test_run_js_comp_test_occupancy_failed_point_still_contributes()
         integer(int32), parameter :: n_studies = 2, max_n_genes_all_studies = 2, max_n_reps_all_studies = 2
         integer(int32), parameter :: n_points = 2, n_neighbors = 1
@@ -756,8 +758,7 @@ contains
         integer(int32) :: mean_pmf_counts(n_points, MAX_N_BINS)
         integer(int32) :: mean_pmf_included_n_reps(n_points)
         real(real64) :: js_divergences(n_points, n_studies), weights(n_points, n_studies)
-        real(real64) :: global_js_divergence(n_studies), p_values(n_studies)
-        real(real64) :: p_values_observed_consensus(n_studies)
+        real(real64) :: global_js_divergence(n_studies)
         integer(int32) :: ierr
 
         gene_means(:, 1) = [1.0_real64, 5.0_real64]
@@ -779,9 +780,9 @@ contains
                               max_n_bins_per_point, occupancy_failed, &
                               n_pooled_residuals, min_bin_occupancy, mean_bin_occupancy, max_bin_occupancy, &
                               sturges_bins, fd_bins, pmfs, counts, included_n_reps, mean_pmf, mean_pmf_counts, &
-                              mean_pmf_included_n_reps, js_divergences, weights, global_js_divergence, p_values, &
-                              p_values_observed_consensus, &
-                              ierr=ierr, n_permutations=0_int32, random_seed=1_int32, min_residuals_per_bin=1_int32)
+                              mean_pmf_included_n_reps, js_divergences, weights, global_js_divergence, &
+                              ierr=ierr, min_residuals_per_bin=1_int32, &
+                              bin_count_mode=MODE_BIN_COUNT_OCCUPANCY, divergence_mode=MODE_DIVERGENCE_SYMMETRIC)
 
         call assert_equal_int(get_err_code(ierr), ERR_OK, &
                               "test_run_js_comp_test_occupancy_failed_point_still_contributes: ierr should be OK")
@@ -1297,56 +1298,6 @@ contains
         call assert_equal_int(out%n_bins, 10_int32, name//"m_max raised to m_min: only m=10 tested")
         call assert_equal_real(out%mean_occ, 100.0_real64, TOL, name//"mean occupancy 1000/10")
     end subroutine test_stone_diagnostics_match_occupancy_routine
-
-    !> run_js_comp_test with `bin_count_mode` omitted and with MODE_BIN_COUNT_OCCUPANCY passed
-    !| explicitly gives identical outputs, exactly (golden fixture, floor 3, 300 permutations,
-    !| seed 7) -- and those are the golden capture's bin counts 6/5/3.
-    subroutine test_run_js_comp_test_bin_count_mode_default_is_occupancy()
-        character(len=*), parameter :: name = "test_run_js_comp_test_bin_count_mode_default_is_occupancy: "
-        integer(int32) :: idx_a(4, 3, 3), idx_b(4, 3, 3), bins_a(3), bins_b(3), pooled_a(3), pooled_b(3)
-        integer(int32) :: min_a(3), min_b(3), max_a(3), max_b(3), st_a(3), st_b(3), fd_a(3), fd_b(3)
-        integer(int32) :: counts_a(3, MAX_N_BINS, 3), counts_b(3, MAX_N_BINS, 3), ierr_a, ierr_b
-        logical(c_bool) :: failed_a(3), failed_b(3)
-        real(real64) :: low_a(3), low_b(3), high_a(3), high_b(3), mean_a(3), mean_b(3)
-        real(real64) :: pmfs_a(3, MAX_N_BINS, 3), pmfs_b(3, MAX_N_BINS, 3), js_a(3, 3), js_b(3, 3), w_a(3, 3), w_b(3, 3)
-        real(real64) :: g_a(3), g_b(3), p_a(3), p_b(3), po_a(3), po_b(3)
-
-        call run_golden_with_mode(idx_a, bins_a, failed_a, low_a, high_a, pooled_a, min_a, mean_a, max_a, st_a, fd_a, &
-                                  pmfs_a, counts_a, js_a, w_a, g_a, p_a, po_a, ierr_a, 3_int32, 300_int32)
-        call run_golden_with_mode(idx_b, bins_b, failed_b, low_b, high_b, pooled_b, min_b, mean_b, max_b, st_b, fd_b, &
-                                  pmfs_b, counts_b, js_b, w_b, g_b, p_b, po_b, ierr_b, 3_int32, 300_int32, &
-                                  bin_count_mode=MODE_BIN_COUNT_OCCUPANCY)
-        call assert_equal_int(get_err_code(ierr_a), ERR_OK, name//"omitted: ierr")
-        call assert_equal_int(get_err_code(ierr_b), ERR_OK, name//"explicit: ierr")
-        call assert_equal_array_int(bins_a, [6, 5, 3], 3_int32, name//"omitted: the golden bin counts")
-        call assert_equal_array_int(bins_b, bins_a, 3_int32, name//"n_bins_per_point")
-        call assert_equal_array_logical(failed_b, failed_a, 3_int32, name//"occupancy_failed")
-        call assert_equal_array_real(low_b, low_a, 3_int32, 0.0_real64, name//"R_low")
-        call assert_equal_array_real(high_b, high_a, 3_int32, 0.0_real64, name//"R_high")
-        call assert_equal_array_int(pooled_b, pooled_a, 3_int32, name//"n_pooled_residuals")
-        call assert_equal_array_int(min_b, min_a, 3_int32, name//"min occupancy")
-        call assert_equal_array_real(mean_b, mean_a, 3_int32, 0.0_real64, name//"mean occupancy")
-        call assert_equal_array_int(max_b, max_a, 3_int32, name//"max occupancy")
-        call assert_equal_array_int(st_b, st_a, 3_int32, name//"Sturges")
-        call assert_equal_array_int(fd_b, fd_a, 3_int32, name//"Freedman-Diaconis")
-        ! Rows past the widest bin count are never written, so only rows 1:6 are compared.
-        block
-            integer(int32) :: counts_slab_a(3, 6, 3), counts_slab_b(3, 6, 3)
-            real(real64) :: pmfs_slab_a(3, 6, 3), pmfs_slab_b(3, 6, 3)
-
-            counts_slab_a = counts_a(:, 1:6, :)
-            counts_slab_b = counts_b(:, 1:6, :)
-            pmfs_slab_a = pmfs_a(:, 1:6, :)
-            pmfs_slab_b = pmfs_b(:, 1:6, :)
-            call assert_equal_array_int(counts_slab_b, counts_slab_a, 6_int32*9_int32, name//"counts")
-            call assert_equal_array_real(pmfs_slab_b, pmfs_slab_a, 6_int32*9_int32, 0.0_real64, name//"pmfs")
-        end block
-        call assert_equal_array_real(js_b, js_a, 9_int32, 0.0_real64, name//"js_divergences")
-        call assert_equal_array_real(w_b, w_a, 9_int32, 0.0_real64, name//"weights")
-        call assert_equal_array_real(g_b, g_a, 3_int32, 0.0_real64, name//"global_js_divergence")
-        call assert_equal_array_real(p_b, p_a, 3_int32, 0.0_real64, name//"p_values")
-        call assert_equal_array_real(po_b, po_a, 3_int32, 0.0_real64, name//"p_values_observed_consensus")
-    end subroutine test_run_js_comp_test_bin_count_mode_default_is_occupancy
 
     !> determine_bin_count_occupancy rejects a reversed residual-range quantile pair (lower 0.95,
     !| upper 0.05) at the upper quantile's position (20 in the plain wrapper), on

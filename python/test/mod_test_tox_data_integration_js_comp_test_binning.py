@@ -28,7 +28,7 @@ def test_estimate_bin_count():
     # (Fortran_Coding_Guides.pdf Sec 17.1), this suite only checks call-ability, return
     # type/shape, and the n_bins == max(sturges_bins, fd_bins) structural invariant --
     # individual numerical correctness of sturges_bins/fd_bins is the Fortran suite's job
-    # (test/mod_test_tox_data_integration_js_comp_test_binning/).
+    # (mod_test_data_integration_js_comp_test.F90).
 
     # ============================================================
     # Test 1 -- basic hand-computed (test_estimate_bin_count_basic_hand_computed):
@@ -80,7 +80,7 @@ def test_determine_bin_count_occupancy():
     # Call-ability and return type/shape only, per this project's testing philosophy
     # (Fortran_Coding_Guides.pdf Sec 17.1) -- numerical branch coverage of Issue #187's
     # geometric-search-then-refinement algorithm is the Fortran suite's job
-    # (test/mod_test_tox_data_integration_js_comp_test_binning/'s own 9 enumerated
+    # (mod_test_data_integration_js_comp_test.F90's own 9 enumerated
     # test_determine_bin_count_occupancy_* tests).
     residuals = np.arange(-60, 60, dtype=np.float64)  # 120 values, matches a Fortran fixture
 
@@ -134,7 +134,7 @@ def test_determine_bin_count_stone():
     # Call-ability and return type/shape only, per this project's testing philosophy
     # (Fortran_Coding_Guides.pdf Sec 17.1) -- the numerics of Stone's rule (Theorem 2 by hand,
     # brute-force leave-one-out, ties, floor, failure paths) are the Fortran suite's job
-    # (test/mod_test_tox_data_integration_js_comp_test_binning/'s own test_stone_* tests).
+    # (mod_test_data_integration_js_comp_test.F90's own test_stone_* tests).
     rng = np.random.default_rng(7)
     residuals = rng.standard_normal(300)
     residual_to_study = np.repeat(np.array([1, 2, 3], dtype=np.int32), [120, 60, 120])

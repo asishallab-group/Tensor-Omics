@@ -416,9 +416,8 @@ contains
     !> Test helper: run_js_comp_test on the golden fixture (3 points, 4 neighbors, m in [2, 12]),
     !| `bin_count_mode` passed only when given. Returns the outputs needed by the Stone tests.
     subroutine run_golden_with_mode(neighborhood_indices, n_bins, failed, range_low, range_high, n_pooled, min_occ, &
-                                    mean_occ, max_occ, sturges, fd, pmfs, counts, js, weights, global_jsd, p_values, &
-                                    p_values_observed, ierr, min_residuals_per_bin, n_permutations, gamma_occupancy, &
-                                    bin_count_mode)
+                                    mean_occ, max_occ, sturges, fd, pmfs, counts, js, weights, global_jsd, ierr, &
+                                    min_residuals_per_bin, gamma_occupancy, bin_count_mode)
         integer(int32), intent(out) :: neighborhood_indices(4, 3, 3)
             !! Pass A gene indices
         integer(int32), intent(out) :: n_bins(3)
@@ -451,15 +450,9 @@ contains
             !! Per-point weights
         real(real64), intent(out) :: global_jsd(3)
             !! Global JSD per study
-        real(real64), intent(out) :: p_values(3)
-            !! Permutation p-values
-        real(real64), intent(out) :: p_values_observed(3)
-            !! Permutation p-values against the observed consensus
         integer(int32), intent(out) :: ierr
             !! Error code
         integer(int32), intent(in) :: min_residuals_per_bin
-            !! Forwarded to run_js_comp_test
-        integer(int32), intent(in) :: n_permutations
             !! Forwarded to run_js_comp_test
         real(real64), intent(in), optional :: gamma_occupancy
             !! Forwarded to run_js_comp_test
@@ -473,8 +466,8 @@ contains
         call run_js_comp_test(3_int32, 10_int32, 4_int32, 3_int32, 4_int32, gene_means, residuals, &
                               x_star, neighborhood_indices, ranges, n_bins, range_low, range_high, max_n_bins, failed, &
                               n_pooled, min_occ, mean_occ, max_occ, sturges, fd, pmfs, counts, included, mean_pmf, &
-                              mean_pmf_counts, mean_included, js, weights, global_jsd, p_values, p_values_observed, &
-                              ierr=ierr, n_permutations=n_permutations, random_seed=7_int32, m_min=2_int32, &
+                              mean_pmf_counts, mean_included, js, weights, global_jsd, &
+                              ierr=ierr, m_min=2_int32, &
                               m_max=12_int32, min_residuals_per_bin=min_residuals_per_bin, gamma_occupancy=gamma_occupancy, &
                               bin_count_mode=bin_count_mode)
     end subroutine run_golden_with_mode

@@ -22,7 +22,7 @@ module mod_test_js_comp_test_run_fixtures
         assert_run_adaptive_rejects_empty_study, assert_run_js_comp_test_rejects_empty_study, &
         build_adaptive_final_fixture, build_adaptive_stone_fixture, build_run_js_comp_test_golden_fixture, &
         construct_adaptive_stone_fixture, fixed_k_run_outputs, run_adaptive_construction, run_adaptive_final, &
-        run_fixed_k_final, stone_outputs, stone_reference_point, TOL
+        run_fixed_k_final, stone_outputs, stone_reference_point, textbook_jsd_base2, TOL
 
     real(real64), parameter :: TOL = 1d-12
 
@@ -34,8 +34,7 @@ module mod_test_js_comp_test_run_fixtures
         integer(int32) :: max_n_bins
         logical(c_bool), allocatable :: occ_failed(:)
         real(real64), allocatable :: range_low(:), range_high(:), mean_occ(:), pmfs(:, :, :), mean_pmf(:, :)
-        real(real64), allocatable :: js(:, :), weights(:, :), global_jsd(:), p_values(:)
-        real(real64), allocatable :: p_values_observed_consensus(:)
+        real(real64), allocatable :: js(:, :), weights(:, :), global_jsd(:)
     end type adaptive_run_outputs
 
     !> Test helper type: every output of determine_bin_count_stone, filled by run_stone.
@@ -53,8 +52,7 @@ module mod_test_js_comp_test_run_fixtures
         integer(int32) :: max_n_bins
         logical(c_bool), allocatable :: occ_failed(:)
         real(real64), allocatable :: range_low(:), range_high(:), mean_occ(:), pmfs(:, :, :), mean_pmf(:, :)
-        real(real64), allocatable :: js(:, :), weights(:, :), global_jsd(:), p_values(:)
-        real(real64), allocatable :: p_values_observed_consensus(:)
+        real(real64), allocatable :: js(:, :), weights(:, :), global_jsd(:)
     end type fixed_k_run_outputs
 
 contains
@@ -175,9 +173,10 @@ contains
     !> Test helper: call the generated run_js_comp_test_adaptive wrapper, sizes taken from the
     !| arrays. Every output is pre-filled with the sentinel -7 first, so a test can see which
     !| outputs an early error return left untouched.
-    subroutine run_adaptive_final(gene_means, residuals, ranges, out, ierr, n_permutations, random_seed, m_min, &
+    subroutine run_adaptive_final(gene_means, residuals, ranges, out, ierr, m_min, &
                                   m_max, min_residuals_per_bin, n_points, gamma_occupancy, &
-                                  lower_residual_range_quantile, upper_residual_range_quantile, bin_count_mode)
+                                  lower_residual_range_quantile, upper_residual_range_quantile, bin_count_mode, &
+                                  divergence_mode)
         real(real64), intent(in) :: gene_means(:, :)
             !! Mean expression of every gene in every study, NaN for a missing gene
         real(real64), intent(in) :: residuals(:, :, :)
@@ -188,10 +187,6 @@ contains
             !! Every output of run_js_comp_test_adaptive, pre-filled with the sentinel -7
         integer(int32), intent(out) :: ierr
             !! Error code; zero on success, non-zero on failure
-        integer(int32), intent(in), optional :: n_permutations
-            !! Number of permutations, forwarded to run_js_comp_test_adaptive
-        integer(int32), intent(in), optional :: random_seed
-            !! Seed for the GSL random number generator
         integer(int32), intent(in), optional :: m_min
             !! Smallest candidate bin count the occupancy search tests
         integer(int32), intent(in), optional :: m_max
@@ -209,6 +204,8 @@ contains
             !! Quantile of each point's upper residual-range bound, forwarded to run_js_comp_test_adaptive
         integer(int32), intent(in), optional :: bin_count_mode
             !! Bin-count search, forwarded to run_js_comp_test_adaptive
+        integer(int32), intent(in), optional :: divergence_mode
+            !! Divergence mode, forwarded to run_js_comp_test_adaptive
         integer(int32) :: n_studies, n_genes, n_reps, n_pts, n_passed
 
         n_genes = size(gene_means, 1, kind=int32)
@@ -223,8 +220,7 @@ contains
                   out%included(n_pts, n_studies), out%mean_pmf_counts(n_pts, MAX_N_BINS), out%mean_included(n_pts), &
                   out%occ_failed(n_pts), out%range_low(n_pts), out%range_high(n_pts), out%mean_occ(n_pts), &
                   out%pmfs(n_pts, MAX_N_BINS, n_studies), out%mean_pmf(n_pts, MAX_N_BINS), out%js(n_pts, n_studies), &
-                  out%weights(n_pts, n_studies), out%global_jsd(n_studies), out%p_values(n_studies), &
-                  out%p_values_observed_consensus(n_studies))
+                  out%weights(n_pts, n_studies), out%global_jsd(n_studies))
         out%n_per_point = -7_int32
         out%n_bins = -7_int32
         out%n_pooled = -7_int32
@@ -246,21 +242,17 @@ contains
         out%js = -7.0_real64
         out%weights = -7.0_real64
         out%global_jsd = -7.0_real64
-        out%p_values = -7.0_real64
-        out%p_values_observed_consensus = -7.0_real64
 
         call run_js_comp_test_adaptive(n_studies, n_genes, n_reps, n_passed, gene_means, residuals, ranges, &
                                        out%n_per_point, out%n_bins, out%range_low, out%range_high, out%max_n_bins, &
                                        out%occ_failed, out%n_pooled, out%min_occ, out%mean_occ, out%max_occ, &
                                        out%sturges, out%fd, out%pmfs, out%counts, out%included, out%mean_pmf, &
                                        out%mean_pmf_counts, out%mean_included, out%js, out%weights, out%global_jsd, &
-                                       out%p_values, out%p_values_observed_consensus, &
-                                       n_permutations=n_permutations, random_seed=random_seed, &
                                        min_residuals_per_bin=min_residuals_per_bin, m_min=m_min, m_max=m_max, &
                                        gamma_occupancy=gamma_occupancy, &
                                        lower_residual_range_quantile=lower_residual_range_quantile, &
                                        upper_residual_range_quantile=upper_residual_range_quantile, &
-                                       bin_count_mode=bin_count_mode, ierr=ierr)
+                                       bin_count_mode=bin_count_mode, divergence_mode=divergence_mode, ierr=ierr)
     end subroutine run_adaptive_final
 
     !> Test helper: the fixture shared by the error tests. G = 3, two studies, 2 replicates: study
@@ -536,8 +528,7 @@ contains
         integer(int32) :: mean_pmf_counts(n_points, MAX_N_BINS)
         integer(int32) :: mean_pmf_included_n_reps(n_points)
         real(real64) :: js_divergences(n_points, n_studies), weights(n_points, n_studies)
-        real(real64) :: global_js_divergence(n_studies), p_values(n_studies)
-        real(real64) :: p_values_observed_consensus(n_studies)
+        real(real64) :: global_js_divergence(n_studies)
         integer(int32) :: ierr
 
         gene_means(:, 1) = [1.0_real64, 2.0_real64, 3.0_real64, 4.0_real64]
@@ -553,8 +544,6 @@ contains
         js_divergences = -7.0_real64
         weights = -7.0_real64
         global_js_divergence = -7.0_real64
-        p_values = -7.0_real64
-        p_values_observed_consensus = -7.0_real64
 
         call run_js_comp_test(n_studies, max_n_genes_all_studies, max_n_reps_all_studies, n_points, n_neighbors, &
                               gene_means, residuals, x_star, neighborhood_indices, &
@@ -562,9 +551,7 @@ contains
                               max_n_bins_per_point, occupancy_failed, &
                               n_pooled_residuals, min_bin_occupancy, mean_bin_occupancy, max_bin_occupancy, &
                               sturges_bins, fd_bins, pmfs, counts, included_n_reps, mean_pmf, mean_pmf_counts, &
-                              mean_pmf_included_n_reps, js_divergences, weights, global_js_divergence, p_values, &
-                              p_values_observed_consensus, ierr=ierr, n_permutations=10_int32, &
-                              min_residuals_per_bin=1_int32)
+                              mean_pmf_included_n_reps, js_divergences, weights, global_js_divergence, ierr=ierr, min_residuals_per_bin=1_int32)
 
         call assert_err(ierr, ERR_INVALID_INPUT, name//"a study without an included residual is rejected", &
                         arg_pos=0_int32)
@@ -576,8 +563,6 @@ contains
         call assert_true(all(js_divergences == -7.0_real64), name//"js_divergences untouched")
         call assert_true(all(weights == -7.0_real64), name//"weights untouched")
         call assert_true(all(global_js_divergence == -7.0_real64), name//"global_js_divergence untouched")
-        call assert_true(all(p_values == -7.0_real64), name//"p_values untouched")
-        call assert_true(all(p_values_observed_consensus == -7.0_real64), name//"p_values_observed_consensus untouched")
     end subroutine assert_run_js_comp_test_rejects_empty_study
 
     !> Test helper: run_js_comp_test_adaptive on build_adaptive_final_fixture with study 2's
@@ -601,7 +586,7 @@ contains
         call build_adaptive_final_fixture(gene_means, residuals)
         residuals(:, :, 2) = study_2_residuals
         call run_adaptive_final(gene_means, residuals, reshape([1, 3, 4, 5], [2, 2]), out, ierr, &
-                                n_permutations=10_int32, min_residuals_per_bin=1_int32)
+                                min_residuals_per_bin=1_int32)
 
         call assert_err(ierr, ERR_INVALID_INPUT, name//"a study without an included residual is rejected", &
                         arg_pos=0_int32)
@@ -616,8 +601,6 @@ contains
         call assert_true(all(out%js == -7.0_real64), name//"js_divergences untouched")
         call assert_true(all(out%weights == -7.0_real64), name//"weights untouched")
         call assert_true(all(out%global_jsd == -7.0_real64), name//"global_js_divergence untouched")
-        call assert_true(all(out%p_values == -7.0_real64), name//"p_values untouched")
-        call assert_true(all(out%p_values_observed_consensus == -7.0_real64), name//"p_values_observed_consensus untouched")
     end subroutine assert_run_adaptive_rejects_empty_study
 
     !> Test helper: run the fixed-k final run, sizes taken from the arrays. Without
@@ -625,7 +608,7 @@ contains
     !| itself; with it, run_js_comp_test_expert on that order, with locally allocated work arrays.
     !| Every output is pre-filled with the sentinel -7 first.
     subroutine run_fixed_k_final(gene_means, residuals, x_star, n_neighbors, out, ierr, gene_means_perms, &
-                                 n_permutations, random_seed, m_min, m_max, min_residuals_per_bin)
+                                 m_min, m_max, min_residuals_per_bin, bin_count_mode, divergence_mode)
         real(real64), intent(in) :: gene_means(:, :)
             !! Mean expression of every gene in every study, NaN for a missing gene
         real(real64), intent(in) :: residuals(:, :, :)
@@ -640,22 +623,20 @@ contains
             !! Error code; zero on success, non-zero on failure
         integer(int32), intent(in), optional :: gene_means_perms(:, :)
             !! Per-study sort order for run_js_comp_test_expert; absent: the plain run_js_comp_test
-        integer(int32), intent(in), optional :: n_permutations
-            !! Number of permutations, forwarded
-        integer(int32), intent(in), optional :: random_seed
-            !! Seed for the GSL random number generator, forwarded
         integer(int32), intent(in), optional :: m_min
             !! Smallest candidate bin count, forwarded
         integer(int32), intent(in), optional :: m_max
             !! Largest candidate bin count, forwarded
         integer(int32), intent(in), optional :: min_residuals_per_bin
             !! Occupancy floor per bin, forwarded
+        integer(int32), intent(in), optional :: bin_count_mode
+            !! Forwarded to the run
+        integer(int32), intent(in), optional :: divergence_mode
+            !! Forwarded to the run
         integer(int32) :: n_studies, n_genes, n_reps, n_pts, n_pool
-        real(real64), allocatable :: tmp_gathered(:, :, :), tmp_perm_mean_pmf(:, :), tmp_pooled(:), tmp_perm_pmfs(:, :, :)
-        real(real64), allocatable :: tmp_perm_js(:, :), tmp_perm_weights(:, :), tmp_perm_global(:)
-        integer(int32), allocatable :: tmp_point_pool(:), tmp_point_draw(:), tmp_pooled_perm(:), tmp_bin_counts(:)
+        real(real64), allocatable :: tmp_gathered(:, :, :), tmp_pooled(:)
+        integer(int32), allocatable :: tmp_pooled_perm(:), tmp_bin_counts(:)
         integer(int32), allocatable :: tmp_to_study_perm(:), tmp_block_ends(:), tmp_block_sizes(:), tmp_point_n(:)
-        integer(int32), allocatable :: tmp_perm_mean_pmf_counts(:, :), tmp_perm_counts(:, :)
 
         n_genes = size(gene_means, 1, kind=int32)
         n_studies = size(gene_means, 2, kind=int32)
@@ -668,8 +649,7 @@ contains
                   out%mean_pmf_counts(n_pts, MAX_N_BINS), out%mean_included(n_pts), out%occ_failed(n_pts), &
                   out%range_low(n_pts), out%range_high(n_pts), out%mean_occ(n_pts), &
                   out%pmfs(n_pts, MAX_N_BINS, n_studies), out%mean_pmf(n_pts, MAX_N_BINS), out%js(n_pts, n_studies), &
-                  out%weights(n_pts, n_studies), out%global_jsd(n_studies), out%p_values(n_studies), &
-                  out%p_values_observed_consensus(n_studies))
+                  out%weights(n_pts, n_studies), out%global_jsd(n_studies))
         out%indices = -7_int32
         out%ranges = -7_int32
         out%n_bins = -7_int32
@@ -692,40 +672,31 @@ contains
         out%js = -7.0_real64
         out%weights = -7.0_real64
         out%global_jsd = -7.0_real64
-        out%p_values = -7.0_real64
-        out%p_values_observed_consensus = -7.0_real64
 
         if (.not. present(gene_means_perms)) then
             call run_js_comp_test(n_studies, n_genes, n_reps, n_pts, n_neighbors, gene_means, residuals, x_star, &
                                   out%indices, out%ranges, out%n_bins, out%range_low, out%range_high, out%max_n_bins, &
                                   out%occ_failed, out%n_pooled, out%min_occ, out%mean_occ, out%max_occ, out%sturges, &
                                   out%fd, out%pmfs, out%counts, out%included, out%mean_pmf, out%mean_pmf_counts, &
-                                  out%mean_included, out%js, out%weights, out%global_jsd, out%p_values, &
-                                  out%p_values_observed_consensus, n_permutations=n_permutations, &
-                                  random_seed=random_seed, min_residuals_per_bin=min_residuals_per_bin, m_min=m_min, &
-                                  m_max=m_max, ierr=ierr)
+                                  out%mean_included, out%js, out%weights, out%global_jsd, min_residuals_per_bin=min_residuals_per_bin, m_min=m_min, &
+                                  m_max=m_max, bin_count_mode=bin_count_mode, divergence_mode=divergence_mode, ierr=ierr)
             return
         end if
 
         n_pool = n_reps*n_neighbors*n_studies
-        allocate (tmp_gathered(n_reps, n_neighbors, n_pts), tmp_perm_mean_pmf(n_pts, MAX_N_BINS), &
-                  tmp_point_pool(MAX_N_BINS), tmp_point_draw(MAX_N_BINS), tmp_pooled(n_pool), tmp_pooled_perm(n_pool), &
+        allocate (tmp_gathered(n_reps, n_neighbors, n_pts), tmp_pooled(n_pool), tmp_pooled_perm(n_pool), &
                   tmp_bin_counts(MAX_N_BINS), tmp_to_study_perm(n_pool), tmp_block_ends(n_studies), &
-                  tmp_block_sizes(n_studies), tmp_point_n(n_studies), tmp_perm_mean_pmf_counts(n_pts, MAX_N_BINS), &
-                  tmp_perm_counts(n_pts, MAX_N_BINS), tmp_perm_pmfs(n_pts, MAX_N_BINS, n_studies), &
-                  tmp_perm_js(n_pts, n_studies), tmp_perm_weights(n_pts, n_studies), tmp_perm_global(n_studies))
+                  tmp_block_sizes(n_studies), tmp_point_n(n_studies))
         call run_js_comp_test_expert(n_studies, n_genes, n_reps, n_pts, n_neighbors, gene_means, gene_means_perms, &
                                      residuals, x_star, out%indices, out%ranges, out%n_bins, out%range_low, &
                                      out%range_high, out%max_n_bins, out%occ_failed, out%n_pooled, out%min_occ, &
                                      out%mean_occ, out%max_occ, out%sturges, out%fd, out%pmfs, out%counts, out%included, &
                                      out%mean_pmf, out%mean_pmf_counts, out%mean_included, out%js, out%weights, &
-                                     out%global_jsd, out%p_values, out%p_values_observed_consensus, tmp_gathered, &
-                                     tmp_perm_mean_pmf, tmp_point_pool, tmp_point_draw, tmp_pooled, tmp_pooled_perm, &
+                                     out%global_jsd, tmp_gathered, &
+                                     tmp_pooled, tmp_pooled_perm, &
                                      tmp_bin_counts, tmp_to_study_perm, tmp_block_ends, tmp_block_sizes, tmp_point_n, &
-                                     tmp_perm_mean_pmf_counts, tmp_perm_counts, tmp_perm_pmfs, tmp_perm_js, &
-                                     tmp_perm_weights, tmp_perm_global, n_permutations=n_permutations, &
-                                     random_seed=random_seed, min_residuals_per_bin=min_residuals_per_bin, m_min=m_min, &
-                                     m_max=m_max, ierr=ierr)
+                                     min_residuals_per_bin=min_residuals_per_bin, m_min=m_min, &
+                                     m_max=m_max, bin_count_mode=bin_count_mode, divergence_mode=divergence_mode, ierr=ierr)
     end subroutine run_fixed_k_final
 
     !> Test helper: every output of two fixed-k final runs is bit-for-bit the same -- integers and
@@ -764,9 +735,6 @@ contains
         call assert_bits_equal(a%js, b%js, size(a%js, kind=int32), msg//"js_divergences")
         call assert_bits_equal(a%weights, b%weights, size(a%weights, kind=int32), msg//"weights")
         call assert_bits_equal(a%global_jsd, b%global_jsd, size(a%global_jsd, kind=int32), msg//"global_js_divergence")
-        call assert_bits_equal(a%p_values, b%p_values, size(a%p_values, kind=int32), msg//"p_values")
-        call assert_bits_equal(a%p_values_observed_consensus, b%p_values_observed_consensus, &
-                               size(a%p_values_observed_consensus, kind=int32), msg//"p_values_observed_consensus")
     end subroutine assert_fixed_k_runs_bit_identical
 
     !> Test helper: two real arrays of `n` elements hold the same bit patterns, element by element.
@@ -782,5 +750,29 @@ contains
 
         call assert_true(all(transfer(a, 0_int64, n) == transfer(b, 0_int64, n)), msg//" (bit patterns)")
     end subroutine assert_bits_equal
+
+    !> Test helper: the Jensen-Shannon divergence of two pmfs by the textbook formula, log base 2:
+    !| `JSD(P, Q) = KL(P||M)/2 + KL(Q||M)/2` with `M = (P + Q)/2` and
+    !| `KL(P||M) = sum over bins with P > 0 of P*log2(P/M)` (a bin with `P = 0` adds nothing). In
+    !| `[0, 1]`. Written out here as an oracle independent of the library's
+    !| compute_divergence_per_reference_point_impl.
+    pure function textbook_jsd_base2(p, q) result(jsd)
+        real(real64), intent(in) :: p(:)
+            !! First pmf
+        real(real64), intent(in) :: q(:)
+            !! Second pmf, the same length
+        real(real64) :: jsd
+        real(real64) :: m, kl_p, kl_q
+        integer(int32) :: i_bin
+
+        kl_p = 0.0_real64
+        kl_q = 0.0_real64
+        do i_bin = 1, size(p, kind=int32)
+            m = 0.5_real64*(p(i_bin) + q(i_bin))
+            if (p(i_bin) > 0.0_real64) kl_p = kl_p + p(i_bin)*log(p(i_bin)/m)/log(2.0_real64)
+            if (q(i_bin) > 0.0_real64) kl_q = kl_q + q(i_bin)*log(q(i_bin)/m)/log(2.0_real64)
+        end do
+        jsd = 0.5_real64*kl_p + 0.5_real64*kl_q
+    end function textbook_jsd_base2
 
 end module mod_test_js_comp_test_run_fixtures

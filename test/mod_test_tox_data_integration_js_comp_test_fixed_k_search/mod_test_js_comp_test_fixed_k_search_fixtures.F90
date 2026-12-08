@@ -3,24 +3,49 @@
 !| former single-file suite, so a helper that two suites need is kept in both fixtures modules.
 module mod_test_js_comp_test_fixed_k_search_fixtures
     use asserts
-    use, intrinsic :: iso_fortran_env, only: real64, int32
+    use, intrinsic :: iso_fortran_env, only: real64, int32, int64
     use, intrinsic :: iso_c_binding, only: c_bool
+    use, intrinsic :: ieee_arithmetic, only: ieee_value, ieee_quiet_nan
     use tox_data_integration
     use tox_data_integration_js_comp_test, only: determine_bin_count_stone
     use tox_data_integration_js_comp_test_fixed_k_search, only: run_js_comp_test_parameter_search, &
                                                                 calc_js_comp_test_candidate_bounds
     use tox_data_integration_js_comp_test_fixed_k_search_impl, only: generate_js_comp_test_candidates
     use tox_data_integration_preprocessing, only: gather_pooled_neighborhood_residuals
-    use tox_data_integration_js_comp_test_impl, only: METHOD_JOIN_MIN, MODE_PLATEAU_EFFECT_SIZE, MAX_CANDIDATE_PAIRS
+    use tox_data_integration_js_comp_test_impl, only: METHOD_JOIN_MIN, MODE_PLATEAU_CI_OVERLAP, &
+                                                      MODE_PLATEAU_EFFECT_SIZE, MODE_BIN_COUNT_OCCUPANCY, &
+                                                      MAX_CANDIDATE_PAIRS
+    use tox_data_integration_js_comp_test_fixed_k_search_impl, only: generate_js_comp_test_candidates, &
+                                                                     MODE_NEIGHBORHOOD_SIZE_LARGE, MAX_POINTS
     use tox_errors
     implicit none
     private
-    public :: assert_ci_overlap_trace_vs_previous_column, assert_fixed_k_searches_equal, assert_point_matches_stone, &
-        assert_search_padding_zero, assert_selected_ci_matches_trace, build_adaptive_stone_fixture, &
-        build_lone_candidate_fixture, fixed_k_search_outputs, run_fixed_k_search, run_fixed_k_search_with_bounds, &
-        stone_outputs, stone_reference_point, TOL, validate_fixed_k_bounds
+    public :: assert_bits_equal, assert_ci_overlap_trace_vs_previous_column, assert_fixed_k_grid, &
+        assert_fixed_k_searches_equal, assert_fixed_k_searches_identical, assert_point_matches_stone, &
+        assert_search_padding_zero, assert_selected_ci_matches_trace, assert_selected_is_smallest_median_width, &
+        build_adaptive_search_fixture, build_adaptive_stone_fixture, build_lone_candidate_fixture, &
+        fixed_k_search_outputs, run_fixed_k_constant_fixture, run_fixed_k_search, run_fixed_k_search_with_bounds, &
+        stone_outputs, stone_reference_point, TOL, validate_fixed_k_bounds, GRID_2000_POINTS_FACTOR, &
+        GRID_2000_MIN_POINTS, GRID_FLOOR_300, GRID_300_POINTS_FACTOR, GRID_300_MIN_POINTS
 
     real(real64), parameter :: TOL = 1d-12
+    real(real64), parameter :: GRID_2000_POINTS_FACTOR = 6.7_real64
+        !! With GRID_2000_MIN_POINTS: the two-candidate large-neighborhood grid (300, 26), (240, 33)
+        !! at G = 2000 (`ceiling(6.7*sqrt(2000)) = ceiling(299.63) = 300`, `floor(2000/(0.25*300)) = 26`;
+        !! `0.8*300 = 240` is the floor itself, `floor(2000/(0.25*240)) = 33`; `0.8*240 = 192 < 240` stops)
+    integer(int32), parameter :: GRID_2000_MIN_POINTS = 240_int32
+        !! The floor of that grid, see GRID_2000_POINTS_FACTOR
+    integer(int32), parameter :: GRID_FLOOR_300 = 300_int32
+        !! `grid_min_points` of the grid before the default floor became 200: at G <= 5625
+        !! (`4*sqrt(G) <= 300`) it gives the single candidate `(300, floor(G/75))` the hand traces of
+        !! the tests passing it were made for
+    real(real64), parameter :: GRID_300_POINTS_FACTOR = 17.32_real64
+        !! With GRID_300_MIN_POINTS: the two-candidate large-neighborhood grid (300, 4), (240, 5) at
+        !! G = 300 (`ceiling(17.32*sqrt(300)) = ceiling(299.99) = 300`, `floor(300/(0.25*300)) = 4`;
+        !! `0.8*300 = 240` is the floor itself, `floor(300/(0.25*240)) = 5`; `0.8*240 = 192 < 240`
+        !! stops). Its first candidate is the first candidate of the retired `both` grid
+    integer(int32), parameter :: GRID_300_MIN_POINTS = 240_int32
+        !! The floor of that grid, see GRID_300_POINTS_FACTOR
 
     !> Test helper type: every output of determine_bin_count_stone, filled by run_stone.
     type :: stone_outputs
@@ -94,6 +119,61 @@ contains
                                      name//"CI upper bounds are the selected candidate's traced ones")
     end subroutine assert_selected_ci_matches_trace
 
+    !> Test helper: the selected candidate is the admissible one with the smallest median CI width
+    !| across studies (the first such one on a tie), replayed from `trace_ci_width`: the documented
+    !| no-plateau fallback of the fixed-k search.
+    subroutine assert_selected_is_smallest_median_width(trace_ci_width, trace_n_points, trace_n_neighbors, n_studies, &
+                                                        n_admissible, n_points, n_neighbors, name)
+        integer(int32), intent(in) :: n_studies
+            !! Number of studies
+        real(real64), intent(in) :: trace_ci_width(n_studies, MAX_CANDIDATE_PAIRS)
+            !! Traced CI widths
+        integer(int32), intent(in) :: trace_n_points(MAX_CANDIDATE_PAIRS)
+            !! Traced n_points
+        integer(int32), intent(in) :: trace_n_neighbors(MAX_CANDIDATE_PAIRS)
+            !! Traced n_neighbors
+        integer(int32), intent(in) :: n_admissible
+            !! Number of valid trace columns
+        integer(int32), intent(in) :: n_points
+            !! The selected n_points
+        integer(int32), intent(in) :: n_neighbors
+            !! The selected n_neighbors
+        character(len=*), intent(in) :: name
+            !! Message prefix
+        real(real64) :: widths(n_studies), median, best_median, held
+        integer(int32) :: t, i, j, best_t
+
+        best_median = huge(1.0_real64)
+        best_t = 0_int32
+        do t = 1, n_admissible
+            widths = trace_ci_width(:, t)
+            ! Insertion sort of the few studies' widths, then the median.
+            do i = 2, n_studies
+                held = widths(i)
+                j = i - 1_int32
+                do while (j >= 1_int32)
+                    if (widths(j) <= held) exit
+                    widths(j + 1) = widths(j)
+                    j = j - 1_int32
+                end do
+                widths(j + 1) = held
+            end do
+            if (mod(n_studies, 2_int32) == 1_int32) then
+                median = widths(n_studies/2 + 1)
+            else
+                median = 0.5_real64*(widths(n_studies/2) + widths(n_studies/2 + 1))
+            end if
+            if (median < best_median) then
+                best_median = median
+                best_t = t
+            end if
+        end do
+        call assert_true(best_t > 0_int32, name//"some admissible candidate")
+        if (best_t == 0_int32) return
+        call assert_equal_array_int([n_points, n_neighbors], [trace_n_points(best_t), trace_n_neighbors(best_t)], 2_int32, &
+                                    name//"the selected candidate has the smallest median CI width")
+    end subroutine assert_selected_is_smallest_median_width
+
     !> Test helper: checks a search's `trace_ci_overlap` against the traced confidence intervals.
     !| Column 1 (the first admissible candidate, no previous best) must be the `-1.0` sentinel.
     !| Every later column must be, per study, the fraction of that candidate's interval
@@ -140,6 +220,47 @@ contains
                                          name//"trace_ci_overlap equals the overlap with the previous candidate's interval")
         end do
     end subroutine assert_ci_overlap_trace_vs_previous_column
+
+    !> Test helper: fixture A (`use_lcg = .false.`, all residuals 0) or fixture B (`use_lcg =
+    !| .true.`), see the section comment above. `n_valid_genes` < `n_genes` sets every later gene's
+    !| mean to NaN, in every study.
+    subroutine build_adaptive_search_fixture(n_genes, n_studies, n_reps, use_lcg, n_valid_genes, gene_means, residuals)
+        integer(int32), intent(in) :: n_genes
+            !! Number of genes per study
+        integer(int32), intent(in) :: n_studies
+            !! Number of studies
+        integer(int32), intent(in) :: n_reps
+            !! Number of replicates per gene
+        logical(c_bool), intent(in) :: use_lcg
+            !! `.true.` for the pseudo-random residuals of fixture B, `.false.` for all-zero ones
+        integer(int32), intent(in) :: n_valid_genes
+            !! Genes `1:n_valid_genes` of each study get a mean, the rest NaN
+        real(real64), intent(out) :: gene_means(n_genes, n_studies)
+            !! Fixture mean expression
+        real(real64), intent(out) :: residuals(n_reps, n_genes, n_studies)
+            !! Fixture residuals
+        integer(int32) :: i_gene, i_study, i_rep, k
+
+        do i_study = 1, n_studies
+            do i_gene = 1, n_genes
+                if (i_gene <= n_valid_genes) then
+                    gene_means(i_gene, i_study) = real(i_gene, real64) + real(i_study - 1, real64)/real(n_studies, real64)
+                else
+                    gene_means(i_gene, i_study) = ieee_value(0.0_real64, ieee_quiet_nan)
+                end if
+                do i_rep = 1, n_reps
+                    if (use_lcg) then
+                        k = i_rep + n_reps*(i_gene - 1) + (i_study - 1)*n_reps*n_genes
+                        residuals(i_rep, i_gene, i_study) = 4.0_real64* &
+                            (mod(1103515245.0_real64*real(k, real64) + 12345.0_real64, 2147483648.0_real64) &
+                             /2147483648.0_real64 - 0.5_real64)
+                    else
+                        residuals(i_rep, i_gene, i_study) = 0.0_real64
+                    end if
+                end do
+            end do
+        end do
+    end subroutine build_adaptive_search_fixture
 
     !> Test helper: the reference result of one reference point in a Stone mode. Pools the point's
     !| residuals study after study with gather_pooled_neighborhood_residuals (`n_per_study(s)`
@@ -265,10 +386,12 @@ contains
 
     !> Test helper: run_js_comp_test_parameter_search on `gene_means`/`residuals` with every
     !| output allocated from calc_js_comp_test_candidate_bounds, 5 bootstraps, `METHOD_JOIN_MIN`,
-    !| `min_neighbor_overlap = 0`, the effect-size plateau with thresholds 1e-300 (never reached),
-    !| seed 1; the remaining optionals are forwarded.
+    !| `min_neighbor_overlap = 0`, the effect-size plateau with thresholds 1e-300 (never reached by
+    !| a nonzero change), seed 1, and unless given the two-candidate grid of GRID_300_POINTS_FACTOR
+    !| (300, 4), (240, 5); the remaining optionals are forwarded.
     subroutine run_fixed_k_search(gene_means, residuals, out, ierr, min_residuals_per_bin, gamma_occupancy, &
-                                  bin_count_mode)
+                                  bin_count_mode, delta_abs_tolerance, delta_min_consecutive_transitions, divergence_mode, &
+                                  plateau_mode, grid_points_factor, grid_min_points)
         real(real64), intent(in) :: gene_means(:, :)
             !! Mean expression of every gene in every study
         real(real64), intent(in) :: residuals(:, :, :)
@@ -283,13 +406,34 @@ contains
             !! Forwarded to the search
         integer(int32), intent(in), optional :: bin_count_mode
             !! Forwarded to the search
-        integer(int32) :: n_studies, n_genes, n_reps, max_points, max_neighbors, bounds_ierr
+        real(real64), intent(in), optional :: delta_abs_tolerance
+            !! Forwarded to the search
+        integer(int32), intent(in), optional :: delta_min_consecutive_transitions
+            !! Forwarded to the search
+        integer(int32), intent(in), optional :: divergence_mode
+            !! Forwarded to the search (absent: the search's default)
+        integer(int32), intent(in), optional :: plateau_mode
+            !! Forwarded to the search; MODE_PLATEAU_EFFECT_SIZE when absent
+        real(real64), intent(in), optional :: grid_points_factor
+            !! Forwarded to the search and the candidate bounds; GRID_300_POINTS_FACTOR when absent
+        integer(int32), intent(in), optional :: grid_min_points
+            !! Forwarded to the search and the candidate bounds; GRID_300_MIN_POINTS when absent
+        integer(int32) :: n_studies, n_genes, n_reps, max_points, max_neighbors, bounds_ierr, actual_plateau_mode
+        integer(int32) :: actual_grid_min_points
+        real(real64) :: actual_grid_points_factor
 
         n_genes = size(gene_means, 1, kind=int32)
         n_studies = size(gene_means, 2, kind=int32)
         n_reps = size(residuals, 1, kind=int32)
-        call calc_js_comp_test_candidate_bounds(n_genes, max_points, max_neighbors, bounds_ierr)
+        actual_grid_points_factor = GRID_300_POINTS_FACTOR
+        if (present(grid_points_factor)) actual_grid_points_factor = grid_points_factor
+        actual_grid_min_points = GRID_300_MIN_POINTS
+        if (present(grid_min_points)) actual_grid_min_points = grid_min_points
+        call calc_js_comp_test_candidate_bounds(n_genes, max_points, max_neighbors, actual_grid_points_factor, &
+                                                actual_grid_min_points, ierr=bounds_ierr)
         call assert_equal_int(get_err_code(bounds_ierr), ERR_OK, "run_fixed_k_search: bounds ierr")
+        actual_plateau_mode = MODE_PLATEAU_EFFECT_SIZE
+        if (present(plateau_mode)) actual_plateau_mode = plateau_mode
 
         allocate (out%n_bins(max_points), out%range_low(max_points), out%range_high(max_points), &
                   out%ci(2, n_studies), out%trace_jsd(n_studies, MAX_CANDIDATE_PAIRS), &
@@ -322,10 +466,14 @@ contains
                                                out%trace_sturges, out%trace_fd, out%trace_range_low, &
                                                out%trace_range_high, ierr=ierr, &
                                                min_residuals_per_bin=min_residuals_per_bin, &
-                                               min_neighbor_overlap=0.0_real64, plateau_mode=MODE_PLATEAU_EFFECT_SIZE, &
+                                               min_neighbor_overlap=0.0_real64, plateau_mode=actual_plateau_mode, &
                                                delta_median_threshold=1.0e-300_real64, &
                                                delta_max_threshold=1.0e-300_real64, gamma_occupancy=gamma_occupancy, &
-                                               random_seed=1_int32, bin_count_mode=bin_count_mode)
+                                               grid_points_factor=actual_grid_points_factor, &
+                                               grid_min_points=actual_grid_min_points, random_seed=1_int32, &
+                                               bin_count_mode=bin_count_mode, delta_abs_tolerance=delta_abs_tolerance, &
+                                               delta_min_consecutive_transitions=delta_min_consecutive_transitions, &
+                                               divergence_mode=divergence_mode)
     end subroutine run_fixed_k_search
 
     !> Test helper: two fixed-k searches returned the same selection, the same final bin counts and
@@ -384,13 +532,21 @@ contains
 
     !> Test helper: run_js_comp_test_parameter_search on the 300-gene fixture above with the given
     !| bounds, every output allocated from those bounds exactly as a caller who trusted them would.
-    subroutine run_fixed_k_search_with_bounds(max_n_points_candidate, max_n_neighbors_candidate, ierr)
+    !| The grid options are forwarded (absent: the search's defaults).
+    subroutine run_fixed_k_search_with_bounds(max_n_points_candidate, max_n_neighbors_candidate, ierr, n_admissible, &
+                                              grid_points_factor, grid_min_points)
         integer(int32), intent(in) :: max_n_points_candidate
             !! Passed as the search's `max_n_points_candidate`, and the extent of every output it sizes
         integer(int32), intent(in) :: max_n_neighbors_candidate
             !! Passed as the search's `max_n_neighbors_candidate`
         integer(int32), intent(out) :: ierr
             !! The search's error code
+        integer(int32), intent(out) :: n_admissible
+            !! The search's `n_admissible_evaluated`
+        real(real64), intent(in), optional :: grid_points_factor
+            !! Forwarded to the search
+        integer(int32), intent(in), optional :: grid_min_points
+            !! Forwarded to the search
         integer(int32), parameter :: n_studies = 2, n_genes = 300, n_reps = 3
         real(real64) :: gene_means(n_genes, n_studies), residuals(n_reps, n_genes, n_studies)
         type(fixed_k_search_outputs) :: out
@@ -435,23 +591,33 @@ contains
                                                out%trace_n_pooled, out%trace_min_occ, out%trace_mean_occ, &
                                                out%trace_max_occ, out%trace_sturges, out%trace_fd, &
                                                out%trace_range_low, out%trace_range_high, ierr=ierr, &
-                                               min_neighbor_overlap=0.0_real64, random_seed=1_int32)
+                                               min_neighbor_overlap=0.0_real64, plateau_mode=MODE_PLATEAU_CI_OVERLAP, &
+                                               random_seed=1_int32, grid_points_factor=grid_points_factor, &
+                                               grid_min_points=grid_min_points)
+        n_admissible = out%n_admissible
     end subroutine run_fixed_k_search_with_bounds
 
-    !> Test helper: validation-only call of run_js_comp_test_parameter_search for `n_genes` genes
-    !| (1 study, 1 replicate) with the given bounds and every output sized by them.
-    !| `min_residuals_per_bin = -1` (argument 39) is always invalid and is validated after the two
-    !| bounds, so the call returns before any search work: at argument 39 when both bounds pass,
-    !| at 8 or 9 when one of them fails.
-    subroutine validate_fixed_k_bounds(n_genes, max_n_points_candidate, max_n_neighbors_candidate, ierr)
+    !> Test helper: run_js_comp_test_parameter_search for `n_genes` genes (1 study, 1 replicate,
+    !| constant data) with the given bounds and grid options and every output sized by the bounds.
+    !| Made cheap: 1 bootstrap, the occupancy bin-count search and `min_residuals_per_bin =
+    !| huge(1)`, so gate 2 rejects every candidate and no bootstrap runs. An undersized bound
+    !| returns before any work.
+    subroutine validate_fixed_k_bounds(n_genes, max_n_points_candidate, max_n_neighbors_candidate, grid_points_factor, &
+                                       grid_min_points, ierr, n_admissible)
         integer(int32), intent(in) :: n_genes
             !! Number of genes of the single study
         integer(int32), intent(in) :: max_n_points_candidate
             !! Passed as the search's `max_n_points_candidate`, and the extent of every output it sizes
         integer(int32), intent(in) :: max_n_neighbors_candidate
             !! Passed as the search's `max_n_neighbors_candidate`
+        real(real64), intent(in) :: grid_points_factor
+            !! Passed to the search
+        integer(int32), intent(in) :: grid_min_points
+            !! Passed to the search
         integer(int32), intent(out) :: ierr
             !! The search's error code
+        integer(int32), intent(out) :: n_admissible
+            !! The search's `n_admissible_evaluated`
         real(real64), allocatable :: gene_means(:, :), residuals(:, :, :)
         type(fixed_k_search_outputs) :: out
         integer(int32) :: n_points_alloc
@@ -475,8 +641,9 @@ contains
                   out%trace_fd(n_points_alloc, MAX_CANDIDATE_PAIRS), &
                   out%trace_range_low(n_points_alloc, MAX_CANDIDATE_PAIRS), &
                   out%trace_range_high(n_points_alloc, MAX_CANDIDATE_PAIRS))
+        out%n_admissible = -1_int32
 
-        call run_js_comp_test_parameter_search(1_int32, n_genes, 1_int32, gene_means, residuals, 5_int32, &
+        call run_js_comp_test_parameter_search(1_int32, n_genes, 1_int32, gene_means, residuals, 1_int32, &
                                                METHOD_JOIN_MIN, max_n_points_candidate, max_n_neighbors_candidate, &
                                                out%n_points, out%n_neighbors, out%n_bins, out%range_low, &
                                                out%range_high, out%ci, out%plateau, out%n_admissible, &
@@ -488,14 +655,18 @@ contains
                                                out%trace_n_pooled, out%trace_min_occ, out%trace_mean_occ, &
                                                out%trace_max_occ, out%trace_sturges, out%trace_fd, &
                                                out%trace_range_low, out%trace_range_high, ierr=ierr, &
-                                               min_residuals_per_bin=-1_int32)
+                                               min_residuals_per_bin=huge(1_int32), bin_count_mode=MODE_BIN_COUNT_OCCUPANCY, &
+                                               grid_points_factor=grid_points_factor, grid_min_points=grid_min_points)
+        n_admissible = out%n_admissible
     end subroutine validate_fixed_k_bounds
 
     !> Test helper: the lone-candidate fixture, 100 genes, 2 studies, 3 replicates, means 1..100 and
-    !| residuals `[-0.5, 0, 0.5]` in both studies. With `max_n_genes_all_studies = 100` the fixed-k
-    !| grid collapses to the single candidate (300, 1), see
-    !| test_param_search_single_candidate_bypasses_plateau; this helper asserts that through
-    !| generate_js_comp_test_candidates, so the tests using it really have one candidate.
+    !| residuals `[-0.5, 0, 0.5]` in both studies. With `max_n_genes_all_studies = 100`,
+    !| `grid_points_factor = GRID_300_POINTS_FACTOR` (run_fixed_k_search's) and `grid_min_points =
+    !| GRID_FLOOR_300` (passed by the tests using it; `ceiling(17.32*10) = 174` clamps up to 300,
+    !| also the floor) the fixed-k grid is the single candidate (300, `floor(100/75) = 1`); this
+    !| helper asserts that through generate_js_comp_test_candidates, so the tests using it really
+    !| have one candidate.
     subroutine build_lone_candidate_fixture(name, gene_means, residuals)
         character(len=*), intent(in) :: name
             !! Message prefix
@@ -505,7 +676,8 @@ contains
             !! Fixture residuals
         integer(int32) :: candidates(2, MAX_CANDIDATE_PAIRS), n_candidates, i_gene
 
-        call generate_js_comp_test_candidates(100_int32, candidates, n_candidates)
+        call generate_js_comp_test_candidates(100_int32, candidates, n_candidates, MODE_NEIGHBORHOOD_SIZE_LARGE, &
+                                              GRID_300_POINTS_FACTOR, GRID_FLOOR_300)
         call assert_equal_int(n_candidates, 1_int32, name//"the grid has exactly one candidate")
         call assert_equal_array_int(candidates(:, 1), [300_int32, 1_int32], 2_int32, name//"the lone candidate is (300, 1)")
 
@@ -515,6 +687,20 @@ contains
             residuals(:, i_gene, 2) = [-0.5_real64, 0.0_real64, 0.5_real64]
         end do
     end subroutine build_lone_candidate_fixture
+
+    !> Test helper: two real arrays of `n` elements hold the same bit patterns, element by element.
+    subroutine assert_bits_equal(a, b, n, msg)
+        integer(int32), intent(in) :: n
+            !! Number of elements in `a` and `b`
+        real(real64), intent(in) :: a(n)
+            !! Actual values
+        real(real64), intent(in) :: b(n)
+            !! Expected values
+        character(*), intent(in) :: msg
+            !! Assertion message
+
+        call assert_true(all(transfer(a, 0_int64, n) == transfer(b, 0_int64, n)), msg//" (bit patterns)")
+    end subroutine assert_bits_equal
 
     !> Test helper: every per-point slot a parameter search leaves unused holds its documented
     !| padding value, 0 (`.false.` for the failure flags): the returned arrays beyond the selected
@@ -586,5 +772,158 @@ contains
         end do
         call assert_true(any_padding, name//"the fixture leaves some per-point slot unused")
     end subroutine assert_search_padding_zero
+
+    !> Test helper: run_js_comp_test_parameter_search on the constant fixture above, every output
+    !| allocated from calc_js_comp_test_candidate_bounds, 10 bootstraps, METHOD_JOIN_MIN, both gates
+    !| relaxed (`min_residuals_per_bin = 0`, `min_neighbor_overlap = 0`), seed 1; `plateau_mode`,
+    !| `neighborhood_size_mode` and the grid options are forwarded as given, so an absent one leaves
+    !| the search's default.
+    subroutine run_fixed_k_constant_fixture(out, ierr, plateau_mode, neighborhood_size_mode, grid_points_factor, &
+                                            grid_min_points)
+        type(fixed_k_search_outputs), intent(out) :: out
+            !! Every output of run_js_comp_test_parameter_search
+        integer(int32), intent(out) :: ierr
+            !! Error code; zero on success, non-zero on failure
+        integer(int32), intent(in), optional :: plateau_mode
+            !! Forwarded to the search
+        integer(int32), intent(in), optional :: neighborhood_size_mode
+            !! Forwarded to the search
+        real(real64), intent(in), optional :: grid_points_factor
+            !! Forwarded to the search and the candidate bounds
+        integer(int32), intent(in), optional :: grid_min_points
+            !! Forwarded to the search and the candidate bounds
+        integer(int32), parameter :: n_studies = 2, n_genes = 10000, n_reps = 3
+        real(real64), allocatable :: gene_means(:, :), residuals(:, :, :)
+        integer(int32) :: max_points, max_neighbors, bounds_ierr
+
+        allocate (gene_means(n_genes, n_studies), residuals(n_reps, n_genes, n_studies))
+        gene_means = 5.0_real64
+        residuals = 0.0_real64
+        call calc_js_comp_test_candidate_bounds(n_genes, max_points, max_neighbors, grid_points_factor=grid_points_factor, &
+                                                grid_min_points=grid_min_points, ierr=bounds_ierr)
+        call assert_equal_int(get_err_code(bounds_ierr), ERR_OK, "run_fixed_k_constant_fixture: bounds ierr")
+
+        allocate (out%n_bins(max_points), out%range_low(max_points), out%range_high(max_points), &
+                  out%ci(2, n_studies), out%trace_jsd(n_studies, MAX_CANDIDATE_PAIRS), &
+                  out%trace_ci_lower(n_studies, MAX_CANDIDATE_PAIRS), &
+                  out%trace_ci_upper(n_studies, MAX_CANDIDATE_PAIRS), &
+                  out%trace_ci_width(n_studies, MAX_CANDIDATE_PAIRS), &
+                  out%trace_ci_width_rel(n_studies, MAX_CANDIDATE_PAIRS), &
+                  out%trace_ci_overlap(n_studies, MAX_CANDIDATE_PAIRS), &
+                  out%trace_delta(n_studies, MAX_CANDIDATE_PAIRS), &
+                  out%trace_n_bins(max_points, MAX_CANDIDATE_PAIRS), &
+                  out%trace_occ_failed(max_points, MAX_CANDIDATE_PAIRS), &
+                  out%trace_n_pooled(max_points, MAX_CANDIDATE_PAIRS), &
+                  out%trace_min_occ(max_points, MAX_CANDIDATE_PAIRS), &
+                  out%trace_mean_occ(max_points, MAX_CANDIDATE_PAIRS), &
+                  out%trace_max_occ(max_points, MAX_CANDIDATE_PAIRS), &
+                  out%trace_sturges(max_points, MAX_CANDIDATE_PAIRS), out%trace_fd(max_points, MAX_CANDIDATE_PAIRS), &
+                  out%trace_range_low(max_points, MAX_CANDIDATE_PAIRS), &
+                  out%trace_range_high(max_points, MAX_CANDIDATE_PAIRS))
+
+        call run_js_comp_test_parameter_search(n_studies, n_genes, n_reps, gene_means, residuals, 10_int32, &
+                                               METHOD_JOIN_MIN, max_points, max_neighbors, out%n_points, &
+                                               out%n_neighbors, out%n_bins, out%range_low, out%range_high, out%ci, &
+                                               out%plateau, out%n_admissible, out%trace_n_points, &
+                                               out%trace_n_neighbors, out%trace_jsd, out%trace_ci_lower, &
+                                               out%trace_ci_upper, out%trace_ci_width, out%trace_ci_width_rel, &
+                                               out%trace_ci_overlap, out%trace_delta, out%trace_delta_median, &
+                                               out%trace_delta_max, &
+                                               out%trace_n_bins, out%trace_occ_failed, out%trace_n_pooled, &
+                                               out%trace_min_occ, out%trace_mean_occ, out%trace_max_occ, &
+                                               out%trace_sturges, out%trace_fd, out%trace_range_low, &
+                                               out%trace_range_high, ierr=ierr, min_residuals_per_bin=0_int32, &
+                                               min_neighbor_overlap=0.0_real64, plateau_mode=plateau_mode, &
+                                               neighborhood_size_mode=neighborhood_size_mode, random_seed=1_int32, &
+                                               grid_points_factor=grid_points_factor, grid_min_points=grid_min_points)
+    end subroutine run_fixed_k_constant_fixture
+
+    !> Test helper: two fixed-k searches agree on every output exactly -- the selection, the final
+    !| per-point arrays and interval, and every column `1:n_admissible_evaluated` of every trace,
+    !| all rows (the rows beyond a candidate's points are written as padding).
+    subroutine assert_fixed_k_searches_identical(name, a, b)
+        character(len=*), intent(in) :: name
+            !! Message prefix
+        type(fixed_k_search_outputs), intent(in) :: a
+            !! The first search's outputs
+        type(fixed_k_search_outputs), intent(in) :: b
+            !! The second search's outputs
+        integer(int32) :: n_studies, n_cap, n_adm
+
+        n_studies = size(a%ci, 2, kind=int32)
+        n_cap = size(a%n_bins, kind=int32)
+        n_adm = a%n_admissible
+        call assert_equal_array_int([b%n_points, b%n_neighbors, b%n_admissible], [a%n_points, a%n_neighbors, a%n_admissible], &
+                                    3_int32, name//"selection and counter")
+        call assert_true(logical(a%plateau .eqv. b%plateau, kind=c_bool), name//"plateau_established")
+        call assert_equal_array_int(b%n_bins, a%n_bins, n_cap, name//"n_bins_per_point")
+        call assert_equal_array_real(b%range_low, a%range_low, n_cap, 0.0_real64, name//"R_low")
+        call assert_equal_array_real(b%range_high, a%range_high, n_cap, 0.0_real64, name//"R_high")
+        call assert_equal_array_real(b%ci, a%ci, 2_int32*n_studies, 0.0_real64, name//"best confidence interval")
+        call assert_equal_array_int(b%trace_n_points(1:n_adm), a%trace_n_points(1:n_adm), n_adm, name//"trace_n_points")
+        call assert_equal_array_int(b%trace_n_neighbors(1:n_adm), a%trace_n_neighbors(1:n_adm), n_adm, &
+                                    name//"trace_n_neighbors")
+        call assert_equal_array_real(b%trace_jsd(:, 1:n_adm), a%trace_jsd(:, 1:n_adm), n_studies*n_adm, 0.0_real64, &
+                                     name//"trace_global_js_divergence")
+        call assert_equal_array_real(b%trace_ci_lower(:, 1:n_adm), a%trace_ci_lower(:, 1:n_adm), n_studies*n_adm, &
+                                     0.0_real64, name//"trace_ci_lower")
+        call assert_equal_array_real(b%trace_ci_upper(:, 1:n_adm), a%trace_ci_upper(:, 1:n_adm), n_studies*n_adm, &
+                                     0.0_real64, name//"trace_ci_upper")
+        call assert_equal_array_real(b%trace_ci_width(:, 1:n_adm), a%trace_ci_width(:, 1:n_adm), n_studies*n_adm, &
+                                     0.0_real64, name//"trace_ci_width")
+        call assert_equal_array_real(b%trace_ci_width_rel(:, 1:n_adm), a%trace_ci_width_rel(:, 1:n_adm), &
+                                     n_studies*n_adm, 0.0_real64, name//"trace_ci_width_relative")
+        call assert_equal_array_real(b%trace_ci_overlap(:, 1:n_adm), a%trace_ci_overlap(:, 1:n_adm), n_studies*n_adm, &
+                                     0.0_real64, name//"trace_ci_overlap")
+        call assert_equal_array_real(b%trace_delta(:, 1:n_adm), a%trace_delta(:, 1:n_adm), n_studies*n_adm, 0.0_real64, &
+                                     name//"trace_delta")
+        call assert_equal_array_real(b%trace_delta_median(1:n_adm), a%trace_delta_median(1:n_adm), n_adm, 0.0_real64, &
+                                     name//"trace_delta_median")
+        call assert_equal_array_real(b%trace_delta_max(1:n_adm), a%trace_delta_max(1:n_adm), n_adm, 0.0_real64, &
+                                     name//"trace_delta_max")
+        call assert_equal_array_int(b%trace_n_bins(:, 1:n_adm), a%trace_n_bins(:, 1:n_adm), n_cap*n_adm, &
+                                    name//"trace_selected_n_bins")
+        call assert_equal_array_logical(b%trace_occ_failed(:, 1:n_adm), a%trace_occ_failed(:, 1:n_adm), n_cap*n_adm, &
+                                        name//"trace_occupancy_failed")
+        call assert_equal_array_int(b%trace_n_pooled(:, 1:n_adm), a%trace_n_pooled(:, 1:n_adm), n_cap*n_adm, &
+                                    name//"trace_n_pooled_residuals")
+        call assert_equal_array_int(b%trace_min_occ(:, 1:n_adm), a%trace_min_occ(:, 1:n_adm), n_cap*n_adm, &
+                                    name//"trace_min_bin_occupancy")
+        call assert_equal_array_real(b%trace_mean_occ(:, 1:n_adm), a%trace_mean_occ(:, 1:n_adm), n_cap*n_adm, 0.0_real64, &
+                                     name//"trace_mean_bin_occupancy")
+        call assert_equal_array_int(b%trace_max_occ(:, 1:n_adm), a%trace_max_occ(:, 1:n_adm), n_cap*n_adm, &
+                                    name//"trace_max_bin_occupancy")
+        call assert_equal_array_int(b%trace_sturges(:, 1:n_adm), a%trace_sturges(:, 1:n_adm), n_cap*n_adm, &
+                                    name//"trace_sturges_bins")
+        call assert_equal_array_int(b%trace_fd(:, 1:n_adm), a%trace_fd(:, 1:n_adm), n_cap*n_adm, name//"trace_fd_bins")
+        call assert_equal_array_real(b%trace_range_low(:, 1:n_adm), a%trace_range_low(:, 1:n_adm), n_cap*n_adm, &
+                                     0.0_real64, name//"trace_shared_residual_range_low")
+        call assert_equal_array_real(b%trace_range_high(:, 1:n_adm), a%trace_range_high(:, 1:n_adm), n_cap*n_adm, &
+                                     0.0_real64, name//"trace_shared_residual_range_high")
+    end subroutine assert_fixed_k_searches_identical
+
+    !> Test helper: generate_js_comp_test_candidates for `n_genes` in `mode` (absent: the default)
+    !| returns exactly `expected` (`[n_points, n_neighbors]` columns).
+    subroutine assert_fixed_k_grid(name, n_genes, expected, mode)
+        character(len=*), intent(in) :: name
+            !! Message prefix
+        integer(int32), intent(in) :: n_genes
+            !! `max_n_genes_all_studies`
+        integer(int32), intent(in) :: expected(:, :)
+            !! Expected candidate pairs, one column each
+        integer(int32), intent(in), optional :: mode
+            !! Forwarded as `neighborhood_size_mode`
+        integer(int32) :: candidates(2, MAX_CANDIDATE_PAIRS), n_candidates, n_expected, actual_mode
+
+        n_expected = size(expected, 2, kind=int32)
+        actual_mode = MODE_NEIGHBORHOOD_SIZE_LARGE
+        if (present(mode)) actual_mode = mode
+        call generate_js_comp_test_candidates(n_genes, candidates, n_candidates, actual_mode, &
+                                              4.0_real64, 200_int32)
+        call assert_equal_int(n_candidates, n_expected, name//"number of candidates")
+        if (n_candidates == n_expected) &
+            call assert_equal_array_int(candidates(:, 1:n_expected), expected, 2_int32*n_expected, name//"candidates", &
+                                        n_rows=2_int32)
+    end subroutine assert_fixed_k_grid
 
 end module mod_test_js_comp_test_fixed_k_search_fixtures

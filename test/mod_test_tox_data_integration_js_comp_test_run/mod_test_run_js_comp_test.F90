@@ -8,15 +8,19 @@ module mod_test_run_js_comp_test
     use tox_data_integration_js_comp_test, only: determine_bin_count_occupancy, run_js_comp_test
     use tox_data_integration_preprocessing, only: gather_pooled_neighborhood_residuals
     use tox_data_integration_js_comp_test_impl, only: determine_point_bin_count, build_point_study_histogram, &
-                                                      MODE_BIN_COUNT_STONE_EQUAL, MAX_N_BINS, prepare_gene_means_perms
+                                                      MODE_BIN_COUNT_OCCUPANCY, MODE_BIN_COUNT_STONE_EQUAL, &
+                                                      MAX_N_BINS, prepare_gene_means_perms
     use f42_sort_impl, only: init_perm, sort_array_heapsort
+    use tox_data_integration_jsd_impl, only: compute_divergence_per_reference_point_impl, &
+                                             compute_weighted_global_divergence_impl, MODE_DIVERGENCE_SYMMETRIC, &
+                                             MODE_DIVERGENCE_PAIRWISE_K2
     use tox_errors
-    use mod_test_js_comp_test_run_fixtures, only: adaptive_run_outputs, &
+    use mod_test_js_comp_test_run_fixtures, only: adaptive_run_outputs, assert_bits_equal, &
                                                   assert_fixed_k_runs_bit_identical, assert_point_matches_stone, &
                                                   assert_run_js_comp_test_rejects_empty_study, &
                                                   build_run_js_comp_test_golden_fixture, fixed_k_run_outputs, &
                                                   run_adaptive_construction, run_adaptive_final, run_fixed_k_final, &
-                                                  stone_outputs, stone_reference_point, TOL
+                                                  stone_outputs, stone_reference_point, textbook_jsd_base2, TOL
     use test_suite, only: test_case
     implicit none
     private
@@ -31,51 +35,48 @@ contains
         allocate (all_tests(20))
         all_tests(1) = test_case("test_run_js_comp_test_two_studies_hand_traceable", &
                                   test_run_js_comp_test_two_studies_hand_traceable)
-        all_tests(2) = test_case("test_run_js_comp_test_three_studies_outlier_has_small_p_value", &
-                                  test_run_js_comp_test_three_studies_outlier_has_small_p_value)
-        all_tests(3) = test_case("test_run_js_comp_test_accepts_min_residuals_per_bin_zero", &
+        all_tests(2) = test_case("test_run_js_comp_test_accepts_min_residuals_per_bin_zero", &
                                   test_run_js_comp_test_accepts_min_residuals_per_bin_zero)
-        all_tests(4) = test_case("test_run_js_comp_test_golden_regression", test_run_js_comp_test_golden_regression)
-        all_tests(5) = test_case("test_point_bin_count_uniform_matches_multi_study_gather", &
+        all_tests(3) = test_case("test_run_js_comp_test_golden_regression", test_run_js_comp_test_golden_regression)
+        all_tests(4) = test_case("test_point_bin_count_uniform_matches_multi_study_gather", &
                                   test_point_bin_count_uniform_matches_multi_study_gather)
-        all_tests(6) = test_case("test_point_bin_count_ragged_matches_hand_built_pool", &
+        all_tests(5) = test_case("test_point_bin_count_ragged_matches_hand_built_pool", &
                                   test_point_bin_count_ragged_matches_hand_built_pool)
-        all_tests(7) = test_case("test_point_bin_count_rounded_mean_diagnostic_count", &
+        all_tests(6) = test_case("test_point_bin_count_rounded_mean_diagnostic_count", &
                                   test_point_bin_count_rounded_mean_diagnostic_count)
-        all_tests(8) = test_case("test_point_study_histogram_matches_multi_point_builder", &
+        all_tests(7) = test_case("test_point_study_histogram_matches_multi_point_builder", &
                                   test_point_study_histogram_matches_multi_point_builder)
-        all_tests(9) = test_case("test_point_study_histogram_excludes_nan_residuals", &
+        all_tests(8) = test_case("test_point_study_histogram_excludes_nan_residuals", &
                                   test_point_study_histogram_excludes_nan_residuals)
-        all_tests(10) = test_case("test_run_js_comp_test_too_many_neighbors_sets_ierr", &
+        all_tests(9) = test_case("test_run_js_comp_test_too_many_neighbors_sets_ierr", &
                                   test_run_js_comp_test_too_many_neighbors_sets_ierr)
-        all_tests(11) = test_case("test_run_js_comp_test_rejects_reversed_residual_range_quantiles", &
+        all_tests(10) = test_case("test_run_js_comp_test_rejects_reversed_residual_range_quantiles", &
                                   test_run_js_comp_test_rejects_reversed_residual_range_quantiles)
-        all_tests(12) = test_case("test_run_js_comp_test_empty_study_sets_ierr", &
+        all_tests(11) = test_case("test_run_js_comp_test_empty_study_sets_ierr", &
                                   test_run_js_comp_test_empty_study_sets_ierr)
-        all_tests(13) = test_case("test_run_js_comp_test_nan_residuals_only_study_sets_ierr", &
+        all_tests(12) = test_case("test_run_js_comp_test_nan_residuals_only_study_sets_ierr", &
                                   test_run_js_comp_test_nan_residuals_only_study_sets_ierr)
-        all_tests(14) = test_case("test_run_js_comp_test_single_empty_point_sets_ierr", &
+        all_tests(13) = test_case("test_run_js_comp_test_single_empty_point_sets_ierr", &
                                   test_run_js_comp_test_single_empty_point_sets_ierr)
-        all_tests(15) = test_case("test_final_runs_accept_partly_different_gene_sets", &
+        all_tests(14) = test_case("test_final_runs_accept_partly_different_gene_sets", &
                                   test_final_runs_accept_partly_different_gene_sets)
-        all_tests(16) = test_case("test_run_js_comp_test_rejects_nan_x_star", &
+        all_tests(15) = test_case("test_run_js_comp_test_rejects_nan_x_star", &
                                   test_run_js_comp_test_rejects_nan_x_star)
-        all_tests(17) = test_case("test_run_js_comp_test_zero_permutations_gives_nan_p_values", &
-                                  test_run_js_comp_test_zero_permutations_gives_nan_p_values)
-        all_tests(18) = test_case("test_prepare_gene_means_perms_matches_heapsort", &
+        all_tests(16) = test_case("test_prepare_gene_means_perms_matches_heapsort", &
                                   test_prepare_gene_means_perms_matches_heapsort)
-        all_tests(19) = test_case("test_run_js_comp_test_plain_matches_expert_bit_identical", &
+        all_tests(17) = test_case("test_run_js_comp_test_plain_matches_expert_bit_identical", &
                                   test_run_js_comp_test_plain_matches_expert_bit_identical)
-        all_tests(20) = test_case("test_run_js_comp_test_expert_uses_caller_tie_order", &
+        all_tests(18) = test_case("test_run_js_comp_test_expert_uses_caller_tie_order", &
                                   test_run_js_comp_test_expert_uses_caller_tie_order)
+        all_tests(19) = test_case("test_run_js_comp_test_pairwise_k2_by_hand", &
+                                  test_run_js_comp_test_pairwise_k2_by_hand)
+        all_tests(20) = test_case("test_run_js_comp_test_three_studies_pairwise_is_symmetric", &
+                                  test_run_js_comp_test_three_studies_pairwise_is_symmetric)
     end function get_all_tests_run_js_comp_test
 
-    !> End-to-end 2-study case run through `run_js_comp_test` with `n_permutations=0`: GSL's
-    !| `create_rng` still runs (so `ierr` is genuinely exercised), but the permutation loop itself
-    !| never executes, so `gjct_permutation_test_impl` leaves the JSDs untouched and returns NaN
-    !| p-values (not computed), and `run_js_comp_test_impl`'s final re-derivation step reproduces
-    !| exactly the same values it already had -- making the whole pipeline deterministic and
-    !| hand-traceable.
+    !> End-to-end 2-study case run through `run_js_comp_test`, with the occupancy bin-count search
+    !| and the symmetric divergence passed explicitly (the derivation below is for those): the whole
+    !| pipeline is deterministic and hand-traceable.
     !|
     !| One reference point, one neighbor per study (`x_star=1.0` sits exactly on gene 1's mean, so
     !| both studies trivially pick gene 1 -- see test_construct_neighborhoods_ranged_basic's own
@@ -131,8 +132,7 @@ contains
         integer(int32) :: mean_pmf_counts(n_points, MAX_N_BINS)
         integer(int32) :: mean_pmf_included_n_reps(n_points)
         real(real64) :: js_divergences(n_points, n_studies), weights(n_points, n_studies)
-        real(real64) :: global_js_divergence(n_studies), p_values(n_studies)
-        real(real64) :: p_values_observed_consensus(n_studies)
+        real(real64) :: global_js_divergence(n_studies)
         integer(int32) :: ierr
         real(real64) :: nan_val
 
@@ -154,9 +154,9 @@ contains
                               max_n_bins_per_point, occupancy_failed, &
                               n_pooled_residuals, min_bin_occupancy, mean_bin_occupancy, max_bin_occupancy, &
                               sturges_bins, fd_bins, pmfs, counts, included_n_reps, mean_pmf, mean_pmf_counts, &
-                              mean_pmf_included_n_reps, js_divergences, weights, global_js_divergence, p_values, &
-                              p_values_observed_consensus, &
-                              ierr=ierr, n_permutations=0_int32, random_seed=1_int32, min_residuals_per_bin=1_int32)
+                              mean_pmf_included_n_reps, js_divergences, weights, global_js_divergence, &
+                              ierr=ierr, min_residuals_per_bin=1_int32, bin_count_mode=MODE_BIN_COUNT_OCCUPANCY, &
+                              divergence_mode=MODE_DIVERGENCE_SYMMETRIC)
 
         call assert_equal_int(get_err_code(ierr), ERR_OK, "test_run_js_comp_test_two_studies_hand_traceable: ierr should be OK")
 
@@ -208,113 +208,7 @@ contains
         call assert_equal_real(weights(1, 2), 1.0_real64, TOL, &
                                "test_run_js_comp_test_two_studies_hand_traceable: single reference point weight is 1.0")
 
-        call assert_true(all(ieee_is_nan(p_values)), &
-                         "test_run_js_comp_test_two_studies_hand_traceable: n_permutations=0 -> p_values are NaN (not computed)")
-        call assert_true(all(ieee_is_nan(p_values_observed_consensus)), &
-                         "test_run_js_comp_test_two_studies_hand_traceable: "// &
-                         "n_permutations=0 -> p_values_observed_consensus are NaN (not computed)")
     end subroutine test_run_js_comp_test_two_studies_hand_traceable
-
-    !> Three studies, same single-point/single-neighbor topology as the hand-traceable case above.
-    !| Studies 1 and 2 are identical to each other (residuals `[-1,-1,1,1]`, pmf `[0, 0.5, 0.5, 0]`);
-    !| study 3 is a deliberately constructed outlier whose every replicate lands in the SAME bin
-    !| (`[-3.9,-3.9,-3.9,-3.9]`, pmf `[1, 0, 0, 0]`). `m_min=4` is passed explicitly so Issue #187's
-    !| occupancy search reproduces the same forced `n_bins=4` this test hand-traced before Issue
-    !| #187, but Step 3's own per-neighborhood range changes WHICH bin ends up empty: pooled
-    !| residuals sorted are `[-3.9,-3.9,-3.9,-3.9,-1,-1,-1,-1,1,1,1,1]` (`N=12`), giving
-    !| `rank(0.05,12)=1.55` -> `R_low=-3.9` (interpolating between two `-3.9` values) and
-    !| `rank(0.95,12)=11.45` -> `R_high=1.0` (interpolating between two `1` values) -- an
-    !| asymmetric range, unlike the old caller-supplied symmetric `[-4,4]`. At `M=4` over
-    !| `[-3.9, 1.0]` (bin width `1.225`), the SECOND bin (`[-2.675,-1.45)`) is the one that ends up
-    !| empty, not the fourth: the `-3.9`s land in bin 1, both studies' `-1`s land in bin 3, and both
-    !| studies' `1`s land in bin 4 (clamped/capped to the last bin). Occupancy still fails even at
-    !| `m=4` (an empty bin can never reach any positive `min_residuals_per_bin`) regardless of that
-    !| threshold's value: `occupancy_failed(1) = .true.` and `n_bins_per_point(1) = m_min = 4` by
-    !| construction, exactly the asymmetry `run_js_comp_test_impl`'s own doc block describes -- this
-    !| occupancy-failed point still gets a real histogram and still contributes to
-    !| `global_js_divergence`/the permutation test below, entirely unaffected by the occupancy
-    !| search's own verdict. The consensus mean pmf, averaging all three, is `[1/3, 0, 1/3, 1/3]`
-    !| with `mean_pmf_counts=[4, 0, 4, 4]`. Study 3's own pmf puts everything in a bin that holds
-    !| only 4 of the pooled pool's 12 replicates, so drawing (without
-    !| replacement, `random_multiv_hypergeom`) another 4-for-4 landing entirely in that one bin
-    !| purely by chance is exceedingly rare -- its empirical p-value must come out small, while
-    !| studies 1/2's own draws, being close to what the consensus itself is built from, should not
-    !| be nearly as extreme. A fixed random_seed makes the outcome fully deterministic, so this is
-    !| not a flaky probabilistic assertion.
-    subroutine test_run_js_comp_test_three_studies_outlier_has_small_p_value()
-        integer(int32), parameter :: n_studies = 3, max_n_genes_all_studies = 2, max_n_reps_all_studies = 4
-        integer(int32), parameter :: n_points = 1, n_neighbors = 1, n_permutations = 500
-        real(real64) :: gene_means(max_n_genes_all_studies, n_studies)
-        real(real64) :: residuals(max_n_reps_all_studies, max_n_genes_all_studies, n_studies)
-        real(real64) :: x_star(n_points)
-        integer(int32) :: neighborhood_indices(n_neighbors, n_points, n_studies)
-        integer(int32) :: neighborhood_range(2, n_points, n_studies)
-        integer(int32) :: n_bins_per_point(n_points), max_n_bins_per_point
-        real(real64) :: shared_residual_range_low(n_points), shared_residual_range_high(n_points)
-        logical(c_bool) :: occupancy_failed(n_points)
-        integer(int32) :: n_pooled_residuals(n_points), min_bin_occupancy(n_points), max_bin_occupancy(n_points)
-        real(real64) :: mean_bin_occupancy(n_points)
-        integer(int32) :: sturges_bins(n_points), fd_bins(n_points)
-        real(real64) :: pmfs(n_points, MAX_N_BINS, n_studies)
-        integer(int32) :: counts(n_points, MAX_N_BINS, n_studies)
-        integer(int32) :: included_n_reps(n_points, n_studies)
-        real(real64) :: mean_pmf(n_points, MAX_N_BINS)
-        integer(int32) :: mean_pmf_counts(n_points, MAX_N_BINS)
-        integer(int32) :: mean_pmf_included_n_reps(n_points)
-        real(real64) :: js_divergences(n_points, n_studies), weights(n_points, n_studies)
-        real(real64) :: global_js_divergence(n_studies), p_values(n_studies)
-        real(real64) :: p_values_observed_consensus(n_studies)
-        integer(int32) :: ierr, i_study
-        real(real64) :: nan_val
-
-        nan_val = ieee_value(1.0_real64, ieee_quiet_nan)
-
-        do i_study = 1, n_studies
-            gene_means(:, i_study) = [1.0_real64, 5.0_real64]
-            residuals(:, 2, i_study) = nan_val
-        end do
-        residuals(:, 1, 1) = [-1.0_real64, -1.0_real64, 1.0_real64, 1.0_real64]
-        residuals(:, 1, 2) = [-1.0_real64, -1.0_real64, 1.0_real64, 1.0_real64]
-        residuals(:, 1, 3) = [-3.9_real64, -3.9_real64, -3.9_real64, -3.9_real64]
-
-        x_star = [1.0_real64]
-
-        call run_js_comp_test(n_studies, max_n_genes_all_studies, max_n_reps_all_studies, n_points, n_neighbors, &
-                              gene_means, residuals, x_star, neighborhood_indices, &
-                              neighborhood_range, n_bins_per_point, shared_residual_range_low, shared_residual_range_high, &
-                              max_n_bins_per_point, occupancy_failed, &
-                              n_pooled_residuals, min_bin_occupancy, mean_bin_occupancy, max_bin_occupancy, &
-                              sturges_bins, fd_bins, pmfs, counts, included_n_reps, mean_pmf, mean_pmf_counts, &
-                              mean_pmf_included_n_reps, js_divergences, weights, global_js_divergence, p_values, &
-                              p_values_observed_consensus, &
-                              ierr=ierr, n_permutations=n_permutations, random_seed=42_int32, m_min=4_int32)
-
-        call assert_equal_int(get_err_code(ierr), ERR_OK, &
-                              "test_run_js_comp_test_three_studies_outlier_has_small_p_value: ierr should be OK")
-
-        call assert_equal_real(shared_residual_range_low(1), -3.9_real64, TOL, &
-                               "test_run_js_comp_test_three_studies_outlier_has_small_p_value: shared_residual_range_low")
-        call assert_equal_real(shared_residual_range_high(1), 1.0_real64, TOL, &
-                               "test_run_js_comp_test_three_studies_outlier_has_small_p_value: shared_residual_range_high")
-        call assert_equal_int(n_bins_per_point(1), 4_int32, &
-                              "test_run_js_comp_test_three_studies_outlier_has_small_p_value: n_bins_per_point == m_min")
-        call assert_true(occupancy_failed(1), &
-                         "test_run_js_comp_test_three_studies_outlier_has_small_p_value: "// &
-                         "the pooled pool's 2nd bin is always empty, so occupancy fails even at m_min")
-
-        call assert_equal_array_int(mean_pmf_counts(1, 1:4), [4, 0, 4, 4], 4_int32, &
-                                    "test_run_js_comp_test_three_studies_outlier_has_small_p_value: mean_pmf_counts")
-
-        call assert_true(p_values(3) <= 0.05_real64, &
-                         "test_run_js_comp_test_three_studies_outlier_has_small_p_value: "// &
-                         "the outlier study's p-value should be small")
-        call assert_true(p_values(3) < p_values(1), &
-                         "test_run_js_comp_test_three_studies_outlier_has_small_p_value: "// &
-                         "the outlier's p-value should be smaller than study 1's")
-        call assert_true(p_values(3) < p_values(2), &
-                         "test_run_js_comp_test_three_studies_outlier_has_small_p_value: "// &
-                         "the outlier's p-value should be smaller than study 2's")
-    end subroutine test_run_js_comp_test_three_studies_outlier_has_small_p_value
 
     !> Compliance-review fix (Issue #187 cleanup): `min_residuals_per_bin`'s `DM_MIN` used to
     !| disagree between this routine (`1`) and `run_js_comp_test_parameter_search` (`0`) even
@@ -338,6 +232,9 @@ contains
     !| did, so every downstream numeric result (`counts`, `mean_pmf`, `global_js_divergence`) is
     !| unchanged from before Step 3 -- only `occupancy_failed`'s reason for being `.false.` differs
     !| (trivially satisfied here vs. genuinely satisfied in a from-scratch search).
+    !| The occupancy bin-count search and the symmetric divergence (the defaults before Stone-equal and
+    !| pairwise K = 2 became the defaults) are passed explicitly, because the expected values above were
+    !| derived for them.
     subroutine test_run_js_comp_test_accepts_min_residuals_per_bin_zero()
         integer(int32), parameter :: n_studies = 2, max_n_genes_all_studies = 2, max_n_reps_all_studies = 2
         integer(int32), parameter :: n_points = 1, n_neighbors = 1
@@ -361,8 +258,7 @@ contains
         integer(int32) :: mean_pmf_counts(n_points, MAX_N_BINS)
         integer(int32) :: mean_pmf_included_n_reps(n_points)
         real(real64) :: js_divergences(n_points, n_studies), weights(n_points, n_studies)
-        real(real64) :: global_js_divergence(n_studies), p_values(n_studies)
-        real(real64) :: p_values_observed_consensus(n_studies)
+        real(real64) :: global_js_divergence(n_studies)
         integer(int32) :: ierr
         real(real64) :: nan_val
 
@@ -384,10 +280,9 @@ contains
                               max_n_bins_per_point, occupancy_failed, &
                               n_pooled_residuals, min_bin_occupancy, mean_bin_occupancy, max_bin_occupancy, &
                               sturges_bins, fd_bins, pmfs, counts, included_n_reps, mean_pmf, mean_pmf_counts, &
-                              mean_pmf_included_n_reps, js_divergences, weights, global_js_divergence, p_values, &
-                              p_values_observed_consensus, &
-                              ierr=ierr, n_permutations=0_int32, random_seed=1_int32, min_residuals_per_bin=0_int32, &
-                              m_max=4_int32)
+                              mean_pmf_included_n_reps, js_divergences, weights, global_js_divergence, &
+                              ierr=ierr, min_residuals_per_bin=0_int32, &
+                              m_max=4_int32, bin_count_mode=MODE_BIN_COUNT_OCCUPANCY, divergence_mode=MODE_DIVERGENCE_SYMMETRIC)
 
         call assert_equal_int(get_err_code(ierr), ERR_OK, &
                               "test_run_js_comp_test_accepts_min_residuals_per_bin_zero: "// &
@@ -426,17 +321,11 @@ contains
     !| output, printed at full precision (es25.17); integers are compared exactly, reals to a relative
     !| 1e-13 (an optimised build may contract into FMA and move the last bit). This is
     !| deliberately not a hand-derived test -- it exists purely to prove the refactor is
-    !| bit-for-bit behavior-preserving. Exception: `p_values` were re-captured after two fixes to
-    !| the permutation test -- the random_multiv_hypergeom last-population depletion fix, and
-    !| recomputing the equal-weight consensus from the permuted pmfs in every permutation instead
-    !| of comparing against the observed consensus (the old values characterised both bugs); all
-    !| other values are still the pre-refactor capture. `p_values_observed_consensus` keeps the
-    !| observed-consensus null on the same draws, so it must equal the `p_values` captured after the
-    !| depletion fix but before the consensus fix. Fixture: build_run_js_comp_test_golden_fixture (3 studies,
+    !| bit-for-bit behavior-preserving; every value is still the pre-refactor capture. The capture
+    !| used the occupancy bin-count search, so it is passed explicitly. Fixture: build_run_js_comp_test_golden_fixture (3 studies,
     !| uneven replicate counts, NaN means and residuals), 3 reference points, 4 neighbors,
     !| `m_min=2`, `m_max=12`, `min_residuals_per_bin=3` (so the points pick different bin counts,
-    !| 6/5/3, exercising the zero padding up to `max_n_bins_per_point`),
-    !| 300 permutations with `random_seed=7`.
+    !| 6/5/3, exercising the zero padding up to `max_n_bins_per_point`).
     subroutine test_run_js_comp_test_golden_regression()
         integer(int32), parameter :: n_studies = 3, max_n_genes_all_studies = 10, max_n_reps_all_studies = 4
         integer(int32), parameter :: n_points = 3, n_neighbors = 4
@@ -459,8 +348,7 @@ contains
         integer(int32) :: mean_pmf_counts(n_points, MAX_N_BINS)
         integer(int32) :: mean_pmf_included_n_reps(n_points)
         real(real64) :: js_divergences(n_points, n_studies), weights(n_points, n_studies)
-        real(real64) :: global_js_divergence(n_studies), p_values(n_studies)
-        real(real64) :: p_values_observed_consensus(n_studies)
+        real(real64) :: global_js_divergence(n_studies)
         integer(int32) :: ierr
         integer(int32) :: row6(6)
         character(len=*), parameter :: name = "test_run_js_comp_test_golden_regression: "
@@ -477,10 +365,10 @@ contains
                               max_n_bins_per_point, occupancy_failed, &
                               n_pooled_residuals, min_bin_occupancy, mean_bin_occupancy, max_bin_occupancy, &
                               sturges_bins, fd_bins, pmfs, counts, included_n_reps, mean_pmf, mean_pmf_counts, &
-                              mean_pmf_included_n_reps, js_divergences, weights, global_js_divergence, p_values, &
-                              p_values_observed_consensus, &
-                              ierr=ierr, n_permutations=300_int32, random_seed=7_int32, m_min=2_int32, &
-                              m_max=12_int32, min_residuals_per_bin=3_int32)
+                              mean_pmf_included_n_reps, js_divergences, weights, global_js_divergence, &
+                              ierr=ierr, m_min=2_int32, &
+                              m_max=12_int32, min_residuals_per_bin=3_int32, bin_count_mode=MODE_BIN_COUNT_OCCUPANCY, &
+                              divergence_mode=MODE_DIVERGENCE_SYMMETRIC)
         call assert_equal_int(get_err_code(ierr), ERR_OK, name//"ierr")
         call assert_equal_int(max_n_bins_per_point, 6_int32, name//"max_n_bins_per_point")
         call assert_equal_array_int(n_bins_per_point, [6, 5, 3], n_points, name//"n_bins_per_point")
@@ -518,16 +406,6 @@ contains
                                      name//"weights", n_rows=n_points)
         call assert_allclose_array_real(global_js_divergence, [4.78588898838338689e-02_real64, 8.48617529169309465e-02_real64, &
                 1.74576296864357827e-01_real64], n_studies, GOLDEN_RTOL, 0.0_real64, name//"global_js_divergence")
-        ! p_values re-captured after the random_multiv_hypergeom last-bin depletion fix and the
-        ! per-permutation consensus fix (100/301, 32/301, 1/301)
-        call assert_allclose_array_real(p_values, [3.32225913621262470e-01_real64, 1.06312292358803989e-01_real64, &
-                3.32225913621262466e-03_real64], n_studies, GOLDEN_RTOL, 0.0_real64, name//"p_values")
-        ! p_values_observed_consensus compares the same permutations against the observed
-        ! consensus, as p_values did before the per-permutation consensus fix, so it must
-        ! reproduce that capture exactly (49/301, 26/301, 8/301)
-        call assert_allclose_array_real(p_values_observed_consensus, [1.62790697674418616e-01_real64, &
-                8.63787375415282360e-02_real64, 2.65780730897009973e-02_real64], n_studies, GOLDEN_RTOL, 0.0_real64, &
-                name//"p_values_observed_consensus")
         ! counts per (point, study), rows 1:max_n_bins_per_point -- rows beyond the point's own
         ! n_bins_per_point are the zero padding build_residual_histograms_impl guarantees
         row6 = counts(1, 1:6, 1)
@@ -565,6 +443,8 @@ contains
     !| options. Every output and the pooled buffer itself must match exactly. The same point as
     !| the middle one of three in a points-first index array (`i_index_point = 2`, the other
     !| points holding the out-of-range gene 999) must give the same pool and bin count.
+    !| The occupancy bin-count search (the default before Stone-equal) is passed explicitly to
+    !| determine_point_bin_count, because the reference is determine_bin_count_occupancy.
     subroutine test_point_bin_count_uniform_matches_multi_study_gather()
         integer(int32), parameter :: n_studies = 3, n_genes = 10, n_reps = 4, k = 4, n_pool = n_reps*k*n_studies
         real(real64) :: gene_means(n_genes, n_studies), residuals(n_reps, n_genes, n_studies), x_star(3)
@@ -588,7 +468,7 @@ contains
                                        n_bins, failed, low, high, n_pooled, min_occ, mean_occ, max_occ, sturges, fd, &
                                        tmp_pooled, tmp_perm, tmp_bin_counts, tmp_group_perm, tmp_ends, &
                                        tmp_sizes, m_min=2_int32, m_max=12_int32, &
-                                       min_residuals_per_bin=3_int32)
+                                       min_residuals_per_bin=3_int32, bin_count_mode=MODE_BIN_COUNT_OCCUPANCY)
 
         call gather_pooled_neighborhood_residuals(residuals, n_reps, n_genes, k, n_studies, point_indices, &
                                                    reference_pool, ref_ierr)
@@ -617,7 +497,8 @@ contains
                                        n_bins, failed, low, high, n_pooled, min_occ, mean_occ, max_occ, sturges, fd, &
                                        tmp_pooled, tmp_perm, tmp_bin_counts, tmp_group_perm, tmp_ends, &
                                        tmp_sizes, m_min=2_int32, m_max=12_int32, &
-                                       min_residuals_per_bin=3_int32)
+                                       min_residuals_per_bin=3_int32, &
+                                       bin_count_mode=MODE_BIN_COUNT_OCCUPANCY)
         call assert_identical_array_real(tmp_pooled, reference_pool, n_pool, name//"middle of three points: pool")
         call assert_equal_int(n_bins, ref_n_bins, name//"middle of three points: selected_n_bins")
     end subroutine test_point_bin_count_uniform_matches_multi_study_gather
@@ -633,6 +514,8 @@ contains
     !| neighbor count `(2+1+3 + 3/2)/3 = 7/3 = 2`.
     !| In MODE_BIN_COUNT_STONE_EQUAL the same ragged, NaN-holding pool must give exactly what
     !| determine_bin_count_stone gives on it, with study blocks of 4, 2 and 6 slots.
+    !| The first call passes the occupancy bin-count search (the default before Stone-equal) explicitly,
+    !| because its reference is determine_bin_count_occupancy.
     subroutine test_point_bin_count_ragged_matches_hand_built_pool()
         integer(int32), parameter :: n_studies = 3, n_genes = 4, n_reps = 2, max_k = 3
         real(real64) :: residuals(n_reps, n_genes, n_studies), hand_pool(12)
@@ -672,7 +555,8 @@ contains
                                        n_bins, failed, low, high, n_pooled, min_occ, mean_occ, max_occ, sturges, fd, &
                                        tmp_pooled, tmp_perm, tmp_bin_counts, tmp_group_perm, tmp_ends, &
                                        tmp_sizes, m_min=2_int32, m_max=8_int32, &
-                                       min_residuals_per_bin=1_int32)
+                                       min_residuals_per_bin=1_int32, &
+                                       bin_count_mode=MODE_BIN_COUNT_OCCUPANCY)
         call assert_identical_array_real(tmp_pooled(1:12), hand_pool, 12_int32, name//"pooled layout")
         call assert_equal_int(n_pooled, 10_int32, name//"n_pooled_residuals: 12 slots minus 2 NaN")
 
@@ -885,8 +769,7 @@ contains
         integer(int32) :: mean_pmf_counts(n_points, MAX_N_BINS)
         integer(int32) :: mean_pmf_included_n_reps(n_points)
         real(real64) :: js_divergences(n_points, n_studies), weights(n_points, n_studies)
-        real(real64) :: global_js_divergence(n_studies), p_values(n_studies)
-        real(real64) :: p_values_observed_consensus(n_studies)
+        real(real64) :: global_js_divergence(n_studies)
         integer(int32) :: ierr
 
         gene_means = reshape([1.0_real64, 2.0_real64, 1.0_real64, 2.0_real64], [2, 2])
@@ -902,8 +785,6 @@ contains
         js_divergences = -7.0_real64
         weights = -7.0_real64
         global_js_divergence = -7.0_real64
-        p_values = -7.0_real64
-        p_values_observed_consensus = -7.0_real64
 
         call run_js_comp_test(n_studies, max_n_genes_all_studies, max_n_reps_all_studies, n_points, n_neighbors, &
                               gene_means, residuals, x_star, neighborhood_indices, &
@@ -911,8 +792,7 @@ contains
                               max_n_bins_per_point, occupancy_failed, &
                               n_pooled_residuals, min_bin_occupancy, mean_bin_occupancy, max_bin_occupancy, &
                               sturges_bins, fd_bins, pmfs, counts, included_n_reps, mean_pmf, mean_pmf_counts, &
-                              mean_pmf_included_n_reps, js_divergences, weights, global_js_divergence, p_values, &
-                              p_values_observed_consensus, ierr=ierr, n_permutations=10_int32)
+                              mean_pmf_included_n_reps, js_divergences, weights, global_js_divergence, ierr=ierr)
 
         call assert_err(ierr, ERR_INVALID_INPUT, &
                         "test_run_js_comp_test_too_many_neighbors_sets_ierr: wrapper range validation rejects "// &
@@ -935,14 +815,10 @@ contains
                          "test_run_js_comp_test_too_many_neighbors_sets_ierr: weights untouched")
         call assert_true(all(global_js_divergence == -7.0_real64), &
                          "test_run_js_comp_test_too_many_neighbors_sets_ierr: global_js_divergence untouched")
-        call assert_true(all(p_values == -7.0_real64), &
-                         "test_run_js_comp_test_too_many_neighbors_sets_ierr: p_values untouched")
-        call assert_true(all(p_values_observed_consensus == -7.0_real64), &
-                         "test_run_js_comp_test_too_many_neighbors_sets_ierr: p_values_observed_consensus untouched")
     end subroutine test_run_js_comp_test_too_many_neighbors_sets_ierr
 
     !> A reversed residual-range quantile pair (lower 0.95 above upper 0.05) is rejected by
-    !| run_js_comp_test at the upper quantile's position (40 in the plain wrapper). Before the
+    !| run_js_comp_test at the upper quantile's position (36 in the plain wrapper). Before the
     !| check existed, R_low ended up above R_high, every residual was clamped into bin 1, every
     !| JSD became 0 and ierr stayed OK. Reuses test_run_js_comp_test_two_studies_hand_traceable's
     !| fixture.
@@ -968,8 +844,7 @@ contains
         integer(int32) :: mean_pmf_counts(n_points, MAX_N_BINS)
         integer(int32) :: mean_pmf_included_n_reps(n_points)
         real(real64) :: js_divergences(n_points, n_studies), weights(n_points, n_studies)
-        real(real64) :: global_js_divergence(n_studies), p_values(n_studies)
-        real(real64) :: p_values_observed_consensus(n_studies)
+        real(real64) :: global_js_divergence(n_studies)
         integer(int32) :: ierr
         real(real64) :: nan_val
 
@@ -991,12 +866,11 @@ contains
                               max_n_bins_per_point, occupancy_failed, &
                               n_pooled_residuals, min_bin_occupancy, mean_bin_occupancy, max_bin_occupancy, &
                               sturges_bins, fd_bins, pmfs, counts, included_n_reps, mean_pmf, mean_pmf_counts, &
-                              mean_pmf_included_n_reps, js_divergences, weights, global_js_divergence, p_values, &
-                              p_values_observed_consensus, &
-                              ierr=ierr, n_permutations=0_int32, random_seed=1_int32, min_residuals_per_bin=1_int32, &
+                              mean_pmf_included_n_reps, js_divergences, weights, global_js_divergence, &
+                              ierr=ierr, min_residuals_per_bin=1_int32, &
                               lower_residual_range_quantile=0.95_real64, upper_residual_range_quantile=0.05_real64)
 
-        call assert_err(ierr, ERR_INVALID_INPUT, name//"upper quantile below lower quantile is rejected", 40_int32)
+        call assert_err(ierr, ERR_INVALID_INPUT, name//"upper quantile below lower quantile is rejected", 36_int32)
     end subroutine test_run_js_comp_test_rejects_reversed_residual_range_quantiles
 
     !> run_js_comp_test with study 2 entirely missing (every gene mean and residual NaN): study 2
@@ -1069,8 +943,7 @@ contains
         real(real64) :: mean_bin_occupancy(n_points), pmfs(n_points, MAX_N_BINS, n_studies), &
             mean_pmf(n_points, MAX_N_BINS)
         real(real64) :: js_divergences(n_points, n_studies), weights(n_points, n_studies)
-        real(real64) :: global_js_divergence(n_studies), p_values(n_studies)
-        real(real64) :: p_values_observed_consensus(n_studies)
+        real(real64) :: global_js_divergence(n_studies)
         logical(c_bool) :: occupancy_failed(n_points)
         real(real64) :: adaptive_x_star(pool), dispersion(pool), mads(pool)
         integer(int32) :: ranges(2, pool), n_per_point(n_studies, pool), stops(pool)
@@ -1101,9 +974,7 @@ contains
                               shared_residual_range_low, shared_residual_range_high, max_n_bins_per_point, &
                               occupancy_failed, n_pooled_residuals, min_bin_occupancy, mean_bin_occupancy, &
                               max_bin_occupancy, sturges_bins, fd_bins, pmfs, counts, included_n_reps, mean_pmf, &
-                              mean_pmf_counts, mean_pmf_included_n_reps, js_divergences, weights, global_js_divergence, &
-                              p_values, p_values_observed_consensus, ierr=ierr, n_permutations=20_int32, &
-                              random_seed=3_int32, m_min=2_int32, m_max=6_int32, min_residuals_per_bin=1_int32)
+                              mean_pmf_counts, mean_pmf_included_n_reps, js_divergences, weights, global_js_divergence, ierr=ierr, m_min=2_int32, m_max=6_int32, min_residuals_per_bin=1_int32)
         call assert_equal_int(get_err_code(ierr), ERR_OK, name//"fixed-k ierr")
         call assert_false(any(neighborhood_indices(:, :, 1) == 4_int32), name//"fixed-k: study 1 never uses its missing gene 4")
         call assert_false(any(neighborhood_indices(:, :, 2) == 9_int32), name//"fixed-k: study 2 never uses its missing gene 9")
@@ -1127,8 +998,7 @@ contains
         call assert_true(all(n_per_point(:, 1:n_adaptive_points) >= 1_int32), &
                          name//"the construction gives every study a gene at every point")
 
-        call run_adaptive_final(gene_means, residuals, ranges(:, 1:n_adaptive_points), out, ierr, n_permutations=20_int32, &
-                                random_seed=3_int32, m_min=2_int32, m_max=6_int32, min_residuals_per_bin=1_int32)
+        call run_adaptive_final(gene_means, residuals, ranges(:, 1:n_adaptive_points), out, ierr, m_min=2_int32, m_max=6_int32, min_residuals_per_bin=1_int32)
         call assert_equal_int(get_err_code(ierr), ERR_OK, name//"adaptive ierr")
         call assert_equal_array_int(out%n_per_point, n_per_point(:, 1:n_adaptive_points), n_studies*n_adaptive_points, &
                                     name//"adaptive: decoded counts equal the construction's", n_rows=n_studies)
@@ -1166,8 +1036,7 @@ contains
         integer(int32) :: mean_pmf_counts(n_points, MAX_N_BINS)
         integer(int32) :: mean_pmf_included_n_reps(n_points)
         real(real64) :: js_divergences(n_points, n_studies), weights(n_points, n_studies)
-        real(real64) :: global_js_divergence(n_studies), p_values(n_studies)
-        real(real64) :: p_values_observed_consensus(n_studies)
+        real(real64) :: global_js_divergence(n_studies)
         integer(int32) :: ierr
 
         gene_means(:, 1) = [1.0_real64, 2.0_real64, 3.0_real64, 4.0_real64]
@@ -1183,82 +1052,10 @@ contains
                               max_n_bins_per_point, occupancy_failed, &
                               n_pooled_residuals, min_bin_occupancy, mean_bin_occupancy, max_bin_occupancy, &
                               sturges_bins, fd_bins, pmfs, counts, included_n_reps, mean_pmf, mean_pmf_counts, &
-                              mean_pmf_included_n_reps, js_divergences, weights, global_js_divergence, p_values, &
-                              p_values_observed_consensus, ierr=ierr, n_permutations=0_int32, random_seed=1_int32, &
-                              min_residuals_per_bin=1_int32)
+                              mean_pmf_included_n_reps, js_divergences, weights, global_js_divergence, ierr=ierr, min_residuals_per_bin=1_int32)
 
         call assert_err(ierr, ERR_NAN_INF, name//"a NaN reference point is rejected", arg_pos=8_int32)
     end subroutine test_run_js_comp_test_rejects_nan_x_star
-
-    !> The same through `run_js_comp_test` (the fixture of
-    !| `test_run_js_comp_test_two_studies_hand_traceable`): `n_permutations=0` gives NaN
-    !| `p_values` and `p_values_observed_consensus`, while the JSDs and `ierr` are unaffected;
-    !| the control with `n_permutations=2` on the same input gives finite p-values in (0, 1].
-    subroutine test_run_js_comp_test_zero_permutations_gives_nan_p_values()
-        character(len=*), parameter :: name = "test_run_js_comp_test_zero_permutations_gives_nan_p_values: "
-        integer(int32), parameter :: n_studies = 2, max_n_genes_all_studies = 2, max_n_reps_all_studies = 2
-        integer(int32), parameter :: n_points = 1, n_neighbors = 1
-        real(real64) :: gene_means(max_n_genes_all_studies, n_studies)
-        real(real64) :: residuals(max_n_reps_all_studies, max_n_genes_all_studies, n_studies)
-        real(real64) :: x_star(n_points)
-        integer(int32) :: neighborhood_indices(n_neighbors, n_points, n_studies)
-        integer(int32) :: neighborhood_range(2, n_points, n_studies)
-        integer(int32) :: n_bins_per_point(n_points), max_n_bins_per_point
-        real(real64) :: shared_residual_range_low(n_points), shared_residual_range_high(n_points)
-        logical(c_bool) :: occupancy_failed(n_points)
-        integer(int32) :: n_pooled_residuals(n_points), min_bin_occupancy(n_points), max_bin_occupancy(n_points)
-        real(real64) :: mean_bin_occupancy(n_points)
-        integer(int32) :: sturges_bins(n_points), fd_bins(n_points)
-        real(real64) :: pmfs(n_points, MAX_N_BINS, n_studies)
-        integer(int32) :: counts(n_points, MAX_N_BINS, n_studies)
-        integer(int32) :: included_n_reps(n_points, n_studies)
-        real(real64) :: mean_pmf(n_points, MAX_N_BINS)
-        integer(int32) :: mean_pmf_counts(n_points, MAX_N_BINS)
-        integer(int32) :: mean_pmf_included_n_reps(n_points)
-        real(real64) :: js_divergences(n_points, n_studies), weights(n_points, n_studies)
-        real(real64) :: global_js_divergence(n_studies), p_values(n_studies)
-        real(real64) :: p_values_observed_consensus(n_studies)
-        integer(int32) :: ierr, i_run
-        integer(int32), parameter :: n_permutations_runs(2) = [0_int32, 2_int32]
-        real(real64) :: nan_val
-
-        nan_val = ieee_value(1.0_real64, ieee_quiet_nan)
-        gene_means(:, 1) = [1.0_real64, 5.0_real64]
-        gene_means(:, 2) = [1.0_real64, 5.0_real64]
-        residuals(:, 1, 1) = [-1.0_real64, 1.0_real64]
-        residuals(:, 2, 1) = nan_val
-        residuals(:, 1, 2) = [-3.0_real64, 3.0_real64]
-        residuals(:, 2, 2) = nan_val
-        x_star = [1.0_real64]
-
-        do i_run = 1, 2
-            p_values = -1.0_real64
-            p_values_observed_consensus = -1.0_real64
-            call run_js_comp_test(n_studies, max_n_genes_all_studies, max_n_reps_all_studies, n_points, n_neighbors, &
-                                  gene_means, residuals, x_star, neighborhood_indices, &
-                                  neighborhood_range, n_bins_per_point, shared_residual_range_low, &
-                                  shared_residual_range_high, max_n_bins_per_point, occupancy_failed, &
-                                  n_pooled_residuals, min_bin_occupancy, mean_bin_occupancy, max_bin_occupancy, &
-                                  sturges_bins, fd_bins, pmfs, counts, included_n_reps, mean_pmf, mean_pmf_counts, &
-                                  mean_pmf_included_n_reps, js_divergences, weights, global_js_divergence, p_values, &
-                                  p_values_observed_consensus, ierr=ierr, n_permutations=n_permutations_runs(i_run), &
-                                  random_seed=1_int32, min_residuals_per_bin=1_int32)
-            call assert_equal_int(get_err_code(ierr), ERR_OK, name//"ierr should be OK")
-            call assert_true(all(.not. ieee_is_nan(global_js_divergence)), name//"global_js_divergence is finite")
-            if (n_permutations_runs(i_run) == 0_int32) then
-                call assert_true(all(ieee_is_nan(p_values)), name//"n_permutations=0: p_values are NaN (not computed)")
-                call assert_true(all(ieee_is_nan(p_values_observed_consensus)), &
-                                 name//"n_permutations=0: p_values_observed_consensus are NaN (not computed)")
-            else
-                call assert_true(all(.not. ieee_is_nan(p_values) .and. p_values > 0.0_real64 .and. p_values <= 1.0_real64), &
-                                 name//"control, n_permutations=2: p_values are finite in (0, 1]")
-                call assert_true(all(.not. ieee_is_nan(p_values_observed_consensus) &
-                                     .and. p_values_observed_consensus > 0.0_real64 &
-                                     .and. p_values_observed_consensus <= 1.0_real64), &
-                                 name//"control, n_permutations=2: p_values_observed_consensus are finite in (0, 1]")
-            end if
-        end do
-    end subroutine test_run_js_comp_test_zero_permutations_gives_nan_p_values
 
     ! ---------------------------------------------------------------------------------------------
     ! The plain run_js_comp_test builds `gene_means_perms` in its prologue prepare_gene_means_perms;
@@ -1307,9 +1104,11 @@ contains
     !> The plain run_js_comp_test (prologue-built permutations) and run_js_comp_test_expert handed
     !| `init_perm` + `sort_array_heapsort` permutations give bit-identical outputs, every one of
     !| them: the golden fixture with the golden regression's options (3 points, 4 neighbors,
-    !| `m_min=2`, `m_max=12`, `min_residuals_per_bin=3`, 300 permutations, seed 7). The heapsort
+    !| `m_min=2`, `m_max=12`, `min_residuals_per_bin=3`). The heapsort
     !| permutations also equal the fixture's hand-sorted ones (the fixture has no ties), so the
     !| golden regression still runs on the order it was captured with.
+    !| The occupancy bin-count search (the default before Stone-equal) is passed explicitly, because the
+    !| golden bin counts 6/5/3 asserted here are its result.
     subroutine test_run_js_comp_test_plain_matches_expert_bit_identical()
         character(len=*), parameter :: name = "test_run_js_comp_test_plain_matches_expert_bit_identical: "
         real(real64) :: gene_means(10, 3), residuals(4, 10, 3), x_star(3)
@@ -1324,11 +1123,11 @@ contains
         call assert_equal_array_int(heapsort_perms, hand_perms, 30_int32, name//"heapsort == hand-sorted fixture order", &
                                     n_rows=10_int32)
 
-        call run_fixed_k_final(gene_means, residuals, x_star, 4_int32, plain, ierr_plain, n_permutations=300_int32, &
-                               random_seed=7_int32, m_min=2_int32, m_max=12_int32, min_residuals_per_bin=3_int32)
+        call run_fixed_k_final(gene_means, residuals, x_star, 4_int32, plain, ierr_plain, m_min=2_int32, m_max=12_int32, &
+                               min_residuals_per_bin=3_int32, bin_count_mode=MODE_BIN_COUNT_OCCUPANCY)
         call run_fixed_k_final(gene_means, residuals, x_star, 4_int32, expert, ierr_expert, &
-                               gene_means_perms=heapsort_perms, n_permutations=300_int32, random_seed=7_int32, &
-                               m_min=2_int32, m_max=12_int32, min_residuals_per_bin=3_int32)
+                               gene_means_perms=heapsort_perms, m_min=2_int32, m_max=12_int32, min_residuals_per_bin=3_int32, &
+                               bin_count_mode=MODE_BIN_COUNT_OCCUPANCY)
         call assert_equal_int(get_err_code(ierr_plain), ERR_OK, name//"plain ierr")
         call assert_equal_int(get_err_code(ierr_expert), ERR_OK, name//"expert ierr")
         call assert_fixed_k_runs_bit_identical(plain, expert, name)
@@ -1363,9 +1162,9 @@ contains
         order_b = reshape([2, 1, 3, 1, 2, 3], [3, 2])
 
         call run_fixed_k_final(gene_means, residuals, x_star, 1_int32, run_a, ierr_a, gene_means_perms=order_a, &
-                               n_permutations=0_int32, min_residuals_per_bin=1_int32)
+                               min_residuals_per_bin=1_int32)
         call run_fixed_k_final(gene_means, residuals, x_star, 1_int32, run_b, ierr_b, gene_means_perms=order_b, &
-                               n_permutations=0_int32, min_residuals_per_bin=1_int32)
+                               min_residuals_per_bin=1_int32)
         call assert_equal_int(get_err_code(ierr_a), ERR_OK, name//"order [1, 2, 3]: ierr")
         call assert_equal_int(get_err_code(ierr_b), ERR_OK, name//"order [2, 1, 3]: ierr")
         call assert_equal_int(run_a%indices(1, 1, 1), 1_int32, name//"order [1, 2, 3]: study 1 takes gene 1")
@@ -1378,13 +1177,119 @@ contains
             call init_perm(heapsort_perms(:, i_study))
             call sort_array_heapsort(gene_means(:, i_study), heapsort_perms(:, i_study))
         end do
-        call run_fixed_k_final(gene_means, residuals, x_star, 1_int32, plain, ierr_plain, n_permutations=0_int32, &
-                               min_residuals_per_bin=1_int32)
+        call run_fixed_k_final(gene_means, residuals, x_star, 1_int32, plain, ierr_plain, min_residuals_per_bin=1_int32)
         call run_fixed_k_final(gene_means, residuals, x_star, 1_int32, heap, ierr_heap, &
-                               gene_means_perms=heapsort_perms, n_permutations=0_int32, min_residuals_per_bin=1_int32)
+                               gene_means_perms=heapsort_perms, min_residuals_per_bin=1_int32)
         call assert_equal_int(get_err_code(ierr_plain), ERR_OK, name//"plain: ierr")
         call assert_equal_int(get_err_code(ierr_heap), ERR_OK, name//"expert with heapsort order: ierr")
         call assert_fixed_k_runs_bit_identical(plain, heap, name//"plain vs expert with heapsort order: ")
     end subroutine test_run_js_comp_test_expert_uses_caller_tie_order
+
+    !> run_js_comp_test with two studies (studies 1 and 2 of the golden fixture, the golden
+    !| occupancy options): omitted `divergence_mode` equals `MODE_DIVERGENCE_PAIRWISE_K2` passed
+    !| explicitly (every output bit for bit), and its JSDs are, recomputed here from the run's own
+    !| pmfs and included counts, compute_divergence_per_reference_point_impl of study 1's pmfs
+    !| against study 2's (bins `1:max_n_bins_per_point`) and compute_weighted_global_divergence_impl
+    !| with both studies' counts, the same for both studies. `MODE_DIVERGENCE_SYMMETRIC` gives
+    !| other values.
+    !|
+    !| Independently of those helpers, the values are also derived by hand from the run's bin
+    !| counts and included counts: per point the pmfs `P = counts_1/n_1` and `Q = counts_2/n_2`,
+    !| the textbook JSD with log base 2 (textbook_jsd_base2: `JSD = KL(P||M)/2 + KL(Q||M)/2`,
+    !| `M = (P + Q)/2`; the library takes natural logs and divides by `ln 2`, the same value),
+    !| the weights `(n_1 + n_2) / sum over all points of (n_1 + n_2)` and the global value
+    !| `sum(weight * JSD)`; equal up to rounding (TOL). The oracle itself is checked on two pmfs
+    !| with a known JSD: `[1, 0]` against `[0.5, 0.5]`, `M = [0.75, 0.25]`,
+    !| `(log2(4/3) + 0.5*log2(2/3) + 0.5*log2(2))/2 = 0.31127812445913283`.
+    subroutine test_run_js_comp_test_pairwise_k2_by_hand()
+        character(len=*), parameter :: name = "test_run_js_comp_test_pairwise_k2_by_hand: "
+        real(real64), parameter :: KNOWN_JSD = 0.31127812445913283_real64
+        real(real64) :: gene_means(10, 3), residuals(4, 10, 3), x_star(3)
+        integer(int32) :: hand_perms(10, 3), ierr_omitted, ierr_pairwise, ierr_symmetric, n_pts, n_bins
+        integer(int32) :: i_point, n_total
+        real(real64) :: expected_js(3), expected_weights(3), expected_global
+        real(real64) :: hand_js(3), hand_weights(3), hand_global
+        type(fixed_k_run_outputs) :: omitted, pairwise, symmetric
+
+        call build_run_js_comp_test_golden_fixture(gene_means, hand_perms, residuals, x_star)
+        call run_fixed_k_final(gene_means(:, 1:2), residuals(:, :, 1:2), x_star, 4_int32, omitted, ierr_omitted, &
+                               m_min=2_int32, m_max=12_int32, min_residuals_per_bin=3_int32)
+        call run_fixed_k_final(gene_means(:, 1:2), residuals(:, :, 1:2), x_star, 4_int32, pairwise, ierr_pairwise, &
+                               m_min=2_int32, m_max=12_int32, min_residuals_per_bin=3_int32, &
+                               divergence_mode=MODE_DIVERGENCE_PAIRWISE_K2)
+        call run_fixed_k_final(gene_means(:, 1:2), residuals(:, :, 1:2), x_star, 4_int32, symmetric, ierr_symmetric, &
+                               m_min=2_int32, m_max=12_int32, min_residuals_per_bin=3_int32, &
+                               divergence_mode=MODE_DIVERGENCE_SYMMETRIC)
+        call assert_err(ierr_omitted, ERR_OK, name//"omitted: ierr")
+        call assert_err(ierr_pairwise, ERR_OK, name//"pairwise: ierr")
+        call assert_err(ierr_symmetric, ERR_OK, name//"symmetric: ierr")
+        call assert_fixed_k_runs_bit_identical(omitted, pairwise, name//"omitted vs explicit pairwise: ")
+
+        n_pts = size(x_star, kind=int32)
+        n_bins = pairwise%max_n_bins
+        call compute_divergence_per_reference_point_impl(pairwise%pmfs(:, 1:n_bins, 1), pairwise%pmfs(:, 1:n_bins, 2), &
+                                                         n_pts, n_bins, expected_js)
+        call compute_weighted_global_divergence_impl(expected_js, n_pts, pairwise%included(:, 1), pairwise%included(:, 2), &
+                                                     expected_global, expected_weights)
+        ! Bit for bit, not up to a tolerance: the run's pairwise divergence calls the same two routines
+        ! with the same arguments (its own pmfs and included counts, read back here) as the expected
+        ! values above, so both paths run the same Fortran code on the same inputs.
+        call assert_bits_equal(pairwise%js(:, 1), expected_js, n_pts, name//"study 1: the pairwise JSD per point")
+        call assert_bits_equal(pairwise%js(:, 2), expected_js, n_pts, name//"study 2: the same vector")
+        call assert_bits_equal(pairwise%weights(:, 1), expected_weights, n_pts, name//"study 1: weights")
+        call assert_bits_equal(pairwise%weights(:, 2), expected_weights, n_pts, name//"study 2: weights")
+        call assert_bits_equal(pairwise%global_jsd, [expected_global, expected_global], 2_int32, &
+                               name//"both studies: the global JSD")
+        call assert_true(symmetric%global_jsd(1) /= pairwise%global_jsd(1), name//"the symmetric mode gives another value")
+
+        ! By hand: the textbook formula on the run's counts, not the library's helpers.
+        call assert_equal_real(textbook_jsd_base2([1.0_real64, 0.0_real64], [0.5_real64, 0.5_real64]), KNOWN_JSD, TOL, &
+                               name//"oracle: JSD([1, 0], [0.5, 0.5])")
+        n_total = 0_int32
+        do i_point = 1, n_pts
+            call assert_true(pairwise%included(i_point, 1) > 0_int32 .and. pairwise%included(i_point, 2) > 0_int32, &
+                             name//"by hand: both studies have residuals at every point")
+            hand_js(i_point) = textbook_jsd_base2( &
+                               real(pairwise%counts(i_point, 1:n_bins, 1), real64)/real(pairwise%included(i_point, 1), real64), &
+                               real(pairwise%counts(i_point, 1:n_bins, 2), real64)/real(pairwise%included(i_point, 2), real64))
+            n_total = n_total + pairwise%included(i_point, 1) + pairwise%included(i_point, 2)
+        end do
+        hand_global = 0.0_real64
+        do i_point = 1, n_pts
+            hand_weights(i_point) = real(pairwise%included(i_point, 1) + pairwise%included(i_point, 2), real64)/ &
+                                    real(n_total, real64)
+            hand_global = hand_global + hand_weights(i_point)*hand_js(i_point)
+        end do
+        call assert_true(hand_global > 0.0_real64, name//"by hand: a non-trivial global JSD")
+        call assert_equal_array_real(pairwise%js(:, 1), hand_js, n_pts, TOL, name//"by hand: study 1 JSD per point")
+        call assert_equal_array_real(pairwise%js(:, 2), hand_js, n_pts, TOL, name//"by hand: study 2 JSD per point")
+        call assert_equal_array_real(pairwise%weights(:, 1), hand_weights, n_pts, TOL, name//"by hand: weights")
+        call assert_equal_array_real(pairwise%global_jsd, [hand_global, hand_global], 2_int32, TOL, &
+                                     name//"by hand: both studies' global JSD")
+    end subroutine test_run_js_comp_test_pairwise_k2_by_hand
+
+    !> With three studies (the golden fixture and its occupancy options) run_js_comp_test gives
+    !| bit-identical outputs with `MODE_DIVERGENCE_PAIRWISE_K2` and `MODE_DIVERGENCE_SYMMETRIC`, and
+    !| its plain wrapper rejects an unknown `divergence_mode` (99) at its position, 38.
+    subroutine test_run_js_comp_test_three_studies_pairwise_is_symmetric()
+        character(len=*), parameter :: name = "test_run_js_comp_test_three_studies_pairwise_is_symmetric: "
+        integer(int32), parameter :: UNKNOWN_DIVERGENCE_MODE = 99_int32, DIVERGENCE_MODE_POSITION = 38_int32
+        real(real64) :: gene_means(10, 3), residuals(4, 10, 3), x_star(3)
+        integer(int32) :: hand_perms(10, 3), ierr_pairwise, ierr_symmetric, ierr
+        type(fixed_k_run_outputs) :: pairwise, symmetric, rejected
+
+        call build_run_js_comp_test_golden_fixture(gene_means, hand_perms, residuals, x_star)
+        call run_fixed_k_final(gene_means, residuals, x_star, 4_int32, pairwise, ierr_pairwise, m_min=2_int32, &
+                               m_max=12_int32, min_residuals_per_bin=3_int32, divergence_mode=MODE_DIVERGENCE_PAIRWISE_K2)
+        call run_fixed_k_final(gene_means, residuals, x_star, 4_int32, symmetric, ierr_symmetric, m_min=2_int32, &
+                               m_max=12_int32, min_residuals_per_bin=3_int32, divergence_mode=MODE_DIVERGENCE_SYMMETRIC)
+        call assert_err(ierr_pairwise, ERR_OK, name//"pairwise: ierr")
+        call assert_err(ierr_symmetric, ERR_OK, name//"symmetric: ierr")
+        call assert_fixed_k_runs_bit_identical(pairwise, symmetric, name//"pairwise vs symmetric: ")
+
+        call run_fixed_k_final(gene_means, residuals, x_star, 4_int32, rejected, ierr, m_min=2_int32, m_max=12_int32, &
+                               min_residuals_per_bin=3_int32, divergence_mode=UNKNOWN_DIVERGENCE_MODE)
+        call assert_err(ierr, ERR_INVALID_INPUT, name//"an unknown divergence_mode is rejected", DIVERGENCE_MODE_POSITION)
+    end subroutine test_run_js_comp_test_three_studies_pairwise_is_symmetric
 
 end module mod_test_run_js_comp_test

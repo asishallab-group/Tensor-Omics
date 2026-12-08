@@ -46,7 +46,8 @@ test_run_js_comp_test_adaptive_parameter_search <- function() {
                                                        min_residuals_per_bin = 0L, min_neighbor_overlap = 0.0,
                                                        plateau_mode = "plateau_both", tau = 0.1,
                                                        mad_distance_factor = 1.0, max_pooled_residuals = 0L,
-                                                       min_study_neighbors = 1L, random_seed = 1L)
+                                                       min_study_neighbors = 1L, random_seed = 1L,
+                                                       delta_abs_tolerance = 0.001, divergence_mode = "divergence_symmetric")
   assert_true(is.list(result), "expected a list")
   for (key in c("k_start", "k_step", "k_max", "n_points")) {
     assert_true(is.numeric(result[[key]]) && length(result[[key]]) == 1, paste(key, "must be a single number"))
@@ -109,6 +110,10 @@ test_run_js_comp_test_adaptive_parameter_search <- function() {
                                                           join_method = "join_min", max_n_points_candidate = capacity,
                                                           bin_count_mode = "nonsense"),
                "expected an unknown bin_count_mode string to be rejected before Fortran")
+  assert_error(run_js_comp_test_adaptive_parameter_search(gene_means, residuals, n_bootstraps = 10L,
+                                                          join_method = "join_min", max_n_points_candidate = capacity,
+                                                          divergence_mode = "nonsense"),
+               "expected an unknown divergence_mode string to be rejected before Fortran")
 }
 
 run_all_tests()

@@ -6,6 +6,7 @@ module mod_test_calc_adaptive_js_comp_test_bounds
     use tox_data_integration_js_comp_test_adaptive_search, only: calc_adaptive_js_comp_test_bounds
     use tox_data_integration_js_comp_test_adaptive_search_impl, only: generate_adaptive_js_comp_test_candidates
     use tox_data_integration_js_comp_test_impl, only: MAX_CANDIDATE_PAIRS
+    use tox_data_integration_js_comp_test_fixed_k_search_impl, only: GAMMA
     use tox_data_integration_js_comp_test_adaptive_search_impl, only: ADAPTIVE_GAMMA, ADAPTIVE_K_START_MIN_ABS, &
                                                                       ADAPTIVE_K_STEP_FRACTION, ADAPTIVE_K_MAX_FACTOR
     use tox_errors

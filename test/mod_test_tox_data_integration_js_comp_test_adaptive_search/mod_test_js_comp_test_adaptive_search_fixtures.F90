@@ -3,7 +3,7 @@
 !| former single-file suite, so a helper that two suites need is kept in both fixtures modules.
 module mod_test_js_comp_test_adaptive_search_fixtures
     use asserts
-    use, intrinsic :: iso_fortran_env, only: real64, int32
+    use, intrinsic :: iso_fortran_env, only: real64, int32, int64
     use, intrinsic :: iso_c_binding, only: c_bool
     use, intrinsic :: ieee_arithmetic, only: ieee_value, ieee_quiet_nan
     use tox_data_integration
@@ -12,8 +12,8 @@ module mod_test_js_comp_test_adaptive_search_fixtures
                                                                  calc_adaptive_js_comp_test_bounds
     use tox_data_integration_preprocessing, only: construct_adaptive_neighborhoods, &
                                                   gather_pooled_neighborhood_residuals
-    use tox_data_integration_js_comp_test_impl, only: METHOD_JOIN_MIN, MODE_PLATEAU_EFFECT_SIZE, MAX_N_BINS, &
-                                                      MAX_CANDIDATE_PAIRS
+    use tox_data_integration_js_comp_test_impl, only: METHOD_JOIN_MIN, MODE_PLATEAU_CI_OVERLAP, &
+                                                      MODE_PLATEAU_EFFECT_SIZE, MAX_N_BINS, MAX_CANDIDATE_PAIRS
     use tox_data_integration_preprocessing_impl, only: materialize_pooled_neighborhood
     use f42_sort_impl, only: init_perm, sort_array_heapsort
     use tox_errors
@@ -21,11 +21,12 @@ module mod_test_js_comp_test_adaptive_search_fixtures
     private
     public :: adaptive_residual_column, adaptive_run_outputs, adaptive_search_outputs, &
         assert_adaptive_nothing_admissible, assert_adaptive_points, assert_adaptive_points_match_stone, &
-        assert_adaptive_selection, assert_ci_overlap_trace_vs_previous_column, assert_point_matches_stone, &
-        assert_search_padding_zero, assert_traced_bins_equal, build_adaptive_search_fixture, &
-        build_adaptive_stone_fixture, check_adaptive_no_plateau_fallback, check_adaptive_round_trip, &
-        replay_fractional_overlap, run_adaptive_construction, run_adaptive_final, run_adaptive_search, &
-        selected_trace_column, stone_outputs, stone_reference_point, TOL
+        assert_adaptive_searches_identical, assert_adaptive_selection, assert_bits_equal, &
+        assert_ci_overlap_trace_vs_previous_column, assert_point_matches_stone, assert_search_padding_zero, &
+        assert_traced_bins_equal, build_adaptive_search_fixture, build_adaptive_stone_fixture, &
+        check_adaptive_no_plateau_fallback, check_adaptive_round_trip, replay_fractional_overlap, &
+        run_adaptive_construction, run_adaptive_final, run_adaptive_search, selected_trace_column, stone_outputs, &
+        stone_reference_point, TOL
 
     real(real64), parameter :: TOL = 1d-12
 
@@ -37,8 +38,7 @@ module mod_test_js_comp_test_adaptive_search_fixtures
         integer(int32) :: max_n_bins
         logical(c_bool), allocatable :: occ_failed(:)
         real(real64), allocatable :: range_low(:), range_high(:), mean_occ(:), pmfs(:, :, :), mean_pmf(:, :)
-        real(real64), allocatable :: js(:, :), weights(:, :), global_jsd(:), p_values(:)
-        real(real64), allocatable :: p_values_observed_consensus(:)
+        real(real64), allocatable :: js(:, :), weights(:, :), global_jsd(:)
     end type adaptive_run_outputs
 
     !> Test helper type: every output of run_js_comp_test_adaptive_parameter_search, sized by run_adaptive_search.
@@ -234,9 +234,10 @@ contains
     !> Test helper: call the generated run_js_comp_test_adaptive wrapper, sizes taken from the
     !| arrays. Every output is pre-filled with the sentinel -7 first, so a test can see which
     !| outputs an early error return left untouched.
-    subroutine run_adaptive_final(gene_means, residuals, ranges, out, ierr, n_permutations, random_seed, m_min, &
+    subroutine run_adaptive_final(gene_means, residuals, ranges, out, ierr, m_min, &
                                   m_max, min_residuals_per_bin, n_points, gamma_occupancy, &
-                                  lower_residual_range_quantile, upper_residual_range_quantile, bin_count_mode)
+                                  lower_residual_range_quantile, upper_residual_range_quantile, bin_count_mode, &
+                                  divergence_mode)
         real(real64), intent(in) :: gene_means(:, :)
             !! Mean expression of every gene in every study, NaN for a missing gene
         real(real64), intent(in) :: residuals(:, :, :)
@@ -247,10 +248,6 @@ contains
             !! Every output of run_js_comp_test_adaptive, pre-filled with the sentinel -7
         integer(int32), intent(out) :: ierr
             !! Error code; zero on success, non-zero on failure
-        integer(int32), intent(in), optional :: n_permutations
-            !! Number of permutations, forwarded to run_js_comp_test_adaptive
-        integer(int32), intent(in), optional :: random_seed
-            !! Seed for the GSL random number generator
         integer(int32), intent(in), optional :: m_min
             !! Smallest candidate bin count the occupancy search tests
         integer(int32), intent(in), optional :: m_max
@@ -268,6 +265,8 @@ contains
             !! Quantile of each point's upper residual-range bound, forwarded to run_js_comp_test_adaptive
         integer(int32), intent(in), optional :: bin_count_mode
             !! Bin-count search, forwarded to run_js_comp_test_adaptive
+        integer(int32), intent(in), optional :: divergence_mode
+            !! Divergence mode, forwarded to run_js_comp_test_adaptive
         integer(int32) :: n_studies, n_genes, n_reps, n_pts, n_passed
 
         n_genes = size(gene_means, 1, kind=int32)
@@ -282,8 +281,7 @@ contains
                   out%included(n_pts, n_studies), out%mean_pmf_counts(n_pts, MAX_N_BINS), out%mean_included(n_pts), &
                   out%occ_failed(n_pts), out%range_low(n_pts), out%range_high(n_pts), out%mean_occ(n_pts), &
                   out%pmfs(n_pts, MAX_N_BINS, n_studies), out%mean_pmf(n_pts, MAX_N_BINS), out%js(n_pts, n_studies), &
-                  out%weights(n_pts, n_studies), out%global_jsd(n_studies), out%p_values(n_studies), &
-                  out%p_values_observed_consensus(n_studies))
+                  out%weights(n_pts, n_studies), out%global_jsd(n_studies))
         out%n_per_point = -7_int32
         out%n_bins = -7_int32
         out%n_pooled = -7_int32
@@ -305,21 +303,17 @@ contains
         out%js = -7.0_real64
         out%weights = -7.0_real64
         out%global_jsd = -7.0_real64
-        out%p_values = -7.0_real64
-        out%p_values_observed_consensus = -7.0_real64
 
         call run_js_comp_test_adaptive(n_studies, n_genes, n_reps, n_passed, gene_means, residuals, ranges, &
                                        out%n_per_point, out%n_bins, out%range_low, out%range_high, out%max_n_bins, &
                                        out%occ_failed, out%n_pooled, out%min_occ, out%mean_occ, out%max_occ, &
                                        out%sturges, out%fd, out%pmfs, out%counts, out%included, out%mean_pmf, &
                                        out%mean_pmf_counts, out%mean_included, out%js, out%weights, out%global_jsd, &
-                                       out%p_values, out%p_values_observed_consensus, &
-                                       n_permutations=n_permutations, random_seed=random_seed, &
                                        min_residuals_per_bin=min_residuals_per_bin, m_min=m_min, m_max=m_max, &
                                        gamma_occupancy=gamma_occupancy, &
                                        lower_residual_range_quantile=lower_residual_range_quantile, &
                                        upper_residual_range_quantile=upper_residual_range_quantile, &
-                                       bin_count_mode=bin_count_mode, ierr=ierr)
+                                       bin_count_mode=bin_count_mode, divergence_mode=divergence_mode, ierr=ierr)
     end subroutine run_adaptive_final
 
     !> Test helper: fixture A (`use_lcg = .false.`, all residuals 0) or fixture B (`use_lcg =
@@ -365,13 +359,16 @@ contains
 
     !> Test helper: call the generated run_js_comp_test_adaptive_parameter_search wrapper with 10
     !| bootstraps and METHOD_JOIN_MIN (random seed 1 unless given), sizing every output from
-    !| calc_adaptive_js_comp_test_bounds unless `capacity` overrides it.
+    !| calc_adaptive_js_comp_test_bounds unless `capacity` overrides it. `plateau_mode` is
+    !| MODE_PLATEAU_CI_OVERLAP unless given (the search's default until the default became the
+    !| effect-size criterion; the tests below were written for it), or omitted from the call when
+    !| `omit_plateau_mode` is `.true.`, so that the search's own default applies.
     subroutine run_adaptive_search(gene_means, residuals, out, ierr, capacity, min_residuals_per_bin, &
                                    min_neighbor_overlap, plateau_mode, delta_median_threshold, delta_max_threshold, &
                                    delta_min_consecutive_transitions, min_study_neighbors, succeeding_ci_overlap, &
                                    random_seed, tau, mad_distance_factor, max_pooled_residuals, m_min, m_max, &
                                    gamma_occupancy, lower_residual_range_quantile, upper_residual_range_quantile, &
-                                   bin_count_mode)
+                                   bin_count_mode, omit_plateau_mode, delta_abs_tolerance, divergence_mode)
         real(real64), intent(in) :: gene_means(:, :)
             !! Mean expression of every gene in every study, NaN for a missing gene
         real(real64), intent(in) :: residuals(:, :, :)
@@ -387,7 +384,7 @@ contains
         real(real64), intent(in), optional :: min_neighbor_overlap
             !! Forwarded to the search
         integer(int32), intent(in), optional :: plateau_mode
-            !! Forwarded to the search
+            !! Forwarded to the search; MODE_PLATEAU_CI_OVERLAP when absent (see above)
         real(real64), intent(in), optional :: delta_median_threshold
             !! Forwarded to the search
         real(real64), intent(in), optional :: delta_max_threshold
@@ -418,7 +415,24 @@ contains
             !! Forwarded to the search
         integer(int32), intent(in), optional :: bin_count_mode
             !! Forwarded to the search
+        logical(c_bool), intent(in), optional :: omit_plateau_mode
+            !! `.true.`: call the search without `plateau_mode` (`plateau_mode` must then be absent)
+        real(real64), intent(in), optional :: delta_abs_tolerance
+            !! Forwarded to the search
+        integer(int32), intent(in), optional :: divergence_mode
+            !! Forwarded to the search (absent: the search's default)
         integer(int32) :: n_studies, n_genes, n_reps, cap, bounds_ierr, seed
+        ! Left unallocated to call the search without plateau_mode: an unallocated allocatable
+        ! actual argument is an absent optional.
+        integer(int32), allocatable :: forwarded_plateau_mode
+
+        if (present(plateau_mode)) then
+            forwarded_plateau_mode = plateau_mode
+        else if (.not. present(omit_plateau_mode)) then
+            forwarded_plateau_mode = MODE_PLATEAU_CI_OVERLAP
+        else if (.not. omit_plateau_mode) then
+            forwarded_plateau_mode = MODE_PLATEAU_CI_OVERLAP
+        end if
 
         n_genes = size(gene_means, 1, kind=int32)
         n_studies = size(gene_means, 2, kind=int32)
@@ -472,7 +486,8 @@ contains
                                                         out%trace_range_low, out%trace_range_high, out%n_tried, &
                                                         out%cand_k_start, out%cand_n_points, out%cand_status, &
                                                         min_residuals_per_bin=min_residuals_per_bin, &
-                                                        min_neighbor_overlap=min_neighbor_overlap, plateau_mode=plateau_mode, &
+                                                        min_neighbor_overlap=min_neighbor_overlap, &
+                                                        plateau_mode=forwarded_plateau_mode, &
                                                         succeeding_ci_overlap=succeeding_ci_overlap, &
                                                         delta_median_threshold=delta_median_threshold, &
                                                         delta_max_threshold=delta_max_threshold, &
@@ -483,7 +498,8 @@ contains
                                                         random_seed=seed, tau=tau, mad_distance_factor=mad_distance_factor, &
                                                         max_pooled_residuals=max_pooled_residuals, &
                                                         min_study_neighbors=min_study_neighbors, &
-                                                        bin_count_mode=bin_count_mode, ierr=ierr)
+                                                        bin_count_mode=bin_count_mode, delta_abs_tolerance=delta_abs_tolerance, &
+                                                        divergence_mode=divergence_mode, ierr=ierr)
     end subroutine run_adaptive_search
 
     !> Test helper: the trace column whose `trace_k_start` equals the selected `k_start`, or 0.
@@ -681,8 +697,7 @@ contains
             call assert_equal_int(status, ERR_OK, name//"construction ok")
             n_pts = out%trace_n_points(t)
             call assert_equal_int(n_points, n_pts, name//"point count")
-            call run_adaptive_final(gene_means, residuals, ranges(:, 1:n_points), run, ierr, n_permutations=10_int32, &
-                                    m_min=m_min, m_max=m_max, min_residuals_per_bin=min_residuals_per_bin, &
+            call run_adaptive_final(gene_means, residuals, ranges(:, 1:n_points), run, ierr, m_min=m_min, m_max=m_max, min_residuals_per_bin=min_residuals_per_bin, &
                                     gamma_occupancy=gamma_occupancy, &
                                     lower_residual_range_quantile=lower_residual_range_quantile, &
                                     upper_residual_range_quantile=upper_residual_range_quantile)
@@ -940,6 +955,20 @@ contains
         end do
     end subroutine assert_traced_bins_equal
 
+    !> Test helper: two real arrays of `n` elements hold the same bit patterns, element by element.
+    subroutine assert_bits_equal(a, b, n, msg)
+        integer(int32), intent(in) :: n
+            !! Number of elements in `a` and `b`
+        real(real64), intent(in) :: a(n)
+            !! Actual values
+        real(real64), intent(in) :: b(n)
+            !! Expected values
+        character(*), intent(in) :: msg
+            !! Assertion message
+
+        call assert_true(all(transfer(a, 0_int64, n) == transfer(b, 0_int64, n)), msg//" (bit patterns)")
+    end subroutine assert_bits_equal
+
     !> Test helper: every per-point slot a parameter search leaves unused holds its documented
     !| padding value, 0 (`.false.` for the failure flags): the returned arrays beyond the selected
     !| `min(n_points, capacity)` points, and in each evaluated trace column `t` the rows beyond
@@ -1010,5 +1039,76 @@ contains
         end do
         call assert_true(any_padding, name//"the fixture leaves some per-point slot unused")
     end subroutine assert_search_padding_zero
+
+    !> Test helper: two adaptive searches agree on every output exactly -- the selected knobs and
+    !| points, the candidate log, the final per-point arrays and interval, and every column
+    !| `1:n_admissible_evaluated` of every trace, all rows.
+    subroutine assert_adaptive_searches_identical(name, a, b)
+        character(len=*), intent(in) :: name
+            !! Message prefix
+        type(adaptive_search_outputs), intent(in) :: a
+            !! The first search's outputs
+        type(adaptive_search_outputs), intent(in) :: b
+            !! The second search's outputs
+        integer(int32) :: n_studies, n_cap, n_adm, n_tried
+
+        n_studies = size(a%ci, 2, kind=int32)
+        n_cap = a%capacity
+        n_adm = a%n_admissible
+        n_tried = a%n_tried
+        call assert_equal_array_int([b%k_start, b%k_step, b%k_max, b%n_points, b%n_admissible, b%n_tried, b%capacity], &
+                                    [a%k_start, a%k_step, a%k_max, a%n_points, a%n_admissible, a%n_tried, a%capacity], &
+                                    7_int32, name//"selection and counters")
+        call assert_true(logical(a%plateau .eqv. b%plateau, kind=c_bool), name//"plateau_established")
+        call assert_equal_array_int(b%cand_k_start(1:n_tried), a%cand_k_start(1:n_tried), n_tried, name//"candidate_k_start")
+        call assert_equal_array_int(b%cand_n_points(1:n_tried), a%cand_n_points(1:n_tried), n_tried, &
+                                    name//"candidate_n_points")
+        call assert_equal_array_int(b%cand_status(1:n_tried), a%cand_status(1:n_tried), n_tried, name//"candidate_status")
+        call assert_equal_array_int(b%n_bins, a%n_bins, n_cap, name//"n_bins_per_point")
+        call assert_equal_array_real(b%range_low, a%range_low, n_cap, 0.0_real64, name//"R_low")
+        call assert_equal_array_real(b%range_high, a%range_high, n_cap, 0.0_real64, name//"R_high")
+        call assert_equal_array_real(b%ci, a%ci, 2_int32*n_studies, 0.0_real64, name//"best confidence interval")
+        call assert_equal_array_int(b%trace_k_start(1:n_adm), a%trace_k_start(1:n_adm), n_adm, name//"trace_k_start")
+        call assert_equal_array_int(b%trace_k_step(1:n_adm), a%trace_k_step(1:n_adm), n_adm, name//"trace_k_step")
+        call assert_equal_array_int(b%trace_k_max(1:n_adm), a%trace_k_max(1:n_adm), n_adm, name//"trace_k_max")
+        call assert_equal_array_int(b%trace_n_points(1:n_adm), a%trace_n_points(1:n_adm), n_adm, name//"trace_n_points")
+        call assert_equal_array_real(b%trace_jsd(:, 1:n_adm), a%trace_jsd(:, 1:n_adm), n_studies*n_adm, 0.0_real64, &
+                                     name//"trace_global_js_divergence")
+        call assert_equal_array_real(b%trace_ci_lower(:, 1:n_adm), a%trace_ci_lower(:, 1:n_adm), n_studies*n_adm, &
+                                     0.0_real64, name//"trace_ci_lower")
+        call assert_equal_array_real(b%trace_ci_upper(:, 1:n_adm), a%trace_ci_upper(:, 1:n_adm), n_studies*n_adm, &
+                                     0.0_real64, name//"trace_ci_upper")
+        call assert_equal_array_real(b%trace_ci_width(:, 1:n_adm), a%trace_ci_width(:, 1:n_adm), n_studies*n_adm, &
+                                     0.0_real64, name//"trace_ci_width")
+        call assert_equal_array_real(b%trace_ci_width_rel(:, 1:n_adm), a%trace_ci_width_rel(:, 1:n_adm), &
+                                     n_studies*n_adm, 0.0_real64, name//"trace_ci_width_relative")
+        call assert_equal_array_real(b%trace_ci_overlap(:, 1:n_adm), a%trace_ci_overlap(:, 1:n_adm), n_studies*n_adm, &
+                                     0.0_real64, name//"trace_ci_overlap")
+        call assert_equal_array_real(b%trace_delta(:, 1:n_adm), a%trace_delta(:, 1:n_adm), n_studies*n_adm, 0.0_real64, &
+                                     name//"trace_delta")
+        call assert_equal_array_real(b%trace_delta_median(1:n_adm), a%trace_delta_median(1:n_adm), n_adm, 0.0_real64, &
+                                     name//"trace_delta_median")
+        call assert_equal_array_real(b%trace_delta_max(1:n_adm), a%trace_delta_max(1:n_adm), n_adm, 0.0_real64, &
+                                     name//"trace_delta_max")
+        call assert_equal_array_int(b%trace_n_bins(:, 1:n_adm), a%trace_n_bins(:, 1:n_adm), n_cap*n_adm, &
+                                    name//"trace_selected_n_bins")
+        call assert_equal_array_logical(b%trace_occ_failed(:, 1:n_adm), a%trace_occ_failed(:, 1:n_adm), n_cap*n_adm, &
+                                        name//"trace_occupancy_failed")
+        call assert_equal_array_int(b%trace_n_pooled(:, 1:n_adm), a%trace_n_pooled(:, 1:n_adm), n_cap*n_adm, &
+                                    name//"trace_n_pooled_residuals")
+        call assert_equal_array_int(b%trace_min_occ(:, 1:n_adm), a%trace_min_occ(:, 1:n_adm), n_cap*n_adm, &
+                                    name//"trace_min_bin_occupancy")
+        call assert_equal_array_real(b%trace_mean_occ(:, 1:n_adm), a%trace_mean_occ(:, 1:n_adm), n_cap*n_adm, 0.0_real64, &
+                                     name//"trace_mean_bin_occupancy")
+        call assert_equal_array_int(b%trace_max_occ(:, 1:n_adm), a%trace_max_occ(:, 1:n_adm), n_cap*n_adm, &
+                                    name//"trace_max_bin_occupancy")
+        call assert_equal_array_int(b%trace_sturges(:, 1:n_adm), a%trace_sturges(:, 1:n_adm), n_cap*n_adm, &
+                                    name//"trace_sturges_bins")
+        call assert_equal_array_int(b%trace_fd(:, 1:n_adm), a%trace_fd(:, 1:n_adm), n_cap*n_adm, name//"trace_fd_bins")
+        call assert_equal_array_real(b%trace_range_low(:, 1:n_adm), a%trace_range_low(:, 1:n_adm), n_cap*n_adm, &
+                                     0.0_real64, name//"trace_shared_residual_range_low")
+        call assert_equal_array_real(b%trace_range_high(:, 1:n_adm), a%trace_range_high(:, 1:n_adm), n_cap*n_adm, &
+                                     0.0_real64, name//"trace_shared_residual_range_high")
+    end subroutine assert_adaptive_searches_identical
 
 end module mod_test_js_comp_test_adaptive_search_fixtures

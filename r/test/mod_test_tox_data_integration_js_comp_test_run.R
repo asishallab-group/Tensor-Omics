@@ -10,6 +10,15 @@ source("r/test_helpers.R")
 BIN_COUNT_MODES <- c("bin_count_occupancy", "bin_count_stone_equal", "bin_count_stone_size_weighted",
                      "bin_count_stone_pooled")
 
+# Two studies: the symmetric divergence gives the two studies different values, the pairwise one a
+# single shared value, and the two modes differ -- so a mode dropped by the binding fails.
+assert_two_study_divergence_modes <- function(symmetric, pairwise, label) {
+  assert_true(length(symmetric) == 2 && length(pairwise) == 2, paste(label, ": one value per study"))
+  assert_true(symmetric[1] != symmetric[2], paste(label, ": symmetric, the two studies differ"))
+  assert_true(pairwise[1] == pairwise[2], paste(label, ": pairwise, one shared value"))
+  assert_true(symmetric[1] != pairwise[1], paste(label, ": the two modes give different values"))
+}
+
 test_run_js_comp_test_two_studies_hand_traceable <- function() {
   # Call-ability/shape check only (Fortran_Coding_Guides.pdf Sec 17.1) -- the same fixture as the
   # Fortran suite's own test_run_js_comp_test_two_studies_hand_traceable, which is where the exact
@@ -31,8 +40,7 @@ test_run_js_comp_test_two_studies_hand_traceable <- function() {
   # satisfy) so the occupancy search actually succeeds, matching the Fortran fixture's own
   # override -- exercised here for call-ability, not to reproduce that test's exact numbers.
   result <- run_js_comp_test(n_neighbors = 1L, gene_means = gene_means,
-                              residuals = residuals, x_star = x_star,
-                              n_permutations = 0L, random_seed = 1L, min_residuals_per_bin = 1L)
+                              residuals = residuals, x_star = x_star, min_residuals_per_bin = 1L)
 
   n_points <- 1L
   n_studies <- 2L
@@ -58,8 +66,7 @@ test_run_js_comp_test_two_studies_hand_traceable <- function() {
   assert_equal_int(dim(result$js_divergences), c(n_points, n_studies), "js_divergences shape")
   assert_equal_int(dim(result$weights), c(n_points, n_studies), "weights shape")
   assert_equal_int(length(result$global_js_divergence), n_studies, "global_js_divergence shape")
-  assert_equal_int(length(result$p_values), n_studies, "p_values shape")
-  assert_equal_int(length(result$p_values_observed_consensus), n_studies, "p_values_observed_consensus shape")
+  assert_true(is.null(result$p_values), "the final run has no permutation test (see run_js_comp_test_permutation)")
 
   # A caller must be able to slice down to the meaningful leading bins.
   max_n_bins <- as.integer(result$max_n_bins_per_point)
@@ -69,15 +76,15 @@ test_run_js_comp_test_two_studies_hand_traceable <- function() {
   assert_equal_int(as.integer(result$neighborhood_indices[, 1, 1]), 1L, "study 1 neighbor should be gene 1")
   assert_equal_int(as.integer(result$neighborhood_indices[, 1, 2]), 1L, "study 2 neighbor should be gene 1")
 
-  assert_true(all(is.nan(result$p_values)), "n_permutations=0 -> p_values are NaN (not computed)")
-  assert_true(all(is.nan(result$p_values_observed_consensus)),
-              "n_permutations=0 -> p_values_observed_consensus are NaN (not computed)")
+  # Two studies with the default divergence_mode (pairwise): both studies get the same value.
+  assert_true(result$global_js_divergence[1] == result$global_js_divergence[2],
+              "pairwise default: both studies share one global JSD")
 
   # bin_count_mode: every mode string is accepted (type/shape only; the bin counts themselves are
   # the Fortran suite's job), an unknown one is rejected before Fortran.
   for (mode in BIN_COUNT_MODES) {
     result_mode <- run_js_comp_test(n_neighbors = 1L, gene_means = gene_means,
-                                    residuals = residuals, x_star = x_star, n_permutations = 0L, random_seed = 1L,
+                                    residuals = residuals, x_star = x_star,
                                     min_residuals_per_bin = 1L, bin_count_mode = mode)
     assert_equal_int(length(result_mode$n_bins_per_point), n_points, paste(mode, "n_bins_per_point length"))
     assert_true(is.logical(result_mode$occupancy_failed), paste(mode, "occupancy_failed must be logical"))
@@ -85,35 +92,23 @@ test_run_js_comp_test_two_studies_hand_traceable <- function() {
     assert_equal_int(length(result_mode$global_js_divergence), n_studies, paste(mode, "global_js_divergence length"))
   }
   assert_error(run_js_comp_test(n_neighbors = 1L, gene_means = gene_means,
-                                residuals = residuals, x_star = x_star, n_permutations = 0L,
+                                residuals = residuals, x_star = x_star,
                                 bin_count_mode = "nonsense"),
                "expected an unknown bin_count_mode string to be rejected before Fortran")
-}
 
-test_run_js_comp_test_zero_permutations_gives_nan_p_values <- function() {
-  # n_permutations = 0 skips the permutation test: both p-value vectors are NaN ("not computed"), not
-  # 0.0 (which would read as "maximally significant"). The control with permutations gives finite
-  # p-values in (0, 1]. Same tiny fixture as test_run_js_comp_test_two_studies_hand_traceable.
-  gene_means <- matrix(c(1.0, 5.0, 1.0, 5.0), nrow = 2)
-  residuals <- array(NaN, dim = c(2, 2, 2))
-  residuals[, 1, 1] <- c(-1.0, 1.0)
-  residuals[, 1, 2] <- c(-3.0, 3.0)
-  x_star <- c(1.0)
-
-  skipped <- run_js_comp_test(n_neighbors = 1L, gene_means = gene_means,
-                              residuals = residuals, x_star = x_star, n_permutations = 0L, random_seed = 1L,
-                              min_residuals_per_bin = 1L)
-  for (key in c("p_values", "p_values_observed_consensus")) {
-    assert_true(all(is.nan(skipped[[key]])), paste(key, "n_permutations=0 must give NaN"))
+  # divergence_mode: both strings accepted (type/shape), omitting it equals the default
+  # "divergence_pairwise_k2" exactly, an unknown string is rejected before Fortran.
+  for (mode in c("divergence_symmetric", "divergence_pairwise_k2")) {
+    result_mode <- run_js_comp_test(n_neighbors = 1L, gene_means = gene_means, residuals = residuals,
+                                    x_star = x_star, min_residuals_per_bin = 1L, divergence_mode = mode)
+    assert_equal_int(length(result_mode$global_js_divergence), n_studies, paste(mode, "global_js_divergence length"))
+    assert_equal_int(dim(result_mode$js_divergences), c(n_points, n_studies), paste(mode, "js_divergences shape"))
+    if (mode == "divergence_pairwise_k2")
+      assert_true(identical(result_mode$global_js_divergence, result$global_js_divergence), "default is pairwise")
   }
-  assert_true(all(is.finite(skipped$global_js_divergence)), "the JSDs are still computed")
-
-  control <- run_js_comp_test(n_neighbors = 1L, gene_means = gene_means,
-                              residuals = residuals, x_star = x_star, n_permutations = 2L, random_seed = 1L,
-                              min_residuals_per_bin = 1L)
-  for (key in c("p_values", "p_values_observed_consensus")) {
-    assert_true(all(control[[key]] > 0.0 & control[[key]] <= 1.0), paste(key, "control expected in (0, 1]"))
-  }
+  assert_error(run_js_comp_test(n_neighbors = 1L, gene_means = gene_means, residuals = residuals, x_star = x_star,
+                                min_residuals_per_bin = 1L, divergence_mode = "nonsense"),
+               "expected an unknown divergence_mode string to be rejected before Fortran")
 }
 
 test_run_js_comp_test_expert_takes_the_callers_permutations <- function() {
@@ -131,12 +126,11 @@ test_run_js_comp_test_expert_takes_the_callers_permutations <- function() {
   x_star <- c(1.0)
 
   plain <- run_js_comp_test(n_neighbors = 1L, gene_means = gene_means, residuals = residuals, x_star = x_star,
-                            n_permutations = 2L, random_seed = 1L, min_residuals_per_bin = 1L)
+                            min_residuals_per_bin = 1L)
   ascending <- apply(gene_means, 2, order)
   storage.mode(ascending) <- "integer"
   expert <- run_js_comp_test_expert(n_neighbors = 1L, gene_means = gene_means, gene_means_perms = ascending,
-                                    residuals = residuals, x_star = x_star, n_permutations = 2L, random_seed = 1L,
-                                    min_residuals_per_bin = 1L)
+                                    residuals = residuals, x_star = x_star, min_residuals_per_bin = 1L)
   assert_true(identical(sort(names(expert)), sort(names(plain))), "both tiers return the same outputs")
   for (key in names(plain)) {
     assert_true(identical(expert[[key]], plain[[key]]),
@@ -154,8 +148,7 @@ test_run_js_comp_test_expert_takes_the_callers_permutations <- function() {
   for (case in list(list(order = c(1L, 2L, 3L), gene = 1L), list(order = c(2L, 1L, 3L), gene = 2L))) {
     perms <- cbind(case$order, c(1L, 2L, 3L))
     result <- run_js_comp_test_expert(n_neighbors = 1L, gene_means = tied_means, gene_means_perms = perms,
-                                      residuals = tied_residuals, x_star = c(0.5), n_permutations = 0L,
-                                      min_residuals_per_bin = 1L)
+                                      residuals = tied_residuals, x_star = c(0.5), min_residuals_per_bin = 1L)
     label <- paste0("order c(", paste(case$order, collapse = ", "), "): ")
     assert_equal_int(as.integer(result$neighborhood_indices[1, 1, 1]), case$gene,
                      paste0(label, "study 1 should take gene ", case$gene))
@@ -175,7 +168,7 @@ test_run_js_comp_test_rejects_reversed_residual_range_quantiles <- function() {
 
   call <- function() {
     run_js_comp_test(n_neighbors = 1L, gene_means = gene_means,
-                     residuals = residuals, x_star = x_star, n_permutations = 0L, random_seed = 1L,
+                     residuals = residuals, x_star = x_star,
                      min_residuals_per_bin = 1L, lower_residual_range_quantile = 0.95,
                      upper_residual_range_quantile = 0.05)
   }
@@ -198,7 +191,7 @@ test_run_js_comp_test_rejects_nan_x_star <- function() {
 
   call <- function() {
     run_js_comp_test(n_neighbors = 1L, gene_means = gene_means,
-                     residuals = residuals, x_star = x_star, n_permutations = 0L, random_seed = 1L,
+                     residuals = residuals, x_star = x_star,
                      min_residuals_per_bin = 1L)
   }
   assert_error(call(), "expected ERR_NAN_INF for a NaN reference point", ERR_NAN_INF)
@@ -218,7 +211,7 @@ test_run_js_comp_test_rejects_empty_study <- function() {
 
   call <- function() {
     run_js_comp_test(n_neighbors = 1L, gene_means = gene_means,
-                     residuals = residuals, x_star = x_star, n_permutations = 0L, random_seed = 1L,
+                     residuals = residuals, x_star = x_star,
                      min_residuals_per_bin = 1L)
   }
   assert_error(call(), "expected ERR_INVALID_INPUT for a study without any non-NaN residual", ERR_INVALID_INPUT)
@@ -243,8 +236,7 @@ test_run_js_comp_test_adaptive <- function() {
   ranges <- construction$pooled_neighborhood_range
   n_points <- ncol(ranges)
 
-  result <- run_js_comp_test_adaptive(gene_means, residuals, ranges, n_permutations = 50L, random_seed = 3L,
-                                      min_residuals_per_bin = 2L, m_min = 2L, m_max = 8L)
+  result <- run_js_comp_test_adaptive(gene_means, residuals, ranges, min_residuals_per_bin = 2L, m_min = 2L, m_max = 8L)
   assert_true(is.list(result), "expected a list")
   assert_true(is.matrix(result$n_neighbors_per_point) &&
                 all(dim(result$n_neighbors_per_point) == c(n_studies, n_points)),
@@ -265,16 +257,31 @@ test_run_js_comp_test_adaptive <- function() {
     assert_equal_int(dim(result[[key]]), c(n_points, n_studies), paste(key, "shape"))
   }
   assert_equal_int(length(result$global_js_divergence), n_studies, "global_js_divergence length")
-  assert_equal_int(length(result$p_values), n_studies, "p_values length")
-  assert_equal_int(length(result$p_values_observed_consensus), n_studies, "p_values_observed_consensus length")
-  for (key in c("p_values", "p_values_observed_consensus")) {
-    assert_true(all(result[[key]] > 0.0 & result[[key]] <= 1.0), paste(key, "in (0, 1]"))
-  }
+  assert_true(is.null(result$p_values), "the final run has no permutation test")
   assert_true(all(is.finite(result$global_js_divergence)), "global JSD finite")
+
+  # divergence_mode reaches Fortran: on the first two studies (with three or more both modes
+  # coincide) the symmetric mode gives each study its own JSD against the consensus, the pairwise
+  # mode one value shared by both, and omitting the mode equals the pairwise mode.
+  gene_means_two <- gene_means[, 1:2]
+  residuals_two <- residuals[, , 1:2]
+  construction_two <- construct_adaptive_neighborhoods(gene_means_two, residuals_two, 6L, 3L, 12L)
+  assert_true(construction_two$construction_status == ERR_OK, "two studies: expected a construction")
+  ranges_two <- construction_two$pooled_neighborhood_range
+  two_study_run <- function(...) {
+    run_js_comp_test_adaptive(gene_means_two, residuals_two, ranges_two, min_residuals_per_bin = 2L, m_min = 2L,
+                              m_max = 8L, ...)$global_js_divergence
+  }
+  pairwise <- two_study_run(divergence_mode = "divergence_pairwise_k2")
+  assert_two_study_divergence_modes(two_study_run(divergence_mode = "divergence_symmetric"), pairwise,
+                                    "run_js_comp_test_adaptive")
+  assert_true(identical(two_study_run(), pairwise), "default is pairwise")
+  assert_error(run_js_comp_test_adaptive(gene_means, residuals, ranges, divergence_mode = "nonsense"),
+               "expected an unknown divergence_mode string to be rejected before Fortran")
 
   # bin_count_mode: every mode string is accepted (type/shape only), an unknown one rejected.
   for (mode in BIN_COUNT_MODES) {
-    result_mode <- run_js_comp_test_adaptive(gene_means, residuals, ranges, n_permutations = 0L,
+    result_mode <- run_js_comp_test_adaptive(gene_means, residuals, ranges,
                                              min_residuals_per_bin = 2L, m_min = 2L, m_max = 8L, bin_count_mode = mode)
     assert_equal_int(length(result_mode$n_bins_per_point), n_points, paste(mode, "n_bins_per_point length"))
     assert_true(is.logical(result_mode$occupancy_failed), paste(mode, "occupancy_failed must be logical"))
@@ -282,13 +289,13 @@ test_run_js_comp_test_adaptive <- function() {
                 paste(mode, "bin counts within [m_min, m_max]"))
     assert_equal_int(length(result_mode$global_js_divergence), n_studies, paste(mode, "global_js_divergence length"))
   }
-  assert_error(run_js_comp_test_adaptive(gene_means, residuals, ranges, n_permutations = 0L,
+  assert_error(run_js_comp_test_adaptive(gene_means, residuals, ranges,
                                          bin_count_mode = "nonsense"),
                "expected an unknown bin_count_mode string to be rejected before Fortran")
 
   reversed_ranges <- ranges
   reversed_ranges[, 1] <- c(2L, 1L)
-  assert_error(run_js_comp_test_adaptive(gene_means, residuals, reversed_ranges, n_permutations = 0L),
+  assert_error(run_js_comp_test_adaptive(gene_means, residuals, reversed_ranges),
                "expected ERR_INVALID_INPUT for a reversed pooled range", ERR_INVALID_INPUT)
 }
 
@@ -305,7 +312,7 @@ test_run_js_comp_test_adaptive_rejects_empty_study <- function() {
   ranges <- matrix(c(1L, 3L, 4L, 5L), nrow = 2)
 
   call <- function() {
-    run_js_comp_test_adaptive(gene_means, residuals, ranges, n_permutations = 0L, min_residuals_per_bin = 1L)
+    run_js_comp_test_adaptive(gene_means, residuals, ranges, min_residuals_per_bin = 1L)
   }
   assert_error(call(), "expected ERR_INVALID_INPUT for a study without any non-NaN residual", ERR_INVALID_INPUT)
   err <- tryCatch({ call(); NULL }, error = function(e) e)

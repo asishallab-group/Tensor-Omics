@@ -1,7 +1,7 @@
 !> Unit test suite for data_integration routine.
 module mod_test_data_integration
     use asserts
-    use, intrinsic :: iso_fortran_env, only: real64, int32
+    use, intrinsic :: iso_fortran_env, only: real64, int32, int64
     use, intrinsic :: ieee_arithmetic, only: ieee_value, ieee_quiet_nan
     use tox_data_integration
     use tox_data_integration_jsd_impl, only: jct_compute_jsd_pipeline
@@ -15,7 +15,9 @@ module mod_test_data_integration
     use tox_data_integration_preprocessing, only: gather_pooled_neighborhood_residuals
     use tox_data_integration_preprocessing_impl, only: materialize_pooled_neighborhood, sort_pooled_gene_means
     use f42_sort_impl, only: init_perm, sort_array_heapsort
-    use tox_data_integration_jsd_impl, only: compute_divergence_per_reference_point_impl, compute_weighted_global_divergence_impl
+    use tox_data_integration_jsd_impl, only: compute_divergence_per_reference_point_impl, &
+                                             compute_weighted_global_divergence_impl, compute_consensus_divergences, &
+                                             MODE_DIVERGENCE_SYMMETRIC, MODE_DIVERGENCE_PAIRWISE_K2
     use tox_data_integration_preprocessing_impl, only: construct_neighborhoods_ranged_impl
 
     implicit none
@@ -24,10 +26,24 @@ module mod_test_data_integration
 
 contains
 
+    !> Test helper: two real arrays of `n` elements hold the same bit patterns, element by element.
+    subroutine assert_bits_equal(a, b, n, msg)
+        integer(int32), intent(in) :: n
+            !! Number of elements in `a` and `b`
+        real(real64), intent(in) :: a(n)
+            !! Actual values
+        real(real64), intent(in) :: b(n)
+            !! Expected values
+        character(*), intent(in) :: msg
+            !! Assertion message
+
+        call assert_true(all(transfer(a, 0_int64, n) == transfer(b, 0_int64, n)), msg//" (bit patterns)")
+    end subroutine assert_bits_equal
+
     !> Get array of all available tests.
     function get_all_tests_data_integration() result(all_tests)
         type(test_case), allocatable :: all_tests(:)
-        allocate (all_tests(70))
+        allocate (all_tests(63))
         all_tests(1) = test_case("test_determine_shared_residual_range", test_determine_shared_residual_range)
         all_tests(2) = test_case("test_build_residual_histograms", test_build_residual_histograms)
         all_tests(3) = test_case("test_compute_divergence_per_reference_point", test_compute_divergence_per_reference_point)
@@ -98,60 +114,46 @@ contains
                                   test_bootstrap_histogram_seeded_reproducibility)
         all_tests(42) = test_case("test_bootstrap_histogram_degenerate_single_bin_zero_ci", &
                                   test_bootstrap_histogram_degenerate_single_bin_zero_ci)
-        all_tests(43) = test_case("test_gjct_permutation_test_conservation_of_counts", &
-                                  test_gjct_permutation_test_conservation_of_counts)
-        all_tests(44) = test_case("test_gjct_permutation_test_seeded_reproducibility", &
-                                  test_gjct_permutation_test_seeded_reproducibility)
-        all_tests(45) = test_case("test_permutation_pvalue_laplace_corrected_never_exactly_zero", &
-                                  test_permutation_pvalue_laplace_corrected_never_exactly_zero)
-        all_tests(46) = test_case("test_gather_pooled_residuals_hand_computed", &
+        all_tests(43) = test_case("test_gather_pooled_residuals_hand_computed", &
                                   test_gather_pooled_residuals_hand_computed)
-        all_tests(47) = test_case("test_gather_pooled_residuals_rejects_empty_dimension", &
+        all_tests(44) = test_case("test_gather_pooled_residuals_rejects_empty_dimension", &
                                   test_gather_pooled_residuals_rejects_empty_dimension)
-        all_tests(48) = test_case("test_gather_pooled_residuals_rejects_gene_index_oob", &
+        all_tests(45) = test_case("test_gather_pooled_residuals_rejects_gene_index_oob", &
                                   test_gather_pooled_residuals_rejects_gene_index_oob)
-        all_tests(49) = test_case("test_materialize_pooled_neighborhood_decode", &
+        all_tests(46) = test_case("test_materialize_pooled_neighborhood_decode", &
                                   test_materialize_pooled_neighborhood_decode)
-        all_tests(50) = test_case("test_gjct_permutation_depletes_pool_exactly", &
-                                  test_gjct_permutation_depletes_pool_exactly)
-        all_tests(51) = test_case("test_gjct_null_statistic_uses_permuted_consensus", &
-                                  test_gjct_null_statistic_uses_permuted_consensus)
-        all_tests(52) = test_case("test_gjct_observed_consensus_p_value", test_gjct_observed_consensus_p_value)
-        all_tests(53) = test_case("test_construct_neighborhoods_ranged_expert_rejects_bad_perm", &
+        all_tests(47) = test_case("test_construct_neighborhoods_ranged_expert_rejects_bad_perm", &
                                   test_construct_neighborhoods_ranged_expert_rejects_bad_perm)
-        all_tests(54) = test_case("test_gjct_permutation_test_rejects_draws_larger_than_pool", &
-                                  test_gjct_permutation_test_rejects_draws_larger_than_pool)
-        all_tests(55) = test_case("test_bootstrap_histogram_rejects_draws_from_empty_pool", &
+        all_tests(48) = test_case("test_bootstrap_histogram_rejects_draws_from_empty_pool", &
                                   test_bootstrap_histogram_rejects_draws_from_empty_pool)
-        all_tests(56) = test_case("test_gjct_permutation_test_zero_permutations_gives_nan_p_values", &
-                                  test_gjct_permutation_test_zero_permutations_gives_nan_p_values)
-        all_tests(57) = test_case("test_construct_neighborhoods_ranged_rejects_nan_x_star", &
+        all_tests(49) = test_case("test_construct_neighborhoods_ranged_rejects_nan_x_star", &
                                   test_construct_neighborhoods_ranged_rejects_nan_x_star)
-        all_tests(58) = test_case("test_construct_neighborhoods_ranged_impl_nan_x_star", &
+        all_tests(50) = test_case("test_construct_neighborhoods_ranged_impl_nan_x_star", &
                                   test_construct_neighborhoods_ranged_impl_nan_x_star)
-        all_tests(59) = test_case("test_create_mean_pmf_rejects_zero_included_n_reps", &
+        all_tests(51) = test_case("test_create_mean_pmf_rejects_zero_included_n_reps", &
                                   test_create_mean_pmf_rejects_zero_included_n_reps)
-        all_tests(60) = test_case("test_bootstrap_histogram_rejects_zero_included_n_reps", &
+        all_tests(52) = test_case("test_bootstrap_histogram_rejects_zero_included_n_reps", &
                                   test_bootstrap_histogram_rejects_zero_included_n_reps)
-        all_tests(61) = test_case("test_gjct_permutation_test_rejects_zero_included_n_reps", &
-                                  test_gjct_permutation_test_rejects_zero_included_n_reps)
-        all_tests(62) = test_case("test_gjct_permutation_test_rejects_pool_total_not_bin_sum", &
-                                  test_gjct_permutation_test_rejects_pool_total_not_bin_sum)
-        all_tests(63) = test_case("test_gjct_permutation_test_rejects_draws_fewer_than_pool", &
-                                  test_gjct_permutation_test_rejects_draws_fewer_than_pool)
-        all_tests(64) = test_case("test_bootstrap_histogram_rejects_pool_total_not_bin_sum", &
-                                  test_bootstrap_histogram_rejects_pool_total_not_bin_sum)
-        all_tests(65) = test_case("test_bootstrap_histogram_rejects_study_sum_not_pool_total", &
+        all_tests(53) = test_case("test_bootstrap_histogram_rejects_study_sum_not_pool_total", &
                                   test_bootstrap_histogram_rejects_study_sum_not_pool_total)
-        all_tests(66) = test_case("test_calc_js_comp_test_n_top_k_jsds_validation", &
+        all_tests(54) = test_case("test_calc_js_comp_test_n_top_k_jsds_validation", &
                                   test_calc_js_comp_test_n_top_k_jsds_validation)
-        all_tests(67) = test_case("test_sort_pooled_gene_means_matches_heapsort", &
+        all_tests(55) = test_case("test_sort_pooled_gene_means_matches_heapsort", &
                                   test_sort_pooled_gene_means_matches_heapsort)
-        all_tests(68) = test_case("test_gather_pooled_residuals_rejects_infinite_residual", &
+        all_tests(56) = test_case("test_gather_pooled_residuals_rejects_infinite_residual", &
                                   test_gather_pooled_residuals_rejects_infinite_residual)
-        all_tests(69) = test_case("test_gather_pooled_residuals_accepts_nan_residual", &
+        all_tests(57) = test_case("test_gather_pooled_residuals_accepts_nan_residual", &
                                   test_gather_pooled_residuals_accepts_nan_residual)
-        all_tests(70) = test_case("test_create_mean_pmf_all_mass_in_one_bin_never_exceeds_one", &
+        all_tests(58) = test_case("test_bootstrap_histogram_per_study_one_bin_studies_collapse", &
+                                  test_bootstrap_histogram_per_study_one_bin_studies_collapse)
+        all_tests(59) = test_case("test_bootstrap_histogram_per_study_contains_observed_jsd", &
+                                  test_bootstrap_histogram_per_study_contains_observed_jsd)
+        all_tests(60) = test_case("test_bootstrap_histogram_per_study_counts_must_add_up", &
+                                  test_bootstrap_histogram_per_study_counts_must_add_up)
+        all_tests(61) = test_case("test_consensus_divergences_pairwise_k2", test_consensus_divergences_pairwise_k2)
+        all_tests(62) = test_case("test_consensus_divergences_three_studies_pairwise_is_symmetric", &
+                                  test_consensus_divergences_three_studies_pairwise_is_symmetric)
+        all_tests(63) = test_case("test_create_mean_pmf_all_mass_in_one_bin_never_exceeds_one", &
                                   test_create_mean_pmf_all_mass_in_one_bin_never_exceeds_one)
     end function get_all_tests_data_integration
 
@@ -1986,194 +1988,84 @@ contains
     !> Calling `bootstrap_histogram` twice with the same `random_seed` and otherwise identical
     !| inputs must produce bit-for-bit identical `confidence_interval` output: the GSL stream is
     !| deterministic once seeded, so nothing here should be able to introduce drift between calls.
+    !| Checked under both divergence modes (with two studies they compute different JSDs).
     subroutine test_bootstrap_histogram_seeded_reproducibility()
         integer(int32), parameter :: n_bins = 3, n_points = 2, n_studies = 2, n_bootstraps = 15
-        integer(int32) :: mean_pmf_counts(n_points, n_bins), mean_pmf_included_n_reps(n_points)
-        integer(int32) :: included_n_reps(n_points, n_studies)
+        integer(int32), parameter :: divergence_modes(2) = [MODE_DIVERGENCE_SYMMETRIC, MODE_DIVERGENCE_PAIRWISE_K2]
+        integer(int32) :: mean_pmf_included_n_reps(n_points)
+        integer(int32) :: included_n_reps(n_points, n_studies), counts(n_points, n_bins, n_studies)
         real(real64) :: ci_first(2, n_studies), ci_second(2, n_studies)
-        integer(int32) :: ierr
+        integer(int32) :: ierr, i_mode
 
-        mean_pmf_counts(1, :) = [5, 3, 2]
-        mean_pmf_counts(2, :) = [2, 2, 6]
+        ! The studies' own counts, adding up to included_n_reps per point.
+        counts(1, :, 1) = [2, 1, 1]
+        counts(1, :, 2) = [3, 2, 1]
+        counts(2, :, 1) = [1, 1, 2]
+        counts(2, :, 2) = [1, 1, 4]
         mean_pmf_included_n_reps = [10, 10]
         included_n_reps(:, 1) = [4, 4]
         included_n_reps(:, 2) = [6, 6]
 
-        ci_first(:, 1) = [0.2_real64, 0.2_real64]
-        ci_first(:, 2) = [0.3_real64, 0.3_real64]
+        do i_mode = 1, size(divergence_modes, kind=int32)
 
-        call bootstrap_histogram(n_bootstraps, n_bins, n_points, n_studies, mean_pmf_counts, mean_pmf_included_n_reps, &
-                                 included_n_reps, ci_first, ierr=ierr, random_seed=123_int32)
-        call assert_equal_int(get_err_code(ierr), ERR_OK, &
-                              "test_bootstrap_histogram_seeded_reproducibility: first call ierr should be OK")
+            ci_first(:, 1) = [0.2_real64, 0.2_real64]
+            ci_first(:, 2) = [0.3_real64, 0.3_real64]
 
-        ci_second(:, 1) = [0.2_real64, 0.2_real64]
-        ci_second(:, 2) = [0.3_real64, 0.3_real64]
+            call bootstrap_histogram(n_bootstraps, n_bins, n_points, n_studies, counts, &
+                                     mean_pmf_included_n_reps, included_n_reps, ci_first, random_seed=123_int32, &
+                                     divergence_mode=divergence_modes(i_mode), ierr=ierr)
+            call assert_equal_int(get_err_code(ierr), ERR_OK, &
+                                  "test_bootstrap_histogram_seeded_reproducibility: first call ierr should be OK")
 
-        call bootstrap_histogram(n_bootstraps, n_bins, n_points, n_studies, mean_pmf_counts, mean_pmf_included_n_reps, &
-                                 included_n_reps, ci_second, ierr=ierr, random_seed=123_int32)
-        call assert_equal_int(get_err_code(ierr), ERR_OK, &
-                              "test_bootstrap_histogram_seeded_reproducibility: second call ierr should be OK")
+            ci_second(:, 1) = [0.2_real64, 0.2_real64]
+            ci_second(:, 2) = [0.3_real64, 0.3_real64]
 
-        call assert_equal_array_real(ci_first, ci_second, size(ci_first, kind=int32), TOL, &
-                                     "test_bootstrap_histogram_seeded_reproducibility: "// &
-                                     "same random_seed twice must give identical confidence_interval")
+            call bootstrap_histogram(n_bootstraps, n_bins, n_points, n_studies, counts, &
+                                     mean_pmf_included_n_reps, included_n_reps, ci_second, random_seed=123_int32, &
+                                     divergence_mode=divergence_modes(i_mode), ierr=ierr)
+            call assert_equal_int(get_err_code(ierr), ERR_OK, &
+                                  "test_bootstrap_histogram_seeded_reproducibility: second call ierr should be OK")
+
+            call assert_equal_array_real(ci_first, ci_second, size(ci_first, kind=int32), 0.0_real64, &
+                                         "test_bootstrap_histogram_seeded_reproducibility: "// &
+                                         "same random_seed twice must give identical confidence_interval")
+        end do
     end subroutine test_bootstrap_histogram_seeded_reproducibility
 
     !> Degenerate, exactly hand-computable case: a single histogram bin means every resample's pmf
-    !| is `[1.0]`, for both a study and the (resampled) consensus mean alike, so the Jensen-Shannon
-    !| divergence between them is exactly 0.0 on every single bootstrap draw, regardless of which
-    !| counts random_multinomial happens to draw. Seeding `confidence_interval` at `[0.0, 0.0]`
-    !| (the true observed value, since the un-bootstrapped JSD is 0.0 too for the same reason)
-    !| means neither heap push (`value > heap(1)` / `value < heap(1)`) is ever strictly true, so the
-    !| confidence interval must collapse to exactly `[0.0, 0.0]` for every study.
+    !| is `[1.0]`, for both studies and the resampled consensus alike, so the Jensen-Shannon
+    !| divergence (a study against the consensus, or study 1 against study 2) is exactly 0.0 on
+    !| every single bootstrap draw, regardless of which counts random_multinomial happens to draw.
+    !| Seeding `confidence_interval` at `[0.0, 0.0]` (the true observed value, since the
+    !| un-bootstrapped JSD is 0.0 too for the same reason) means neither heap push
+    !| (`value > heap(1)` / `value < heap(1)`) is ever strictly true, so the confidence interval
+    !| must collapse to exactly `[0.0, 0.0]` for every study, under both divergence modes.
     subroutine test_bootstrap_histogram_degenerate_single_bin_zero_ci()
         integer(int32), parameter :: n_bins = 1, n_points = 1, n_studies = 2, n_bootstraps = 5
-        integer(int32) :: mean_pmf_counts(n_points, n_bins), mean_pmf_included_n_reps(n_points)
-        integer(int32) :: included_n_reps(n_points, n_studies)
+        integer(int32), parameter :: divergence_modes(2) = [MODE_DIVERGENCE_SYMMETRIC, MODE_DIVERGENCE_PAIRWISE_K2]
+        integer(int32) :: mean_pmf_included_n_reps(n_points)
+        integer(int32) :: included_n_reps(n_points, n_studies), counts(n_points, n_bins, n_studies)
         real(real64) :: confidence_interval(2, n_studies), expected(2, n_studies)
-        integer(int32) :: ierr
+        integer(int32) :: ierr, i_mode
 
-        mean_pmf_counts(1, 1) = 10_int32
+        counts(1, 1, :) = [5_int32, 5_int32]
         mean_pmf_included_n_reps = [10_int32]
         included_n_reps(1, :) = [5_int32, 5_int32]
-
-        confidence_interval = 0.0_real64
         expected = 0.0_real64
 
-        call bootstrap_histogram(n_bootstraps, n_bins, n_points, n_studies, mean_pmf_counts, mean_pmf_included_n_reps, &
-                                 included_n_reps, confidence_interval, ierr=ierr, random_seed=7_int32)
+        do i_mode = 1, size(divergence_modes, kind=int32)
+            confidence_interval = 0.0_real64
+            call bootstrap_histogram(n_bootstraps, n_bins, n_points, n_studies, counts, &
+                                     mean_pmf_included_n_reps, included_n_reps, confidence_interval, &
+                                     random_seed=7_int32, divergence_mode=divergence_modes(i_mode), ierr=ierr)
 
-        call assert_equal_int(get_err_code(ierr), ERR_OK, &
-                              "test_bootstrap_histogram_degenerate_single_bin_zero_ci: ierr should be OK")
-        call assert_equal_array_real(confidence_interval, expected, size(confidence_interval, kind=int32), TOL, &
-                                     "test_bootstrap_histogram_degenerate_single_bin_zero_ci: "// &
-                                     "a single-bin histogram always has JSD=0, so the CI must collapse to [0,0]")
+            call assert_equal_int(get_err_code(ierr), ERR_OK, &
+                                  "test_bootstrap_histogram_degenerate_single_bin_zero_ci: ierr should be OK")
+            call assert_equal_array_real(confidence_interval, expected, size(confidence_interval, kind=int32), 0.0_real64, &
+                                         "test_bootstrap_histogram_degenerate_single_bin_zero_ci: "// &
+                                         "a single-bin histogram always has JSD=0, so the CI must collapse to [0,0]")
+        end do
     end subroutine test_bootstrap_histogram_degenerate_single_bin_zero_ci
-
-    !> Basic conservation-of-counts: a single reference point, two studies, single permutation --
-    !| `tmp_counts` (the last permutation's resampled histogram for the last study processed) must
-    !| sum to exactly `included_n_reps` for that study/point, since `random_multiv_hypergeom` draws
-    !| without replacement and every drawn element must land in exactly one bin. The first study's
-    !| resampled pmf (its counts divided by its draw size) must sum to 1 for the same reason. The
-    !| two draw sizes (4 and 6) add up to the pool's 10, as the routine requires.
-    subroutine test_gjct_permutation_test_conservation_of_counts()
-        integer(int32), parameter :: n_bins = 3, n_points = 1, n_studies = 2, n_permutations = 1
-        integer(int32) :: mean_pmf_counts(n_points, n_bins), mean_pmf_included_n_reps(n_points)
-        integer(int32) :: included_n_reps(n_points, n_studies)
-        real(real64) :: mean_pmf(n_points, n_bins), global_jsd_observed(n_studies), p_values(n_studies)
-        real(real64) :: p_values_observed_consensus(n_studies)
-        integer(int32) :: tmp_mean_pmf_counts(n_points, n_bins), tmp_counts(n_points, n_bins)
-        real(real64) :: tmp_pmfs(n_points, n_bins, n_studies)
-        real(real64) :: tmp_js_divergences(n_points, n_studies), tmp_weights(n_points, n_studies)
-        real(real64) :: tmp_global_js_divergence(n_studies)
-        real(real64) :: tmp_permuted_mean_pmf(n_points, n_bins)
-        integer(int32) :: tmp_point_pool(n_bins), tmp_point_draw(n_bins)
-        integer(int32) :: ierr
-
-        mean_pmf_counts(1, :) = [5, 3, 2]
-        mean_pmf_included_n_reps = [10]
-        included_n_reps(1, :) = [4, 6]
-        mean_pmf(1, :) = real(mean_pmf_counts(1, :), real64)/10.0_real64
-        global_jsd_observed = 0.0_real64
-
-        call gjct_permutation_test_expert(n_permutations, n_bins, n_points, n_studies, mean_pmf_counts, mean_pmf, &
-                                          mean_pmf_included_n_reps, included_n_reps, global_jsd_observed, p_values, &
-                                          p_values_observed_consensus, tmp_mean_pmf_counts, tmp_counts, tmp_pmfs, &
-                                          tmp_js_divergences, tmp_weights, tmp_global_js_divergence, &
-                                          tmp_permuted_mean_pmf, tmp_point_pool, tmp_point_draw, ierr=ierr, random_seed=1_int32)
-
-        call assert_equal_int(get_err_code(ierr), ERR_OK, &
-                              "test_gjct_permutation_test_conservation_of_counts: ierr should be OK")
-        call assert_equal_int(sum(tmp_counts(1, :)), included_n_reps(1, n_studies), &
-                              "test_gjct_permutation_test_conservation_of_counts: "// &
-                              "resampled counts must sum to the last study's per-point draw size")
-        call assert_equal_real(sum(tmp_pmfs(1, :, 1)), 1.0_real64, TOL, &
-                               "test_gjct_permutation_test_conservation_of_counts: "// &
-                               "the first study's resampled counts must sum to its draw size, so its pmf sums to 1")
-    end subroutine test_gjct_permutation_test_conservation_of_counts
-
-    !> Calling `gjct_permutation_test` twice with the same `random_seed` and otherwise identical
-    !| inputs must produce bit-for-bit identical `p_values` and `p_values_observed_consensus`: the
-    !| GSL stream is deterministic once seeded, so nothing here should be able to introduce drift
-    !| between calls.
-    subroutine test_gjct_permutation_test_seeded_reproducibility()
-        integer(int32), parameter :: n_bins = 3, n_points = 2, n_studies = 2, n_permutations = 20
-        integer(int32) :: mean_pmf_counts(n_points, n_bins), mean_pmf_included_n_reps(n_points)
-        integer(int32) :: included_n_reps(n_points, n_studies)
-        real(real64) :: mean_pmf(n_points, n_bins), global_jsd_observed(n_studies)
-        real(real64) :: p_values_first(n_studies), p_values_second(n_studies)
-        real(real64) :: p_values_observed_consensus_first(n_studies), p_values_observed_consensus_second(n_studies)
-        integer(int32) :: ierr
-
-        mean_pmf_counts(1, :) = [5, 3, 2]
-        mean_pmf_counts(2, :) = [2, 2, 6]
-        mean_pmf_included_n_reps = [10, 10]
-        included_n_reps(:, 1) = [4, 4]
-        included_n_reps(:, 2) = [6, 6]
-        mean_pmf(1, :) = real(mean_pmf_counts(1, :), real64)/10.0_real64
-        mean_pmf(2, :) = real(mean_pmf_counts(2, :), real64)/10.0_real64
-        global_jsd_observed = 0.3_real64
-
-        call gjct_permutation_test(n_permutations, n_bins, n_points, n_studies, mean_pmf_counts, mean_pmf, &
-                                   mean_pmf_included_n_reps, included_n_reps, global_jsd_observed, p_values_first, &
-                                   p_values_observed_consensus_first, ierr=ierr, random_seed=123_int32)
-        call assert_equal_int(get_err_code(ierr), ERR_OK, &
-                              "test_gjct_permutation_test_seeded_reproducibility: first call ierr should be OK")
-
-        call gjct_permutation_test(n_permutations, n_bins, n_points, n_studies, mean_pmf_counts, mean_pmf, &
-                                   mean_pmf_included_n_reps, included_n_reps, global_jsd_observed, p_values_second, &
-                                   p_values_observed_consensus_second, ierr=ierr, random_seed=123_int32)
-        call assert_equal_int(get_err_code(ierr), ERR_OK, &
-                              "test_gjct_permutation_test_seeded_reproducibility: second call ierr should be OK")
-
-        call assert_equal_array_real(p_values_first, p_values_second, size(p_values_first, kind=int32), TOL, &
-                                     "test_gjct_permutation_test_seeded_reproducibility: "// &
-                                     "same random_seed twice must give identical p_values")
-        call assert_equal_array_real(p_values_observed_consensus_first, p_values_observed_consensus_second, &
-                                     size(p_values_observed_consensus_first, kind=int32), TOL, &
-                                     "test_gjct_permutation_test_seeded_reproducibility: "// &
-                                     "same random_seed twice must give identical p_values_observed_consensus")
-    end subroutine test_gjct_permutation_test_seeded_reproducibility
-
-    !> Verifies the `(1+count)/(n+1)` Laplace add-one correction in `gjct_permutation_test_impl`:
-    !| even in the worst-case, deterministic scenario where `count` is guaranteed to be `0` across
-    !| every permutation, `p` must come out as `1/(n_permutations+1)`, never exactly `0.0`.
-    !| Contrived, deterministically (not merely probabilistically) so: a single-bin histogram
-    !| (`n_bins=1`) means every resample's pmf is `[1.0]`, for both the study and the consensus --
-    !| recomputed from the permuted pmfs, or the observed `mean_pmf = [1.0]` for
-    !| `p_values_observed_consensus` -- alike, so the Jensen-Shannon divergence between them is exactly `0.0` on
-    !| *every* permutation, regardless of which counts `random_multiv_hypergeom` happens to draw.
-    !| Observing a strictly positive `global_jsd_observed` then guarantees no permutation's JSD can
-    !| reach it, so `count=0` for all `n_permutations=10` permutations, and the corrected formula
-    !| gives `p_values = anint(0+1)/(10+1) = 1/11`.
-    subroutine test_permutation_pvalue_laplace_corrected_never_exactly_zero()
-        integer(int32), parameter :: n_bins = 1, n_points = 1, n_studies = 1, n_permutations = 10
-        integer(int32) :: mean_pmf_counts(n_points, n_bins), mean_pmf_included_n_reps(n_points)
-        integer(int32) :: included_n_reps(n_points, n_studies)
-        real(real64) :: mean_pmf(n_points, n_bins), global_jsd_observed(n_studies), p_values(n_studies)
-        real(real64) :: p_values_observed_consensus(n_studies)
-        integer(int32) :: ierr
-
-        mean_pmf_counts(1, 1) = 10_int32
-        mean_pmf_included_n_reps = [10_int32]
-        included_n_reps(1, :) = [10_int32] ! the only study's draws add up to the pool, as required
-        mean_pmf(1, 1) = 1.0_real64
-        global_jsd_observed = 0.5_real64 ! strictly greater than the always-0.0 resampled JSD
-
-        call gjct_permutation_test(n_permutations, n_bins, n_points, n_studies, mean_pmf_counts, mean_pmf, &
-                                   mean_pmf_included_n_reps, included_n_reps, global_jsd_observed, p_values, &
-                                   p_values_observed_consensus, ierr=ierr, random_seed=7_int32)
-
-        call assert_equal_int(get_err_code(ierr), ERR_OK, &
-                              "test_permutation_pvalue_laplace_corrected_never_exactly_zero: ierr should be OK")
-        call assert_equal_real(p_values(1), 1.0_real64/11.0_real64, TOL, &
-                               "test_permutation_pvalue_laplace_corrected_never_exactly_zero: "// &
-                               "Laplace correction: p must be (0+1)/(n_permutations+1) = 1/11, not 0.0")
-        call assert_equal_real(p_values_observed_consensus(1), 1.0_real64/11.0_real64, TOL, &
-                               "test_permutation_pvalue_laplace_corrected_never_exactly_zero: "// &
-                               "Laplace correction of p_values_observed_consensus: 1/11, not 0.0")
-    end subroutine test_permutation_pvalue_laplace_corrected_never_exactly_zero
 
     !> `gather_pooled_neighborhood_residuals` is the exact per-point pooling step
     !| `run_js_comp_test`/`run_js_comp_test_parameter_search` perform internally, published so a
@@ -2282,241 +2174,6 @@ contains
         call assert_equal_int(indices(1, 2), 3_int32, name//"[5,6] study 2 padded gene")
     end subroutine test_materialize_pooled_neighborhood_decode
 
-    !> One permutation must partition every reference point's pooled consensus counts exactly
-    !| between the studies, as a without-replacement permutation does: the studies draw one after
-    !| another from the same pool (`tmp_mean_pmf_counts`), and their draw sizes sum per point to
-    !| the pool size, so the pool must end all zero and the studies' resampled counts must add up
-    !| per bin to the original pool. Both hold for any seed. The last bin is non-empty at every
-    !| point, since that is the bin `random_multiv_hypergeom` used to leave undepleted: the pool
-    !| then kept its full last-bin count, and later studies drew from an inflated last bin.
-    subroutine test_gjct_permutation_depletes_pool_exactly()
-        integer(int32), parameter :: n_bins = 4, n_points = 3, n_studies = 3, n_permutations = 1
-        integer(int32) :: mean_pmf_counts(n_points, n_bins), mean_pmf_included_n_reps(n_points)
-        integer(int32) :: included_n_reps(n_points, n_studies)
-        real(real64) :: mean_pmf(n_points, n_bins), global_jsd_observed(n_studies), p_values(n_studies)
-        real(real64) :: p_values_observed_consensus(n_studies)
-        integer(int32) :: tmp_mean_pmf_counts(n_points, n_bins), tmp_counts(n_points, n_bins)
-        real(real64) :: tmp_pmfs(n_points, n_bins, n_studies)
-        real(real64) :: tmp_js_divergences(n_points, n_studies), tmp_weights(n_points, n_studies)
-        real(real64) :: tmp_global_js_divergence(n_studies)
-        real(real64) :: tmp_permuted_mean_pmf(n_points, n_bins)
-        integer(int32) :: tmp_point_pool(n_bins), tmp_point_draw(n_bins)
-        integer(int32) :: permuted_counts_total(n_bins), ierr, i_point, i_study
-        integer(int32) :: pool_row(n_bins)
-        character(len=*), parameter :: name = "test_gjct_permutation_depletes_pool_exactly: "
-
-        mean_pmf_counts(1, :) = [4_int32, 2_int32, 3_int32, 5_int32]
-        mean_pmf_counts(2, :) = [1_int32, 6_int32, 2_int32, 3_int32]
-        mean_pmf_counts(3, :) = [2_int32, 0_int32, 3_int32, 7_int32]
-        mean_pmf_included_n_reps = sum(mean_pmf_counts, dim=2)
-        included_n_reps(1, :) = [5_int32, 4_int32, 5_int32]
-        included_n_reps(2, :) = [4_int32, 4_int32, 4_int32]
-        included_n_reps(3, :) = [3_int32, 5_int32, 4_int32]
-        do i_point = 1, n_points
-            mean_pmf(i_point, :) = real(mean_pmf_counts(i_point, :), real64) &
-                                   /real(mean_pmf_included_n_reps(i_point), real64)
-        end do
-        global_jsd_observed = 0.0_real64
-
-        call assert_equal_array_int(sum(included_n_reps, dim=2), mean_pmf_included_n_reps, n_points, &
-                                    name//"fixture draw sizes sum per point to the pool size")
-        call assert_true(all(mean_pmf_counts(:, n_bins) > 0_int32), name//"fixture has a non-empty last bin")
-
-        call gjct_permutation_test_expert(n_permutations, n_bins, n_points, n_studies, mean_pmf_counts, mean_pmf, &
-                                          mean_pmf_included_n_reps, included_n_reps, global_jsd_observed, p_values, &
-                                          p_values_observed_consensus, tmp_mean_pmf_counts, tmp_counts, tmp_pmfs, &
-                                          tmp_js_divergences, tmp_weights, tmp_global_js_divergence, &
-                                          tmp_permuted_mean_pmf, tmp_point_pool, tmp_point_draw, ierr=ierr, random_seed=3_int32)
-        call assert_equal_int(get_err_code(ierr), ERR_OK, name//"ierr should be OK")
-
-        call assert_equal_array_int(tmp_mean_pmf_counts, spread(0_int32, 1, n_bins*n_points), n_bins*n_points, &
-                                    name//"the pool is used up exactly, the last bin included", n_rows=n_points)
-
-        do i_point = 1, n_points
-            permuted_counts_total = 0_int32
-            do i_study = 1, n_studies
-                permuted_counts_total = permuted_counts_total + &
-                    nint(tmp_pmfs(i_point, :, i_study)*real(included_n_reps(i_point, i_study), real64), kind=int32)
-            end do
-            pool_row = mean_pmf_counts(i_point, :)
-            call assert_equal_array_int(permuted_counts_total, pool_row, n_bins, &
-                                        name//"the studies' permuted counts sum per bin to the original pool")
-        end do
-    end subroutine test_gjct_permutation_depletes_pool_exactly
-
-    !> The null statistic must be computed exactly like the observed one: each permuted study's
-    !| JSD against the equal-weight consensus of the *permuted* studies (as `create_mean_pmf`
-    !| builds it), not against the observed consensus. From the returned `tmp_pmfs` (the one
-    !| permutation's resampled pmfs) the test rebuilds that consensus with `create_mean_pmf`'s own
-    !| formula and accumulation order -- start at 0, then add `pmf/real(n_studies)` study by study
-    !| -- recomputes the per-point and the weighted global JSD with the same two routines the
-    !| permutation test calls, and requires `tmp_js_divergences`/`tmp_global_js_divergence` to
-    !| match exactly (tolerance 0): the same inputs pass through the same arithmetic in the same
-    !| order, and no fast-math flag lets the compiler reassociate or turn the division into a
-    !| reciprocal multiplication, so the results are bit-identical.
-    !|
-    !| The study sizes differ clearly (`[1, 4, 15]` and `[2, 5, 13]` per point), so the
-    !| equal-weight mixture of the permuted pmfs moves with the permutation. The replicate-weighted
-    !| pool pmf -- passed here as the fixed observed consensus `mean_pmf`, which `p_values` compared
-    !| against before the routine recomputed the consensus itself -- differs from the permuted
-    !| consensus for any seed, so the test fails for that old behaviour: point 1's first bin holds
-    !| a single residual, so the permuted consensus there is `1/(3*n_k)` for whichever study `k`
-    !| draws it -- `1/3`, `1/12` or `1/45` -- while the pool pmf is `1/20`. The equality with
-    !| `tmp_global_js_divergence` holds for any seed as well.
-    subroutine test_gjct_null_statistic_uses_permuted_consensus()
-        integer(int32), parameter :: n_bins = 3, n_points = 2, n_studies = 3, n_permutations = 1
-        integer(int32) :: mean_pmf_counts(n_points, n_bins), mean_pmf_included_n_reps(n_points)
-        integer(int32) :: included_n_reps(n_points, n_studies)
-        real(real64) :: pool_pmf(n_points, n_bins), global_jsd_observed(n_studies), p_values(n_studies)
-        real(real64) :: p_values_observed_consensus(n_studies)
-        integer(int32) :: tmp_mean_pmf_counts(n_points, n_bins), tmp_counts(n_points, n_bins)
-        real(real64) :: tmp_pmfs(n_points, n_bins, n_studies)
-        real(real64) :: tmp_js_divergences(n_points, n_studies), tmp_weights(n_points, n_studies)
-        real(real64) :: tmp_global_js_divergence(n_studies)
-        real(real64) :: tmp_permuted_mean_pmf(n_points, n_bins)
-        integer(int32) :: tmp_point_pool(n_bins), tmp_point_draw(n_bins)
-        real(real64) :: permuted_consensus(n_points, n_bins), expected_js_divergences(n_points)
-        real(real64) :: expected_weights(n_points), expected_global_jsd
-        integer(int32) :: ierr, i_point, i_study, i_bin
-        character(len=*), parameter :: name = "test_gjct_null_statistic_uses_permuted_consensus: "
-
-        mean_pmf_counts(1, :) = [1_int32, 7_int32, 12_int32]
-        mean_pmf_counts(2, :) = [3_int32, 8_int32, 9_int32]
-        mean_pmf_included_n_reps = sum(mean_pmf_counts, dim=2)
-        included_n_reps(1, :) = [1_int32, 4_int32, 15_int32]
-        included_n_reps(2, :) = [2_int32, 5_int32, 13_int32]
-        do i_point = 1, n_points
-            pool_pmf(i_point, :) = real(mean_pmf_counts(i_point, :), real64) &
-                                   /real(mean_pmf_included_n_reps(i_point), real64)
-        end do
-        global_jsd_observed = 0.0_real64
-
-        call assert_equal_array_int(sum(included_n_reps, dim=2), mean_pmf_included_n_reps, n_points, &
-                                    name//"fixture draw sizes sum per point to the pool size")
-
-        call gjct_permutation_test_expert(n_permutations, n_bins, n_points, n_studies, mean_pmf_counts, pool_pmf, &
-                                          mean_pmf_included_n_reps, included_n_reps, global_jsd_observed, p_values, &
-                                          p_values_observed_consensus, tmp_mean_pmf_counts, tmp_counts, tmp_pmfs, &
-                                          tmp_js_divergences, tmp_weights, tmp_global_js_divergence, &
-                                          tmp_permuted_mean_pmf, tmp_point_pool, tmp_point_draw, ierr=ierr, random_seed=5_int32)
-        call assert_equal_int(get_err_code(ierr), ERR_OK, name//"ierr should be OK")
-
-        ! The equal-weight consensus of the permuted pmfs, in create_mean_pmf_impl's own order.
-        permuted_consensus = 0.0_real64
-        do i_study = 1, n_studies
-            do i_point = 1, n_points
-                do i_bin = 1, n_bins
-                    permuted_consensus(i_point, i_bin) = permuted_consensus(i_point, i_bin) &
-                                                         + tmp_pmfs(i_point, i_bin, i_study)/real(n_studies, real64)
-                end do
-            end do
-        end do
-
-        call assert_true(abs(permuted_consensus(1, 1) - pool_pmf(1, 1)) > 0.01_real64, &
-                         name//"fixture: the replicate-weighted pool pmf differs from the permuted consensus")
-
-        do i_study = 1, n_studies
-            call compute_divergence_per_reference_point_impl(tmp_pmfs(:, :, i_study), &
-                                                             permuted_consensus, n_points, n_bins, &
-                                                             expected_js_divergences)
-            call compute_weighted_global_divergence_impl(expected_js_divergences, n_points, included_n_reps(:, i_study), &
-                                                          mean_pmf_included_n_reps, expected_global_jsd, expected_weights)
-            ! relative 1e-13, not exact: ifx's default fast floating-point model may round the
-            ! routine's own computation and this direct one differently in the last bit
-            call assert_allclose_array_real(tmp_js_divergences(:, i_study), expected_js_divergences, n_points, &
-                                            1.0e-13_real64, 0.0_real64, &
-                                            name//"per-point null JSD is taken against the permuted consensus")
-            call assert_allclose_array_real([tmp_global_js_divergence(i_study)], [expected_global_jsd], 1_int32, &
-                                            1.0e-13_real64, 0.0_real64, &
-                                            name//"weighted global null JSD is taken against the permuted consensus")
-        end do
-    end subroutine test_gjct_null_statistic_uses_permuted_consensus
-
-    !> The second p-value, `p_values_observed_consensus`, must use the null the permutation test
-    !| used before it recomputed the consensus per permutation: each permuted study's JSD against
-    !| the fixed observed consensus `mean_pmf`, from the same draws as `p_values`. A first call
-    !| (observed JSD 0) returns the one permutation's resampled pmfs in `tmp_pmfs` and its
-    !| recomputed-consensus null global JSD in `tmp_global_js_divergence`; the test recomputes the
-    !| observed-consensus null global JSD from `tmp_pmfs` and `mean_pmf` with the same two routines
-    !| the permutation test calls. A second call with the same seed (so the same draws) then passes,
-    !| per study, the midpoint of the two null values as the observed JSD. With one permutation the
-    !| Laplace correction gives `p = (count+1)/2`, so each p-value is `1` if its own null reached the
-    !| observed value and `1/2` otherwise, and both are compared exactly.
-    !|
-    !| The fixture is the one of `test_gjct_null_statistic_uses_permuted_consensus`, with the
-    !| replicate-weighted pool pmf as the observed consensus: the study sizes differ clearly, so the
-    !| two nulls differ and the midpoint separates them. The two p-values must then differ for at
-    !| least one study, which a routine that returned `p_values` twice would fail.
-    subroutine test_gjct_observed_consensus_p_value()
-        integer(int32), parameter :: n_bins = 3, n_points = 2, n_studies = 3, n_permutations = 1
-        integer(int32) :: mean_pmf_counts(n_points, n_bins), mean_pmf_included_n_reps(n_points)
-        integer(int32) :: included_n_reps(n_points, n_studies)
-        real(real64) :: mean_pmf(n_points, n_bins), global_jsd_observed(n_studies)
-        real(real64) :: p_values(n_studies), p_values_observed_consensus(n_studies)
-        integer(int32) :: tmp_mean_pmf_counts(n_points, n_bins), tmp_counts(n_points, n_bins)
-        real(real64) :: tmp_pmfs(n_points, n_bins, n_studies)
-        real(real64) :: tmp_js_divergences(n_points, n_studies), tmp_weights(n_points, n_studies)
-        real(real64) :: tmp_global_js_divergence(n_studies)
-        real(real64) :: tmp_permuted_mean_pmf(n_points, n_bins)
-        integer(int32) :: tmp_point_pool(n_bins), tmp_point_draw(n_bins)
-        real(real64) :: permuted_consensus_null(n_studies), observed_consensus_null(n_studies)
-        real(real64) :: expected_js_divergences(n_points), expected_weights(n_points)
-        real(real64) :: expected_p_values(n_studies), expected_p_values_observed_consensus(n_studies)
-        integer(int32) :: ierr, i_point, i_study
-        character(len=*), parameter :: name = "test_gjct_observed_consensus_p_value: "
-
-        mean_pmf_counts(1, :) = [1_int32, 7_int32, 12_int32]
-        mean_pmf_counts(2, :) = [3_int32, 8_int32, 9_int32]
-        mean_pmf_included_n_reps = sum(mean_pmf_counts, dim=2)
-        included_n_reps(1, :) = [1_int32, 4_int32, 15_int32]
-        included_n_reps(2, :) = [2_int32, 5_int32, 13_int32]
-        do i_point = 1, n_points
-            mean_pmf(i_point, :) = real(mean_pmf_counts(i_point, :), real64) &
-                                   /real(mean_pmf_included_n_reps(i_point), real64)
-        end do
-        global_jsd_observed = 0.0_real64
-
-        call gjct_permutation_test_expert(n_permutations, n_bins, n_points, n_studies, mean_pmf_counts, mean_pmf, &
-                                          mean_pmf_included_n_reps, included_n_reps, global_jsd_observed, p_values, &
-                                          p_values_observed_consensus, tmp_mean_pmf_counts, tmp_counts, tmp_pmfs, &
-                                          tmp_js_divergences, tmp_weights, tmp_global_js_divergence, &
-                                          tmp_permuted_mean_pmf, tmp_point_pool, tmp_point_draw, ierr=ierr, random_seed=5_int32)
-        call assert_equal_int(get_err_code(ierr), ERR_OK, name//"first call: ierr should be OK")
-
-        permuted_consensus_null = tmp_global_js_divergence
-        do i_study = 1, n_studies
-            call compute_divergence_per_reference_point_impl(tmp_pmfs(:, :, i_study), mean_pmf, &
-                                                             n_points, n_bins, expected_js_divergences)
-            call compute_weighted_global_divergence_impl(expected_js_divergences, n_points, included_n_reps(:, i_study), &
-                                                          mean_pmf_included_n_reps, observed_consensus_null(i_study), &
-                                                          expected_weights)
-        end do
-
-        global_jsd_observed = 0.5_real64*(permuted_consensus_null + observed_consensus_null)
-        call gjct_permutation_test_expert(n_permutations, n_bins, n_points, n_studies, mean_pmf_counts, mean_pmf, &
-                                          mean_pmf_included_n_reps, included_n_reps, global_jsd_observed, p_values, &
-                                          p_values_observed_consensus, tmp_mean_pmf_counts, tmp_counts, tmp_pmfs, &
-                                          tmp_js_divergences, tmp_weights, tmp_global_js_divergence, &
-                                          tmp_permuted_mean_pmf, tmp_point_pool, tmp_point_draw, ierr=ierr, random_seed=5_int32)
-        call assert_equal_int(get_err_code(ierr), ERR_OK, name//"second call: ierr should be OK")
-        call assert_equal_array_real(tmp_global_js_divergence, permuted_consensus_null, n_studies, 0.0_real64, &
-                                     name//"the same seed gives the same draws and the same recomputed-consensus null")
-
-        do i_study = 1, n_studies
-            expected_p_values(i_study) = merge(1.0_real64, 0.5_real64, &
-                                               permuted_consensus_null(i_study) >= global_jsd_observed(i_study))
-            expected_p_values_observed_consensus(i_study) = merge(1.0_real64, 0.5_real64, &
-                                                                  observed_consensus_null(i_study) >= &
-                                                                  global_jsd_observed(i_study))
-        end do
-        call assert_true(any(expected_p_values /= expected_p_values_observed_consensus), &
-                         name//"fixture: the two nulls differ, so the midpoint separates the two p-values")
-        call assert_equal_array_real(p_values_observed_consensus, expected_p_values_observed_consensus, n_studies, &
-                                     0.0_real64, name//"p_values_observed_consensus uses the observed consensus")
-        call assert_equal_array_real(p_values, expected_p_values, n_studies, 0.0_real64, &
-                                     name//"p_values still uses the permuted consensus")
-    end subroutine test_gjct_observed_consensus_p_value
-
     !> construct_neighborhoods_ranged_expert takes the caller's `mean_S_perm` and indexes `mean_S`
     !| with it, so an entry outside `1..n_genes_S` is rejected with ERR_INVALID_INPUT at its
     !| position (5). Before the check, `mean_S_perm = [1, 2, 7]` with three genes returned OK after
@@ -2544,120 +2201,38 @@ contains
         call assert_err(ierr, ERR_INVALID_INPUT, name//"entry 0 is rejected", arg_pos=5_int32)
     end subroutine test_construct_neighborhoods_ranged_expert_rejects_bad_perm
 
-    !> The public `gjct_permutation_test` with per-study draws that do not fit the pooled counts:
-    !| one point, a consistent pool `mean_pmf_counts = [2, 2]` (total 4), and each of the two studies asking
-    !| for `included_n_reps = 4`. The first study would take the whole pool, so the second would
-    !| draw 4 from an empty one. That is rejected as invalid input before any draw. It used to be
-    !| capped silently: the second study got an all-zero pmf and `ierr` stayed OK. A runtime error
-    !| of the implementation carries no argument position (the wrapper clears it). The p-values come
-    !| back NaN ("not computed"), element by element; they used to come back zeroed, which reads as
-    !| maximally significant.
-    subroutine test_gjct_permutation_test_rejects_draws_larger_than_pool()
-        integer(int32), parameter :: n_bins = 2, n_points = 1, n_studies = 2, n_permutations = 3
-        integer(int32) :: mean_pmf_counts(n_points, n_bins), mean_pmf_included_n_reps(n_points)
-        integer(int32) :: included_n_reps(n_points, n_studies)
-        real(real64) :: mean_pmf(n_points, n_bins), global_jsd_observed(n_studies), p_values(n_studies)
-        real(real64) :: p_values_observed_consensus(n_studies)
-        integer(int32) :: ierr, i_study
-
-        mean_pmf_counts(1, :) = [2_int32, 2_int32]
-        mean_pmf_included_n_reps = [4_int32] ! consistent pool: only the draws exceed it
-        included_n_reps(1, :) = [4_int32, 4_int32]
-        mean_pmf(1, :) = [0.5_real64, 0.5_real64]
-        global_jsd_observed = 0.1_real64
-        p_values = -1.0_real64
-        p_values_observed_consensus = -1.0_real64
-
-        call gjct_permutation_test(n_permutations, n_bins, n_points, n_studies, mean_pmf_counts, mean_pmf, &
-                                   mean_pmf_included_n_reps, included_n_reps, global_jsd_observed, p_values, &
-                                   p_values_observed_consensus, ierr=ierr, random_seed=7_int32)
-
-        call assert_err(ierr, ERR_INVALID_INPUT, &
-                        "test_gjct_permutation_test_rejects_draws_larger_than_pool: "// &
-                        "draws larger than the pooled counts are invalid input, with no argument position", &
-                        arg_pos=0_int32)
-        do i_study = 1, n_studies
-            call assert_true(ieee_is_nan(p_values(i_study)), &
-                             "test_gjct_permutation_test_rejects_draws_larger_than_pool: "// &
-                             "p_values are NaN (not computed)")
-            call assert_true(ieee_is_nan(p_values_observed_consensus(i_study)), &
-                             "test_gjct_permutation_test_rejects_draws_larger_than_pool: "// &
-                             "p_values_observed_consensus are NaN (not computed)")
-        end do
-    end subroutine test_gjct_permutation_test_rejects_draws_larger_than_pool
-
-    !> The public `bootstrap_histogram` with a study drawing from an empty pool: one point whose
-    !| pooled counts are `[0, 0]` (`mean_pmf_included_n_reps = 0`), while both studies ask for
-    !| `included_n_reps = 3`. That is rejected as invalid input before any draw. It used to put
-    !| every draw into the last bin, with `ierr` OK. A runtime error of the implementation carries
-    !| no argument position (the wrapper clears it). The incoming `confidence_interval` comes back
-    !| unchanged, which shows that no bootstrap ran.
+    !> The public `bootstrap_histogram` with a study drawing from an empty histogram: at the one
+    !| point both studies ask for `included_n_reps = 3` draws, but their own counts are `[0, 0]`.
+    !| The point totals are consistent (`3 + 3 = 6 = mean_pmf_included_n_reps`), so the only fault
+    !| is that a study's counts do not add up to its draw size. That is rejected as invalid input
+    !| before any draw (it would otherwise put every draw into the last bin). A runtime error of
+    !| the implementation carries no argument position (the wrapper clears it). The incoming
+    !| `confidence_interval` comes back unchanged, which shows that no bootstrap ran.
     subroutine test_bootstrap_histogram_rejects_draws_from_empty_pool()
         integer(int32), parameter :: n_bins = 2, n_points = 1, n_studies = 2, n_bootstraps = 3
-        integer(int32) :: mean_pmf_counts(n_points, n_bins), mean_pmf_included_n_reps(n_points)
-        integer(int32) :: included_n_reps(n_points, n_studies)
+        integer(int32) :: mean_pmf_included_n_reps(n_points)
+        integer(int32) :: included_n_reps(n_points, n_studies), counts(n_points, n_bins, n_studies)
         real(real64) :: confidence_interval(2, n_studies), expected(2, n_studies)
         integer(int32) :: ierr
 
-        mean_pmf_counts(1, :) = [0_int32, 0_int32]
-        mean_pmf_included_n_reps = [0_int32]
+        counts = 0_int32
+        mean_pmf_included_n_reps = [6_int32]
         included_n_reps(1, :) = [3_int32, 3_int32]
         confidence_interval = reshape([0.25_real64, 0.75_real64, 0.25_real64, 0.75_real64], [2, n_studies])
         expected = confidence_interval
 
-        call bootstrap_histogram(n_bootstraps, n_bins, n_points, n_studies, mean_pmf_counts, mean_pmf_included_n_reps, &
-                                 included_n_reps, confidence_interval, ierr=ierr, random_seed=7_int32)
+        call bootstrap_histogram(n_bootstraps, n_bins, n_points, n_studies, counts, &
+                                 mean_pmf_included_n_reps, included_n_reps, confidence_interval, &
+                                 random_seed=7_int32, ierr=ierr)
 
         call assert_err(ierr, ERR_INVALID_INPUT, &
                         "test_bootstrap_histogram_rejects_draws_from_empty_pool: "// &
-                        "draws from an empty pool are invalid input, with no argument position", &
+                        "draws from an empty histogram are invalid input, with no argument position", &
                         arg_pos=0_int32)
-        call assert_equal_array_real(confidence_interval, expected, size(confidence_interval, kind=int32), TOL, &
+        call assert_equal_array_real(confidence_interval, expected, size(confidence_interval, kind=int32), 0.0_real64, &
                                      "test_bootstrap_histogram_rejects_draws_from_empty_pool: "// &
                                      "confidence_interval comes back unchanged, so no bootstrap ran")
     end subroutine test_bootstrap_histogram_rejects_draws_from_empty_pool
-
-    !> `n_permutations = 0` skips the permutation test: nothing is tested, so both p-value arrays
-    !| come back NaN ("not computed") with `ierr` OK, not `0.0`, which would read as "maximally
-    !| significant". The control, with one permutation on the same input, gives finite p-values in
-    !| (0, 1] (the Laplace correction keeps them above 0).
-    subroutine test_gjct_permutation_test_zero_permutations_gives_nan_p_values()
-        character(len=*), parameter :: name = "test_gjct_permutation_test_zero_permutations_gives_nan_p_values: "
-        integer(int32), parameter :: n_bins = 3, n_points = 1, n_studies = 2
-        integer(int32) :: mean_pmf_counts(n_points, n_bins), mean_pmf_included_n_reps(n_points)
-        integer(int32) :: included_n_reps(n_points, n_studies)
-        real(real64) :: mean_pmf(n_points, n_bins), global_jsd_observed(n_studies), p_values(n_studies)
-        real(real64) :: p_values_observed_consensus(n_studies)
-        integer(int32) :: ierr
-
-        mean_pmf_counts(1, :) = [5, 3, 2]
-        mean_pmf_included_n_reps = [10]
-        included_n_reps(1, :) = [4, 6]
-        mean_pmf(1, :) = real(mean_pmf_counts(1, :), real64)/10.0_real64
-        global_jsd_observed = 0.3_real64
-
-        p_values = -1.0_real64
-        p_values_observed_consensus = -1.0_real64
-        call gjct_permutation_test(0_int32, n_bins, n_points, n_studies, mean_pmf_counts, mean_pmf, &
-                                   mean_pmf_included_n_reps, included_n_reps, global_jsd_observed, p_values, &
-                                   p_values_observed_consensus, ierr=ierr, random_seed=7_int32)
-        call assert_equal_int(get_err_code(ierr), ERR_OK, name//"n_permutations=0: ierr should be OK")
-        call assert_true(all(ieee_is_nan(p_values)), name//"n_permutations=0: p_values are NaN (not computed)")
-        call assert_true(all(ieee_is_nan(p_values_observed_consensus)), &
-                         name//"n_permutations=0: p_values_observed_consensus are NaN (not computed)")
-
-        p_values = -1.0_real64
-        p_values_observed_consensus = -1.0_real64
-        call gjct_permutation_test(1_int32, n_bins, n_points, n_studies, mean_pmf_counts, mean_pmf, &
-                                   mean_pmf_included_n_reps, included_n_reps, global_jsd_observed, p_values, &
-                                   p_values_observed_consensus, ierr=ierr, random_seed=7_int32)
-        call assert_equal_int(get_err_code(ierr), ERR_OK, name//"control, n_permutations=1: ierr should be OK")
-        call assert_true(all(.not. ieee_is_nan(p_values) .and. p_values > 0.0_real64 .and. p_values <= 1.0_real64), &
-                         name//"control, n_permutations=1: p_values are finite in (0, 1]")
-        call assert_true(all(.not. ieee_is_nan(p_values_observed_consensus) .and. p_values_observed_consensus > 0.0_real64 &
-                             .and. p_values_observed_consensus <= 1.0_real64), &
-                         name//"control, n_permutations=1: p_values_observed_consensus are finite in (0, 1]")
-    end subroutine test_gjct_permutation_test_zero_permutations_gives_nan_p_values
 
     !> Both tiers of construct_neighborhoods_ranged reject a NaN reference point with ERR_NAN_INF
     !| at `x_star`'s position (2 in both). Before the check, `x_star = [2.5, NaN]` returned OK, and
@@ -2759,172 +2334,57 @@ contains
 
     !> Every study needs at least one included residual at every reference point, so the public
     !| `bootstrap_histogram` rejects a single 0 in `included_n_reps` as invalid input on that
-    !| argument, position 7 of the plain wrapper. The rest of the input is consistent (the studies'
-    !| counts `[0, 4]` add up to the pool's total 4, which is also the sum of its bin counts), so
-    !| the 0 is the only fault; it used to be accepted with `ierr` OK.
+    !| argument, position 7 of the plain wrapper. The rest of the input is consistent (study 1's
+    !| counts `[0, 0]` add up to its 0, study 2's `[2, 2]` to its 4, and `0 + 4` is the point
+    !| total 4), so the 0 is the only fault.
     subroutine test_bootstrap_histogram_rejects_zero_included_n_reps()
         integer(int32), parameter :: n_bins = 2, n_points = 1, n_studies = 2, n_bootstraps = 3
-        integer(int32) :: mean_pmf_counts(n_points, n_bins), mean_pmf_included_n_reps(n_points)
-        integer(int32) :: included_n_reps(n_points, n_studies)
+        integer(int32) :: mean_pmf_included_n_reps(n_points)
+        integer(int32) :: included_n_reps(n_points, n_studies), counts(n_points, n_bins, n_studies)
         real(real64) :: confidence_interval(2, n_studies)
         integer(int32) :: ierr
 
-        mean_pmf_counts(1, :) = [2_int32, 2_int32]
+        counts(1, :, 1) = [0_int32, 0_int32]
+        counts(1, :, 2) = [2_int32, 2_int32]
         mean_pmf_included_n_reps = [4_int32]
         included_n_reps(1, :) = [0_int32, 4_int32]
         confidence_interval = 0.5_real64
 
-        call bootstrap_histogram(n_bootstraps, n_bins, n_points, n_studies, mean_pmf_counts, mean_pmf_included_n_reps, &
-                                 included_n_reps, confidence_interval, ierr=ierr, random_seed=7_int32)
+        call bootstrap_histogram(n_bootstraps, n_bins, n_points, n_studies, counts, &
+                                 mean_pmf_included_n_reps, included_n_reps, confidence_interval, &
+                                 random_seed=7_int32, ierr=ierr)
         call assert_err(ierr, ERR_INVALID_INPUT, &
                         "test_bootstrap_histogram_rejects_zero_included_n_reps: "// &
                         "a study without a residual at a point is rejected on included_n_reps", &
                         arg_pos=7_int32)
     end subroutine test_bootstrap_histogram_rejects_zero_included_n_reps
 
-    !> Every study needs at least one included residual at every reference point, so the public
-    !| `gjct_permutation_test` rejects a single 0 in `included_n_reps` as invalid input on that
-    !| argument, position 8 of the plain wrapper. The rest of the input is consistent (the studies'
-    !| counts `[0, 4]` add up to the pool's total 4, which is also the sum of its bin counts), so
-    !| the 0 is the only fault; it used to be accepted with `ierr` OK.
-    subroutine test_gjct_permutation_test_rejects_zero_included_n_reps()
-        integer(int32), parameter :: n_bins = 2, n_points = 1, n_studies = 2, n_permutations = 3
-        integer(int32) :: mean_pmf_counts(n_points, n_bins), mean_pmf_included_n_reps(n_points)
-        integer(int32) :: included_n_reps(n_points, n_studies)
-        real(real64) :: mean_pmf(n_points, n_bins), global_jsd_observed(n_studies), p_values(n_studies)
-        real(real64) :: p_values_observed_consensus(n_studies)
-        integer(int32) :: ierr
-
-        mean_pmf_counts(1, :) = [2_int32, 2_int32]
-        mean_pmf_included_n_reps = [4_int32]
-        included_n_reps(1, :) = [0_int32, 4_int32]
-        mean_pmf(1, :) = [0.5_real64, 0.5_real64]
-        global_jsd_observed = 0.1_real64
-
-        call gjct_permutation_test(n_permutations, n_bins, n_points, n_studies, mean_pmf_counts, mean_pmf, &
-                                   mean_pmf_included_n_reps, included_n_reps, global_jsd_observed, p_values, &
-                                   p_values_observed_consensus, ierr=ierr, random_seed=7_int32)
-        call assert_err(ierr, ERR_INVALID_INPUT, &
-                        "test_gjct_permutation_test_rejects_zero_included_n_reps: "// &
-                        "a study without a residual at a point is rejected on included_n_reps", &
-                        arg_pos=8_int32)
-    end subroutine test_gjct_permutation_test_rejects_zero_included_n_reps
-
-    !> The pool's total (`mean_pmf_included_n_reps = 3`) is not the sum of its bin counts
-    !| (`[1, 1]`, so 2), while the studies' counts `[1, 1]` fit into the bins. That is rejected as
-    !| invalid input before any draw, with no argument position (not one argument's fault). It used
-    !| to run with `ierr` OK, and the global-JSD weights were taken against the wrong total 3. Both
-    !| p-value arrays come back NaN ("not computed"), checked element by element.
-    subroutine test_gjct_permutation_test_rejects_pool_total_not_bin_sum()
-        integer(int32), parameter :: n_bins = 2, n_points = 1, n_studies = 2, n_permutations = 3
-        integer(int32) :: mean_pmf_counts(n_points, n_bins), mean_pmf_included_n_reps(n_points)
-        integer(int32) :: included_n_reps(n_points, n_studies)
-        real(real64) :: mean_pmf(n_points, n_bins), global_jsd_observed(n_studies), p_values(n_studies)
-        real(real64) :: p_values_observed_consensus(n_studies)
-        integer(int32) :: ierr, i_study
-        character(len=*), parameter :: name = "test_gjct_permutation_test_rejects_pool_total_not_bin_sum: "
-
-        mean_pmf_counts(1, :) = [1_int32, 1_int32]
-        mean_pmf_included_n_reps = [3_int32]
-        included_n_reps(1, :) = [1_int32, 1_int32]
-        mean_pmf(1, :) = [0.5_real64, 0.5_real64]
-        global_jsd_observed = 0.1_real64
-        p_values = -1.0_real64
-        p_values_observed_consensus = -1.0_real64
-
-        call gjct_permutation_test(n_permutations, n_bins, n_points, n_studies, mean_pmf_counts, mean_pmf, &
-                                   mean_pmf_included_n_reps, included_n_reps, global_jsd_observed, p_values, &
-                                   p_values_observed_consensus, ierr=ierr, random_seed=7_int32)
-        call assert_err(ierr, ERR_INVALID_INPUT, &
-                        name//"a pool total that is not its bin-count sum is invalid input, with no argument position", &
-                        arg_pos=0_int32)
-        do i_study = 1, n_studies
-            call assert_true(ieee_is_nan(p_values(i_study)), name//"p_values are NaN (not computed)")
-            call assert_true(ieee_is_nan(p_values_observed_consensus(i_study)), &
-                             name//"p_values_observed_consensus are NaN (not computed)")
-        end do
-    end subroutine test_gjct_permutation_test_rejects_pool_total_not_bin_sum
-
-    !> The pool is consistent in itself (total 4, bin counts `[2, 2]`), but the studies' counts
-    !| `[1, 1]` add up to 2, fewer than the pool holds. A permutation must split the pool exactly
-    !| between the studies, so this is rejected as invalid input before any draw, with no argument
-    !| position. It used to run with `ierr` OK.
-    subroutine test_gjct_permutation_test_rejects_draws_fewer_than_pool()
-        integer(int32), parameter :: n_bins = 2, n_points = 1, n_studies = 2, n_permutations = 3
-        integer(int32) :: mean_pmf_counts(n_points, n_bins), mean_pmf_included_n_reps(n_points)
-        integer(int32) :: included_n_reps(n_points, n_studies)
-        real(real64) :: mean_pmf(n_points, n_bins), global_jsd_observed(n_studies), p_values(n_studies)
-        real(real64) :: p_values_observed_consensus(n_studies)
-        integer(int32) :: ierr
-
-        mean_pmf_counts(1, :) = [2_int32, 2_int32]
-        mean_pmf_included_n_reps = [4_int32]
-        included_n_reps(1, :) = [1_int32, 1_int32]
-        mean_pmf(1, :) = [0.5_real64, 0.5_real64]
-        global_jsd_observed = 0.1_real64
-
-        call gjct_permutation_test(n_permutations, n_bins, n_points, n_studies, mean_pmf_counts, mean_pmf, &
-                                   mean_pmf_included_n_reps, included_n_reps, global_jsd_observed, p_values, &
-                                   p_values_observed_consensus, ierr=ierr, random_seed=7_int32)
-        call assert_err(ierr, ERR_INVALID_INPUT, &
-                        "test_gjct_permutation_test_rejects_draws_fewer_than_pool: "// &
-                        "study counts that do not add up to the pool total are invalid input, with no argument position", &
-                        arg_pos=0_int32)
-    end subroutine test_gjct_permutation_test_rejects_draws_fewer_than_pool
-
-    !> The pool's total (`mean_pmf_included_n_reps = 3`) is not the sum of its bin counts
-    !| (`[1, 1]`, so 2), while the studies' counts `[1, 2]` do add up to the total. That is
-    !| rejected as invalid input before any draw, with no argument position (not one argument's
-    !| fault), and `confidence_interval` comes back unchanged. The check has to run before any
-    !| draw: the multinomial draws validate nothing, so on such a pool their result is undefined.
-    subroutine test_bootstrap_histogram_rejects_pool_total_not_bin_sum()
-        integer(int32), parameter :: n_bins = 2, n_points = 1, n_studies = 2, n_bootstraps = 20
-        integer(int32) :: mean_pmf_counts(n_points, n_bins), mean_pmf_included_n_reps(n_points)
-        integer(int32) :: included_n_reps(n_points, n_studies)
-        real(real64) :: confidence_interval(2, n_studies), expected(2, n_studies)
-        integer(int32) :: ierr
-
-        mean_pmf_counts(1, :) = [1_int32, 1_int32]
-        mean_pmf_included_n_reps = [3_int32]
-        included_n_reps(1, :) = [1_int32, 2_int32]
-        confidence_interval = 0.5_real64
-        expected = confidence_interval
-
-        call bootstrap_histogram(n_bootstraps, n_bins, n_points, n_studies, mean_pmf_counts, mean_pmf_included_n_reps, &
-                                 included_n_reps, confidence_interval, ierr=ierr, random_seed=7_int32)
-        call assert_err(ierr, ERR_INVALID_INPUT, &
-                        "test_bootstrap_histogram_rejects_pool_total_not_bin_sum: "// &
-                        "a pool total that is not its bin-count sum is invalid input, with no argument position", &
-                        arg_pos=0_int32)
-        call assert_equal_array_real(confidence_interval, expected, size(confidence_interval, kind=int32), TOL, &
-                                     "test_bootstrap_histogram_rejects_pool_total_not_bin_sum: "// &
-                                     "confidence_interval comes back unchanged, so no bootstrap ran")
-    end subroutine test_bootstrap_histogram_rejects_pool_total_not_bin_sum
-
-    !> The pool is consistent in itself (total 4, bin counts `[2, 2]`), but the studies' counts
-    !| `[1, 1]` add up to 2, not to the pool's total. That is rejected as invalid input before any
-    !| draw, with no argument position, and `confidence_interval` comes back unchanged. It used to
-    !| run with `ierr` OK and weights that did not add up.
+    !> Each study's counts add up to its `included_n_reps` (`[1, 0]` and `[0, 1]`, 1 each), but the
+    !| studies' `1 + 1 = 2` is not the point total `mean_pmf_included_n_reps = 4`. That is rejected
+    !| as invalid input before any draw, with no argument position, and `confidence_interval`
+    !| comes back unchanged. It used to run with `ierr` OK and weights that did not add up.
     subroutine test_bootstrap_histogram_rejects_study_sum_not_pool_total()
         integer(int32), parameter :: n_bins = 2, n_points = 1, n_studies = 2, n_bootstraps = 20
-        integer(int32) :: mean_pmf_counts(n_points, n_bins), mean_pmf_included_n_reps(n_points)
-        integer(int32) :: included_n_reps(n_points, n_studies)
+        integer(int32) :: mean_pmf_included_n_reps(n_points)
+        integer(int32) :: included_n_reps(n_points, n_studies), counts(n_points, n_bins, n_studies)
         real(real64) :: confidence_interval(2, n_studies), expected(2, n_studies)
         integer(int32) :: ierr
 
-        mean_pmf_counts(1, :) = [2_int32, 2_int32]
+        counts(1, :, 1) = [1_int32, 0_int32]
+        counts(1, :, 2) = [0_int32, 1_int32]
         mean_pmf_included_n_reps = [4_int32]
         included_n_reps(1, :) = [1_int32, 1_int32]
         confidence_interval = 0.5_real64
         expected = confidence_interval
 
-        call bootstrap_histogram(n_bootstraps, n_bins, n_points, n_studies, mean_pmf_counts, mean_pmf_included_n_reps, &
-                                 included_n_reps, confidence_interval, ierr=ierr, random_seed=7_int32)
+        call bootstrap_histogram(n_bootstraps, n_bins, n_points, n_studies, counts, &
+                                 mean_pmf_included_n_reps, included_n_reps, confidence_interval, &
+                                 random_seed=7_int32, ierr=ierr)
         call assert_err(ierr, ERR_INVALID_INPUT, &
                         "test_bootstrap_histogram_rejects_study_sum_not_pool_total: "// &
-                        "study counts that do not add up to the pool total are invalid input, with no argument position", &
+                        "study totals that do not add up to the point total are invalid input, with no argument position", &
                         arg_pos=0_int32)
-        call assert_equal_array_real(confidence_interval, expected, size(confidence_interval, kind=int32), TOL, &
+        call assert_equal_array_real(confidence_interval, expected, size(confidence_interval, kind=int32), 0.0_real64, &
                                      "test_bootstrap_histogram_rejects_study_sum_not_pool_total: "// &
                                      "confidence_interval comes back unchanged, so no bootstrap ran")
     end subroutine test_bootstrap_histogram_rejects_study_sum_not_pool_total
@@ -3044,6 +2504,238 @@ contains
                                                    name//"every other slot holds its residual")
         end do
     end subroutine test_gather_pooled_residuals_accepts_nan_residual
+
+    !> Bootstrap, hand-computed: at both reference points study 1 has all its residuals in bin 1
+    !| (`[4, 0]`, `[3, 0]`) and study 2 all in bin 2 (`[0, 6]`, `[0, 5]`). Drawing from a study's
+    !| own one-bin histogram always gives that histogram again, so every bootstrap reproduces the
+    !| observed data: pmfs `[1, 0]` and `[0, 1]`, consensus `[0.5, 0.5]`.
+    !|
+    !| Symmetric divergence (passed explicitly, the derivation is for it): per point and study
+    !| the JSD of `[1, 0]` against `[0.5, 0.5]`; with the mixture `[0.75, 0.25]`:
+    !| `(ln(4/3) + 0.5 ln(2/3) + 0.5 ln 2) / 2 / ln 2 = 0.3112781...`; the point weights add up to
+    !| 1, so this is also each study's global JSD.
+    !|
+    !| Pairwise divergence (the default: omitted equals `MODE_DIVERGENCE_PAIRWISE_K2` passed, exactly):
+    !| per point the JSD of `[1, 0]`
+    !| against `[0, 1]`, mixture `[0.5, 0.5]`: `(ln 2 + ln 2) / 2 / ln 2 = 1`, again the global value
+    !| of both studies.
+    !|
+    !| Seeding the interval with `[1, 0]` (every bootstrap value displaces the upper seed; the lower
+    !| seed 1 is only displaced by smaller values), the interval collapses to exactly that value.
+    subroutine test_bootstrap_histogram_per_study_one_bin_studies_collapse()
+        character(len=*), parameter :: name = "test_bootstrap_histogram_per_study_one_bin_studies_collapse: "
+        integer(int32), parameter :: n_bins = 2, n_points = 2, n_studies = 2, n_bootstraps = 40
+        integer(int32) :: mean_pmf_included_n_reps(n_points)
+        integer(int32) :: included_n_reps(n_points, n_studies), counts(n_points, n_bins, n_studies)
+        real(real64) :: ci_symmetric(2, n_studies), ci_pairwise(2, n_studies), ci_explicit(2, n_studies), expected_jsd
+        integer(int32) :: ierr, i_study
+
+        counts(1, :, 1) = [4_int32, 0_int32]
+        counts(2, :, 1) = [3_int32, 0_int32]
+        counts(1, :, 2) = [0_int32, 6_int32]
+        counts(2, :, 2) = [0_int32, 5_int32]
+        included_n_reps = sum(counts, dim=2)
+        mean_pmf_included_n_reps = sum(included_n_reps, dim=2)
+        expected_jsd = 0.5_real64*(log(4.0_real64/3.0_real64) + 0.5_real64*log(2.0_real64/3.0_real64) + &
+                                   0.5_real64*log(2.0_real64))/log(2.0_real64)
+
+        ci_symmetric(1, :) = 1.0_real64
+        ci_symmetric(2, :) = 0.0_real64
+        ci_pairwise = ci_symmetric
+        ci_explicit = ci_symmetric
+        call bootstrap_histogram(n_bootstraps, n_bins, n_points, n_studies, counts, &
+                                 mean_pmf_included_n_reps, included_n_reps, ci_symmetric, random_seed=5_int32, &
+                                 divergence_mode=MODE_DIVERGENCE_SYMMETRIC, ierr=ierr)
+        call assert_err(ierr, ERR_OK, name//"symmetric: ierr")
+        call bootstrap_histogram(n_bootstraps, n_bins, n_points, n_studies, counts, &
+                                 mean_pmf_included_n_reps, included_n_reps, ci_pairwise, random_seed=5_int32, ierr=ierr)
+        call assert_err(ierr, ERR_OK, name//"pairwise (default): ierr")
+        call bootstrap_histogram(n_bootstraps, n_bins, n_points, n_studies, counts, &
+                                 mean_pmf_included_n_reps, included_n_reps, ci_explicit, random_seed=5_int32, &
+                                 divergence_mode=MODE_DIVERGENCE_PAIRWISE_K2, ierr=ierr)
+        call assert_err(ierr, ERR_OK, name//"pairwise (explicit): ierr")
+        call assert_equal_array_real(ci_pairwise, ci_explicit, 2_int32*n_studies, 0.0_real64, &
+                                     name//"the default is the pairwise divergence (omitted == explicit)")
+
+        call assert_equal_array_real(ci_symmetric, [(expected_jsd, i_study=1, 2*n_studies)], 2_int32*n_studies, &
+                                     1.0e-12_real64, &
+                                     name//"symmetric: every draw is the observed data, so the interval collapses to its JSD")
+        call assert_equal_array_real(ci_pairwise, [(1.0_real64, i_study=1, 2*n_studies)], 2_int32*n_studies, &
+                                     1.0e-12_real64, &
+                                     name//"pairwise: every draw is the observed data, so the interval collapses to 1")
+    end subroutine test_bootstrap_histogram_per_study_one_bin_studies_collapse
+
+    !> Bootstrap on a stable synthetic case: three studies with clearly different, fixed histograms
+    !| (2000 residuals per study and point, the same at all three points), so the observed JSD of
+    !| each study is far above the sampling noise. The observed values are computed here with the
+    !| same consensus and weighting as the bootstrap (its default divergence mode, which for three
+    !| studies is the symmetric one). Seeded with `[1, 0]` (no influence), 200 bootstraps, 5 values
+    !| kept per end (2.5 %): the interval contains each study's observed JSD and has a width.
+    subroutine test_bootstrap_histogram_per_study_contains_observed_jsd()
+        character(len=*), parameter :: name = "test_bootstrap_histogram_per_study_contains_observed_jsd: "
+        integer(int32), parameter :: n_bins = 5, n_points = 3, n_studies = 3, n_bootstraps = 200
+        integer(int32) :: mean_pmf_included_n_reps(n_points)
+        integer(int32) :: included_n_reps(n_points, n_studies), counts(n_points, n_bins, n_studies)
+        real(real64) :: pmfs(n_points, n_bins, n_studies), mean_pmf(n_points, n_bins)
+        real(real64) :: js_divergences(n_points, n_studies), weights(n_points, n_studies), observed(n_studies)
+        real(real64) :: ci_per_study(2, n_studies)
+        integer(int32) :: ierr, i_point, i_study
+
+        do i_point = 1, n_points
+            counts(i_point, :, 1) = [600_int32, 500_int32, 400_int32, 300_int32, 200_int32]
+            counts(i_point, :, 2) = [200_int32, 300_int32, 400_int32, 500_int32, 600_int32]
+            counts(i_point, :, 3) = [200_int32, 600_int32, 400_int32, 600_int32, 200_int32]
+        end do
+        included_n_reps = sum(counts, dim=2)
+        mean_pmf_included_n_reps = sum(included_n_reps, dim=2)
+        do i_study = 1, n_studies
+            do i_point = 1, n_points
+                pmfs(i_point, :, i_study) = real(counts(i_point, :, i_study), real64)/real(included_n_reps(i_point, i_study), real64)
+            end do
+        end do
+        mean_pmf = sum(pmfs, dim=3)/real(n_studies, real64)
+        call compute_consensus_divergences(pmfs, mean_pmf, n_points, n_bins, n_bins, n_studies, included_n_reps, &
+                                           mean_pmf_included_n_reps, MODE_DIVERGENCE_PAIRWISE_K2, js_divergences, observed, &
+                                           weights)
+        call assert_true(all(observed > 0.01_real64), name//"the studies clearly differ")
+
+        ci_per_study(1, :) = 1.0_real64
+        ci_per_study(2, :) = 0.0_real64
+        call bootstrap_histogram(n_bootstraps, n_bins, n_points, n_studies, counts, &
+                                 mean_pmf_included_n_reps, included_n_reps, ci_per_study, random_seed=11_int32, ierr=ierr)
+        call assert_err(ierr, ERR_OK, name//"ierr")
+
+        call assert_true(all(ci_per_study(1, :) <= observed .and. observed <= ci_per_study(2, :)), &
+                         name//"the interval contains every observed JSD")
+        call assert_true(all(ci_per_study(1, :) < ci_per_study(2, :)), name//"the interval has a width")
+    end subroutine test_bootstrap_histogram_per_study_contains_observed_jsd
+
+    !> Each study's own counts are what it is drawn from, so at every point they must add up to its
+    !| `included_n_reps`. Here study 1's counts `[1, 0]` add up to 1, not 2 (the point totals
+    !| `2 + 2 = 4` are consistent): invalid input before any draw, with no argument position (not
+    !| one argument's fault), and the interval comes back unchanged. The plain wrapper also rejects
+    !| a negative count (`DM_MIN(0)`, `counts` is argument 5) and an unknown `divergence_mode`
+    !| (argument 11).
+    subroutine test_bootstrap_histogram_per_study_counts_must_add_up()
+        character(len=*), parameter :: name = "test_bootstrap_histogram_per_study_counts_must_add_up: "
+        integer(int32), parameter :: n_bins = 2, n_points = 1, n_studies = 2, n_bootstraps = 10
+        integer(int32), parameter :: UNKNOWN_DIVERGENCE_MODE = 99_int32
+        integer(int32) :: mean_pmf_included_n_reps(n_points)
+        integer(int32) :: included_n_reps(n_points, n_studies), counts(n_points, n_bins, n_studies)
+        real(real64) :: confidence_interval(2, n_studies), expected(2, n_studies)
+        integer(int32) :: ierr
+
+        mean_pmf_included_n_reps = [4_int32]
+        included_n_reps(1, :) = [2_int32, 2_int32]
+        counts(1, :, 1) = [1_int32, 0_int32]
+        counts(1, :, 2) = [1_int32, 1_int32]
+        confidence_interval = 0.5_real64
+        expected = confidence_interval
+
+        call bootstrap_histogram(n_bootstraps, n_bins, n_points, n_studies, counts, &
+                                 mean_pmf_included_n_reps, included_n_reps, confidence_interval, &
+                                 random_seed=7_int32, ierr=ierr)
+        call assert_err(ierr, ERR_INVALID_INPUT, name//"a study's counts not adding up are invalid input", arg_pos=0_int32)
+        call assert_equal_array_real(confidence_interval, expected, 2_int32*n_studies, 0.0_real64, &
+                                     name//"confidence_interval comes back unchanged, so no bootstrap ran")
+
+        counts(1, :, 1) = [3_int32, -1_int32]
+        call bootstrap_histogram(n_bootstraps, n_bins, n_points, n_studies, counts, &
+                                 mean_pmf_included_n_reps, included_n_reps, confidence_interval, &
+                                 random_seed=7_int32, ierr=ierr)
+        call assert_err(ierr, ERR_INVALID_INPUT, name//"a negative count is rejected on counts", arg_pos=5_int32)
+
+        counts(1, :, 1) = [1_int32, 1_int32]
+        call bootstrap_histogram(n_bootstraps, n_bins, n_points, n_studies, counts, &
+                                 mean_pmf_included_n_reps, included_n_reps, confidence_interval, &
+                                 random_seed=7_int32, divergence_mode=UNKNOWN_DIVERGENCE_MODE, ierr=ierr)
+        call assert_err(ierr, ERR_INVALID_INPUT, name//"an unknown divergence_mode is rejected", arg_pos=11_int32)
+        call bootstrap_histogram(n_bootstraps, n_bins, n_points, n_studies, counts, &
+                                 mean_pmf_included_n_reps, included_n_reps, confidence_interval, &
+                                 random_seed=7_int32, ierr=ierr)
+        call assert_err(ierr, ERR_OK, name//"the same input with consistent counts is accepted")
+    end subroutine test_bootstrap_histogram_per_study_counts_must_add_up
+
+    !> compute_consensus_divergences with `MODE_DIVERGENCE_PAIRWISE_K2` and two studies: `js(:, 1)`
+    !| is compute_divergence_per_reference_point_impl of the two studies' pmfs (bins `1:n_bins` of
+    !| arrays one bin wider, whose extra bin holds -1 and must not be read), the global value and
+    !| the weights are compute_weighted_global_divergence_impl of it with both studies' included
+    !| counts, and study 2's vector, weights and global value are bit for bit study 1's. The
+    !| consensus is not read (NaN and -1 sentinels). By hand: point 1 has disjoint supports
+    !| (`[0.5, 0.5, 0, 0]` against `[0, 0, 0.5, 0.5]`), JSD `(2*0.5*ln 2 + 2*0.5*ln 2)/2/ln 2 = 1`;
+    !| point 2 has equal pmfs, JSD 0; the weights are `(n_1 + n_2)/total` = 6/36, 12/36, 18/36.
+    subroutine test_consensus_divergences_pairwise_k2()
+        character(len=*), parameter :: name = "test_consensus_divergences_pairwise_k2: "
+        integer(int32), parameter :: n_points = 3, n_bins = 4, n_bins_extent = 5, n_studies = 2
+        real(real64) :: pmfs(n_points, n_bins_extent, n_studies), mean_pmf(n_points, n_bins_extent)
+        real(real64) :: js(n_points, n_studies), weights(n_points, n_studies), global_jsd(n_studies)
+        real(real64) :: expected_js(n_points), expected_weights(n_points), expected_global
+        integer(int32) :: included(n_points, n_studies), mean_included(n_points)
+
+        pmfs(1, 1:n_bins, 1) = [0.5_real64, 0.5_real64, 0.0_real64, 0.0_real64]
+        pmfs(1, 1:n_bins, 2) = [0.0_real64, 0.0_real64, 0.5_real64, 0.5_real64]
+        pmfs(2, 1:n_bins, 1) = 0.25_real64
+        pmfs(2, 1:n_bins, 2) = 0.25_real64
+        pmfs(3, 1:n_bins, 1) = [0.1_real64, 0.2_real64, 0.3_real64, 0.4_real64]
+        pmfs(3, 1:n_bins, 2) = [0.4_real64, 0.3_real64, 0.2_real64, 0.1_real64]
+        pmfs(:, n_bins_extent, :) = -1.0_real64
+        mean_pmf = ieee_value(1.0_real64, ieee_quiet_nan)
+        included(:, 1) = [4_int32, 6_int32, 8_int32]
+        included(:, 2) = [2_int32, 6_int32, 10_int32]
+        mean_included = -1_int32
+
+        call compute_consensus_divergences(pmfs, mean_pmf, n_points, n_bins, n_bins_extent, n_studies, included, &
+                                           mean_included, MODE_DIVERGENCE_PAIRWISE_K2, js, global_jsd, weights)
+        call compute_divergence_per_reference_point_impl(pmfs(:, 1:n_bins, 1), pmfs(:, 1:n_bins, 2), n_points, n_bins, &
+                                                         expected_js)
+        call compute_weighted_global_divergence_impl(expected_js, n_points, included(:, 1), included(:, 2), &
+                                                     expected_global, expected_weights)
+
+        ! Bit for bit, not up to a tolerance: in pairwise mode compute_consensus_divergences calls the
+        ! same two routines with the same arguments (the same pmf sections and included counts) as
+        ! the expected values above, so both paths run the same Fortran code on the same inputs.
+        call assert_bits_equal(js(:, 1), expected_js, n_points, name//"study 1: the pairwise JSD per point")
+        call assert_bits_equal(weights(:, 1), expected_weights, n_points, name//"study 1: weights from both studies")
+        call assert_bits_equal(global_jsd(1:1), [expected_global], 1_int32, name//"study 1: global JSD")
+        call assert_bits_equal(js(:, 2), js(:, 1), n_points, name//"study 2: the same vector")
+        call assert_bits_equal(weights(:, 2), weights(:, 1), n_points, name//"study 2: the same weights")
+        call assert_bits_equal(global_jsd(2:2), global_jsd(1:1), 1_int32, name//"study 2: the same global JSD")
+        call assert_equal_array_real(js(1:2, 1), [1.0_real64, 0.0_real64], 2_int32, TOL, &
+                                     name//"by hand: disjoint supports 1, equal pmfs 0")
+        call assert_equal_array_real(weights(:, 1), [6.0_real64, 12.0_real64, 18.0_real64]/36.0_real64, n_points, TOL, &
+                                     name//"by hand: weights (n_1 + n_2)/total")
+    end subroutine test_consensus_divergences_pairwise_k2
+
+    !> With three studies `MODE_DIVERGENCE_PAIRWISE_K2` is the symmetric divergence:
+    !| compute_consensus_divergences gives bit-identical outputs in both modes (each study against
+    !| the consensus).
+    subroutine test_consensus_divergences_three_studies_pairwise_is_symmetric()
+        character(len=*), parameter :: name = "test_consensus_divergences_three_studies_pairwise_is_symmetric: "
+        integer(int32), parameter :: n_points = 2, n_bins = 3, n_studies = 3
+        real(real64) :: pmfs(n_points, n_bins, n_studies), mean_pmf(n_points, n_bins)
+        real(real64) :: js_sym(n_points, n_studies), w_sym(n_points, n_studies), g_sym(n_studies)
+        real(real64) :: js_pair(n_points, n_studies), w_pair(n_points, n_studies), g_pair(n_studies)
+        integer(int32) :: included(n_points, n_studies), mean_included(n_points)
+
+        pmfs(1, :, 1) = [0.2_real64, 0.3_real64, 0.5_real64]
+        pmfs(2, :, 1) = [0.6_real64, 0.2_real64, 0.2_real64]
+        pmfs(1, :, 2) = [0.5_real64, 0.25_real64, 0.25_real64]
+        pmfs(2, :, 2) = [0.1_real64, 0.1_real64, 0.8_real64]
+        pmfs(1, :, 3) = [1.0_real64, 0.0_real64, 0.0_real64]
+        pmfs(2, :, 3) = [0.3_real64, 0.4_real64, 0.3_real64]
+        mean_pmf = sum(pmfs, dim=3)/real(n_studies, real64)
+        included = reshape([4_int32, 5_int32, 6_int32, 2_int32, 3_int32, 7_int32], [n_points, n_studies])
+        mean_included = sum(included, dim=2)
+
+        call compute_consensus_divergences(pmfs, mean_pmf, n_points, n_bins, n_bins, n_studies, included, mean_included, &
+                                           MODE_DIVERGENCE_SYMMETRIC, js_sym, g_sym, w_sym)
+        call compute_consensus_divergences(pmfs, mean_pmf, n_points, n_bins, n_bins, n_studies, included, mean_included, &
+                                           MODE_DIVERGENCE_PAIRWISE_K2, js_pair, g_pair, w_pair)
+        call assert_bits_equal(js_pair, js_sym, n_points*n_studies, name//"js_divergences")
+        call assert_bits_equal(w_pair, w_sym, n_points*n_studies, name//"weights")
+        call assert_bits_equal(g_pair, g_sym, n_studies, name//"global JSD")
+        call assert_true(abs(g_sym(1) - g_sym(2)) > 0.0_real64, name//"the studies' values differ (not the shared pairwise value)")
+    end subroutine test_consensus_divergences_three_studies_pairwise_is_symmetric
 
     !> When every study has its whole mass in one bin, the consensus pmf of 1 to 24 studies stays at or below 1.0, in both
     !| consensus builders. Summing the studies first and dividing once keeps the rounded sum at most `n_studies`. Dividing

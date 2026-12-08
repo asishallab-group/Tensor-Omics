@@ -11,7 +11,7 @@ test_estimate_bin_count <- function() {
   # (Fortran_Coding_Guides.pdf Sec 17.1), the R suite only checks call-ability, return
   # shape/type, and the n_bins == max(sturges_bins, fd_bins) structural invariant -- individual
   # numerical correctness of sturges_bins/fd_bins is the Fortran suite's job
-  # (test/mod_test_tox_data_integration_js_comp_test_binning/).
+  # (mod_test_data_integration_js_comp_test.F90).
 
   # ============================================================
   # Test 1 -- basic hand-computed (test_estimate_bin_count_basic_hand_computed):
@@ -60,7 +60,7 @@ test_determine_bin_count_occupancy <- function() {
   # Call-ability and return type/shape only, per this project's testing philosophy
   # (Fortran_Coding_Guides.pdf Sec 17.1) -- numerical branch coverage of Issue #187's
   # geometric-search-then-refinement algorithm is the Fortran suite's job
-  # (test/mod_test_tox_data_integration_js_comp_test_binning/'s own 9 enumerated
+  # (mod_test_data_integration_js_comp_test.F90's own 9 enumerated
   # test_determine_bin_count_occupancy_* tests).
   residuals <- seq(-60, 59, by = 1) # 120 values, matches a Fortran fixture
 
@@ -108,7 +108,7 @@ test_determine_bin_count_occupancy <- function() {
 test_determine_bin_count_stone <- function() {
   # Call-ability and return type/shape only, per this project's testing philosophy
   # (Fortran_Coding_Guides.pdf Sec 17.1) -- the numerics of Stone's rule are the Fortran suite's
-  # job (test/mod_test_tox_data_integration_js_comp_test_binning/'s own test_stone_* tests).
+  # job (mod_test_data_integration_js_comp_test.F90's own test_stone_* tests).
   set.seed(7)
   residuals <- rnorm(300)
   residual_to_study <- sample(rep(1:3, times = c(120, 60, 120)))

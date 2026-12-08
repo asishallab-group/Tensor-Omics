@@ -41,6 +41,10 @@ program main
     use mod_test_tox_data_integration_js_comp_test_adaptive_search, only: &
         get_all_tests_tox_data_integration_js_comp_test_adaptive_search
     use mod_test_tox_data_integration_js_comp_test_run, only: get_all_tests_tox_data_integration_js_comp_test_run
+    use mod_test_data_integration_js_comp_test_permutation_common, only: get_all_tests_js_comp_test_permutation_common
+    use mod_test_data_integration_js_comp_test_permutation_fixed_k, only: get_all_tests_js_comp_test_permutation_fixed_k
+    use mod_test_data_integration_js_comp_test_permutation_adaptive, only: &
+        get_all_tests_js_comp_test_permutation_adaptive
     implicit none
 
     integer :: nargs
@@ -87,6 +91,9 @@ program main
     call add_suite("tox_data_integration_js_comp_test_adaptive_search", &
                    get_all_tests_tox_data_integration_js_comp_test_adaptive_search)
     call add_suite("tox_data_integration_js_comp_test_run", get_all_tests_tox_data_integration_js_comp_test_run)
+    call add_suite("data_integration_js_comp_test_permutation_common", get_all_tests_js_comp_test_permutation_common)
+    call add_suite("data_integration_js_comp_test_permutation_fixed_k", get_all_tests_js_comp_test_permutation_fixed_k)
+    call add_suite("data_integration_js_comp_test_permutation_adaptive", get_all_tests_js_comp_test_permutation_adaptive)
 
     nargs = command_argument_count()
 
