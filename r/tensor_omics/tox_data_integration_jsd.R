@@ -111,30 +111,50 @@ determine_study_shared_residual_range <- function(neighborhood_residuals_S1, nei
 #'
 #' @param neighborhood_residuals a numeric array of rank 3. Computed neighborhood residuals for a study, NaN is explicitly allowed for missing values
 #'   NaN is permitted for this value.
-#' @param shared_residual_range a numeric scalar. Computed residual range (R)
-#'   The minimum valid value is `0.0`.
-#' @param n_bins a integer scalar. Number of equally sized histogram bins in range [-R,R]
+#' @param shared_residual_range_low a numeric vector. Lower bound of the histogram range (R_low) for reference point i_point -- e.g. from
+#'   \code{\link{determine_bin_count_occupancy}}'s
+#'   own `shared_residual_range_low` output
+#' @param shared_residual_range_high a numeric vector. Upper bound of the histogram range (R_high) for reference point i_point -- e.g. from
+#'   \code{\link{determine_bin_count_occupancy}}'s
+#'   own `shared_residual_range_high` output
+#' @param max_n_bins a integer scalar. Widest histogram bin count used by any reference point in this call -- the array
+#'   extent `counts`/`pmf` are declared with. A reference point whose own
+#'   `n_bins_per_point` is smaller has its remaining columns zero-padded.
+#' @param n_bins_per_point a integer vector. Number of equally sized histogram bins in range [shared_residual_range_low(i_point),
+#'   shared_residual_range_high(i_point)] to use for this reference point
+#'   The minimum valid value is `1`.
+#'   The maximum valid value is `max_n_bins`.
 #' @param neighbor_mask a logical matrix. Optional mask to exclude specific neighbors (e.g. for family-wise analysis)
 #' @return a named list with elements:
-#'   \item{counts}{a integer matrix. Absolute counts of a residual per bin}
-#'   \item{pmf}{a numeric matrix. `counts` normalized to `0 <= counts(:, i) <= 1` and `sum(counts(:, i)) == 1`}
+#'   \item{counts}{a integer matrix. Absolute counts of a residual per bin, per reference point. Zero-padded beyond
+#'     `n_bins_per_point(i_point)` for each reference point `i_point`}
+#'   \item{pmf}{a numeric matrix. `counts` normalized to `0 <= counts(:, i) <= 1` and `sum(counts(:, i)) == 1`.
+#'     Zero-padded beyond `n_bins_per_point(i_point)` for each reference point `i_point`}
 #'   \item{included_n_reps}{a integer vector. Stores the count of non-NaN replicates (included ones)}
 #' @export
-build_residual_histograms <- function(neighborhood_residuals, shared_residual_range, n_bins, neighbor_mask = NULL) {
+build_residual_histograms <- function(neighborhood_residuals, shared_residual_range_low, shared_residual_range_high, max_n_bins, n_bins_per_point, neighbor_mask = NULL) {
     neighborhood_residuals <- .tox_as_double_array(neighborhood_residuals, "neighborhood_residuals", 3L)
-    shared_residual_range <- .tox_as_double_scalar(shared_residual_range, "shared_residual_range")
-    n_bins <- .tox_as_integer_scalar(n_bins, "n_bins")
+    shared_residual_range_low <- .tox_as_double_vector(shared_residual_range_low, "shared_residual_range_low")
+    shared_residual_range_high <- .tox_as_double_vector(shared_residual_range_high, "shared_residual_range_high")
+    max_n_bins <- .tox_as_integer_scalar(max_n_bins, "max_n_bins")
+    n_bins_per_point <- .tox_as_integer_vector(n_bins_per_point, "n_bins_per_point")
     if (!is.null(neighbor_mask))
         neighbor_mask <- .tox_as_logical_matrix(neighbor_mask, "neighbor_mask")
-    .tox_check_extent(n_bins, "n_bins")
+    .tox_check_extent(max_n_bins, "max_n_bins")
+    if (length(shared_residual_range_low) != dim(neighborhood_residuals)[3])
+        .tox_shape_error("shared_residual_range_low", 1L, length(shared_residual_range_low), "'neighborhood_residuals' implies n_points == ", dim(neighborhood_residuals)[3], "n_points")
+    if (length(shared_residual_range_high) != dim(neighborhood_residuals)[3])
+        .tox_shape_error("shared_residual_range_high", 1L, length(shared_residual_range_high), "'neighborhood_residuals' implies n_points == ", dim(neighborhood_residuals)[3], "n_points")
+    if (length(n_bins_per_point) != dim(neighborhood_residuals)[3])
+        .tox_shape_error("n_bins_per_point", 1L, length(n_bins_per_point), "'neighborhood_residuals' implies n_points == ", dim(neighborhood_residuals)[3], "n_points")
     if (!is.null(neighbor_mask) && dim(neighbor_mask)[1] != dim(neighborhood_residuals)[2])
         .tox_shape_error("neighbor_mask", 1L, dim(neighbor_mask)[1], "'neighborhood_residuals' implies n_neighbors == ", dim(neighborhood_residuals)[2], "n_neighbors, n_points")
     if (!is.null(neighbor_mask) && dim(neighbor_mask)[2] != dim(neighborhood_residuals)[3])
         .tox_shape_error("neighbor_mask", 2L, dim(neighbor_mask)[2], "'neighborhood_residuals' implies n_points == ", dim(neighborhood_residuals)[3], "n_neighbors, n_points")
 
-    .result <- .Call("build_residual_histograms_call", neighborhood_residuals, shared_residual_range, n_bins, neighbor_mask)
-    .arguments <- c("neighborhood_residuals", "n_reps", "n_neighbors", "n_points", "shared_residual_range", "n_bins", "counts", "pmf", "included_n_reps", "neighbor_mask", "ierr")
-    .sources <- c(NA_character_, "neighborhood_residuals", "neighborhood_residuals", "neighborhood_residuals", NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_)
+    .result <- .Call("build_residual_histograms_call", neighborhood_residuals, shared_residual_range_low, shared_residual_range_high, max_n_bins, n_bins_per_point, neighbor_mask)
+    .arguments <- c("neighborhood_residuals", "n_reps", "n_neighbors", "n_points", "shared_residual_range_low", "shared_residual_range_high", "max_n_bins", "n_bins_per_point", "counts", "pmf", "included_n_reps", "neighbor_mask", "ierr")
+    .sources <- c(NA_character_, "neighborhood_residuals", "neighborhood_residuals", "neighborhood_residuals", NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_, NA_character_)
     .status <- check_err_code(.result$ierr, .arguments, .sources)
 
     list(
@@ -144,9 +164,40 @@ build_residual_histograms <- function(neighborhood_residuals, shared_residual_ra
     )
 }
 
+#' Normalize histogram counts into a probability mass function
+#'
+#' The counts-to-pmf half of `build_residual_histograms_impl`, factored out so a caller that
+#' already holds a study's `counts` -- untouched by anything that perturbed scratch copies
+#' downstream of it -- can re-derive `pmf` without re-binning residuals.
+#'
+#' Generated from the Fortran procedure \code{tox_data_integration_jsd::calc_pmf}, whose argument names
+#' are the ones an error message reports.
+#'
+#' @param counts a integer matrix. Absolute counts of a residual per bin
+#'   The minimum valid value is `0`.
+#' @param included_n_reps a integer vector. Count of non-NaN replicates (included ones) per reference point
+#'   The minimum valid value is `0`.
+#' @return a numeric matrix. `counts` normalized to `0 <= pmf(:, i) <= 1` and `sum(pmf(:, i)) == 1`
+#' @export
+calc_pmf <- function(counts, included_n_reps) {
+    counts <- .tox_as_integer_matrix(counts, "counts")
+    included_n_reps <- .tox_as_integer_vector(included_n_reps, "included_n_reps")
+    if (length(included_n_reps) != dim(counts)[1])
+        .tox_shape_error("included_n_reps", 1L, length(included_n_reps), "'counts' implies n_points == ", dim(counts)[1], "n_points")
+
+    .result <- .Call("calc_pmf_call", counts, included_n_reps)
+    .arguments <- c("counts", "included_n_reps", "n_points", "n_bins", "pmf", "ierr")
+    .sources <- c(NA_character_, NA_character_, "counts", "counts", NA_character_, NA_character_)
+    .status <- check_err_code(.result$ierr, .arguments, .sources)
+
+    .result$pmf
+}
+
 #' Compute the Jensen-Shannon divergence per reference point from two histograms
 #'
-#' Takes the probabilities `pmf` produced by `build_residual_histograms`.
+#' Takes the probabilities `pmf` produced by `build_residual_histograms`. The natural JSD
+#' computed from the KL divergences lies in `[0, ln 2]`; the final step below rescales it by
+#' `LOG_2` onto `[0, 1]`.
 #'
 #' Generated from the Fortran procedure \code{tox_data_integration_jsd::compute_divergence_per_reference_point}, whose argument names
 #' are the ones an error message reports.
@@ -157,7 +208,8 @@ build_residual_histograms <- function(neighborhood_residuals, shared_residual_ra
 #' @param pmf_S2 a numeric matrix. Computed normalized histogram counts for study 2
 #'   The minimum valid value is `0.0`.
 #'   The maximum valid value is `1.0`.
-#' @return a numeric vector. Jensen-Shannon divergence per reference point
+#' @return a numeric vector. Jensen-Shannon divergence per reference point, rescaled by `LOG_2` onto `[0, 1]`
+#'   (rather than its natural `[0, ln 2]` range)
 #' @export
 compute_divergence_per_reference_point <- function(pmf_S1, pmf_S2) {
     pmf_S1 <- .tox_as_double_matrix(pmf_S1, "pmf_S1")
@@ -209,5 +261,55 @@ compute_weighted_global_divergence <- function(js_divergences, included_n_reps_S
     list(
         global_js_divergence = .result$global_js_divergence,
         weights = .result$weights
+    )
+}
+
+#' Build the consensus pmf and its histogram counts from all studies' pmfs
+#'
+#' `mean_pmf` is the equal-weight mean of all studies' pmfs, `mean_pmf_counts` and
+#' `mean_pmf_included_n_reps` the sums of their counts. Known limitation: every study is
+#' compared against a consensus that includes itself, not a leave-one-out background.
+#'
+#' Generated from the Fortran procedure \code{tox_data_integration_jsd::create_mean_pmf}, whose argument names
+#' are the ones an error message reports.
+#'
+#' @param pmfs a numeric array of rank 3. Per-study probabilities of each bin per reference point, from
+#'   \code{\link{build_residual_histograms}}
+#'   The minimum valid value is `0.0`.
+#'   The maximum valid value is `1.0`.
+#' @param counts a integer array of rank 3. Absolute counts of a residual per bin for `pmfs`
+#'   The minimum valid value is `0`.
+#' @param included_n_reps a integer matrix. Count of non-NaN replicates per reference point, per study; every study needs at
+#'   least one at every reference point
+#'   The minimum valid value is `1`.
+#' @return a named list with elements:
+#'   \item{mean_pmf}{a numeric matrix. The consensus pmf, `sum(pmfs, dim=3) / n_studies`}
+#'   \item{mean_pmf_included_n_reps}{a integer vector. Count of non-NaN replicates per reference point, summed over the studies}
+#'   \item{mean_pmf_counts}{a integer matrix. Residual counts per bin of the consensus, `sum(counts, dim=3)`}
+#' @export
+create_mean_pmf <- function(pmfs, counts, included_n_reps) {
+    pmfs <- .tox_as_double_array(pmfs, "pmfs", 3L)
+    counts <- .tox_as_integer_array(counts, "counts", 3L)
+    included_n_reps <- .tox_as_integer_matrix(included_n_reps, "included_n_reps")
+    if (dim(counts)[1] != dim(pmfs)[1])
+        .tox_shape_error("counts", 1L, dim(counts)[1], "'pmfs' implies n_points == ", dim(pmfs)[1], "n_points, n_bins, n_studies")
+    if (dim(counts)[2] != dim(pmfs)[2])
+        .tox_shape_error("counts", 2L, dim(counts)[2], "'pmfs' implies n_bins == ", dim(pmfs)[2], "n_points, n_bins, n_studies")
+    if (dim(counts)[3] != dim(pmfs)[3])
+        .tox_shape_error("counts", 3L, dim(counts)[3], "'pmfs' implies n_studies == ", dim(pmfs)[3], "n_points, n_bins, n_studies")
+    if (dim(included_n_reps)[1] != dim(pmfs)[1])
+        .tox_shape_error("included_n_reps", 1L, dim(included_n_reps)[1], "'pmfs' implies n_points == ", dim(pmfs)[1], "n_points, n_studies")
+    if (dim(included_n_reps)[2] != dim(pmfs)[3])
+        .tox_shape_error("included_n_reps", 2L, dim(included_n_reps)[2], "'pmfs' implies n_studies == ", dim(pmfs)[3], "n_points, n_studies")
+
+    .result <- .Call("create_mean_pmf_call", pmfs, counts, included_n_reps)
+    .arguments <- c("pmfs", "counts", "n_bins", "n_points", "n_studies", "included_n_reps", "mean_pmf", "mean_pmf_included_n_reps", "mean_pmf_counts", "ierr")
+    .sources <- c(NA_character_, NA_character_, "pmfs", "pmfs", "pmfs", NA_character_, NA_character_, NA_character_, NA_character_, NA_character_)
+    .status <- check_err_code(.result$ierr, .arguments, .sources)
+
+    list(
+        mean_pmf = .result$mean_pmf,
+        mean_pmf_included_n_reps = .result$mean_pmf_included_n_reps,
+        mean_pmf_counts = .result$mean_pmf_counts
     )
 }

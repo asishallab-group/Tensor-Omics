@@ -5,13 +5,16 @@
 !| The step that turns neighborhood residuals -- as produced by the preprocessing module -- into
 !| a JSD value: residuals are binned into histograms per study, the two distributions are
 !| compared per reference point, and the per-point divergences are weighted into one global
-!| figure for the pair of studies.
+!| figure for the pair of studies. For K studies, each study is compared against the consensus pmf
+!| of all of them, built by
+!| [[tox_data_integration_jsd_impl(module):create_mean_pmf_impl(interface)]] (with its pooled
+!| counts) or [[tox_data_integration_jsd_impl(module):create_mean_pmf_only(subroutine)]].
 !|
 !| Generated from [[tox_data_integration_jsd_impl(module)]]; do not edit -- regenerate instead.
 module tox_data_integration_jsd
     use f42_safeguard
-    use tox_data_integration_jsd_impl, only: build_residual_histograms_impl, compute_divergence_per_reference_point_impl, compute_weighted_global_divergence_impl, determine_shared_residual_range_impl
-    use tox_data_integration_jsd_impl, only: determine_study_shared_residual_range_impl
+    use tox_data_integration_jsd_impl, only: build_residual_histograms_impl, calc_pmf_impl, compute_divergence_per_reference_point_impl, compute_weighted_global_divergence_impl
+    use tox_data_integration_jsd_impl, only: create_mean_pmf_impl, determine_shared_residual_range_impl, determine_study_shared_residual_range_impl
     use, intrinsic :: iso_c_binding, only: c_bool
     use, intrinsic :: iso_fortran_env, only: int32, real64
     use f42_sort_impl, only: init_perm, sort_array_heapsort
@@ -25,8 +28,10 @@ module tox_data_integration_jsd
     public :: determine_study_shared_residual_range
     public :: determine_study_shared_residual_range_expert
     public :: build_residual_histograms
+    public :: calc_pmf
     public :: compute_divergence_per_reference_point
     public :: compute_weighted_global_divergence
+    public :: create_mean_pmf
 
 contains
 
@@ -51,7 +56,7 @@ contains
             !! Quantile level in [0,1] for determining the residual range
             !! The minimum valid value is `0.0_real64`.
             !! The maximum valid value is `1.0_real64`.
-            !! The default value is `0.95`.
+            !! The default value is `0.95_real64`.
         integer(int32), intent(out) :: ierr
             !! Error code; zero on success, non-zero on failure.
         integer(int32), dimension(:), allocatable :: abs_residual_pool_perm
@@ -103,7 +108,7 @@ contains
             !! Quantile level in [0,1] for determining the residual range
             !! The minimum valid value is `0.0_real64`.
             !! The maximum valid value is `1.0_real64`.
-            !! The default value is `0.95`.
+            !! The default value is `0.95_real64`.
         integer(int32), intent(out) :: ierr
             !! Error code; zero on success, non-zero on failure.
 
@@ -159,7 +164,7 @@ contains
             !! Quantile level in [0,1] for determining the residual range
             !! The minimum valid value is `0.0_real64`.
             !! The maximum valid value is `1.0_real64`.
-            !! The default value is `0.95`.
+            !! The default value is `0.95_real64`.
         integer(int32), intent(out) :: ierr
             !! Error code; zero on success, non-zero on failure.
         real(real64), dimension(:), allocatable :: tmp_abs_residual_pool
@@ -234,7 +239,7 @@ contains
             !! Quantile level in [0,1] for determining the residual range
             !! The minimum valid value is `0.0_real64`.
             !! The maximum valid value is `1.0_real64`.
-            !! The default value is `0.95`.
+            !! The default value is `0.95_real64`.
         integer(int32), intent(out) :: ierr
             !! Error code; zero on success, non-zero on failure.
 
@@ -271,8 +276,10 @@ contains
             n_reps,&
             n_neighbors,&
             n_points,&
-            shared_residual_range,&
-            n_bins,&
+            shared_residual_range_low,&
+            shared_residual_range_high,&
+            max_n_bins,&
+            n_bins_per_point,&
             counts,&
             pmf,&
             included_n_reps,&
@@ -285,18 +292,32 @@ contains
             !! Number of reference points (k)
         integer(int32), intent(in) :: n_points
             !! Number of reference points in the study
-        integer(int32), intent(in) :: n_bins
-            !! Number of equally sized histogram bins in range [-R,R]
+        integer(int32), intent(in) :: max_n_bins
+            !! Widest histogram bin count used by any reference point in this call -- the array
+            !! extent `counts`/`pmf` are declared with. A reference point whose own
+            !! `n_bins_per_point` is smaller has its remaining columns zero-padded.
         real(real64), dimension(n_reps, n_neighbors, n_points), intent(in) :: neighborhood_residuals
             !! Computed neighborhood residuals for a study, NaN is explicitly allowed for missing values
             !! NaN is permitted for this value.
-        real(real64), intent(in) :: shared_residual_range
-            !! Computed residual range (R)
-            !! The minimum valid value is `0.0_real64`.
-        integer(int32), dimension(n_points, n_bins), intent(out) :: counts
-            !! Absolute counts of a residual per bin
-        real(real64), dimension(n_points, n_bins), intent(out) :: pmf
-            !! `counts` normalized to `0 <= counts(:, i) <= 1` and `sum(counts(:, i)) == 1`
+        real(real64), dimension(n_points), intent(in) :: shared_residual_range_low
+            !! Lower bound of the histogram range (R_low) for reference point i_point -- e.g. from
+            !! [[tox_data_integration_js_comp_test_binning_impl(module):determine_bin_count_occupancy_impl(interface)]]'s
+            !! own `shared_residual_range_low` output
+        real(real64), dimension(n_points), intent(in) :: shared_residual_range_high
+            !! Upper bound of the histogram range (R_high) for reference point i_point -- e.g. from
+            !! [[tox_data_integration_js_comp_test_binning_impl(module):determine_bin_count_occupancy_impl(interface)]]'s
+            !! own `shared_residual_range_high` output
+        integer(int32), dimension(n_points), intent(in) :: n_bins_per_point
+            !! Number of equally sized histogram bins in range [shared_residual_range_low(i_point),
+            !! shared_residual_range_high(i_point)] to use for this reference point
+            !! The minimum valid value is `1_int32`.
+            !! The maximum valid value is `max_n_bins`.
+        integer(int32), dimension(n_points, max_n_bins), intent(out) :: counts
+            !! Absolute counts of a residual per bin, per reference point. Zero-padded beyond
+            !! `n_bins_per_point(i_point)` for each reference point `i_point`
+        real(real64), dimension(n_points, max_n_bins), intent(out) :: pmf
+            !! `counts` normalized to `0 <= counts(:, i) <= 1` and `sum(counts(:, i)) == 1`.
+            !! Zero-padded beyond `n_bins_per_point(i_point)` for each reference point `i_point`
         integer(int32), dimension(n_points), intent(out) :: included_n_reps
             !! Stores the count of non-NaN replicates (included ones)
         logical(c_bool), dimension(n_neighbors, n_points), intent(in), optional :: neighbor_mask
@@ -309,9 +330,11 @@ contains
         call validate_dimension_size(n_reps, ierr, arg_pos=2_int32)
         call validate_dimension_size(n_neighbors, ierr, arg_pos=3_int32)
         call validate_dimension_size(n_points, ierr, arg_pos=4_int32)
-        call validate_in_range_real(shared_residual_range, ierr, arg_pos=5_int32, min=0.0_real64)
-        call validate_dimension_size(n_bins, ierr, arg_pos=6_int32)
+        call validate_dimension_size(max_n_bins, ierr, arg_pos=7_int32)
         call validate_all_in_range_real(neighborhood_residuals, n_reps * n_neighbors * n_points, ierr, arg_pos=1_int32, allow_nan=.true._c_bool)
+        call validate_all_in_range_real(shared_residual_range_low, n_points, ierr, arg_pos=5_int32)
+        call validate_all_in_range_real(shared_residual_range_high, n_points, ierr, arg_pos=6_int32)
+        call validate_all_in_range_int(n_bins_per_point, n_points, ierr, arg_pos=8_int32, min=1_int32, max=max_n_bins)
         if (is_err(ierr)) return
 #endif
 
@@ -320,8 +343,10 @@ contains
             n_reps = n_reps,&
             n_neighbors = n_neighbors,&
             n_points = n_points,&
-            shared_residual_range = shared_residual_range,&
-            n_bins = n_bins,&
+            shared_residual_range_low = shared_residual_range_low,&
+            shared_residual_range_high = shared_residual_range_high,&
+            max_n_bins = max_n_bins,&
+            n_bins_per_point = n_bins_per_point,&
             counts = counts,&
             pmf = pmf,&
             included_n_reps = included_n_reps,&
@@ -329,8 +354,59 @@ contains
         )
     end subroutine build_residual_histograms
 
+    !> summary: Validates its inputs, then calls [[tox_data_integration_jsd_impl(module):calc_pmf_impl]].
+    !| The counts-to-pmf half of `build_residual_histograms_impl`, factored out so a caller that
+    !| already holds a study's `counts` -- untouched by anything that perturbed scratch copies
+    !| downstream of it -- can re-derive `pmf` without re-binning residuals.
+    pure subroutine calc_pmf(&
+            counts,&
+            included_n_reps,&
+            n_points,&
+            n_bins,&
+            pmf,&
+            ierr&
+        )
+        integer(int32), intent(in) :: n_points
+            !! Number of reference points in the study
+        integer(int32), intent(in) :: n_bins
+            !! The array's second extent for `counts`/`pmf` -- the widest histogram bin count of
+            !! any reference point (`max_n_bins`, for a `counts` built by
+            !! `build_residual_histograms_impl` from its own per-point `n_bins_per_point`).
+            !! Columns beyond a given point's own bin count are zero-padded by that caller and are
+            !! read/written here as ordinary zero entries
+        integer(int32), dimension(n_points, n_bins), intent(in) :: counts
+            !! Absolute counts of a residual per bin
+            !! The minimum valid value is `0_int32`.
+        integer(int32), dimension(n_points), intent(in) :: included_n_reps
+            !! Count of non-NaN replicates (included ones) per reference point
+            !! The minimum valid value is `0_int32`.
+        real(real64), dimension(n_points, n_bins), intent(out) :: pmf
+            !! `counts` normalized to `0 <= pmf(:, i) <= 1` and `sum(pmf(:, i)) == 1`
+        integer(int32), intent(out) :: ierr
+            !! Error code; zero on success, non-zero on failure.
+
+        call set_ok(ierr)
+#ifndef NO_INPUT_VALIDATION
+        call validate_dimension_size(n_points, ierr, arg_pos=3_int32)
+        call validate_dimension_size(n_bins, ierr, arg_pos=4_int32)
+        call validate_all_in_range_int(counts, n_points * n_bins, ierr, arg_pos=1_int32, min=0_int32)
+        call validate_all_in_range_int(included_n_reps, n_points, ierr, arg_pos=2_int32, min=0_int32)
+        if (is_err(ierr)) return
+#endif
+
+        call calc_pmf_impl(&
+            counts = counts,&
+            included_n_reps = included_n_reps,&
+            n_points = n_points,&
+            n_bins = n_bins,&
+            pmf = pmf&
+        )
+    end subroutine calc_pmf
+
     !> summary: Validates its inputs, then calls [[tox_data_integration_jsd_impl(module):compute_divergence_per_reference_point_impl]].
-    !| Takes the probabilities `pmf` produced by `build_residual_histograms`.
+    !| Takes the probabilities `pmf` produced by `build_residual_histograms`. The natural JSD
+    !| computed from the KL divergences lies in `[0, ln 2]`; the final step below rescales it by
+    !| `LOG_2` onto `[0, 1]`.
     pure subroutine compute_divergence_per_reference_point(&
             pmf_S1,&
             pmf_S2,&
@@ -342,7 +418,12 @@ contains
         integer(int32), intent(in) :: n_points
             !! Number of reference points (k)
         integer(int32), intent(in) :: n_bins
-            !! Number of equally sized histogram bins in range [-R,R]
+            !! The array's second extent for `pmf_S1`/`pmf_S2` -- the widest histogram bin count of
+            !! any reference point (`max_n_bins`, for pmfs built by
+            !! `build_residual_histograms_impl` from its own per-point `n_bins_per_point`). Both
+            !! operands must have been built from the same per-point bin count for this to be
+            !! safe: their zero-padded columns beyond that count then coincide, `S_mean` is zero
+            !! there, and neither term contributes
         real(real64), dimension(n_points, n_bins), intent(in) :: pmf_S1
             !! Computed normalized histogram counts for study 1
             !! The minimum valid value is `0.0_real64`.
@@ -352,7 +433,8 @@ contains
             !! The minimum valid value is `0.0_real64`.
             !! The maximum valid value is `1.0_real64`.
         real(real64), dimension(n_points), intent(out) :: js_divergences
-            !! Jensen-Shannon divergence per reference point
+            !! Jensen-Shannon divergence per reference point, rescaled by `LOG_2` onto `[0, 1]`
+            !! (rather than its natural `[0, ln 2]` range)
         integer(int32), intent(out) :: ierr
             !! Error code; zero on success, non-zero on failure.
 
@@ -421,5 +503,73 @@ contains
             weights = weights&
         )
     end subroutine compute_weighted_global_divergence
+
+    !> summary: Validates its inputs, then calls [[tox_data_integration_jsd_impl(module):create_mean_pmf_impl]].
+    !| `mean_pmf` is the equal-weight mean of all studies' pmfs, `mean_pmf_counts` and
+    !| `mean_pmf_included_n_reps` the sums of their counts. Known limitation: every study is
+    !| compared against a consensus that includes itself, not a leave-one-out background.
+    pure subroutine create_mean_pmf(&
+            pmfs,&
+            counts,&
+            n_bins,&
+            n_points,&
+            n_studies,&
+            included_n_reps,&
+            mean_pmf,&
+            mean_pmf_included_n_reps,&
+            mean_pmf_counts,&
+            ierr&
+        )
+        integer(int32), intent(in) :: n_bins
+            !! Second extent of the bin-sized arrays: the widest bin count of any reference point.
+            !! All studies must share each point's bin count, so their zero padding coincides
+        integer(int32), intent(in) :: n_points
+            !! Number of reference points
+        integer(int32), intent(in) :: n_studies
+            !! Number of studies
+        real(real64), dimension(n_points, n_bins, n_studies), intent(in) :: pmfs
+            !! Per-study probabilities of each bin per reference point, from
+            !! [[tox_data_integration_jsd_impl(module):build_residual_histograms_impl(interface)]]
+            !! The minimum valid value is `0.0_real64`.
+            !! The maximum valid value is `1.0_real64`.
+        integer(int32), dimension(n_points, n_bins, n_studies), intent(in) :: counts
+            !! Absolute counts of a residual per bin for `pmfs`
+            !! The minimum valid value is `0_int32`.
+        integer(int32), dimension(n_points, n_studies), intent(in) :: included_n_reps
+            !! Count of non-NaN replicates per reference point, per study; every study needs at
+            !! least one at every reference point
+            !! The minimum valid value is `1_int32`.
+        real(real64), dimension(n_points, n_bins), intent(out) :: mean_pmf
+            !! The consensus pmf, `sum(pmfs, dim=3) / n_studies`
+        integer(int32), dimension(n_points), intent(out) :: mean_pmf_included_n_reps
+            !! Count of non-NaN replicates per reference point, summed over the studies
+        integer(int32), dimension(n_points, n_bins), intent(out) :: mean_pmf_counts
+            !! Residual counts per bin of the consensus, `sum(counts, dim=3)`
+        integer(int32), intent(out) :: ierr
+            !! Error code; zero on success, non-zero on failure.
+
+        call set_ok(ierr)
+#ifndef NO_INPUT_VALIDATION
+        call validate_dimension_size(n_bins, ierr, arg_pos=3_int32)
+        call validate_dimension_size(n_points, ierr, arg_pos=4_int32)
+        call validate_dimension_size(n_studies, ierr, arg_pos=5_int32)
+        call validate_all_in_range_real(pmfs, n_points * n_bins * n_studies, ierr, arg_pos=1_int32, min=0.0_real64, max=1.0_real64)
+        call validate_all_in_range_int(counts, n_points * n_bins * n_studies, ierr, arg_pos=2_int32, min=0_int32)
+        call validate_all_in_range_int(included_n_reps, n_points * n_studies, ierr, arg_pos=6_int32, min=1_int32)
+        if (is_err(ierr)) return
+#endif
+
+        call create_mean_pmf_impl(&
+            pmfs = pmfs,&
+            counts = counts,&
+            n_bins = n_bins,&
+            n_points = n_points,&
+            n_studies = n_studies,&
+            included_n_reps = included_n_reps,&
+            mean_pmf = mean_pmf,&
+            mean_pmf_included_n_reps = mean_pmf_included_n_reps,&
+            mean_pmf_counts = mean_pmf_counts&
+        )
+    end subroutine create_mean_pmf
 
 end module tox_data_integration_jsd

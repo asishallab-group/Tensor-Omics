@@ -36,7 +36,7 @@ runs:
     - name: Install needed libraries and dependencies used in TensorOmics
       shell: bash
       run: |
-        pacman -Syu --needed --noconfirm libzip xxhash
+        pacman -Syu --needed --noconfirm libzip xxhash gsl
         pacman -Scc --noconfirm
 
     - name: Install fpm
