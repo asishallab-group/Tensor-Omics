@@ -20,13 +20,7 @@ Designed for distributed high-performance computing, Tensor Omics is implemented
 
 Please read the manuscript `./misc/Tensor_Omics_Methods.pdf` for a detailed method description.
 
-The **user manual** is currently available in the [`general_documentation`](https://github.com/asishallab-group/Tensor-Omics/tree/general_documentation) branch at `misc/tox_manual.pdf`. To access it locally:
-
-```bash
-git fetch origin general_documentation
-git checkout general_documentation
-# open misc/tox_manual.pdf with your preferred PDF viewer
-```
+The **user manual**, a cookbook of analysis recipes, is `./misc/tox-manual/tox_manual.pdf`; CI builds it on `main` from its LaTeX sources in `misc/tox-manual/`. The older API-reference manual remains on the [`general_documentation`](https://github.com/asishallab-group/Tensor-Omics/tree/general_documentation) branch at `misc/tox_manual.pdf`.
 
 ### Project Structure
 
