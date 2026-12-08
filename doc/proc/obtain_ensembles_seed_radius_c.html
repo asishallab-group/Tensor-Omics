@@ -181,7 +181,7 @@
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-vectors~18"></span>
+              <span class="anchor" id="variable-vectors~32"></span>
               real(kind=c_double),
             </td>
 <td>intent(in),</td>
@@ -196,7 +196,7 @@
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_dimensions~44"></span>
+              <span class="anchor" id="variable-n_dimensions~74"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -211,7 +211,7 @@
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_vectors~27"></span>
+              <span class="anchor" id="variable-n_vectors~47"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -226,7 +226,7 @@
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-dimension_order~36"></span>
+              <span class="anchor" id="variable-dimension_order~62"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -243,7 +243,7 @@ The maximum valid value is <code>n_dimensions</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-kd_indices~39"></span>
+              <span class="anchor" id="variable-kd_indices~65"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -260,7 +260,7 @@ The maximum valid value is <code>n_vectors</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-density_labels~18"></span>
+              <span class="anchor" id="variable-density_labels~31"></span>
               real(kind=c_double),
             </td>
 <td>intent(in),</td>
@@ -276,7 +276,7 @@ The minimum valid value is <code>1.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-seed_indices~4"></span>
+              <span class="anchor" id="variable-seed_indices~8"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -293,7 +293,7 @@ The maximum valid value is <code>n_vectors</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_seeds~11"></span>
+              <span class="anchor" id="variable-n_seeds~21"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -310,7 +310,7 @@ The maximum valid value is <code>n_vectors</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-seed_radii~5"></span>
+              <span class="anchor" id="variable-seed_radii~9"></span>
               real(kind=c_double),
             </td>
 <td>intent(in),</td>
@@ -326,7 +326,7 @@ The minimum valid value is <code>0.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-alpha_mad~7"></span>
+              <span class="anchor" id="variable-alpha_mad~13"></span>
               real(kind=c_double),
             </td>
 <td>intent(in),</td>
@@ -343,7 +343,7 @@ The default value is <code>0.5_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-alpha_accept~7"></span>
+              <span class="anchor" id="variable-alpha_accept~12"></span>
               real(kind=c_double),
             </td>
 <td>intent(in),</td>
@@ -360,7 +360,7 @@ The default value is <code>0.5_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-t_observables~4"></span>
+              <span class="anchor" id="variable-t_observables~8"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -377,7 +377,7 @@ The minimum valid value is <code>2_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_tiles~7"></span>
+              <span class="anchor" id="variable-n_tiles~13"></span>
               integer(kind=c_int),
             </td>
 <td>intent(in),</td>
@@ -393,7 +393,7 @@ The minimum valid value is <code>1_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ensemble_matrix~4"></span>
+              <span class="anchor" id="variable-ensemble_matrix~8"></span>
               logical(kind=c_bool),
             </td>
 <td>intent(out),</td>
@@ -408,7 +408,7 @@ The minimum valid value is <code>1_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-stop_reasons~4"></span>
+              <span class="anchor" id="variable-stop_reasons~8"></span>
               integer(kind=c_int),
             </td>
 <td>intent(out),</td>
@@ -424,7 +424,7 @@ The minimum valid value is <code>1_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-mad_ambient~10"></span>
+              <span class="anchor" id="variable-mad_ambient~16"></span>
               real(kind=c_double),
             </td>
 <td>intent(out),</td>
@@ -440,7 +440,7 @@ Zero when there are no seeds; otherwise positive on success, because a zero valu
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~342"></span>
+              <span class="anchor" id="variable-ierr~396"></span>
               integer(kind=c_int),
             </td>
 <td>intent(out),</td>
@@ -488,7 +488,7 @@ half the labels are equal), which leaves no density tolerance for growth.</p>
             <p class="text-end">
               Documentation generated by
               <a href="https://github.com/Fortran-FOSS-Programmers/ford">FORD</a>
- on 2026-12-08 16:15 +0000             </p>
+ on 2026-12-08 16:51 +0000             </p>
           </div>
         </div>
         <br>

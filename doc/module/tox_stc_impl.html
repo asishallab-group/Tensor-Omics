@@ -198,14 +198,14 @@ Both radius variants use the same density labels, seed ordering, growth rule and
             <li class="list-group-item">
               <ul class="list-inline">
                   <li class="list-inline-item"><a href='http://fortranwiki.org/fortran/show/iso_fortran_env'>iso_fortran_env</a></li>
-                  <li class="list-inline-item"><a href='tox_gene_centroids_impl.html'>tox_gene_centroids_impl</a></li>
-                  <li class="list-inline-item"><a href='f42_kd_tree_impl.html'>f42_kd_tree_impl</a></li>
                   <li class="list-inline-item"><a href='f42_safeguard.html'>f42_safeguard</a></li>
+                  <li class="list-inline-item"><a href='tox_errors.html'>tox_errors</a></li>
+                  <li class="list-inline-item"><a href='f42_kd_tree_impl.html'>f42_kd_tree_impl</a></li>
+                  <li class="list-inline-item"><a href='tox_gene_centroids_impl.html'>tox_gene_centroids_impl</a></li>
+                  <li class="list-inline-item"><a href='tox_euclidean_distance_impl.html'>tox_euclidean_distance_impl</a></li>
+                  <li class="list-inline-item"><a href='f42_stats_impl.html'>f42_stats_impl</a></li>
                   <li class="list-inline-item"><a href='f42_sort_impl.html'>f42_sort_impl</a></li>
                   <li class="list-inline-item"><a href='http://fortranwiki.org/fortran/show/iso_c_binding'>iso_c_binding</a></li>
-                  <li class="list-inline-item"><a href='tox_errors.html'>tox_errors</a></li>
-                  <li class="list-inline-item"><a href='f42_stats_impl.html'>f42_stats_impl</a></li>
-                  <li class="list-inline-item"><a href='tox_euclidean_distance_impl.html'>tox_euclidean_distance_impl</a></li>
               </ul>
             </li>
         </ul>
@@ -367,7 +367,7 @@ parameter
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-vectors"></span>
+              <span class="anchor" id="variable-vectors~15"></span>
               real(kind=real64),
             </td>
 <td>intent(in)</td>
@@ -382,7 +382,7 @@ parameter
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_dimensions"></span>
+              <span class="anchor" id="variable-n_dimensions~31"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -397,7 +397,7 @@ parameter
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_vectors"></span>
+              <span class="anchor" id="variable-n_vectors~22"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -412,7 +412,7 @@ parameter
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_mean_vec"></span>
+              <span class="anchor" id="variable-tmp_mean_vec~3"></span>
               real(kind=real64),
             </td>
 <td>intent(out)</td>
@@ -427,7 +427,7 @@ parameter
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_distances"></span>
+              <span class="anchor" id="variable-tmp_distances~7"></span>
               real(kind=real64),
             </td>
 <td>intent(out)</td>
@@ -442,7 +442,7 @@ parameter
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_perm"></span>
+              <span class="anchor" id="variable-tmp_perm~19"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -457,7 +457,7 @@ parameter
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_all_selected"></span>
+              <span class="anchor" id="variable-tmp_all_selected~3"></span>
               logical(kind=c_bool),
             </td>
 <td>intent(out)</td>
@@ -472,7 +472,7 @@ parameter
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-mean_to_other_vecs_dist_quant"></span>
+              <span class="anchor" id="variable-mean_to_other_vecs_dist_quant~3"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -490,7 +490,7 @@ The default value is <code>0.15_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-radius"></span>
+              <span class="anchor" id="variable-radius~9"></span>
               real(kind=real64),
             </td>
 <td>intent(out)</td>
@@ -505,7 +505,7 @@ The default value is <code>0.15_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr"></span>
+              <span class="anchor" id="variable-ierr~138"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -549,7 +549,7 @@ The default value is <code>0.15_real64</code>.</p>
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-vectors~2"></span>
+              <span class="anchor" id="variable-vectors~16"></span>
               real(kind=real64),
             </td>
 <td>intent(in)</td>
@@ -564,7 +564,7 @@ The default value is <code>0.15_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_dimensions~2"></span>
+              <span class="anchor" id="variable-n_dimensions~32"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -579,7 +579,7 @@ The default value is <code>0.15_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_vectors~2"></span>
+              <span class="anchor" id="variable-n_vectors~23"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -594,7 +594,7 @@ The default value is <code>0.15_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-r"></span>
+              <span class="anchor" id="variable-r~11"></span>
               real(kind=real64),
             </td>
 <td>intent(in)</td>
@@ -610,7 +610,7 @@ The minimum valid value is <code>0.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-dimension_order"></span>
+              <span class="anchor" id="variable-dimension_order~27"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -627,7 +627,7 @@ The maximum valid value is <code>n_dimensions</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-kd_indices"></span>
+              <span class="anchor" id="variable-kd_indices~27"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -644,7 +644,7 @@ The maximum valid value is <code>n_vectors</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_tiles"></span>
+              <span class="anchor" id="variable-n_tiles~7"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -660,7 +660,7 @@ The minimum valid value is <code>1_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_stack"></span>
+              <span class="anchor" id="variable-tmp_stack~15"></span>
               integer(kind=int32),
             </td>
 <td>intent(inout)</td>
@@ -675,7 +675,7 @@ The minimum valid value is <code>1_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-label_densities"></span>
+              <span class="anchor" id="variable-label_densities~3"></span>
               real(kind=real64),
             </td>
 <td>intent(out)</td>
@@ -690,7 +690,7 @@ The minimum valid value is <code>1_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~2"></span>
+              <span class="anchor" id="variable-ierr~139"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -734,7 +734,7 @@ The minimum valid value is <code>1_int32</code>.</p>
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-vectors~3"></span>
+              <span class="anchor" id="variable-vectors~17"></span>
               real(kind=real64),
             </td>
 <td>intent(in)</td>
@@ -749,7 +749,7 @@ The minimum valid value is <code>1_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_dimensions~3"></span>
+              <span class="anchor" id="variable-n_dimensions~33"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -764,7 +764,7 @@ The minimum valid value is <code>1_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_vectors~3"></span>
+              <span class="anchor" id="variable-n_vectors~24"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -780,7 +780,7 @@ The minimum valid value is <code>2_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-density_labels"></span>
+              <span class="anchor" id="variable-density_labels~14"></span>
               real(kind=real64),
             </td>
 <td>intent(in)</td>
@@ -796,7 +796,7 @@ The minimum valid value is <code>1.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-k_seeding"></span>
+              <span class="anchor" id="variable-k_seeding~5"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -813,7 +813,7 @@ The maximum valid value is <code>n_vectors - 1_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_perm~2"></span>
+              <span class="anchor" id="variable-tmp_perm~20"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -828,7 +828,7 @@ The maximum valid value is <code>n_vectors - 1_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_distances~2"></span>
+              <span class="anchor" id="variable-tmp_distances~8"></span>
               real(kind=real64),
             </td>
 <td>intent(out)</td>
@@ -843,7 +843,7 @@ The maximum valid value is <code>n_vectors - 1_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_visited_mask"></span>
+              <span class="anchor" id="variable-tmp_visited_mask~5"></span>
               logical(kind=c_bool),
             </td>
 <td>intent(out)</td>
@@ -858,7 +858,7 @@ The maximum valid value is <code>n_vectors - 1_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-sorted_perm"></span>
+              <span class="anchor" id="variable-sorted_perm~5"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -873,7 +873,7 @@ The maximum valid value is <code>n_vectors - 1_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_seeds"></span>
+              <span class="anchor" id="variable-n_seeds~11"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -888,7 +888,7 @@ The maximum valid value is <code>n_vectors - 1_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-seed_mask"></span>
+              <span class="anchor" id="variable-seed_mask~5"></span>
               logical(kind=c_bool),
             </td>
 <td>intent(out)</td>
@@ -932,7 +932,7 @@ The maximum valid value is <code>n_vectors - 1_int32</code>.</p>
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-vectors~4"></span>
+              <span class="anchor" id="variable-vectors~18"></span>
               real(kind=real64),
             </td>
 <td>intent(in)</td>
@@ -947,7 +947,7 @@ The maximum valid value is <code>n_vectors - 1_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_dimensions~4"></span>
+              <span class="anchor" id="variable-n_dimensions~34"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -962,7 +962,7 @@ The maximum valid value is <code>n_vectors - 1_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_vectors~4"></span>
+              <span class="anchor" id="variable-n_vectors~25"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -978,7 +978,7 @@ The minimum valid value is <code>2_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-density_labels~2"></span>
+              <span class="anchor" id="variable-density_labels~15"></span>
               real(kind=real64),
             </td>
 <td>intent(in)</td>
@@ -994,7 +994,7 @@ The minimum valid value is <code>1.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-dimension_order~2"></span>
+              <span class="anchor" id="variable-dimension_order~28"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1011,7 +1011,7 @@ The maximum valid value is <code>n_dimensions</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-kd_indices~2"></span>
+              <span class="anchor" id="variable-kd_indices~28"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1028,7 +1028,7 @@ The maximum valid value is <code>n_vectors</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-k_seeding~2"></span>
+              <span class="anchor" id="variable-k_seeding~6"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1045,7 +1045,7 @@ The maximum valid value is <code>n_vectors - 1_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_perm~3"></span>
+              <span class="anchor" id="variable-tmp_perm~21"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -1060,7 +1060,7 @@ The maximum valid value is <code>n_vectors - 1_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_distances~3"></span>
+              <span class="anchor" id="variable-tmp_distances~9"></span>
               real(kind=real64),
             </td>
 <td>intent(out)</td>
@@ -1075,7 +1075,7 @@ The maximum valid value is <code>n_vectors - 1_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_stack~2"></span>
+              <span class="anchor" id="variable-tmp_stack~16"></span>
               integer(kind=int32),
             </td>
 <td>intent(inout)</td>
@@ -1090,7 +1090,7 @@ The maximum valid value is <code>n_vectors - 1_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_visited_mask~2"></span>
+              <span class="anchor" id="variable-tmp_visited_mask~6"></span>
               logical(kind=c_bool),
             </td>
 <td>intent(out)</td>
@@ -1105,7 +1105,7 @@ The maximum valid value is <code>n_vectors - 1_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_newly_covered_mask"></span>
+              <span class="anchor" id="variable-tmp_newly_covered_mask~3"></span>
               logical(kind=c_bool),
             </td>
 <td>intent(out)</td>
@@ -1120,7 +1120,7 @@ The maximum valid value is <code>n_vectors - 1_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-sorted_perm~2"></span>
+              <span class="anchor" id="variable-sorted_perm~6"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -1135,7 +1135,7 @@ The maximum valid value is <code>n_vectors - 1_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_seeds~2"></span>
+              <span class="anchor" id="variable-n_seeds~12"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -1150,7 +1150,7 @@ The maximum valid value is <code>n_vectors - 1_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-seed_mask~2"></span>
+              <span class="anchor" id="variable-seed_mask~6"></span>
               logical(kind=c_bool),
             </td>
 <td>intent(out)</td>
@@ -1165,7 +1165,7 @@ The maximum valid value is <code>n_vectors - 1_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-seed_radii"></span>
+              <span class="anchor" id="variable-seed_radii~5"></span>
               real(kind=real64),
             </td>
 <td>intent(out)</td>
@@ -1180,7 +1180,7 @@ The maximum valid value is <code>n_vectors - 1_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-coverage_quant"></span>
+              <span class="anchor" id="variable-coverage_quant~3"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -1227,7 +1227,7 @@ The default value is <code>0.5_real64</code>.</p>
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-density_labels~3"></span>
+              <span class="anchor" id="variable-density_labels~16"></span>
               real(kind=real64),
             </td>
 <td>intent(in)</td>
@@ -1243,7 +1243,7 @@ The minimum valid value is <code>1.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_vectors~5"></span>
+              <span class="anchor" id="variable-n_vectors~26"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1258,7 +1258,7 @@ The minimum valid value is <code>1.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_perm~4"></span>
+              <span class="anchor" id="variable-tmp_perm~22"></span>
               integer(kind=int32),
             </td>
 <td>intent(inout)</td>
@@ -1273,7 +1273,7 @@ The minimum valid value is <code>1.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_abs_diff"></span>
+              <span class="anchor" id="variable-tmp_abs_diff~9"></span>
               real(kind=real64),
             </td>
 <td>intent(out)</td>
@@ -1288,7 +1288,7 @@ The minimum valid value is <code>1.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-median_ambient"></span>
+              <span class="anchor" id="variable-median_ambient~3"></span>
               real(kind=real64),
             </td>
 <td>intent(out)</td>
@@ -1303,7 +1303,7 @@ The minimum valid value is <code>1.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-mad_ambient"></span>
+              <span class="anchor" id="variable-mad_ambient~7"></span>
               real(kind=real64),
             </td>
 <td>intent(out)</td>
@@ -1344,7 +1344,7 @@ The window is the column count of <code>observables</code>, the same width <code
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-ensemble_mask~2"></span>
+              <span class="anchor" id="variable-ensemble_mask~5"></span>
               logical(kind=c_bool),
             </td>
 <td>intent(in)</td>
@@ -1359,7 +1359,7 @@ The window is the column count of <code>observables</code>, the same width <code
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-density_labels~5"></span>
+              <span class="anchor" id="variable-density_labels~18"></span>
               real(kind=real64),
             </td>
 <td>intent(in)</td>
@@ -1374,7 +1374,7 @@ The window is the column count of <code>observables</code>, the same width <code
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_vectors~7"></span>
+              <span class="anchor" id="variable-n_vectors~28"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1389,7 +1389,7 @@ The window is the column count of <code>observables</code>, the same width <code
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-candidate_count"></span>
+              <span class="anchor" id="variable-candidate_count~2"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1404,7 +1404,7 @@ The window is the column count of <code>observables</code>, the same width <code
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-current_iter"></span>
+              <span class="anchor" id="variable-current_iter~3"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1419,7 +1419,7 @@ The window is the column count of <code>observables</code>, the same width <code
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-observables"></span>
+              <span class="anchor" id="variable-observables~3"></span>
               real(kind=real64),
             </td>
 <td>intent(inout)</td>
@@ -1460,7 +1460,7 @@ Every caller passes a history of at least two columns, so two consecutive steps 
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-observables~2"></span>
+              <span class="anchor" id="variable-observables~4"></span>
               real(kind=real64),
             </td>
 <td>intent(in)</td>
@@ -1475,7 +1475,7 @@ Every caller passes a history of at least two columns, so two consecutive steps 
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-current_iter~2"></span>
+              <span class="anchor" id="variable-current_iter~4"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1490,7 +1490,7 @@ Every caller passes a history of at least two columns, so two consecutive steps 
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-alpha_accept"></span>
+              <span class="anchor" id="variable-alpha_accept~6"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -1505,7 +1505,7 @@ Every caller passes a history of at least two columns, so two consecutive steps 
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-is_accepted"></span>
+              <span class="anchor" id="variable-is_accepted~2"></span>
               logical(kind=c_bool),
             </td>
 <td>intent(out)</td>
@@ -1549,7 +1549,7 @@ Every caller passes a history of at least two columns, so two consecutive steps 
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-vectors~5"></span>
+              <span class="anchor" id="variable-vectors~19"></span>
               real(kind=real64),
             </td>
 <td>intent(in)</td>
@@ -1564,7 +1564,7 @@ Every caller passes a history of at least two columns, so two consecutive steps 
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_dimensions~5"></span>
+              <span class="anchor" id="variable-n_dimensions~35"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1579,7 +1579,7 @@ Every caller passes a history of at least two columns, so two consecutive steps 
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_vectors~8"></span>
+              <span class="anchor" id="variable-n_vectors~29"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1594,7 +1594,7 @@ Every caller passes a history of at least two columns, so two consecutive steps 
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-dimension_order~3"></span>
+              <span class="anchor" id="variable-dimension_order~29"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1611,7 +1611,7 @@ The maximum valid value is <code>n_dimensions</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-kd_indices~3"></span>
+              <span class="anchor" id="variable-kd_indices~29"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1628,7 +1628,7 @@ The maximum valid value is <code>n_vectors</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-density_labels~6"></span>
+              <span class="anchor" id="variable-density_labels~19"></span>
               real(kind=real64),
             </td>
 <td>intent(in)</td>
@@ -1644,7 +1644,7 @@ The minimum valid value is <code>1.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-seed_indices"></span>
+              <span class="anchor" id="variable-seed_indices~5"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1661,7 +1661,7 @@ The maximum valid value is <code>n_vectors</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_seeds~3"></span>
+              <span class="anchor" id="variable-n_seeds~13"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1693,7 +1693,7 @@ The maximum valid value is <code>n_vectors</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-r~2"></span>
+              <span class="anchor" id="variable-r~12"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -1710,7 +1710,7 @@ The minimum valid value is <code>0.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-seed_radii~2"></span>
+              <span class="anchor" id="variable-seed_radii~6"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -1727,7 +1727,7 @@ This optional argument needs to be passed if used mode (<code>growth_mode</code>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-alpha_mad~2"></span>
+              <span class="anchor" id="variable-alpha_mad~8"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -1744,7 +1744,7 @@ The default value is <code>0.5_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-alpha_accept~2"></span>
+              <span class="anchor" id="variable-alpha_accept~7"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -1761,7 +1761,7 @@ The default value is <code>0.5_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-t_observables"></span>
+              <span class="anchor" id="variable-t_observables~5"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1778,7 +1778,7 @@ The minimum valid value is <code>2_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_tiles~2"></span>
+              <span class="anchor" id="variable-n_tiles~8"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1794,7 +1794,7 @@ The minimum valid value is <code>1_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_stack~3"></span>
+              <span class="anchor" id="variable-tmp_stack~17"></span>
               integer(kind=int32),
             </td>
 <td>intent(inout)</td>
@@ -1809,7 +1809,7 @@ The minimum valid value is <code>1_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_vicinity_mask"></span>
+              <span class="anchor" id="variable-tmp_vicinity_mask~7"></span>
               logical(kind=c_bool),
             </td>
 <td>intent(out)</td>
@@ -1824,7 +1824,7 @@ The minimum valid value is <code>1_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_surface_mask"></span>
+              <span class="anchor" id="variable-tmp_surface_mask~7"></span>
               logical(kind=c_bool),
             </td>
 <td>intent(out)</td>
@@ -1839,7 +1839,7 @@ The minimum valid value is <code>1_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_perm~6"></span>
+              <span class="anchor" id="variable-tmp_perm~24"></span>
               integer(kind=int32),
             </td>
 <td>intent(inout)</td>
@@ -1854,7 +1854,7 @@ The minimum valid value is <code>1_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_abs_diff~3"></span>
+              <span class="anchor" id="variable-tmp_abs_diff~11"></span>
               real(kind=real64),
             </td>
 <td>intent(out)</td>
@@ -1869,7 +1869,7 @@ The minimum valid value is <code>1_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_observables"></span>
+              <span class="anchor" id="variable-tmp_observables~5"></span>
               real(kind=real64),
             </td>
 <td>intent(out)</td>
@@ -1885,7 +1885,7 @@ n_vectors columns are never needed; at least two are kept so acceptance can comp
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_current_mask"></span>
+              <span class="anchor" id="variable-tmp_current_mask~5"></span>
               logical(kind=c_bool),
             </td>
 <td>intent(out)</td>
@@ -1900,7 +1900,7 @@ n_vectors columns are never needed; at least two are kept so acceptance can comp
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ensemble_matrix"></span>
+              <span class="anchor" id="variable-ensemble_matrix~5"></span>
               logical(kind=c_bool),
             </td>
 <td>intent(out)</td>
@@ -1915,7 +1915,7 @@ n_vectors columns are never needed; at least two are kept so acceptance can comp
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-stop_reasons"></span>
+              <span class="anchor" id="variable-stop_reasons~5"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -1931,7 +1931,7 @@ n_vectors columns are never needed; at least two are kept so acceptance can comp
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-mad_ambient~3"></span>
+              <span class="anchor" id="variable-mad_ambient~9"></span>
               real(kind=real64),
             </td>
 <td>intent(out)</td>
@@ -1947,7 +1947,7 @@ Zero when there are no seeds; otherwise positive on success, because a zero valu
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~3"></span>
+              <span class="anchor" id="variable-ierr~140"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -1988,7 +1988,7 @@ half the labels are equal), which leaves no density tolerance for growth.</p>
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-vectors~6"></span>
+              <span class="anchor" id="variable-vectors~20"></span>
               real(kind=real64),
             </td>
 <td>intent(in)</td>
@@ -2003,7 +2003,7 @@ half the labels are equal), which leaves no density tolerance for growth.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_dimensions~6"></span>
+              <span class="anchor" id="variable-n_dimensions~36"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -2018,7 +2018,7 @@ half the labels are equal), which leaves no density tolerance for growth.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_vectors~9"></span>
+              <span class="anchor" id="variable-n_vectors~30"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -2033,7 +2033,7 @@ half the labels are equal), which leaves no density tolerance for growth.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-dimension_order~4"></span>
+              <span class="anchor" id="variable-dimension_order~30"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -2048,7 +2048,7 @@ half the labels are equal), which leaves no density tolerance for growth.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-kd_indices~4"></span>
+              <span class="anchor" id="variable-kd_indices~30"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -2063,7 +2063,7 @@ half the labels are equal), which leaves no density tolerance for growth.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-density_labels~7"></span>
+              <span class="anchor" id="variable-density_labels~20"></span>
               real(kind=real64),
             </td>
 <td>intent(in)</td>
@@ -2093,7 +2093,7 @@ half the labels are equal), which leaves no density tolerance for growth.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-r~3"></span>
+              <span class="anchor" id="variable-r~13"></span>
               real(kind=real64),
             </td>
 <td>intent(in)</td>
@@ -2108,7 +2108,7 @@ half the labels are equal), which leaves no density tolerance for growth.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-alpha_mad~3"></span>
+              <span class="anchor" id="variable-alpha_mad~9"></span>
               real(kind=real64),
             </td>
 <td>intent(in)</td>
@@ -2123,7 +2123,7 @@ half the labels are equal), which leaves no density tolerance for growth.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-mad_ambient~4"></span>
+              <span class="anchor" id="variable-mad_ambient~10"></span>
               real(kind=real64),
             </td>
 <td>intent(in)</td>
@@ -2138,7 +2138,7 @@ half the labels are equal), which leaves no density tolerance for growth.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-alpha_accept~3"></span>
+              <span class="anchor" id="variable-alpha_accept~8"></span>
               real(kind=real64),
             </td>
 <td>intent(in)</td>
@@ -2153,7 +2153,7 @@ half the labels are equal), which leaves no density tolerance for growth.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_stack~4"></span>
+              <span class="anchor" id="variable-tmp_stack~18"></span>
               integer(kind=int32),
             </td>
 <td>intent(inout)</td>
@@ -2168,7 +2168,7 @@ half the labels are equal), which leaves no density tolerance for growth.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_vicinity_mask~2"></span>
+              <span class="anchor" id="variable-tmp_vicinity_mask~8"></span>
               logical(kind=c_bool),
             </td>
 <td>intent(inout)</td>
@@ -2183,7 +2183,7 @@ half the labels are equal), which leaves no density tolerance for growth.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_surface_mask~2"></span>
+              <span class="anchor" id="variable-tmp_surface_mask~8"></span>
               logical(kind=c_bool),
             </td>
 <td>intent(inout)</td>
@@ -2198,7 +2198,7 @@ half the labels are equal), which leaves no density tolerance for growth.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_perm~7"></span>
+              <span class="anchor" id="variable-tmp_perm~25"></span>
               integer(kind=int32),
             </td>
 <td>intent(inout)</td>
@@ -2213,7 +2213,7 @@ half the labels are equal), which leaves no density tolerance for growth.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_abs_diff~4"></span>
+              <span class="anchor" id="variable-tmp_abs_diff~12"></span>
               real(kind=real64),
             </td>
 <td>intent(inout)</td>
@@ -2228,7 +2228,7 @@ half the labels are equal), which leaves no density tolerance for growth.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_observables~2"></span>
+              <span class="anchor" id="variable-tmp_observables~6"></span>
               real(kind=real64),
             </td>
 <td>intent(inout)</td>
@@ -2317,7 +2317,7 @@ half the labels are equal), which leaves no density tolerance for growth.</p>
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-raw_masks"></span>
+              <span class="anchor" id="variable-raw_masks~3"></span>
               logical(kind=c_bool),
             </td>
 <td>intent(in)</td>
@@ -2332,7 +2332,7 @@ half the labels are equal), which leaves no density tolerance for growth.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_vectors~10"></span>
+              <span class="anchor" id="variable-n_vectors~31"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -2347,7 +2347,7 @@ half the labels are equal), which leaves no density tolerance for growth.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_seeds~4"></span>
+              <span class="anchor" id="variable-n_seeds~14"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -2364,7 +2364,7 @@ The maximum valid value is <code>n_vectors</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-min_overlap_coefficient"></span>
+              <span class="anchor" id="variable-min_overlap_coefficient~3"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -2382,7 +2382,7 @@ The default value is <code>0.9_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-merged_masks"></span>
+              <span class="anchor" id="variable-merged_masks~3"></span>
               logical(kind=c_bool),
             </td>
 <td>intent(out)</td>
@@ -2398,7 +2398,7 @@ The first <code>n_ensembles</code> elements will hold the results.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_active_flag"></span>
+              <span class="anchor" id="variable-tmp_active_flag~3"></span>
               logical(kind=c_bool),
             </td>
 <td>intent(out)</td>
@@ -2413,7 +2413,7 @@ The first <code>n_ensembles</code> elements will hold the results.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_parent"></span>
+              <span class="anchor" id="variable-tmp_parent~3"></span>
               integer(kind=int32),
             </td>
 <td>intent(inout)</td>
@@ -2428,7 +2428,7 @@ The first <code>n_ensembles</code> elements will hold the results.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_ensembles"></span>
+              <span class="anchor" id="variable-n_ensembles~3"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -2443,7 +2443,7 @@ The first <code>n_ensembles</code> elements will hold the results.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~4"></span>
+              <span class="anchor" id="variable-ierr~141"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -2487,7 +2487,7 @@ The first <code>n_ensembles</code> elements will hold the results.</p>
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-vectors~7"></span>
+              <span class="anchor" id="variable-vectors~21"></span>
               real(kind=real64),
             </td>
 <td>intent(in)</td>
@@ -2502,7 +2502,7 @@ The first <code>n_ensembles</code> elements will hold the results.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_dimensions~7"></span>
+              <span class="anchor" id="variable-n_dimensions~37"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -2517,7 +2517,7 @@ The first <code>n_ensembles</code> elements will hold the results.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_vectors~11"></span>
+              <span class="anchor" id="variable-n_vectors~32"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -2532,7 +2532,7 @@ The first <code>n_ensembles</code> elements will hold the results.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ensemble_mask~3"></span>
+              <span class="anchor" id="variable-ensemble_mask~6"></span>
               logical(kind=c_bool),
             </td>
 <td>intent(in)</td>
@@ -2547,7 +2547,7 @@ The first <code>n_ensembles</code> elements will hold the results.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-r~4"></span>
+              <span class="anchor" id="variable-r~14"></span>
               real(kind=real64),
             </td>
 <td>intent(in)</td>
@@ -2563,7 +2563,7 @@ The minimum valid value is <code>0.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-dimension_order~5"></span>
+              <span class="anchor" id="variable-dimension_order~31"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -2580,7 +2580,7 @@ The maximum valid value is <code>n_dimensions</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-kd_indices~5"></span>
+              <span class="anchor" id="variable-kd_indices~31"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -2597,7 +2597,7 @@ The maximum valid value is <code>n_vectors</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-density_labels~8"></span>
+              <span class="anchor" id="variable-density_labels~21"></span>
               real(kind=real64),
             </td>
 <td>intent(in)</td>
@@ -2613,7 +2613,7 @@ The minimum valid value is <code>1.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-alpha_mad~4"></span>
+              <span class="anchor" id="variable-alpha_mad~10"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -2630,7 +2630,7 @@ The default value is <code>0.5_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_stack~5"></span>
+              <span class="anchor" id="variable-tmp_stack~19"></span>
               integer(kind=int32),
             </td>
 <td>intent(inout)</td>
@@ -2645,7 +2645,7 @@ The default value is <code>0.5_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_vicinity_mask~3"></span>
+              <span class="anchor" id="variable-tmp_vicinity_mask~9"></span>
               logical(kind=c_bool),
             </td>
 <td>intent(out)</td>
@@ -2660,7 +2660,7 @@ The default value is <code>0.5_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_surface_mask~3"></span>
+              <span class="anchor" id="variable-tmp_surface_mask~9"></span>
               logical(kind=c_bool),
             </td>
 <td>intent(out)</td>
@@ -2675,7 +2675,7 @@ The default value is <code>0.5_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_perm~8"></span>
+              <span class="anchor" id="variable-tmp_perm~26"></span>
               integer(kind=int32),
             </td>
 <td>intent(inout)</td>
@@ -2690,7 +2690,7 @@ The default value is <code>0.5_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_abs_diff~5"></span>
+              <span class="anchor" id="variable-tmp_abs_diff~13"></span>
               real(kind=real64),
             </td>
 <td>intent(out)</td>
@@ -2705,7 +2705,7 @@ The default value is <code>0.5_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-grown_mask"></span>
+              <span class="anchor" id="variable-grown_mask~3"></span>
               logical(kind=c_bool),
             </td>
 <td>intent(out)</td>
@@ -2720,7 +2720,7 @@ The default value is <code>0.5_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~5"></span>
+              <span class="anchor" id="variable-ierr~142"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -2765,7 +2765,7 @@ half the labels are equal), which leaves no density tolerance for growth.</p>
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-ensemble_mask~4"></span>
+              <span class="anchor" id="variable-ensemble_mask~7"></span>
               logical(kind=c_bool),
             </td>
 <td>intent(in)</td>
@@ -2780,7 +2780,7 @@ half the labels are equal), which leaves no density tolerance for growth.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-density_labels~9"></span>
+              <span class="anchor" id="variable-density_labels~22"></span>
               real(kind=real64),
             </td>
 <td>intent(in)</td>
@@ -2796,7 +2796,7 @@ The minimum valid value is <code>1.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_vectors~12"></span>
+              <span class="anchor" id="variable-n_vectors~33"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -2811,7 +2811,7 @@ The minimum valid value is <code>1.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-candidate_count~3"></span>
+              <span class="anchor" id="variable-candidate_count~4"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -2827,7 +2827,7 @@ The minimum valid value is <code>0_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-current_iter~3"></span>
+              <span class="anchor" id="variable-current_iter~5"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -2843,7 +2843,7 @@ The minimum valid value is <code>1_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-observables~3"></span>
+              <span class="anchor" id="variable-observables~5"></span>
               real(kind=real64),
             </td>
 <td>intent(inout)</td>
@@ -2858,7 +2858,7 @@ The minimum valid value is <code>1_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_history"></span>
+              <span class="anchor" id="variable-n_history~3"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -2876,7 +2876,7 @@ The minimum valid value is <code>2_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_observables"></span>
+              <span class="anchor" id="variable-n_observables~3"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -2922,7 +2922,7 @@ The maximum valid value is <code>5</code>.</p>
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-observables~4"></span>
+              <span class="anchor" id="variable-observables~6"></span>
               real(kind=real64),
             </td>
 <td>intent(in)</td>
@@ -2937,7 +2937,7 @@ The maximum valid value is <code>5</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_history~2"></span>
+              <span class="anchor" id="variable-n_history~4"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -2954,7 +2954,7 @@ The minimum valid value is <code>2_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_observables~2"></span>
+              <span class="anchor" id="variable-n_observables~4"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -2971,7 +2971,7 @@ The maximum valid value is <code>5</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-current_iter~4"></span>
+              <span class="anchor" id="variable-current_iter~6"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -2987,7 +2987,7 @@ The minimum valid value is <code>1_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-alpha_accept~4"></span>
+              <span class="anchor" id="variable-alpha_accept~9"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -3004,7 +3004,7 @@ The default value is <code>0.5_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-is_accepted~3"></span>
+              <span class="anchor" id="variable-is_accepted~4"></span>
               logical(kind=c_bool),
             </td>
 <td>intent(out)</td>
@@ -3047,7 +3047,7 @@ The default value is <code>0.5_real64</code>.</p>
             <p class="text-end">
               Documentation generated by
               <a href="https://github.com/Fortran-FOSS-Programmers/ford">FORD</a>
- on 2026-12-08 16:15 +0000             </p>
+ on 2026-12-08 16:51 +0000             </p>
           </div>
         </div>
         <br>
