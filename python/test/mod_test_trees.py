@@ -4,7 +4,7 @@ import sys
 import os
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
-from tensor_omics import build_kd_index, build_spherical_kd
+from tensor_omics import build_kd_index
 from test_helpers import run_all_tests, assert_error
 from tensor_omics.error_handling import ERR_EMPTY_INPUT
 
@@ -56,9 +56,9 @@ def test_spherical_kdtree_specific_cases():
         np.cos(p)
     ] for t in theta for p in phi], dtype=np.float64).T.copy(order="F")
 
-    sphere_ix = build_spherical_kd(sphere_points, np.array([1, 2, 3], dtype=np.int32))
+    sphere_ix = build_kd_index(sphere_points, np.array([1, 2, 3], dtype=np.int32))
     hemisphere_points = sphere_points[:, sphere_points[2, :] >= 0].copy(order="F")  # Upper hemisphere
-    hemisphere_ix = build_spherical_kd(hemisphere_points, np.array([1, 2, 3], dtype=np.int32))
+    hemisphere_ix = build_kd_index(hemisphere_points, np.array([1, 2, 3], dtype=np.int32))
 
 
 def test_kdtree_edge_cases():
@@ -74,17 +74,17 @@ def test_kdtree_edge_cases():
 def test_spherical_kdtree_edge_cases():
     # Empty spherical data
     empty_vectors = np.empty((3, 0), dtype=np.float64, order='F')
-    assert_error(lambda: build_spherical_kd(empty_vectors, np.array([1, 2, 3], dtype=np.int32)) - 1, "Expected error for empty spherical kd tree input", ERR_EMPTY_INPUT)
+    assert_error(lambda: build_kd_index(empty_vectors, np.array([1, 2, 3], dtype=np.int32)) - 1, "Expected error for empty spherical kd tree input", ERR_EMPTY_INPUT)
 
     # Single vector on sphere
     single_vector = np.array([[0.0, 0.0, 1.0]], dtype=np.float64).T.copy(order='F')  # North pole
-    sphere_ix = build_spherical_kd(single_vector, np.array([1, 2, 3], dtype=np.int32)) - 1
+    sphere_ix = build_kd_index(single_vector, np.array([1, 2, 3], dtype=np.int32)) - 1
 
     # 2D case (not truly spherical but should work)
     circle_vectors = np.array([[1.0, 0.0, -1.0, 0.0],
                              [0.0, 1.0, 0.0, -1.0]], dtype=np.float64, order='F')
     circle_vectors = circle_vectors / np.linalg.norm(circle_vectors, axis=0)  # Normalize
-    circle_ix = build_spherical_kd(circle_vectors, np.array([1, 2], dtype=np.int32))
+    circle_ix = build_kd_index(circle_vectors, np.array([1, 2], dtype=np.int32))
 
 
 def test_performance():
@@ -93,7 +93,7 @@ def test_performance():
     large_vectors = np.random.randn(3, 500).astype(np.float64, order="F")  # 3D, 500 vectors
     large_vectors = large_vectors / np.linalg.norm(large_vectors, axis=0)
     start_time = time.time()
-    sphere_indices = build_spherical_kd(large_vectors, np.array([1, 2, 3], dtype=np.int32))
+    sphere_indices = build_kd_index(large_vectors, np.array([1, 2, 3], dtype=np.int32))
     end_time = time.time()
 
     assert end_time - start_time < 1, "performance very bad, should be faster than a second"

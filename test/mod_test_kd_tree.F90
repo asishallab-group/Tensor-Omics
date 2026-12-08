@@ -1,7 +1,7 @@
 !> Unit test suite for kd_tree module.
 module mod_test_kd_tree
     use f42_kd_tree
-    use f42_kd_tree_impl, only: get_kd_point, KD_STACK_ENTRY_SIZE, KD_TRAVERSAL_STACK_DEPTH
+    use f42_kd_tree_impl, only: KD_STACK_ENTRY_SIZE, KD_TRAVERSAL_STACK_DEPTH
     use f42_utils_impl
     use tox_errors
     use asserts
@@ -74,7 +74,7 @@ contains
         integer(int32) :: kd_ix(n), dim_order(d) = [1, 2]
         integer(int32) :: work(n), perm(n), ierr
         real(real64) :: subarray(n)
-        integer(int32) :: recursion_stack(3, n)
+        integer(int32) :: recursion_stack(KD_STACK_ENTRY_SIZE, KD_TRAVERSAL_STACK_DEPTH)
 
         call set_ok(ierr)
 
@@ -99,12 +99,12 @@ contains
         integer(int32) :: sphere_ix(n), dim_order(d) = [1, 2, 3]
         integer(int32) :: work(n), perm(n), ierr
         real(real64) :: subarray(n)
-        integer(int32) :: recursion_stack(3, n)
+        integer(int32) :: recursion_stack(KD_STACK_ENTRY_SIZE, KD_TRAVERSAL_STACK_DEPTH)
 
         call set_ok(ierr)
 
         call random_unit_vectors(V, d, n)
-        call build_spherical_kd_expert(V, d, n, sphere_ix, dim_order, work, subarray, perm, recursion_stack, ierr)
+        call build_kd_index_expert(V, d, n, sphere_ix, dim_order, work, subarray, perm, recursion_stack, ierr)
         call assert_equal_int(get_err_code(ierr), ERR_OK, 'Unexpected error')
         call assert_permutation(sphere_ix, n, "3D Spherical KD-Tree")
     end subroutine test_kd_3d_spherical
@@ -116,7 +116,7 @@ contains
         integer(int32) :: kd_ix(n), dim_order(d) = [1, 2]
         integer(int32) :: work(n), perm(n), ierr
         real(real64) :: subarray(n)
-        integer(int32) :: recursion_stack(3, n)
+        integer(int32) :: recursion_stack(KD_STACK_ENTRY_SIZE, KD_TRAVERSAL_STACK_DEPTH)
 
         call set_ok(ierr)
 
@@ -134,7 +134,7 @@ contains
         integer(int32) :: kd_ix(n), dim_order(d) = [1, 2]
         integer(int32) :: work(n), perm(n), ierr
         real(real64) :: subarray(n)
-        integer(int32) :: recursion_stack(3, n)
+        integer(int32) :: recursion_stack(KD_STACK_ENTRY_SIZE, KD_TRAVERSAL_STACK_DEPTH)
 
         call set_ok(ierr)
 
@@ -151,7 +151,7 @@ contains
         integer(int32) :: kd_ix(n), dim_order(d) = [1, 2, 3]
         integer(int32) :: work(n), perm(n), ierr
         real(real64) :: subarray(n)
-        integer(int32) :: recursion_stack(3, n)
+        integer(int32) :: recursion_stack(KD_STACK_ENTRY_SIZE, KD_TRAVERSAL_STACK_DEPTH)
 
         call set_ok(ierr)
 
@@ -169,7 +169,7 @@ contains
         integer(int32) :: work(n), perm(n)
         real(real64) :: subarray(n)
         integer(int32) :: i, ierr
-        integer(int32) :: recursion_stack(3, n)
+        integer(int32) :: recursion_stack(KD_STACK_ENTRY_SIZE, KD_TRAVERSAL_STACK_DEPTH)
 
         call set_ok(ierr)
 
@@ -177,7 +177,7 @@ contains
             V(i, i) = 1.0d0
         end do
 
-        call build_spherical_kd_expert(V, d, n, sphere_ix, dim_order, work, subarray, perm, recursion_stack, ierr)
+        call build_kd_index_expert(V, d, n, sphere_ix, dim_order, work, subarray, perm, recursion_stack, ierr)
         call assert_equal_int(get_err_code(ierr), ERR_OK, 'Unexpected error')
 
         call assert_permutation(sphere_ix, n, "KD-Tree unit vectors")
@@ -191,7 +191,7 @@ contains
         integer(int32) :: kd_ix(n), dim_order(d) = [(i, i=1, d)]
         integer(int32) :: work(n), perm(n), ierr
         real(real64) :: subarray(n)
-        integer(int32) :: recursion_stack(3, n)
+        integer(int32) :: recursion_stack(KD_STACK_ENTRY_SIZE, KD_TRAVERSAL_STACK_DEPTH)
         call set_ok(ierr)
 
         call random_matrix(X, d, n)
@@ -208,7 +208,7 @@ contains
         integer(int32) :: work(n), perm(n)
         real(real64) :: subarray(n)
         integer(int32) :: i, ierr
-        integer(int32) :: recursion_stack(3, n)
+        integer(int32) :: recursion_stack(KD_STACK_ENTRY_SIZE, KD_TRAVERSAL_STACK_DEPTH)
 
         call set_ok(ierr)
 
@@ -229,7 +229,7 @@ contains
         integer(int32) :: kd_ix(n), dim_order(d) = [1, 2]
         integer(int32) :: work(n), perm(n), ierr
         real(real64) :: subarray(n)
-        integer(int32) :: recursion_stack(3, n)
+        integer(int32) :: recursion_stack(KD_STACK_ENTRY_SIZE, KD_TRAVERSAL_STACK_DEPTH)
 
         call set_ok(ierr)
 
@@ -246,7 +246,7 @@ contains
         integer(int32) :: kd_ix(n), dim_order(d) = [1]
         integer(int32) :: work(n), perm(n), ierr
         real(real64) :: subarray(n)
-        integer(int32) :: recursion_stack(3, n)
+        integer(int32) :: recursion_stack(KD_STACK_ENTRY_SIZE, KD_TRAVERSAL_STACK_DEPTH)
 
         call set_ok(ierr)
 
@@ -263,15 +263,12 @@ contains
         integer(int32) :: kd_ix(n), dim_order(d) = [1, 2, 3]
         integer(int32) :: work(n), perm(n), ierr
         real(real64) :: subarray(n)
-        real(real64) :: val(d)
-        integer(int32) :: recursion_stack(3, n)
+        integer(int32) :: recursion_stack(KD_STACK_ENTRY_SIZE, KD_TRAVERSAL_STACK_DEPTH)
 
         call set_ok(ierr)
 
         call random_matrix(X, d, n)
         call build_kd_index_expert(X, d, n, kd_ix, dim_order, work, subarray, perm, recursion_stack, ierr)
-        call assert_equal_int(get_err_code(ierr), ERR_OK, 'Unexpected error')
-        call get_kd_point(X, kd_ix, 4, val, ierr)
         call assert_equal_int(get_err_code(ierr), ERR_OK, 'Unexpected error')
 
         call assert_permutation(kd_ix, n, "3D large KD-Tree")
@@ -284,7 +281,7 @@ contains
         integer(int32) :: kd_ix(n), dim_order(d) = [1, 2, 3, 4, 5]
         integer(int32) :: work(n), perm(n), ierr
         real(real64) :: subarray(n)
-        integer(int32) :: recursion_stack(3, n)
+        integer(int32) :: recursion_stack(KD_STACK_ENTRY_SIZE, KD_TRAVERSAL_STACK_DEPTH)
 
         call set_ok(ierr)
 
@@ -537,7 +534,7 @@ contains
         integer(int32) :: kd_ix(n), dim_order(d) = [1, 2, 3]
         integer(int32) :: work(n), perm(n), ierr
         real(real64) :: subarray(n)
-        integer(int32) :: recursion_stack(3, n)
+        integer(int32) :: recursion_stack(KD_STACK_ENTRY_SIZE, KD_TRAVERSAL_STACK_DEPTH)
         integer(int32) :: i, j
         real(real64) :: query_point(d)
         integer(int32) :: neighbors(1)
@@ -576,7 +573,7 @@ contains
         real(real64) :: radius, tmp_value_buffer(n_points)
         integer(int32) :: dimension_order(n_dimensions), kd_indices(n_points)
         integer(int32) :: tmp_workspace(n_points), tmp_permutation(n_points)
-        integer(int32) :: tmp_recursion_stack(3, n_points), neighbor_count, ierr
+        integer(int32) :: tmp_recursion_stack(KD_STACK_ENTRY_SIZE, KD_TRAVERSAL_STACK_DEPTH), neighbor_count, ierr
         logical(c_bool) :: vicinity_mask(n_points), expected_mask(n_points)
 
         points(:, 1) = [0.0_real64, 0.0_real64]
@@ -629,7 +626,7 @@ contains
         real(real64) :: radius, tmp_value_buffer(n_points)
         integer(int32) :: dimension_order(n_dimensions), kd_indices(n_points)
         integer(int32) :: tmp_workspace(n_points), tmp_permutation(n_points)
-        integer(int32) :: tmp_recursion_stack(3, n_points)
+        integer(int32) :: tmp_recursion_stack(KD_STACK_ENTRY_SIZE, KD_TRAVERSAL_STACK_DEPTH)
         integer(int32) :: tmp_stack(KD_STACK_ENTRY_SIZE, KD_TRAVERSAL_STACK_DEPTH)
         integer(int32) :: plain_count, expert_count, ierr
         logical(c_bool) :: plain_mask(n_points), expert_mask(n_points)
@@ -692,7 +689,7 @@ contains
         real(real64) :: tmp_value_buffer(n_points)
         integer(int32) :: dimension_order(n_dimensions), kd_indices(n_points)
         integer(int32) :: tmp_workspace(n_points), tmp_permutation(n_points)
-        integer(int32) :: tmp_recursion_stack(3, n_points), neighbor_count, ierr
+        integer(int32) :: tmp_recursion_stack(KD_STACK_ENTRY_SIZE, KD_TRAVERSAL_STACK_DEPTH), neighbor_count, ierr
         logical(c_bool) :: vicinity_mask(n_points), expected_mask(n_points)
 
         points(:, 1) = [0.0_real64, 0.0_real64]
@@ -743,7 +740,7 @@ contains
         real(real64) :: tmp_value_buffer(n_points)
         integer(int32) :: dimension_order(n_dimensions), kd_indices(n_points)
         integer(int32) :: tmp_workspace(n_points), tmp_permutation(n_points)
-        integer(int32) :: tmp_recursion_stack(3, n_points), neighbor_count, ierr
+        integer(int32) :: tmp_recursion_stack(KD_STACK_ENTRY_SIZE, KD_TRAVERSAL_STACK_DEPTH), neighbor_count, ierr
         logical(c_bool) :: vicinity_mask(n_points), expected_mask(n_points)
 
         points(:, 1) = [1.0_real64, 0.0_real64]
@@ -797,7 +794,7 @@ contains
         real(real64) :: tmp_value_buffer(n_points), squared_distance
         integer(int32) :: dimension_order(n_dimensions), kd_indices(n_points)
         integer(int32) :: tmp_workspace(n_points), tmp_permutation(n_points)
-        integer(int32) :: tmp_recursion_stack(3, n_points), neighbor_count, ierr, i_dim
+        integer(int32) :: tmp_recursion_stack(KD_STACK_ENTRY_SIZE, KD_TRAVERSAL_STACK_DEPTH), neighbor_count, ierr, i_dim
         logical(c_bool) :: vicinity_mask(n_points), expected_mask(n_points)
 
         points(:, 1) = [0.1_real64, 0.6_real64]
@@ -850,7 +847,7 @@ contains
         real(real64) :: tmp_value_buffer(n_points)
         integer(int32) :: dimension_order(n_dimensions), kd_indices(n_points)
         integer(int32) :: tmp_workspace(n_points), tmp_permutation(n_points)
-        integer(int32) :: tmp_recursion_stack(3, n_points), neighbor_count, ierr
+        integer(int32) :: tmp_recursion_stack(KD_STACK_ENTRY_SIZE, KD_TRAVERSAL_STACK_DEPTH), neighbor_count, ierr
         logical(c_bool) :: vicinity_mask(n_points)
 
         points(:, 1) = [0.0_real64, 0.0_real64]
@@ -899,7 +896,7 @@ contains
         real(real64) :: tmp_value_buffer(n_points)
         integer(int32) :: dimension_order(n_dimensions), kd_indices(n_points)
         integer(int32) :: tmp_workspace(n_points), tmp_permutation(n_points)
-        integer(int32) :: tmp_recursion_stack(3, n_points), neighbor_count, ierr
+        integer(int32) :: tmp_recursion_stack(KD_STACK_ENTRY_SIZE, KD_TRAVERSAL_STACK_DEPTH), neighbor_count, ierr
         logical(c_bool) :: vicinity_mask(n_points)
 
         points(:, 1) = [-2.0_real64, -2.0_real64]
@@ -949,7 +946,7 @@ contains
         real(real64) :: tmp_value_buffer(n_points)
         integer(int32) :: dimension_order(n_dimensions), kd_indices(n_points)
         integer(int32) :: tmp_workspace(n_points), tmp_permutation(n_points)
-        integer(int32) :: tmp_recursion_stack(3, n_points), neighbor_count, ierr
+        integer(int32) :: tmp_recursion_stack(KD_STACK_ENTRY_SIZE, KD_TRAVERSAL_STACK_DEPTH), neighbor_count, ierr
         logical(c_bool) :: vicinity_mask(n_points)
 
         points(:, 1) = [2.0_real64, -1.0_real64]
@@ -1017,7 +1014,7 @@ contains
         real(real64) :: radius, tmp_value_buffer(n_points)
         integer(int32) :: dimension_order(n_dimensions), kd_indices(n_points)
         integer(int32) :: tmp_workspace(n_points), tmp_permutation(n_points)
-        integer(int32) :: tmp_recursion_stack(3, n_points)
+        integer(int32) :: tmp_recursion_stack(KD_STACK_ENTRY_SIZE, KD_TRAVERSAL_STACK_DEPTH)
         integer(int32) :: neighbor_count, expected_count, i_point, ierr
         logical(c_bool) :: vicinity_mask(n_points), expected_mask(n_points)
 

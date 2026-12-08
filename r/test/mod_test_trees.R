@@ -17,7 +17,7 @@ test_kd_functions <- function() {
   # Test Spherical KD-Tree
   V <- matrix(rnorm(6), nrow = 2, ncol = 3)
   V <- V / sqrt(colSums(V^2))  # Normalize to unit length
-  sphere_ix <- build_spherical_kd(V, c(1, 2))
+  sphere_ix <- build_kd_index(V, c(1, 2))
   
   # Test get_kd_point for spherical
   sphere_point <- get_kd_point(V, sphere_ix, 1)

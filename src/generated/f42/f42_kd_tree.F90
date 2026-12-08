@@ -9,8 +9,8 @@
 !| Generated from [[f42_kd_tree_impl(module)]]; do not edit -- regenerate instead.
 module f42_kd_tree
     use f42_safeguard
-    use f42_kd_tree_impl, only: build_kd_index_impl, build_spherical_kd_impl, kd_knn_query_impl, kd_range_query_count_impl
-    use f42_kd_tree_impl, only: kd_range_query_list_impl, kd_range_query_mask_impl, vicinity_vectors_count_impl, vicinity_vectors_impl
+    use f42_kd_tree_impl, only: build_kd_index_impl, kd_knn_query_impl, kd_range_query_count_impl, kd_range_query_list_impl
+    use f42_kd_tree_impl, only: kd_range_query_mask_impl, vicinity_vectors_count_impl, vicinity_vectors_impl
     use, intrinsic :: iso_c_binding, only: c_bool
     use, intrinsic :: iso_fortran_env, only: int32, real64
     use tox_errors, only: set_ok, is_err, ERR_ALLOC_FAIL, set_err
@@ -21,8 +21,6 @@ module f42_kd_tree
 
     public :: build_kd_index
     public :: build_kd_index_expert
-    public :: build_spherical_kd
-    public :: build_spherical_kd_expert
     public :: kd_knn_query
     public :: kd_knn_query_expert
     public :: kd_range_query_mask
@@ -78,7 +76,7 @@ contains
         M_ALLOCATE(tmp_workspace(n_points))
         M_ALLOCATE(tmp_value_buffer(n_points))
         M_ALLOCATE(tmp_permutation(n_points))
-        M_ALLOCATE(tmp_recursion_stack(3, n_points))
+        M_ALLOCATE(tmp_recursion_stack(3, 64))
 
         call build_kd_index_impl(&
             points = points,&
@@ -126,8 +124,8 @@ contains
             !! Workspace for the fallback full sort
         integer(int32), dimension(n_points), intent(out) :: tmp_permutation
             !! Workspace for the fallback full sort
-        integer(int32), dimension(3, n_points), intent(out) :: tmp_recursion_stack
-            !! Stack for l, r, depth
+        integer(int32), dimension(3, 64), intent(out) :: tmp_recursion_stack
+            !! `src/macros.h` explains
         integer(int32), intent(out) :: ierr
             !! Error code; zero on success, non-zero on failure.
 
@@ -152,125 +150,6 @@ contains
             tmp_recursion_stack = tmp_recursion_stack&
         )
     end subroutine build_kd_index_expert
-
-    !> summary: Validates its inputs, prepares what [[f42_kd_tree_impl(module):build_spherical_kd_impl]] needs, then calls it. The entry point to reach for first; see [[f42_kd_tree(module):build_spherical_kd_expert]] to prepare it yourself.
-    !| This is a thin, semantically-named wrapper: partitioning is identical to
-    !| [[f42_kd_tree_impl(module):build_kd_index_impl(subroutine)]] (plain per-axis median splits);
-    !| callers are responsible for ensuring `points` are actually unit-normalized beforehand.
-    pure subroutine build_spherical_kd(&
-            points,&
-            n_dimensions,&
-            n_points,&
-            kd_indices,&
-            dimension_order,&
-            ierr&
-        )
-        integer(int32), intent(in) :: n_dimensions
-            !! Number of dimensions
-        integer(int32), intent(in) :: n_points
-            !! Number of points
-        real(real64), dimension(n_dimensions, n_points), intent(in) :: points
-            !! Data points
-        integer(int32), dimension(n_points), intent(out) :: kd_indices
-            !! Output index array (k-d tree order)
-        integer(int32), dimension(n_dimensions), intent(in) :: dimension_order
-            !! Dimension order (by variance)
-            !! The minimum valid value is `1_int32`.
-            !! The maximum valid value is `n_dimensions`.
-        integer(int32), intent(out) :: ierr
-            !! Error code; zero on success, non-zero on failure.
-        integer(int32), dimension(:), allocatable :: tmp_workspace
-        real(real64), dimension(:), allocatable :: tmp_value_buffer
-        integer(int32), dimension(:), allocatable :: tmp_permutation
-        integer(int32), dimension(:, :), allocatable :: tmp_recursion_stack
-
-        call set_ok(ierr)
-#ifndef NO_INPUT_VALIDATION
-        call validate_dimension_size(n_dimensions, ierr, arg_pos=2_int32)
-        call validate_dimension_size(n_points, ierr, arg_pos=3_int32)
-        call validate_all_in_range_real(points, n_dimensions * n_points, ierr, arg_pos=1_int32)
-        call validate_all_in_range_int(dimension_order, n_dimensions, ierr, arg_pos=5_int32, min=1_int32, max=n_dimensions)
-        if (is_err(ierr)) return
-#endif
-
-        M_ALLOCATE(tmp_workspace(n_points))
-        M_ALLOCATE(tmp_value_buffer(n_points))
-        M_ALLOCATE(tmp_permutation(n_points))
-        M_ALLOCATE(tmp_recursion_stack(3, n_points))
-
-        call build_spherical_kd_impl(&
-            points = points,&
-            n_dimensions = n_dimensions,&
-            n_points = n_points,&
-            kd_indices = kd_indices,&
-            dimension_order = dimension_order,&
-            tmp_workspace = tmp_workspace,&
-            tmp_value_buffer = tmp_value_buffer,&
-            tmp_permutation = tmp_permutation,&
-            tmp_recursion_stack = tmp_recursion_stack&
-        )
-    end subroutine build_spherical_kd
-
-    !> summary: Validates its inputs, then calls [[f42_kd_tree_impl(module):build_spherical_kd_impl]] with what you supply. The expert entry point: it allocates nothing and prepares nothing; [[f42_kd_tree(module):build_spherical_kd]] does both.
-    !| This is a thin, semantically-named wrapper: partitioning is identical to
-    !| [[f42_kd_tree_impl(module):build_kd_index_impl(subroutine)]] (plain per-axis median splits);
-    !| callers are responsible for ensuring `points` are actually unit-normalized beforehand.
-    pure subroutine build_spherical_kd_expert(&
-            points,&
-            n_dimensions,&
-            n_points,&
-            kd_indices,&
-            dimension_order,&
-            tmp_workspace,&
-            tmp_value_buffer,&
-            tmp_permutation,&
-            tmp_recursion_stack,&
-            ierr&
-        )
-        integer(int32), intent(in) :: n_dimensions
-            !! Number of dimensions
-        integer(int32), intent(in) :: n_points
-            !! Number of points
-        real(real64), dimension(n_dimensions, n_points), intent(in) :: points
-            !! Data points
-        integer(int32), dimension(n_points), intent(out) :: kd_indices
-            !! Output index array (k-d tree order)
-        integer(int32), dimension(n_dimensions), intent(in) :: dimension_order
-            !! Dimension order (by variance)
-            !! The minimum valid value is `1_int32`.
-            !! The maximum valid value is `n_dimensions`.
-        integer(int32), dimension(n_points), intent(out) :: tmp_workspace
-            !! Workspace array
-        real(real64), dimension(n_points), intent(out) :: tmp_value_buffer
-            !! Workspace for sorting
-        integer(int32), dimension(n_points), intent(out) :: tmp_permutation
-            !! Workspace for sorting
-        integer(int32), dimension(3, n_points), intent(out) :: tmp_recursion_stack
-            !! Stack for l, r, depth
-        integer(int32), intent(out) :: ierr
-            !! Error code; zero on success, non-zero on failure.
-
-        call set_ok(ierr)
-#ifndef NO_INPUT_VALIDATION
-        call validate_dimension_size(n_dimensions, ierr, arg_pos=2_int32)
-        call validate_dimension_size(n_points, ierr, arg_pos=3_int32)
-        call validate_all_in_range_real(points, n_dimensions * n_points, ierr, arg_pos=1_int32)
-        call validate_all_in_range_int(dimension_order, n_dimensions, ierr, arg_pos=5_int32, min=1_int32, max=n_dimensions)
-        if (is_err(ierr)) return
-#endif
-
-        call build_spherical_kd_impl(&
-            points = points,&
-            n_dimensions = n_dimensions,&
-            n_points = n_points,&
-            kd_indices = kd_indices,&
-            dimension_order = dimension_order,&
-            tmp_workspace = tmp_workspace,&
-            tmp_value_buffer = tmp_value_buffer,&
-            tmp_permutation = tmp_permutation,&
-            tmp_recursion_stack = tmp_recursion_stack&
-        )
-    end subroutine build_spherical_kd_expert
 
     !> summary: Validates its inputs, prepares what [[f42_kd_tree_impl(module):kd_knn_query_impl]] needs, then calls it. The entry point to reach for first; see [[f42_kd_tree(module):kd_knn_query_expert]] to prepare it yourself.
     !| Via a bounded max-heap kept directly in `neighbors`/`distances` and splitting-plane
@@ -330,7 +209,7 @@ contains
         if (is_err(ierr)) return
 #endif
 
-        M_ALLOCATE(tmp_range_stack(3, n_points))
+        M_ALLOCATE(tmp_range_stack(3, 64))
 
         call kd_knn_query_impl(&
             points = points,&
@@ -385,8 +264,8 @@ contains
             !! The maximum valid value is `n_dimensions`.
         real(real64), dimension(n_dimensions), intent(in) :: query_point
             !! Query point coordinates
-        integer(int32), dimension(3, n_points), intent(out) :: tmp_range_stack
-            !! Workspace: traversal stack for [left_idx, right_idx, depth] frames
+        integer(int32), dimension(3, 64), intent(out) :: tmp_range_stack
+            !! `src/macros.h` explains
         integer(int32), dimension(k_neighbors), intent(out) :: neighbors
             !! Output: indices of the k nearest neighbors (nearest-to-farthest order not guaranteed, max-heap order internally)
         real(real64), dimension(k_neighbors), intent(out) :: distances
@@ -482,7 +361,7 @@ contains
         if (is_err(ierr)) return
 #endif
 
-        M_ALLOCATE(tmp_range_stack(3, n_points))
+        M_ALLOCATE(tmp_range_stack(3, 64))
 
         call kd_range_query_mask_impl(&
             points = points,&
@@ -542,8 +421,8 @@ contains
         real(real64), intent(in) :: radius
             !! Search radius
             !! The minimum valid value is `0.0_real64`.
-        integer(int32), dimension(3, n_points), intent(out) :: tmp_range_stack
-            !! Workspace: traversal stack for [left_idx, right_idx, depth] frames
+        integer(int32), dimension(3, 64), intent(out) :: tmp_range_stack
+            !! `src/macros.h` explains
         logical(c_bool), dimension(n_points), intent(out) :: in_radius_mask
             !! Output: .true. for points within `radius` of `query_point`
         integer(int32), intent(out) :: ierr
@@ -633,7 +512,7 @@ contains
         if (is_err(ierr)) return
 #endif
 
-        M_ALLOCATE(tmp_range_stack(3, n_points))
+        M_ALLOCATE(tmp_range_stack(3, 64))
 
         call kd_range_query_list_impl(&
             points = points,&
@@ -689,8 +568,8 @@ contains
         real(real64), intent(in) :: radius
             !! Search radius
             !! The minimum valid value is `0.0_real64`.
-        integer(int32), dimension(3, n_points), intent(out) :: tmp_range_stack
-            !! Workspace: traversal stack for [left_idx, right_idx, depth] frames
+        integer(int32), dimension(3, 64), intent(out) :: tmp_range_stack
+            !! `src/macros.h` explains
         integer(int32), dimension(n_points), intent(out) :: neighbors
             !! Output: indices within `radius`, valid in `neighbors(1:n_found)`
         integer(int32), intent(out) :: n_found
@@ -777,7 +656,7 @@ contains
         if (is_err(ierr)) return
 #endif
 
-        M_ALLOCATE(tmp_range_stack(3, n_points))
+        M_ALLOCATE(tmp_range_stack(3, 64))
 
         call kd_range_query_count_impl(&
             points = points,&
@@ -828,8 +707,8 @@ contains
         real(real64), intent(in) :: radius
             !! Search radius
             !! The minimum valid value is `0.0_real64`.
-        integer(int32), dimension(3, n_points), intent(out) :: tmp_range_stack
-            !! Workspace: traversal stack for [left_idx, right_idx, depth] frames
+        integer(int32), dimension(3, 64), intent(out) :: tmp_range_stack
+            !! `src/macros.h` explains
         integer(int32), intent(out) :: neighbor_count
             !! Output: number of points within `radius`
         integer(int32), intent(out) :: ierr

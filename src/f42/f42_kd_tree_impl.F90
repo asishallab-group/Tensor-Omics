@@ -33,8 +33,9 @@ contains
             !! Dimension order (by variance)
             !! DM_MIN(1_int32)
             !! DM_MAX(n_dimensions)
-        integer(int32), dimension(3, n_points), intent(out) :: tmp_recursion_stack
-            !! Stack for l, r, depth
+        integer(int32), dimension(M_KD_STACK_ENTRY_SIZE, M_KD_TRAVERSAL_STACK_DEPTH), intent(out) :: tmp_recursion_stack
+            !! Workspace: traversal stack of [left_idx, right_idx, depth] frames, of the fixed size
+            !! `src/macros.h` explains
 
         integer(int32), dimension(n_points), intent(out) :: kd_indices
             !! Output index array (k-d tree order)
@@ -129,16 +130,16 @@ contains
             !! size of points
         real(real64), dimension(n_dimensions, n_points), intent(in) :: points
             !! Input points array
-        integer(int32), dimension(:), intent(out) :: kd_indices
+        integer(int32), dimension(n_points), intent(inout) :: kd_indices
             !! Index array to modify
-        integer(int32), dimension(:), intent(out) :: tmp_workspace
+        integer(int32), dimension(n_points), intent(out) :: tmp_workspace
             !! Workspace array, used only on fallback
-        real(real64), dimension(:), intent(out) :: tmp_value_buffer
+        real(real64), dimension(n_points), intent(out) :: tmp_value_buffer
             !! Buffer for dimension values, used only on fallback
-        integer(int32), dimension(:), intent(out) :: tmp_permutation
+        integer(int32), dimension(n_points), intent(out) :: tmp_permutation
             !! Permutation array, used only on fallback
 
-        integer(int32) :: n_sliced_elements, budget, budget_probe, rounds, lo, hi, i, j, tmp_idx
+        integer(int32) :: n_sliced_elements, budget, rounds, lo, hi, i, j, tmp_idx
         real(real64)   :: pivot_val
 
         n_sliced_elements = right_idx - left_idx + 1
@@ -148,13 +149,9 @@ contains
         ! ample for a well-behaved quickselect (whose window roughly halves each round), while
         ! still bounding the total worst-case work spent here (each round costs at most
         ! O(window size), so `budget` rounds cost at most O(n log n)) before giving up on it.
-        budget = 0
-        budget_probe = 1
-        do while (budget_probe < n_sliced_elements + 1)
-            budget_probe = budget_probe*2
-            budget = budget + 1
-        end do
-        budget = 2*budget
+        ! ceil(log2(n + 1)) is the number of binary digits of n, which no power-of-two probe
+        ! has to reach: doubling one would overflow for a window of 2**30 points or more.
+        budget = 2*(bit_size(n_sliced_elements) - leadz(n_sliced_elements))
 
         rounds = 0
         lo = left_idx
@@ -167,8 +164,9 @@ contains
                 return
             end if
 
-            ! Hoare partition of kd_indices(lo:hi) around a middle-index pivot.
-            pivot_val = points(dim, kd_indices((lo + hi)/2))
+            ! Hoare partition of kd_indices(lo:hi) around a middle-index pivot (lo + (hi - lo)/2,
+            ! as (lo + hi)/2 overflows for hi above 2**30).
+            pivot_val = points(dim, kd_indices(lo + (hi - lo)/2))
             i = lo
             j = hi
             do
@@ -226,13 +224,13 @@ contains
             !! size of points
         real(real64), dimension(n_dimensions, n_points), intent(in) :: points
             !! Input points array
-        integer(int32), dimension(:), intent(out) :: kd_indices
+        integer(int32), dimension(n_points), intent(inout) :: kd_indices
             !! Index array to modify
-        integer(int32), dimension(:), intent(out) :: tmp_workspace
+        integer(int32), dimension(n_points), intent(out) :: tmp_workspace
             !! Workspace array
-        real(real64), dimension(:), intent(out) :: tmp_value_buffer
+        real(real64), dimension(n_points), intent(out) :: tmp_value_buffer
             !! Buffer for dimension values
-        integer(int32), dimension(:), intent(out) :: tmp_permutation
+        integer(int32), dimension(n_points), intent(out) :: tmp_permutation
             !! Permutation array
 
         integer(int32) :: n_sliced_elements, i_sliced_element
@@ -257,61 +255,6 @@ contains
             kd_indices(left_idx + i_sliced_element - 1) = tmp_workspace(i_sliced_element)
         end do
     end subroutine full_sort_fallback_by_dimension_helper
-
-    !> summary: Build a k-d tree index over points on the unit sphere (unit vectors)
-    !| AUTHOR_AARON_SCHROEDER
-    !| This is a thin, semantically-named wrapper: partitioning is identical to
-    !| [[f42_kd_tree_impl(module):build_kd_index_impl(subroutine)]] (plain per-axis median splits);
-    !| callers are responsible for ensuring `points` are actually unit-normalized beforehand.
-    pure subroutine build_spherical_kd_impl(points, n_dimensions, n_points, kd_indices, dimension_order, &
-                                            tmp_workspace, tmp_value_buffer, tmp_permutation, tmp_recursion_stack)
-        integer(int32), intent(in) :: n_dimensions
-            !! Number of dimensions
-        integer(int32), intent(in) :: n_points
-            !! Number of points
-        real(real64), dimension(n_dimensions, n_points), intent(in) :: points
-            !! Data points
-        integer(int32), dimension(n_dimensions), intent(in) :: dimension_order
-            !! Dimension order (by variance)
-            !! DM_MIN(1_int32)
-            !! DM_MAX(n_dimensions)
-        integer(int32), dimension(n_points), intent(out) :: kd_indices
-            !! Output index array (k-d tree order)
-        integer(int32), dimension(n_points), intent(out) :: tmp_workspace
-            !! Workspace array
-        real(real64), dimension(n_points), intent(out) :: tmp_value_buffer
-            !! Workspace for sorting
-        integer(int32), dimension(n_points), intent(out) :: tmp_permutation
-            !! Workspace for sorting
-        integer(int32), dimension(3, n_points), intent(out) :: tmp_recursion_stack
-            !! Stack for l, r, depth
-
-        call build_kd_index_impl(points, n_dimensions, n_points, kd_indices, dimension_order, &
-                                 tmp_workspace, tmp_value_buffer, tmp_permutation, tmp_recursion_stack)
-    end subroutine build_spherical_kd_impl
-
-    !> AUTHOR_AARON_SCHROEDER
-    !| Retrieves the coordinate vector of the point stored at a given position of a built k-d
-    !| index, i.e. `point_values = points(:, kd_indices(position))`.
-    pure subroutine get_kd_point(points, kd_indices, position, point_values, ierr)
-        real(real64), dimension(:, :), intent(in) :: points
-            !! Input points
-        integer(int32), dimension(:), intent(in) :: kd_indices
-            !! KD index array
-            !! DM_MIN(1_int32)
-            !! DM_MAX(size(points, dim=2, kind=int32))
-        integer(int32), intent(in) :: position
-            !! Position in index
-            !! DM_MIN(1_int32)
-            !! DM_MAX(size(kd_indices, kind=int32))
-        real(real64), dimension(size(points, dim=1, kind=int32)), intent(out) :: point_values
-            !! Output point values
-        integer(int32), intent(out) :: ierr
-            !! Error code
-
-        call set_ok(ierr)
-        point_values = points(:, kd_indices(position))
-    end subroutine get_kd_point
 
     !> summary: Find the k nearest neighbors of a query point in a pre-built k-d tree
     !| AUTHOR_ASIS_HALLAB
@@ -346,8 +289,9 @@ contains
             !! Output: indices of the k nearest neighbors (nearest-to-farthest order not guaranteed, max-heap order internally)
         real(real64), dimension(k_neighbors), intent(out) :: distances
             !! Output: Euclidean distances to the k nearest neighbors
-        integer(int32), dimension(3, n_points), intent(out) :: tmp_range_stack
-            !! Workspace: traversal stack for [left_idx, right_idx, depth] frames
+        integer(int32), dimension(M_KD_STACK_ENTRY_SIZE, M_KD_TRAVERSAL_STACK_DEPTH), intent(out) :: tmp_range_stack
+            !! Workspace: traversal stack of [left_idx, right_idx, depth] frames, of the fixed size
+            !! `src/macros.h` explains
         integer(int32) :: stack_top, left_idx, right_idx, mid_idx, current_dim, current_depth, point_idx
         integer(int32) :: found_count, i
         real(real64)   :: dist_sq, diff_val, max_dist_in_heap, axis_dist
@@ -547,8 +491,9 @@ contains
             !! DM_MIN(0.0_real64)
         logical(c_bool), dimension(n_points), intent(out) :: in_radius_mask
             !! Output: .true. for points within `radius` of `query_point`
-        integer(int32), dimension(3, n_points), intent(out) :: tmp_range_stack
-            !! Workspace: traversal stack for [left_idx, right_idx, depth] frames
+        integer(int32), dimension(M_KD_STACK_ENTRY_SIZE, M_KD_TRAVERSAL_STACK_DEPTH), intent(out) :: tmp_range_stack
+            !! Workspace: traversal stack of [left_idx, right_idx, depth] frames, of the fixed size
+            !! `src/macros.h` explains
         integer(int32) :: stack_top, left_idx, right_idx, mid_idx, current_dim, current_depth, point_idx, i
         real(real64)   :: dist_sq, radius_sq, axis_dist, diff_val
 
@@ -630,8 +575,9 @@ contains
             !! Output: indices within `radius`, valid in `neighbors(1:n_found)`
         integer(int32), intent(out) :: n_found
             !! Output: number of points within `radius`
-        integer(int32), dimension(3, n_points), intent(out) :: tmp_range_stack
-            !! Workspace: traversal stack for [left_idx, right_idx, depth] frames
+        integer(int32), dimension(M_KD_STACK_ENTRY_SIZE, M_KD_TRAVERSAL_STACK_DEPTH), intent(out) :: tmp_range_stack
+            !! Workspace: traversal stack of [left_idx, right_idx, depth] frames, of the fixed size
+            !! `src/macros.h` explains
         integer(int32) :: stack_top, left_idx, right_idx, mid_idx, current_dim, current_depth, point_idx, i
         real(real64)   :: dist_sq, radius_sq, axis_dist, diff_val
 
@@ -711,8 +657,9 @@ contains
             !! DM_MIN(0.0_real64)
         integer(int32), intent(out) :: neighbor_count
             !! Output: number of points within `radius`
-        integer(int32), dimension(3, n_points), intent(out) :: tmp_range_stack
-            !! Workspace: traversal stack for [left_idx, right_idx, depth] frames
+        integer(int32), dimension(M_KD_STACK_ENTRY_SIZE, M_KD_TRAVERSAL_STACK_DEPTH), intent(out) :: tmp_range_stack
+            !! Workspace: traversal stack of [left_idx, right_idx, depth] frames, of the fixed size
+            !! `src/macros.h` explains
         integer(int32) :: stack_top, left_idx, right_idx, mid_idx, current_dim, current_depth, point_idx, i
         real(real64)   :: dist_sq, radius_sq, axis_dist, diff_val
 

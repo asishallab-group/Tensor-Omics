@@ -59,7 +59,6 @@ from .f42_bit_masks import (
 )
 from .f42_kd_tree import (
     build_kd_index,
-    build_spherical_kd,
     kd_knn_query,
     kd_range_query_mask,
     kd_range_query_list,
@@ -313,7 +312,6 @@ __all__ = [
     "build_kd_index",
     "build_residual_histograms",
     "build_sorted_index",
-    "build_spherical_kd",
     "calc_fchange",
     "calc_neighborhood_size",
     "calc_paralog_norms",
