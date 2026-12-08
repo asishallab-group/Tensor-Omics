@@ -169,7 +169,7 @@
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-vectors~22"></span>
+              <span class="anchor" id="variable-vectors~29"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -184,7 +184,7 @@
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_dimensions~64"></span>
+              <span class="anchor" id="variable-n_dimensions~71"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -199,7 +199,7 @@
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_vectors~29"></span>
+              <span class="anchor" id="variable-n_vectors~41"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -215,7 +215,7 @@ The minimum valid value is <code>2_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-density_labels~17"></span>
+              <span class="anchor" id="variable-density_labels~26"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -231,7 +231,7 @@ The minimum valid value is <code>1.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-dimension_order~54"></span>
+              <span class="anchor" id="variable-dimension_order~59"></span>
               integer(kind=int32),
             </td>
 <td>intent(in),</td>
@@ -248,7 +248,7 @@ The maximum valid value is <code>n_dimensions</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-kd_indices~57"></span>
+              <span class="anchor" id="variable-kd_indices~62"></span>
               integer(kind=int32),
             </td>
 <td>intent(in),</td>
@@ -265,7 +265,7 @@ The maximum valid value is <code>n_vectors</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-k_seeding~8"></span>
+              <span class="anchor" id="variable-k_seeding~10"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -282,7 +282,7 @@ The maximum valid value is <code>n_vectors - 1_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_perm~26"></span>
+              <span class="anchor" id="variable-tmp_perm~31"></span>
               integer(kind=int32),
             </td>
 <td>intent(out),</td>
@@ -297,7 +297,7 @@ The maximum valid value is <code>n_vectors - 1_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_distances~12"></span>
+              <span class="anchor" id="variable-tmp_distances~16"></span>
               real(kind=real64),
             </td>
 <td>intent(out),</td>
@@ -312,7 +312,7 @@ The maximum valid value is <code>n_vectors - 1_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_stack~17"></span>
+              <span class="anchor" id="variable-tmp_stack~22"></span>
               integer(kind=int32),
             </td>
 <td>intent(inout),</td>
@@ -327,7 +327,7 @@ The maximum valid value is <code>n_vectors - 1_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_visited_mask~6"></span>
+              <span class="anchor" id="variable-tmp_visited_mask~8"></span>
               logical(kind=c_bool),
             </td>
 <td>intent(out),</td>
@@ -342,7 +342,7 @@ The maximum valid value is <code>n_vectors - 1_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_newly_covered_mask~3"></span>
+              <span class="anchor" id="variable-tmp_newly_covered_mask~4"></span>
               logical(kind=c_bool),
             </td>
 <td>intent(out),</td>
@@ -357,7 +357,7 @@ The maximum valid value is <code>n_vectors - 1_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-sorted_perm~8"></span>
+              <span class="anchor" id="variable-sorted_perm~10"></span>
               integer(kind=int32),
             </td>
 <td>intent(out),</td>
@@ -372,7 +372,7 @@ The maximum valid value is <code>n_vectors - 1_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_seeds~14"></span>
+              <span class="anchor" id="variable-n_seeds~18"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -387,7 +387,7 @@ The maximum valid value is <code>n_vectors - 1_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-seed_mask~8"></span>
+              <span class="anchor" id="variable-seed_mask~10"></span>
               logical(kind=c_bool),
             </td>
 <td>intent(out),</td>
@@ -402,7 +402,7 @@ The maximum valid value is <code>n_vectors - 1_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-seed_radii~6"></span>
+              <span class="anchor" id="variable-seed_radii~8"></span>
               real(kind=real64),
             </td>
 <td>intent(out),</td>
@@ -417,7 +417,7 @@ The maximum valid value is <code>n_vectors - 1_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-coverage_quant~4"></span>
+              <span class="anchor" id="variable-coverage_quant~5"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -435,7 +435,7 @@ The default value is <code>0.5_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~428"></span>
+              <span class="anchor" id="variable-ierr~416"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -482,7 +482,7 @@ The default value is <code>0.5_real64</code>.</p>
             <p class="text-end">
               Documentation generated by
               <a href="https://github.com/Fortran-FOSS-Programmers/ford">FORD</a>
- on 2026-12-08 16:07 +0000             </p>
+ on 2026-12-08 16:15 +0000             </p>
           </div>
         </div>
         <br>

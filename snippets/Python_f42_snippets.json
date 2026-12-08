@@ -362,7 +362,7 @@
   },
   "f42_serde_arrays_utils (import)": {
     "prefix": "f42:serde_arrays_utils.setup",
-    "description": "Import a function from Module for array utilities.",
+    "description": "Import a function from The file format every typed serde array procedure writes and reads, and what they share:",
     "body": [
       "from tensor_omics.f42_serde_arrays_utils import (",
       "    ${1|get_array_metadata|},",

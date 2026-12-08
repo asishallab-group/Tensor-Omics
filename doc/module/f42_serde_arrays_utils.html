@@ -89,7 +89,7 @@
 
             <li class="list-inline-item" id="statements"><i class="fa fa-list-ol"></i>
               <a data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-html="true"
-                 title=" 0.6% of total for modules and submodules.">156 statements</a>
+                 title=" 0.9% of total for modules and submodules.">246 statements</a>
             </li>
 
             <li class="list-inline-item" id="source-file">
@@ -131,6 +131,7 @@
       <div id="vars-0" class="collapse">
         <div class="list-group list-group-flush">
             <a class="list-group-item" href="../module/f42_serde_arrays_utils.html#variable-array_file_magic">ARRAY_FILE_MAGIC</a>
+            <a class="list-group-item" href="../module/f42_serde_arrays_utils.html#variable-max_array_rank">MAX_ARRAY_RANK</a>
         </div>
       </div>
     </div>
@@ -152,7 +153,9 @@
       </a>
       <div id="subs-0" class="collapse">
         <div class="list-group list-group-flush">
+            <a class="list-group-item" href="../module/f42_serde_arrays_utils.html#proc-validate_array_shape">validate_array_shape</a>
             <a class="list-group-item" href="../module/f42_serde_arrays_utils.html#proc-write_file_header">write_file_header</a>
+            <a class="list-group-item" href="../module/f42_serde_arrays_utils.html#proc-close_array_file">close_array_file</a>
             <a class="list-group-item" href="../module/f42_serde_arrays_utils.html#proc-check_file_header">check_file_header</a>
             <a class="list-group-item" href="../module/f42_serde_arrays_utils.html#proc-read_file_header_helper">read_file_header_helper</a>
             <a class="list-group-item" href="../module/f42_serde_arrays_utils.html#proc-get_array_metadata">get_array_metadata</a>
@@ -174,22 +177,38 @@
     </div>
 
     <div class="col-md-9" id='text'>
-      <p>Module for array utilities.</p>
-<p>Defines the shared on-disk binary layout used by all typed array
-serialize/deserialize modules (int/real/complex/logical/char) and the
-header read/write/validate helpers that implement it. The file header is
-a fixed sequence of unformatted stream records, written and read in this
-order: magic number (<a href="../module/f42_serde_arrays_utils.html#variable-array_file_magic">ARRAY_FILE_MAGIC</a>),
-type code, number of dimensions <code>ndim</code>, then <code>ndim</code> dimension sizes. The
-raw array payload follows immediately after the header, written as one
-contiguous block by the type-specific serializers.</p>
-<p>The header does NOT record the width of an element, so the payload is only
-readable by a build that agrees with the writer on the storage size of the
-type code. Logical arrays changed width once: they are now written as
-<code>logical(c_bool)</code>, one byte per element, where earlier builds wrote the
-default logical kind at four. A logical <code>.bin</code> file written before that
-change therefore decodes to garbage here rather than failing, and one
-written here does the same there. No other type code has moved.</p>
+      <p>The file format every typed serde array procedure writes and reads, and what they share:
+the header's writer and readers, and <code>get_array_metadata</code>.</p>
+<p>A file is an unformatted stream, with no record markers: a header of int32 words, then the
+elements. The header holds, in this order, the magic number
+<a href="../module/f42_serde_arrays_utils.html#variable-array_file_magic">ARRAY_FILE_MAGIC</a> (1178677808, hex 46413230); the
+type code (-1 integer, -2 real, -3 logical, -4 complex, and for strings of length L the length
+L, 0 or more); the number of dimensions, 0 to
+<a href="../module/f42_serde_arrays_utils.html#variable-max_array_rank">MAX_ARRAY_RANK</a> (15, Fortran's maximum rank; 0 is
+a scalar, one element); and one extent per dimension, none negative. The elements follow in
+column-major order (the first index varies fastest), with nothing between them and nothing
+after the last. An integer is an int32 (4 bytes), a real a real64 (8), a logical one byte (01
+for true, 00 for false), a complex two real64 (16: the real part, then the imaginary part),
+and a string its L bytes.</p>
+<p>The header records no element width: the type code implies it. Words and elements are in the
+byte order of the machine that wrote them, so a file moves only between machines of the same
+byte order; on another, its magic number reads differently and the file is refused.</p>
+<p>Values are stored bit for bit, NaN with its payload, the infinities and -0.0 included: a file
+stores data, and the analyses that take the data refuse NaN and Inf themselves.</p>
+<p>A writer refuses extents that do not describe exactly its elements, and more than 15
+dimensions, before it creates the file; a write that fails leaves no partial file (where the
+compiler reports the failure: gfortran does not for a file small enough to stay in its buffer).</p>
+<p>A reader refuses a file its header cannot describe, before anything is sized by the header:
+a wrong magic number, an unknown type code, more than 15 dimensions, a negative extent, more
+elements than an int32 counts, and bytes after the last element are ERR_INVALID_FORMAT; a file
+that ends early is ERR_READ_MAGIC, ERR_READ_TYPE, ERR_READ_NDIMS, ERR_READ_DIMS or
+ERR_READ_DATA, by the part it lacks. A deserializer also refuses a file of another type
+(ERR_TYPE_MISMATCH; strings of another length are another type) or of other extents
+(ERR_DIM_MISMATCH). Any nonzero byte reads as a true logical, whoever wrote it. Logical files
+of builds before the one-byte <code>logical(c_bool)</code> held four bytes per flag; their size does not
+match their header, so they are refused rather than decoded to garbage.</p>
+<p>A reader needs a regular file: it compares the file's size with its header, and a pipe (FIFO)
+reports no usable size, so it is refused.</p>
 <br>          <div class="card mb-4">
       <h3 class="card-header card-title bg-light">Uses</h3>
       <div class="card-body">
@@ -197,10 +216,11 @@ written here does the same there. No other type code has moved.</p>
             <li class="list-group-item">
               <ul class="list-inline">
                   <li class="list-inline-item"><a href='http://fortranwiki.org/fortran/show/iso_fortran_env'>iso_fortran_env</a></li>
-                  <li class="list-inline-item"><a href='f42_serde_utils.html'>f42_serde_utils</a></li>
-                  <li class="list-inline-item"><a href='f42_array_checks_impl.html'>f42_array_checks_impl</a></li>
                   <li class="list-inline-item"><a href='f42_safeguard.html'>f42_safeguard</a></li>
+                  <li class="list-inline-item"><a href='f42_serde_utils.html'>f42_serde_utils</a></li>
+                  <li class="list-inline-item"><a href='http://fortranwiki.org/fortran/show/iso_c_binding'>iso_c_binding</a></li>
                   <li class="list-inline-item"><a href='tox_errors.html'>tox_errors</a></li>
+                  <li class="list-inline-item"><a href='f42_array_checks_impl.html'>f42_array_checks_impl</a></li>
               </ul>
             </li>
         </ul>
@@ -237,7 +257,24 @@ parameter
 <td> =</td>
                 <td>int(z&#39;46413230&#39;, int32)</td>
             <td>
-                <p>Magic number for array files</p>
+                <p>The first word of every array file, 1178677808</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-max_array_rank"></span>
+              integer(kind=int32),
+            </td>
+              <td>public,</td>
+            <td>
+parameter               
+            </td>
+            <td>::</td>
+            <td><strong>MAX_ARRAY_RANK</strong></td>
+<td> =</td>
+                <td>15</td>
+            <td>
+                <p>The most dimensions a file holds: Fortran's maximum rank</p>
             </td>
         </tr>
     </tbody>
@@ -254,15 +291,20 @@ parameter
         <section>
           <h2>Subroutines</h2>
               <div class="card">
-    <div class="card-header codesum"><span class="anchor" id="proc-write_file_header"></span> <h3>public  subroutine <a href='../proc/write_file_header.html'>write_file_header</a>(filename, unit, type_code, ndim, dims, ierr)  
+    <div class="card-header codesum"><span class="anchor" id="proc-validate_array_shape"></span> <h3>public pure subroutine <a href='../proc/validate_array_shape.html'>validate_array_shape</a>(n_elements, arr_shape, shape_position, ierr, max_rank)  
 </h3></div>
     <div class="card-body">
               <dl class="dl-horizontal">
-        <dt>Author</dt><dd><a href="https://github.com/schroederaaron" target="_blank" >Aaron Schröder</a></dd>
+        <dt>Author</dt><dd><a href="https://github.com/qwerdenkerXD" target="_blank" >Franz-Eric Sill</a></dd>
         <dt>License</dt><dd><a rel="license" href="https://opensource.org/licenses/MIT">MIT</a></dd>
     </dl>
 
-  <p>Opens unit and writes fileheader with all metadata to the given filename</p>
+  <p>Refuses extents that do not describe exactly <code>n_elements</code> elements: a negative extent with
+ERR_INVALID_INPUT, and extents whose product is not <code>n_elements</code> with ERR_SIZE_MISMATCH,
+both naming <code>shape_position</code>, the caller's position of the extents. The product is counted
+in int64, so extents whose int32 product would wrap around to <code>n_elements</code> are refused too.
+With <code>max_rank</code>, more extents than that are refused with ERR_INVALID_INPUT as well. Keeps an
+error <code>ierr</code> already holds.</p>
 
   <h4>Arguments</h4>
       <table class="table table-striped varlist">
@@ -277,7 +319,114 @@ parameter
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-filename~65"></span>
+              <span class="anchor" id="variable-n_elements~18"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>n_elements</strong></td>
+            <td>
+<p>Number of elements the extents must describe</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-arr_shape~17"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(:)
+            </td>
+            <td>::</td>
+            <td><strong>arr_shape</strong></td>
+            <td>
+<p>Extents, one per dimension</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-shape_position"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>shape_position</strong></td>
+            <td>
+<p>Position of <code>arr_shape</code> in the caller's arguments</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-ierr~387"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(inout)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>ierr</strong></td>
+            <td>
+<p>Error code</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-max_rank"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(in),</td>
+              <td>optional</td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>max_rank</strong></td>
+            <td>
+<p>The most extents allowed</p>
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+
+    </div>
+  </div>
+
+              <div class="card">
+    <div class="card-header codesum"><span class="anchor" id="proc-write_file_header"></span> <h3>public  subroutine <a href='../proc/write_file_header.html'>write_file_header</a>(filename, unit, type_code, dims, ierr)  
+</h3></div>
+    <div class="card-body">
+              <dl class="dl-horizontal">
+        <dt>Author</dt><dd><a href="https://github.com/schroederaaron" target="_blank" >Aaron Schröder</a></dd>
+        <dt>License</dt><dd><a rel="license" href="https://opensource.org/licenses/MIT">MIT</a></dd>
+    </dl>
+
+  <p>Opens <code>filename</code>, replacing what was there, and writes the header of an array file. On
+success the unit is left open after the header, for the caller to write the elements and
+finish the file with <a href="../proc/close_array_file.html">close_array_file</a>; on
+failure <code>unit</code> is -1 and no file is left.</p>
+
+  <h4>Arguments</h4>
+      <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-filename~87"></span>
               character(len=*),
             </td>
 <td>intent(in)</td>
@@ -292,7 +441,7 @@ parameter
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-unit~14"></span>
+              <span class="anchor" id="variable-unit~23"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -307,7 +456,7 @@ parameter
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-type_code~4"></span>
+              <span class="anchor" id="variable-type_code~3"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -317,22 +466,7 @@ parameter
             <td>::</td>
             <td><strong>type_code</strong></td>
             <td>
-<p>type code of the array</p><a href="../proc/write_file_header.html#variable-type_code~4" class="pull-right"><emph>Read more&hellip;</emph></a>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-ndim"></span>
-              integer(kind=int32),
-            </td>
-<td>intent(in)</td>
-              <td></td>            <td>
-              
-            </td>
-            <td>::</td>
-            <td><strong>ndim</strong></td>
-            <td>
-<p>number of dimensions</p>
+<p>type code of the array</p><a href="../proc/write_file_header.html#variable-type_code~3" class="pull-right"><emph>Read more&hellip;</emph></a>
             </td>
         </tr>
         <tr>
@@ -340,19 +474,19 @@ parameter
               <span class="anchor" id="variable-dims~3"></span>
               integer(kind=int32),
             </td>
-<td>intent(in)</td>
+<td>intent(in),</td>
               <td></td>            <td>
-              
+              dimension(:)
             </td>
             <td>::</td>
-            <td><strong>dims</strong>(ndim)</td>
+            <td><strong>dims</strong></td>
             <td>
-<p>dimensions of the array</p>
+<p>Extents of the array, one per dimension</p>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~377"></span>
+              <span class="anchor" id="variable-ierr~388"></span>
               integer(kind=int32),
             </td>
 <td>intent(inout)</td>
@@ -363,6 +497,100 @@ parameter
             <td><strong>ierr</strong></td>
             <td>
 <p>error code</p>
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+
+    </div>
+  </div>
+
+              <div class="card">
+    <div class="card-header codesum"><span class="anchor" id="proc-close_array_file"></span> <h3>public  subroutine <a href='../proc/close_array_file.html'>close_array_file</a>(filename, unit, write_status, ierr)  
+</h3></div>
+    <div class="card-body">
+              <dl class="dl-horizontal">
+        <dt>Author</dt><dd><a href="https://github.com/qwerdenkerXD" target="_blank" >Franz-Eric Sill</a></dd>
+        <dt>License</dt><dd><a rel="license" href="https://opensource.org/licenses/MIT">MIT</a></dd>
+    </dl>
+
+  <p>Finishes an array file that <a href="../proc/write_file_header.html">write_file_header</a>
+began: <code>write_status</code> is the <code>iostat</code> of writing its elements. Flushes and closes the unit.
+If the elements' write, the flush or the close failed, the file is deleted and <code>ierr</code> is
+ERR_WRITE_DATA, so no partial file is left. A compiler reports a failed write only once it
+tries to write: gfortran 16 even reports none for elements that fit its buffer, at the
+flush or the close.</p>
+
+  <h4>Arguments</h4>
+      <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-filename~88"></span>
+              character(len=*),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>filename</strong></td>
+            <td>
+<p>The file <code>unit</code> writes</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-unit~24"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>unit</strong></td>
+            <td>
+<p>Its unit, which this closes</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-write_status"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>write_status</strong></td>
+            <td>
+<p>The <code>iostat</code> of writing the elements</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-ierr~389"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(inout)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>ierr</strong></td>
+            <td>
+<p>Error code</p>
             </td>
         </tr>
     </tbody>
@@ -400,7 +628,7 @@ responsibility to close it.</p>
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-filename~66"></span>
+              <span class="anchor" id="variable-filename~89"></span>
               character(len=*),
             </td>
 <td>intent(in)</td>
@@ -445,7 +673,7 @@ responsibility to close it.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-unit~15"></span>
+              <span class="anchor" id="variable-unit~25"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -460,7 +688,7 @@ responsibility to close it.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~378"></span>
+              <span class="anchor" id="variable-ierr~390"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -504,7 +732,7 @@ responsibility to close it.</p>
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-filename~67"></span>
+              <span class="anchor" id="variable-filename~90"></span>
               character(len=*),
             </td>
 <td>intent(in)</td>
@@ -519,7 +747,7 @@ responsibility to close it.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-unit~16"></span>
+              <span class="anchor" id="variable-unit~26"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -534,7 +762,7 @@ responsibility to close it.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-type_code~6"></span>
+              <span class="anchor" id="variable-type_code~5"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -544,12 +772,12 @@ responsibility to close it.</p>
             <td>::</td>
             <td><strong>type_code</strong></td>
             <td>
-<p>type code of the array</p><a href="../proc/read_file_header_helper.html#variable-type_code~6" class="pull-right"><emph>Read more&hellip;</emph></a>
+<p>type code of the array</p><a href="../proc/read_file_header_helper.html#variable-type_code~5" class="pull-right"><emph>Read more&hellip;</emph></a>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ndims~4"></span>
+              <span class="anchor" id="variable-ndims~3"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -579,7 +807,7 @@ responsibility to close it.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~379"></span>
+              <span class="anchor" id="variable-ierr~391"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -624,7 +852,7 @@ responsibility to close it.</p>
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-filename~68"></span>
+              <span class="anchor" id="variable-filename~91"></span>
               character(len=*),
             </td>
 <td>intent(in)</td>
@@ -639,7 +867,7 @@ responsibility to close it.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-dims_out~2"></span>
+              <span class="anchor" id="variable-dims_out"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -655,7 +883,7 @@ The first <code>ndims</code> elements will hold the results.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-dims_out_capacity~2"></span>
+              <span class="anchor" id="variable-dims_out_capacity"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -665,12 +893,12 @@ The first <code>ndims</code> elements will hold the results.</p>
             <td>::</td>
             <td><strong>dims_out_capacity</strong></td>
             <td>
-<p>Capacity of the dims_out array</p>
+<p>Capacity of <code>dims_out</code>: at least the file's number of dimensions (15 holds any file)</p>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ndims~5"></span>
+              <span class="anchor" id="variable-ndims~4"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -700,7 +928,7 @@ The first <code>ndims</code> elements will hold the results.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~380"></span>
+              <span class="anchor" id="variable-ierr~392"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -743,7 +971,7 @@ The first <code>ndims</code> elements will hold the results.</p>
             <p class="text-end">
               Documentation generated by
               <a href="https://github.com/Fortran-FOSS-Programmers/ford">FORD</a>
- on 2026-12-08 16:07 +0000             </p>
+ on 2026-12-08 16:15 +0000             </p>
           </div>
         </div>
         <br>

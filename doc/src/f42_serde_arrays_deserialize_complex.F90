@@ -3,7 +3,7 @@
 !> Module for deserializing complex arrays from files
 module f42_serde_arrays_deserialize_complex
     use, intrinsic :: iso_fortran_env, only: int32, real64
-    use f42_serde_arrays_utils, only: check_file_header, COMPLEX_TYPE_CODE
+    use f42_serde_arrays_utils, only: check_file_header, COMPLEX_TYPE_CODE, validate_array_shape
     use tox_errors, only: set_ok, is_err, validate_in_range_int, ERR_READ_DATA, set_err
     M_IMPLICIT_NONE
 
@@ -22,33 +22,34 @@ contains
         complex(real64), dimension(n_elements), intent(out) :: arr
             !! Pre-allocated array to read the data into
         integer(int32), dimension(:), intent(in) :: arr_shape
-            !! Extents of `arr`, one per dimension
+            !! Extents of `arr`, one per dimension; their product is the number of elements
             !! DM_OUTPUT_FROM(dims_out, get_array_metadata, f42_serde_arrays_utils, AUTO)
             !!
             !! | Producer input    | Supplied by |
             !! |-------------------|-------------|
-            !! | dims_out_capacity | 5_int32     |
+            !! | dims_out_capacity | 15_int32    |
         character(len=*), intent(in) :: filename
             !! Name of the file
         integer(int32), intent(out) :: ierr
             !! Error code
 
-        integer(int32) :: unit
+        integer(int32) :: unit, io_status
 
         call set_ok(ierr)
 
-        call validate_in_range_int(n_elements, ierr, min=0_int32, arg_pos=1_int32)
-
+        call validate_in_range_int(n_elements, ierr, min=0_int32, arg_pos=2_int32)
+        call validate_array_shape(n_elements, arr_shape, 3_int32, ierr)
         if (is_err(ierr)) return
 
         call check_file_header(filename, COMPLEX_TYPE_CODE, arr_shape, unit, ierr)
         if (is_err(ierr)) return
 
         ! Read the entire array as a contiguous block
-        read (unit, iostat=ierr) arr
-        if (is_err(ierr)) call set_err(ierr, ERR_READ_DATA)
+        read (unit, iostat=io_status) arr
+        if (io_status /= 0) call set_err(ierr, ERR_READ_DATA)
 
-        close (unit)
+        ! the elements are read, or the error is set: a failing close has nothing to add
+        close (unit, iostat=io_status)
     end subroutine deserialize_complex_helper
 
     !> AUTHOR_AARON_SCHROEDER

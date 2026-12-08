@@ -15,7 +15,7 @@ module tox_data_archive
     use tox_data_read_write
     use tox_errors, only: set_ok, set_err_once, is_err, is_ok, ERR_FILE_OPEN, ERR_ALLOC_FAIL, ERR_FILE_ADD, set_err
     use tox_errors, only: ERR_FILE_CLOSE, ERR_FILE_EXTRACT, ERR_INVALID_INPUT
-    use tox_errors, only: ERR_POINTER_NULL, ERR_WRITE_DATA, ERR_READ_DATA
+    use tox_errors, only: ERR_POINTER_NULL, ERR_WRITE_DATA, ERR_READ_DATA, clear_err_arg_pos
     use iso_fortran_env, only: real64, int32, iostat_end
     use f42_config, only: DEBUG
     M_IMPLICIT_NONE
@@ -1038,7 +1038,9 @@ contains
         gene_ids_requested = present(gene_ids) .and. len_trim(extracted_gene_ids_file) > 0
         if (gene_ids_requested) then
             ! Get array metadata to determine size and character length
+            ! the argument a refusal names is get_array_metadata's own, not one of ours
             call get_array_metadata(extracted_gene_ids_file, dims, max_dims, ndims, type_code, ierr)
+            call clear_err_arg_pos(ierr)
             if (is_ok(ierr) .and. ndims == 1 .and. type_code >= 0 .and. type_code <= MAX_REASONABLE_CHARLEN &
                 .and. dims(1) >= 0 .and. dims(1) <= MAX_REASONABLE_DIM) then
                 ! Allocate array based on metadata with proper character length
@@ -1055,6 +1057,7 @@ contains
         if (expression_requested) then
             ! Get array metadata to determine size
             call get_array_metadata(extracted_expression_file, dims, max_dims, ndims, type_code, ierr)
+            call clear_err_arg_pos(ierr)
             if (is_ok(ierr) .and. ndims == 2 .and. type_code == REAL_TYPE_CODE &
                 .and. dims(1) >= 0 .and. dims(1) <= MAX_REASONABLE_DIM &
                 .and. dims(2) >= 0 .and. dims(2) <= MAX_REASONABLE_DIM) then
@@ -1072,6 +1075,7 @@ contains
         if (gene_to_family_requested) then
             ! Get array metadata to determine size
             call get_array_metadata(extracted_gene_to_family_file, dims, max_dims, ndims, type_code, ierr)
+            call clear_err_arg_pos(ierr)
             if (is_ok(ierr) .and. ndims == 1 .and. type_code == INTEGER_TYPE_CODE &
                 .and. dims(1) >= 0 .and. dims(1) <= MAX_REASONABLE_DIM) then
                 ! Allocate array based on metadata
@@ -1088,6 +1092,7 @@ contains
         if (family_ids_requested) then
             ! Get array metadata to determine size and character length
             call get_array_metadata(extracted_family_ids_file, dims, max_dims, ndims, type_code, ierr)
+            call clear_err_arg_pos(ierr)
             if (is_ok(ierr) .and. ndims == 1 .and. type_code >= 0 .and. type_code <= MAX_REASONABLE_CHARLEN &
                 .and. dims(1) >= 0 .and. dims(1) <= MAX_REASONABLE_DIM) then
                 ! Allocate array based on metadata with proper character length
@@ -1103,6 +1108,7 @@ contains
         if (family_centroids_requested) then
             ! Get array metadata to determine size
             call get_array_metadata(extracted_family_centroids_file, dims, max_dims, ndims, type_code, ierr)
+            call clear_err_arg_pos(ierr)
             if (is_ok(ierr) .and. ndims == 2 .and. type_code == REAL_TYPE_CODE &
                 .and. dims(1) >= 0 .and. dims(1) <= MAX_REASONABLE_DIM &
                 .and. dims(2) >= 0 .and. dims(2) <= MAX_REASONABLE_DIM) then
@@ -1120,6 +1126,7 @@ contains
         if (shift_vectors_requested) then
             ! Get array metadata to determine size
             call get_array_metadata(extracted_shift_vectors_file, dims, max_dims, ndims, type_code, ierr)
+            call clear_err_arg_pos(ierr)
             if (is_ok(ierr) .and. ndims == 2 .and. type_code == REAL_TYPE_CODE &
                 .and. dims(1) >= 0 .and. dims(1) <= MAX_REASONABLE_DIM &
                 .and. dims(2) >= 0 .and. dims(2) <= MAX_REASONABLE_DIM) then
@@ -1306,6 +1313,8 @@ contains
             if (len_trim(filename) == 0) return
 
             call get_array_metadata(filename, dims, 5, ndims, type_code, ierr)
+            ! the argument a refusal names is get_array_metadata's own, not one of ours
+            call clear_err_arg_pos(ierr)
             if (is_err(ierr)) return
 
             if (ndims >= 1) count1 = dims(1)
