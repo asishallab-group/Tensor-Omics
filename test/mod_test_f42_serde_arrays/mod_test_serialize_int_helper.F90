@@ -5,7 +5,7 @@ module mod_test_serialize_int_helper
     use, intrinsic :: iso_fortran_env, only: int32
     use test_suite, only: test_case
     use scratch_directory
-    use file_contents, only: assert_no_file
+    use file_contents, only: assert_file_equals, assert_no_file
     use tox_errors, only: ERR_OK, ERR_FILE_OPEN, ERR_INVALID_INPUT, ERR_SIZE_MISMATCH
     use f42_serde_arrays_serialize_int
     use mod_test_f42_serde_arrays_fixtures
@@ -44,24 +44,24 @@ contains
 
         call serialize_int_1d(INT_RANK_1, filename, ierr)
         call assert_err(ierr, ERR_OK, "test_serialize_int_ranks_1_to_5: rank 1")
-        call assert_file_bytes(filename, int_ranks_image(1), "test_serialize_int_ranks_1_to_5: rank 1")
+        call assert_file_equals(filename, int_ranks_image(1), "test_serialize_int_ranks_1_to_5: rank 1")
         call serialize_int_2d(INT_RANK_2, filename, ierr)
         call assert_err(ierr, ERR_OK, "test_serialize_int_ranks_1_to_5: rank 2")
-        call assert_file_bytes(filename, int_ranks_image(2), "test_serialize_int_ranks_1_to_5: rank 2")
+        call assert_file_equals(filename, int_ranks_image(2), "test_serialize_int_ranks_1_to_5: rank 2")
         call serialize_int_3d(INT_RANK_3, filename, ierr)
         call assert_err(ierr, ERR_OK, "test_serialize_int_ranks_1_to_5: rank 3")
-        call assert_file_bytes(filename, int_ranks_image(3), "test_serialize_int_ranks_1_to_5: rank 3")
+        call assert_file_equals(filename, int_ranks_image(3), "test_serialize_int_ranks_1_to_5: rank 3")
         call serialize_int_4d(INT_RANK_4, filename, ierr)
         call assert_err(ierr, ERR_OK, "test_serialize_int_ranks_1_to_5: rank 4")
-        call assert_file_bytes(filename, int_ranks_image(4), "test_serialize_int_ranks_1_to_5: rank 4")
+        call assert_file_equals(filename, int_ranks_image(4), "test_serialize_int_ranks_1_to_5: rank 4")
         call serialize_int_5d(INT_RANK_5, filename, ierr)
         call assert_err(ierr, ERR_OK, "test_serialize_int_ranks_1_to_5: rank 5")
-        call assert_file_bytes(filename, int_ranks_image(5), "test_serialize_int_ranks_1_to_5: rank 5")
+        call assert_file_equals(filename, int_ranks_image(5), "test_serialize_int_ranks_1_to_5: rank 5")
 
         call serialize_int_2d(ONE_BY_ONE, filename, ierr)
         call assert_err(ierr, ERR_OK, "test_serialize_int_ranks_1_to_5: 1x1")
-        call assert_file_bytes(filename, header_bytes(INTEGER_CODE, SHAPE_ONE_BY_ONE)//int32_bytes(7), &
-                               "test_serialize_int_ranks_1_to_5: 1x1")
+        call assert_file_equals(filename, header_bytes(INTEGER_CODE, SHAPE_ONE_BY_ONE)//int32_bytes(7), &
+                                "test_serialize_int_ranks_1_to_5: 1x1")
         call remove_scratch_directory(scratch)
     end subroutine test_serialize_int_ranks_1_to_5
 
@@ -76,8 +76,8 @@ contains
         filename = scratch_file(scratch, "rank_0.bin")
         call serialize_int_helper(SCALAR, 1, no_extents, filename, ierr)
         call assert_err(ierr, ERR_OK, "test_serialize_int_helper_rank_0")
-        call assert_file_bytes(filename, header_bytes(INTEGER_CODE, no_extents)//int32_bytes(42), &
-                               "test_serialize_int_helper_rank_0")
+        call assert_file_equals(filename, header_bytes(INTEGER_CODE, no_extents)//int32_bytes(42), &
+                                "test_serialize_int_helper_rank_0")
         call remove_scratch_directory(scratch)
     end subroutine test_serialize_int_helper_rank_0
 
@@ -92,9 +92,9 @@ contains
         filename = scratch_file(scratch, "rank_15.bin")
         call serialize_int_helper(VALUES, 6, SHAPE_RANK_15, filename, ierr)
         call assert_err(ierr, ERR_OK, "test_serialize_int_helper_rank_15")
-        call assert_file_bytes(filename, header_bytes(INTEGER_CODE, SHAPE_RANK_15)//int32_bytes(1)//int32_bytes(2) &
-                               //int32_bytes(3)//int32_bytes(4)//int32_bytes(5)//int32_bytes(6), &
-                               "test_serialize_int_helper_rank_15")
+        call assert_file_equals(filename, header_bytes(INTEGER_CODE, SHAPE_RANK_15)//int32_bytes(1)//int32_bytes(2) &
+                                //int32_bytes(3)//int32_bytes(4)//int32_bytes(5)//int32_bytes(6), &
+                                "test_serialize_int_helper_rank_15")
         call remove_scratch_directory(scratch)
     end subroutine test_serialize_int_helper_rank_15
 
@@ -109,10 +109,10 @@ contains
         filename = scratch_file(scratch, "empty.bin")
         call serialize_int_1d(empty_1d, filename, ierr)
         call assert_err(ierr, ERR_OK, "test_serialize_int_empty: length 0")
-        call assert_file_bytes(filename, header_bytes(INTEGER_CODE, SHAPE_EMPTY_1D), "test_serialize_int_empty: length 0")
+        call assert_file_equals(filename, header_bytes(INTEGER_CODE, SHAPE_EMPTY_1D), "test_serialize_int_empty: length 0")
         call serialize_int_2d(empty_2d, filename, ierr)
         call assert_err(ierr, ERR_OK, "test_serialize_int_empty: 0x3")
-        call assert_file_bytes(filename, header_bytes(INTEGER_CODE, SHAPE_EMPTY_2D), "test_serialize_int_empty: 0x3")
+        call assert_file_equals(filename, header_bytes(INTEGER_CODE, SHAPE_EMPTY_2D), "test_serialize_int_empty: 0x3")
         call remove_scratch_directory(scratch)
     end subroutine test_serialize_int_empty
 
@@ -129,9 +129,9 @@ contains
         call serialize_int_1d(EXTREMES, filename, ierr)
         call assert_err(ierr, ERR_OK, "test_serialize_int_extremes")
         ! -2^31 is 80000000 and 2^31 - 1 is 7FFFFFFF; native byte order like every word
-        call assert_file_bytes(filename, header_bytes(INTEGER_CODE, SHAPE_EXTREMES) &
-                               //int32_bytes(MOST_NEGATIVE_INT32)//int32_bytes(huge(1_int32)), &
-                               "test_serialize_int_extremes")
+        call assert_file_equals(filename, header_bytes(INTEGER_CODE, SHAPE_EXTREMES) &
+                                //int32_bytes(MOST_NEGATIVE_INT32)//int32_bytes(huge(1_int32)), &
+                                "test_serialize_int_extremes")
         call remove_scratch_directory(scratch)
     end subroutine test_serialize_int_extremes
 
@@ -199,7 +199,7 @@ contains
         call assert_no_file(filename, "test_serialize_int_shape_must_hold_n: 65536^4 for none")
         call serialize_int_helper(VALUES, 0, TWO_BY_ZERO, filename, ierr)
         call assert_err(ierr, ERR_OK, "test_serialize_int_shape_must_hold_n: 2x0 for none")
-        call assert_file_bytes(filename, header_bytes(INTEGER_CODE, TWO_BY_ZERO), "test_serialize_int_shape_must_hold_n: 2x0 for none")
+        call assert_file_equals(filename, header_bytes(INTEGER_CODE, TWO_BY_ZERO), "test_serialize_int_shape_must_hold_n: 2x0 for none")
         call remove_scratch_directory(scratch)
     end subroutine test_serialize_int_shape_must_hold_n
 

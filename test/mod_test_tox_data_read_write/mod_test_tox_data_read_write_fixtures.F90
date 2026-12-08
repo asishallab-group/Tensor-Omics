@@ -26,6 +26,7 @@ module mod_test_tox_data_read_write_fixtures
     use, intrinsic :: ieee_arithmetic, only: ieee_value, ieee_quiet_nan, ieee_positive_inf, ieee_negative_inf
     use tox_errors
     use scratch_directory
+    use file_contents, only: read_whole_file, assert_file_equals
     implicit none
     private
     public :: save_strings_interface, load_strings_interface, save_integers_interface, load_integers_interface
@@ -152,40 +153,16 @@ contains
         close (unit)
     end subroutine write_reals_file
 
-    !> All bytes of `file_path`; none for a file that cannot be read.
-    subroutine read_file_bytes(file_path, bytes)
-        character(*), intent(in) :: file_path
-        integer(int8), allocatable, intent(out) :: bytes(:)
-        integer(int32) :: unit, status, file_size
-
-        open (newunit=unit, file=file_path, access='stream', form='unformatted', status='old', action='read', &
-              iostat=status)
-        if (status /= 0) then
-            allocate (bytes(0))
-            return
-        end if
-        inquire (unit=unit, size=file_size)
-        allocate (bytes(file_size))
-        if (file_size > 0) read (unit, iostat=status) bytes
-        close (unit)
-    end subroutine read_file_bytes
-
-    !> Fails unless `actual_path` holds exactly the bytes of `expected_path`.
+    !> Fails unless `actual_path` holds exactly the bytes of `expected_path`, which must exist.
     subroutine check_same_file(actual_path, expected_path, msg)
         character(*), intent(in) :: actual_path, expected_path, msg
-        integer(int8), allocatable :: actual(:), expected(:)
-        integer(int32) :: i_byte
+        character(len=:), allocatable :: expected
+        logical :: found
 
-        call read_file_bytes(actual_path, actual)
-        call read_file_bytes(expected_path, expected)
-        call assert_equal_int(size(actual, kind=int32), size(expected, kind=int32), msg//": file size in bytes")
-        if (size(actual) /= size(expected)) return
-        do i_byte = 1, size(expected, kind=int32)
-            if (actual(i_byte) /= expected(i_byte)) then
-                call assert_equal_int(int(actual(i_byte), int32), int(expected(i_byte), int32), msg//": byte "//i_byte)
-                return
-            end if
-        end do
+        call read_whole_file(expected_path, expected, found)
+        call assert_true(found, msg//": the expected file '"//expected_path//"' does not exist")
+        if (.not. found) return
+        call assert_file_equals(actual_path, expected, msg)
     end subroutine check_same_file
 
     !> Writes the `i_bad`-th broken file of BAD_FILE_NAMES to `broken_path`, made from the valid
@@ -197,16 +174,17 @@ contains
     subroutine write_broken_file(i_bad, broken_path, valid_path, other_type_code, n_extents, first_extent)
         integer(int32), intent(in) :: i_bad, other_type_code, n_extents, first_extent
         character(*), intent(in) :: broken_path, valid_path
-        integer(int8), allocatable :: valid(:)
+        character(len=:), allocatable :: valid
+        logical :: found
         integer(int32) :: unit, status, header_size, n_elements, element_size, other_element_size, i_extent, i_byte
 
-        call read_file_bytes(valid_path, valid)
+        call read_whole_file(valid_path, valid, found)
         header_size = 12 + 4*n_extents
         n_elements = 1
         do i_extent = 1, n_extents
             n_elements = n_elements*transfer(valid(9 + 4*i_extent:12 + 4*i_extent), 0_int32)
         end do
-        element_size = (size(valid, kind=int32) - header_size)/max(n_elements, 1_int32)
+        element_size = (len(valid, kind=int32) - header_size)/max(n_elements, 1_int32)
         select case (other_type_code)
         case (INTEGER_CODE); other_element_size = 4
         case (REAL_CODE); other_element_size = 8
@@ -240,7 +218,7 @@ contains
             write (unit) valid(1:12), first_extent + 1_int32, valid(17:), &
                 (0_int8, i_byte = 1, n_elements/first_extent*element_size)
         case default
-            write (unit) valid(1:size(valid) - 1)
+            write (unit) valid(1:len(valid) - 1)
         end select
         close (unit)
     end subroutine write_broken_file
