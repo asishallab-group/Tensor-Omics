@@ -40,10 +40,11 @@ jobs:
       tests: ${{ steps.decide.outputs.tests }}
       pdfs: ${{ steps.decide.outputs.pdfs }}
     steps:
-      # Only the commits and .github, no file contents: the step diffs names. A push fetches its
-      # `before` by itself.
+      # The whole history, but no file contents and only .github as the work tree: the step diffs
+      # names, and `to-build --stale` compares each PDF's last commit with its sources' commits.
       - uses: actions/checkout@v6
         with:
+          fetch-depth: 0
           filter: blob:none
           sparse-checkout: .github
 
@@ -51,8 +52,9 @@ jobs:
         env:
           BEFORE: ${{ github.event.before }}
         run: |
-          # a first push or a commit GitHub no longer has: nothing to diff against, so do everything
-          if [[ $BEFORE =~ ^0+$ ]] || ! git fetch --quiet --no-tags --depth=1 origin "$BEFORE"; then
+          # a first push or a commit no longer in main's history (force push): nothing to diff
+          # against, so do everything
+          if [[ $BEFORE =~ ^0+$ ]] || ! git cat-file -e "$BEFORE^{commit}" 2> /dev/null; then
             pdfs=$(bash .github/scripts/committed_pdfs.sh list)
             echo "tests=true" >> "$GITHUB_OUTPUT"
             echo "pdfs=$pdfs" >> "$GITHUB_OUTPUT"
@@ -75,7 +77,9 @@ jobs:
                 tests=true ;;
             esac
           done < "$changed_list"
-          pdfs=$(bash .github/scripts/committed_pdfs.sh to-build < "$changed_list")
+          # --stale: also every PDF behind its sources, so a run that could not commit its PDF
+          # (a failed test, a cancelled run) is caught up by the next one
+          pdfs=$(bash .github/scripts/committed_pdfs.sh to-build --stale < "$changed_list")
 
           echo "tests=$tests" >> "$GITHUB_OUTPUT"
           echo "pdfs=$pdfs" >> "$GITHUB_OUTPUT"
