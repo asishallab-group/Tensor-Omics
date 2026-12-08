@@ -10,7 +10,7 @@
     <meta name="author" content="" >
     <link rel="icon" href="../favicon.png">
 
-    <title>build_bst_index_c &ndash; TensorOmics</title>
+    <title>sorted_index_value_at &ndash; TensorOmics</title>
 
     <!-- Bootstrap -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"
@@ -77,7 +77,7 @@
 
     <div class="container">
   <div class="row">
-    <h1>build_bst_index_c
+    <h1>sorted_index_value_at
       <small>Subroutine</small>
       
     </h1>
@@ -89,21 +89,21 @@
 
             <li class="list-inline-item" id="statements"><i class="fa fa-list-ol"></i>
               <a data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-html="true"
-                 title=" 0.1% of total for procedures.">26 statements</a>
+                 title=" 0.1% of total for procedures.">21 statements</a>
             </li>
 
             <li class="list-inline-item" id="source-file">
               <i class="fa fa-code"></i>
-              <a href="../src/f42_binary_search_tree_c.F90"> Source File</a>
+              <a href="../src/f42_sorted_index.F90"> Source File</a>
             </li>
         </ul>
       </div>
       <div class="col">
         <nav aria-label="breadcrumb">
           <ol class="breadcrumb justify-content-end mb-0">
-                <li class="breadcrumb-item"><a href='../sourcefile/f42_binary_search_tree_c.f90.html'>f42_binary_search_tree_c.F90</a></li>
-                <li class="breadcrumb-item"><a href='../module/f42_binary_search_tree_c.html'>f42_binary_search_tree_c</a></li>
-            <li class="breadcrumb-item active" aria-current="page">build_bst_index_c</li>
+                <li class="breadcrumb-item"><a href='../sourcefile/f42_sorted_index.f90.html'>f42_sorted_index.F90</a></li>
+                <li class="breadcrumb-item"><a href='../module/f42_sorted_index.html'>f42_sorted_index</a></li>
+            <li class="breadcrumb-item active" aria-current="page">sorted_index_value_at</li>
           </ol>
         </nav>
       </div>
@@ -150,21 +150,9 @@
     </div>
     
     <div class="col-md-9" id='text'>
-    <h2>public  subroutine build_bst_index_c(values, n_values, sorted_indices, ierr) bind(C, name="build_bst_index_c")  
+    <h2>public pure subroutine sorted_index_value_at(values, n_values, position, sorted_value, ierr)  
 </h2>
-        <div class="card mb-4">
-      <h3 class="card-header card-title bg-light">Uses</h3>
-      <div class="card-body">
-        <ul class="list-group list-group-flush">
-            <li class="list-group-item">
-              <ul class="list-inline">
-                  <li class="list-inline-item"><a href='../module/f42_binary_search_tree.html'>f42_binary_search_tree</a></li>
-              </ul>
-            </li>
-        </ul>
-      </div>
-    </div>
-
+    
 
 
 
@@ -181,57 +169,74 @@
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-values~9"></span>
-              real(kind=c_double),
+              <span class="anchor" id="variable-values~4"></span>
+              real(kind=real64),
             </td>
 <td>intent(in),</td>
               <td></td>            <td>
-              dimension(n_values), target
+              dimension(n_values)
             </td>
             <td>::</td>
             <td><strong>values</strong></td>
             <td>
-                <p>Input real array to be indexed</p>
+                <p>The values to look up</p>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_values~7"></span>
-              integer(kind=c_int),
+              <span class="anchor" id="variable-n_values~4"></span>
+              integer(kind=int32),
             </td>
-<td>intent(in),</td>
+<td>intent(in)</td>
               <td></td>            <td>
-              target
+              
             </td>
             <td>::</td>
             <td><strong>n_values</strong></td>
             <td>
-                <p>Number of elements in values array</p>
+                <p>Number of values</p>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-sorted_indices~2"></span>
-              integer(kind=c_int),
+              <span class="anchor" id="variable-position~3"></span>
+              integer(kind=int32),
             </td>
-<td>intent(out),</td>
+<td>intent(in)</td>
               <td></td>            <td>
-              dimension(n_values), target
+              
             </td>
             <td>::</td>
-            <td><strong>sorted_indices</strong></td>
+            <td><strong>position</strong></td>
             <td>
-                <p>Output permutation index</p>
+                <p>The rank to look up, 1-based: 1 is the smallest value, <code>n_values</code> the largest
+The minimum valid value is <code>1_int32</code>.
+The maximum valid value is <code>n_values</code>.</p>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~340"></span>
-              integer(kind=c_int),
+              <span class="anchor" id="variable-sorted_value~2"></span>
+              real(kind=real64),
             </td>
-<td>intent(out),</td>
+<td>intent(out)</td>
               <td></td>            <td>
-              target
+              
+            </td>
+            <td>::</td>
+            <td><strong>sorted_value</strong></td>
+            <td>
+                <p>The value at that rank: the position-th smallest of <code>values</code></p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-ierr~97"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(out)</td>
+              <td></td>            <td>
+              
             </td>
             <td>::</td>
             <td><strong>ierr</strong></td>
@@ -273,7 +278,7 @@
             <p class="text-end">
               Documentation generated by
               <a href="https://github.com/Fortran-FOSS-Programmers/ford">FORD</a>
- on 2026-12-08 14:59 +0000             </p>
+ on 2026-12-08 16:01 +0000             </p>
           </div>
         </div>
         <br>

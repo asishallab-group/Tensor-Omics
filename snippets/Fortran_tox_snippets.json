@@ -272,6 +272,56 @@
       "if (is_err(ierr)) return"
     ]
   },
+  "tox_data_flyer_json (use)": {
+    "prefix": "tox:data_flyer_json.use",
+    "description": "use tox_data_flyer_json, only: ...",
+    "body": [
+      "use tox_data_flyer_json, only: ${1|save_flyer_json|}"
+    ]
+  },
+  "save_flyer_json (call)": {
+    "prefix": "tox:save_flyer_json",
+    "description": "Writes the genes, their expression vectors, their families and the family centroids into",
+    "body": [
+      "call save_flyer_json( &",
+      "    n_axes=${1:n_axes}, &",
+      "    n_genes=${2:n_genes}, &",
+      "    n_families=${3:n_families}, &",
+      "    expression_vectors=${4:expression_vectors}, &",
+      "    family_centroids=${5:family_centroids}, &",
+      "    gene_to_fam=${6:gene_to_fam}, &",
+      "    is_outlier=${7:is_outlier}, &",
+      "    axis_labels=${8:axis_labels}, &",
+      "    family_ids=${9:family_ids}, &",
+      "    gene_ids=${10:gene_ids}, &",
+      "    gene_species=${11:gene_species}, &",
+      "    gene_types=${12:gene_types}, &",
+      "    filename=${13:filename}, &",
+      "    ierr=${14:ierr})"
+    ]
+  },
+  "save_flyer_json (call, checked)": {
+    "prefix": "tox:save_flyer_json.checked",
+    "description": "Writes the genes, their expression vectors, their families and the family centroids into (with error check)",
+    "body": [
+      "call save_flyer_json( &",
+      "    n_axes=${1:n_axes}, &",
+      "    n_genes=${2:n_genes}, &",
+      "    n_families=${3:n_families}, &",
+      "    expression_vectors=${4:expression_vectors}, &",
+      "    family_centroids=${5:family_centroids}, &",
+      "    gene_to_fam=${6:gene_to_fam}, &",
+      "    is_outlier=${7:is_outlier}, &",
+      "    axis_labels=${8:axis_labels}, &",
+      "    family_ids=${9:family_ids}, &",
+      "    gene_ids=${10:gene_ids}, &",
+      "    gene_species=${11:gene_species}, &",
+      "    gene_types=${12:gene_types}, &",
+      "    filename=${13:filename}, &",
+      "    ierr=${14:ierr})",
+      "if (is_err(ierr)) return"
+    ]
+  },
   "tox_data_integration_jsd (use)": {
     "prefix": "tox:data_integration_jsd.use",
     "description": "use tox_data_integration_jsd, only: ...",
@@ -3158,7 +3208,7 @@
     "prefix": "tox:err",
     "description": "Pick a tox_errors code",
     "body": [
-      "${1|ERR_OK,ERR_FILE_OPEN,ERR_READ_MAGIC,ERR_READ_TYPE,ERR_READ_NDIMS,ERR_READ_DIMS,ERR_READ_CHARLEN,ERR_READ_DATA,ERR_WRITE_MAGIC,ERR_WRITE_TYPE,ERR_WRITE_NDIMS,ERR_WRITE_DIMS,ERR_WRITE_CHARLEN,ERR_WRITE_DATA,ERR_FILE_ADD,ERR_FILE_EXTRACT,ERR_FILE_CLOSE,ERR_INVALID_FORMAT,ERR_INVALID_INPUT,ERR_EMPTY_INPUT,ERR_DIM_MISMATCH,ERR_NAN_INF,ERR_UNSUPPORTED_TYPE,ERR_SIZE_MISMATCH,ERR_TYPE_MISMATCH,ERR_STRING_TOO_LONG,ERR_IDX_OUT_OF_BOUNDS,ERR_DIVISION_BY_ZERO,ERR_ALLOC_FAIL,ERR_POINTER_NULL,ERR_UNIT_NOT_CONNECTED,ERR_INTERNAL,ERR_UNKNOWN|}"
+      "${1|ERR_OK,ERR_FILE_OPEN,ERR_READ_MAGIC,ERR_READ_TYPE,ERR_READ_NDIMS,ERR_READ_DIMS,ERR_READ_CHARLEN,ERR_READ_DATA,ERR_WRITE_MAGIC,ERR_WRITE_TYPE,ERR_WRITE_NDIMS,ERR_WRITE_DIMS,ERR_WRITE_CHARLEN,ERR_WRITE_DATA,ERR_FILE_ADD,ERR_FILE_EXTRACT,ERR_FILE_CLOSE,ERR_INVALID_FORMAT,ERR_INVALID_INPUT,ERR_EMPTY_INPUT,ERR_DIM_MISMATCH,ERR_NAN_INF,ERR_UNSUPPORTED_TYPE,ERR_SIZE_MISMATCH,ERR_TYPE_MISMATCH,ERR_STRING_TOO_LONG,ERR_IDX_OUT_OF_BOUNDS,ERR_DIVISION_BY_ZERO,ERR_JSON_SEQUENCE,ERR_INVALID_UTF8,ERR_ALLOC_FAIL,ERR_POINTER_NULL,ERR_UNIT_NOT_CONNECTED,ERR_INTERNAL,ERR_UNKNOWN|}"
     ]
   }
 }

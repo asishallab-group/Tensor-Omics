@@ -10,7 +10,7 @@
     <meta name="author" content="" >
     <link rel="icon" href="../favicon.png">
 
-    <title>get_sorted_value &ndash; TensorOmics</title>
+    <title>json_writer &ndash; TensorOmics </title>
 
     <!-- Bootstrap -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"
@@ -77,34 +77,33 @@
 
     <div class="container">
   <div class="row">
-    <h1>get_sorted_value
-      <small>Function</small>
+    <h1>json_writer
+      <small>Derived Type</small>
       
     </h1>
       <div class="container p-2 mb-4 bg-light border rounded-3">
     <div class="row align-items-center justify-content-between" id="info-bar">
       <div class="col">
         <ul class="list-inline" style="margin-bottom:0px;display:inline">
-            <li class="list-inline-item" id="meta-author"><i class="fa fa-pencil"></i> <a href="https://github.com/schroederaaron" target="_blank" >Aaron Schröder</a></li>
             <li class="list-inline-item" id="meta-license"><i class="fa fa-legal"></i> <a rel="license" href="https://opensource.org/licenses/MIT">MIT</a></li>
 
             <li class="list-inline-item" id="statements"><i class="fa fa-list-ol"></i>
               <a data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-html="true"
-                 title=" 0.1% of total for procedures.">13 statements</a>
+                 title="<p>72.7% of total for derived types.</p>Including implementation: 16 statements, 72.7% of total for derived types.">16 statements</a>
             </li>
 
             <li class="list-inline-item" id="source-file">
               <i class="fa fa-code"></i>
-              <a href="../src/f42_binary_search_tree_impl.F90"> Source File</a>
+              <a href="../src/f42_serde_json_serialize.F90"> Source File</a>
             </li>
         </ul>
       </div>
       <div class="col">
         <nav aria-label="breadcrumb">
           <ol class="breadcrumb justify-content-end mb-0">
-                <li class="breadcrumb-item"><a href='../sourcefile/f42_binary_search_tree_impl.f90.html'>f42_binary_search_tree_impl.F90</a></li>
-                <li class="breadcrumb-item"><a href='../module/f42_binary_search_tree_impl.html'>f42_binary_search_tree_impl</a></li>
-            <li class="breadcrumb-item active" aria-current="page">get_sorted_value</li>
+                <li class="breadcrumb-item"><a href='../sourcefile/f42_serde_json_serialize.f90.html'>f42_serde_json_serialize.F90</a></li>
+                <li class="breadcrumb-item"><a href='../module/f42_serde_json_serialize.html'>f42_serde_json_serialize</a></li>
+            <li class="breadcrumb-item active" aria-current="page">json_writer</li>
           </ol>
         </nav>
       </div>
@@ -125,7 +124,19 @@
       <div id="sidebar">
       <h3>Contents</h3>
   
-  
+      <div class="card mb-4">
+      <a data-bs-toggle="collapse" href="#vars-0"
+         aria-expanded="false" aria-controls="vars-0">
+         <h4 class="card-header bg-primary text-white">Variables</h4>
+      </a>
+      <div id="vars-0" class="collapse">
+        <div class="list-group list-group-flush">
+            <a class="list-group-item" href="../type/json_writer.html#variable-ierr~432">ierr</a>
+            <a class="list-group-item" href="../type/json_writer.html#variable-failing_call">failing_call</a>
+        </div>
+      </div>
+    </div>
+
   
   
   
@@ -151,106 +162,68 @@
     </div>
     
     <div class="col-md-9" id='text'>
-    <h2>public  function get_sorted_value(values, sorted_indices, position, ierr) result(sorted_value)  
-</h2>
-    
+      <h2 id="type-def-statement">
+        type, public :: json_writer</h2>
+    <p>A JSON document being written to a file; see <a href="../module/f42_serde_json_serialize.html">f42_serde_json_serialize</a>.</p>
+<p>Declare one, pass it to <code>json_open</code>, describe the document, and pass it to <code>json_close</code>.
+A closed writer may be opened again.</p>
+    <br>
 
-    <p>Get the value at the sorted position.</p>
-
-
-    <h3>Arguments</h3>
-        <table class="table table-striped varlist">
+    <section>
+    <h2>Components</h2>
+      <table class="table table-striped varlist">
     <thead>
       <tr>
         <th scope="col">Type</th>
-<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
+<th scope="col">Visibility</th>        <th scope="col">Attributes</th>
         <th scope="col"></th>
         <th scope="col">Name</th>
-        <th scope="col"></th>
+<th></th><th scope="col">Initial</th>        <th scope="col"></th>
     </thead>
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-values~13"></span>
-              real(kind=real64),
-            </td>
-<td>intent(in)</td>
-              <td></td>            <td>
-              
-            </td>
-            <td>::</td>
-            <td><strong>values</strong>(:)</td>
-            <td>
-                <p>Input real array</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-sorted_indices~4"></span>
+              <span class="anchor" id="variable-ierr~432"></span>
               integer(kind=int32),
             </td>
-<td>intent(in)</td>
-              <td></td>            <td>
-              
-            </td>
-            <td>::</td>
-            <td><strong>sorted_indices</strong>(:)</td>
+              <td>public</td>
             <td>
-                <p>Permutation index array</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-position~3"></span>
-              integer(kind=int32),
-            </td>
-<td>intent(in)</td>
-              <td></td>            <td>
-              
-            </td>
-            <td>::</td>
-            <td><strong>position</strong></td>
-            <td>
-                <p>Sorted position (1-based)</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-ierr~368"></span>
-              integer(kind=int32),
-            </td>
-<td>intent(out)</td>
-              <td></td>            <td>
               
             </td>
             <td>::</td>
             <td><strong>ierr</strong></td>
+<td> =</td>
+                <td>ERR_OK</td>
             <td>
-                <p>Error code</p>
+                <p>The first error, <code>ERR_OK</code> while there is none. Later calls do not change it</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-failing_call"></span>
+              integer(kind=int64),
+            </td>
+              <td>public</td>
+            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>failing_call</strong></td>
+<td> =</td>
+                <td>0</td>
+            <td>
+                <p>Number of the call that failed, counting <code>json_open</code> as call 1; 0 while there is no error</p>
             </td>
         </tr>
     </tbody>
   </table>
 
-      <h3>Return Value
-        <small>
-          <span class="anchor" id="variable-sorted_value"></span>
-          real(kind=real64)
-        </small>
-      </h3>
-      
+    </section>
     <br>
-
-
-    
-    
-
-    
     
 
 
 
-    
     
     </div>
   </div>
@@ -270,7 +243,7 @@
             <p class="text-end">
               Documentation generated by
               <a href="https://github.com/Fortran-FOSS-Programmers/ford">FORD</a>
- on 2026-12-08 14:59 +0000             </p>
+ on 2026-12-08 16:01 +0000             </p>
           </div>
         </div>
         <br>

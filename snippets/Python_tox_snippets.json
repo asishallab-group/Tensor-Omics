@@ -99,6 +99,33 @@
       ")"
     ]
   },
+  "tox_data_flyer_json (import)": {
+    "prefix": "tox:data_flyer_json.setup",
+    "description": "Import a function from Export of a data set to the flyer: a JSON file describing genes, their families and their",
+    "body": [
+      "from tensor_omics.tox_data_flyer_json import (",
+      "    ${1|save_flyer_json|},",
+      ")"
+    ]
+  },
+  "save_flyer_json (call)": {
+    "prefix": "tox:save_flyer_json",
+    "description": "Writes the genes, their expression vectors, their families and the family centroids into",
+    "body": [
+      "save_flyer_json(",
+      "    expression_vectors=${1:expression_vectors},",
+      "    family_centroids=${2:family_centroids},",
+      "    gene_to_fam=${3:gene_to_fam},",
+      "    is_outlier=${4:is_outlier},",
+      "    axis_labels=${5:axis_labels},",
+      "    family_ids=${6:family_ids},",
+      "    gene_ids=${7:gene_ids},",
+      "    gene_species=${8:gene_species},",
+      "    gene_types=${9:gene_types},",
+      "    filename=${10:filename},",
+      ")"
+    ]
+  },
   "tox_data_integration_jsd (import)": {
     "prefix": "tox:data_integration_jsd.setup",
     "description": "Import a function from # Jensen-Shannon-Divergence (JSD) Compatibility Test (gJCT) JSD Calculation",

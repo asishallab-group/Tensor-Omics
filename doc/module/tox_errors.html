@@ -89,7 +89,7 @@
 
             <li class="list-inline-item" id="statements"><i class="fa fa-list-ol"></i>
               <a data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-html="true"
-                 title=" 1.1% of total for modules and submodules.">271 statements</a>
+                 title=" 1.0% of total for modules and submodules.">273 statements</a>
             </li>
 
             <li class="list-inline-item" id="source-file">
@@ -158,6 +158,8 @@
             <a class="list-group-item" href="../module/tox_errors.html#variable-err_string_too_long">ERR_STRING_TOO_LONG</a>
             <a class="list-group-item" href="../module/tox_errors.html#variable-err_idx_out_of_bounds">ERR_IDX_OUT_OF_BOUNDS</a>
             <a class="list-group-item" href="../module/tox_errors.html#variable-err_division_by_zero">ERR_DIVISION_BY_ZERO</a>
+            <a class="list-group-item" href="../module/tox_errors.html#variable-err_json_sequence">ERR_JSON_SEQUENCE</a>
+            <a class="list-group-item" href="../module/tox_errors.html#variable-err_invalid_utf8">ERR_INVALID_UTF8</a>
             <a class="list-group-item" href="../module/tox_errors.html#variable-err_alloc_fail">ERR_ALLOC_FAIL</a>
             <a class="list-group-item" href="../module/tox_errors.html#variable-err_pointer_null">ERR_POINTER_NULL</a>
             <a class="list-group-item" href="../module/tox_errors.html#variable-err_unit_not_connected">ERR_UNIT_NOT_CONNECTED</a>
@@ -241,8 +243,8 @@
             <li class="list-group-item">
               <ul class="list-inline">
                   <li class="list-inline-item"><a href='http://fortranwiki.org/fortran/show/iso_fortran_env'>iso_fortran_env</a></li>
-                  <li class="list-inline-item"><a href='f42_safeguard.html'>f42_safeguard</a></li>
                   <li class="list-inline-item"><a href='http://fortranwiki.org/fortran/show/iso_c_binding'>iso_c_binding</a></li>
+                  <li class="list-inline-item"><a href='f42_safeguard.html'>f42_safeguard</a></li>
                   <li class="list-inline-item"><a href='http://fortranwiki.org/fortran/show/ieee_arithmetic'>ieee_arithmetic</a></li>
               </ul>
             </li>
@@ -744,6 +746,40 @@ parameter
         </tr>
         <tr>
             <td>
+              <span class="anchor" id="variable-err_json_sequence"></span>
+              integer(kind=int32),
+            </td>
+              <td>public,</td>
+            <td>
+parameter               
+            </td>
+            <td>::</td>
+            <td><strong>ERR_JSON_SEQUENCE</strong></td>
+<td> =</td>
+                <td>211</td>
+            <td>
+                <p>JSON writer called out of order: no valid document can follow</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-err_invalid_utf8"></span>
+              integer(kind=int32),
+            </td>
+              <td>public,</td>
+            <td>
+parameter               
+            </td>
+            <td>::</td>
+            <td><strong>ERR_INVALID_UTF8</strong></td>
+<td> =</td>
+                <td>212</td>
+            <td>
+                <p>String is not valid UTF-8</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
               <span class="anchor" id="variable-err_alloc_fail"></span>
               integer(kind=int32),
             </td>
@@ -874,7 +910,7 @@ parameter
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-arg_pos"></span>
+              <span class="anchor" id="variable-arg_pos~5"></span>
               integer(kind=int32),
             </td>
 <td>intent(in),</td>
@@ -919,7 +955,7 @@ parameter
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~40"></span>
+              <span class="anchor" id="variable-ierr~228"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -964,7 +1000,7 @@ parameter
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~41"></span>
+              <span class="anchor" id="variable-ierr~229"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1009,7 +1045,7 @@ parameter
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~48"></span>
+              <span class="anchor" id="variable-ierr~236"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1054,7 +1090,7 @@ parameter
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~49"></span>
+              <span class="anchor" id="variable-ierr~237"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1104,7 +1140,7 @@ parameter
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~42"></span>
+              <span class="anchor" id="variable-ierr~230"></span>
               integer(kind=int32),
             </td>
 <td>intent(inout)</td>
@@ -1174,7 +1210,7 @@ parameter
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~43"></span>
+              <span class="anchor" id="variable-ierr~231"></span>
               integer(kind=int32),
             </td>
 <td>intent(inout)</td>
@@ -1189,7 +1225,7 @@ parameter
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-arg_pos~3"></span>
+              <span class="anchor" id="variable-arg_pos~7"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1229,7 +1265,7 @@ parameter
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~44"></span>
+              <span class="anchor" id="variable-ierr~232"></span>
               integer(kind=int32),
             </td>
 <td>intent(inout)</td>
@@ -1269,7 +1305,7 @@ parameter
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~45"></span>
+              <span class="anchor" id="variable-ierr~233"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -1309,7 +1345,7 @@ parameter
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~46"></span>
+              <span class="anchor" id="variable-ierr~234"></span>
               integer(kind=int32),
             </td>
 <td>intent(inout)</td>
@@ -1339,7 +1375,7 @@ parameter
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-arg_pos~4"></span>
+              <span class="anchor" id="variable-arg_pos~8"></span>
               integer(kind=int32),
             </td>
 <td>intent(in),</td>
@@ -1379,7 +1415,7 @@ parameter
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~47"></span>
+              <span class="anchor" id="variable-ierr~235"></span>
               integer(kind=int32),
             </td>
 <td>intent(inout)</td>
@@ -1409,7 +1445,7 @@ parameter
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-arg_pos~5"></span>
+              <span class="anchor" id="variable-arg_pos~9"></span>
               integer(kind=int32),
             </td>
 <td>intent(in),</td>
@@ -1449,7 +1485,7 @@ parameter
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-ios"></span>
+              <span class="anchor" id="variable-ios~8"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1464,7 +1500,7 @@ parameter
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~50"></span>
+              <span class="anchor" id="variable-ierr~238"></span>
               integer(kind=int32),
             </td>
 <td>intent(inout)</td>
@@ -1505,7 +1541,7 @@ Sets <code>ERR_INVALID_INPUT</code> if <code>n&lt;0</code>, <code>ERR_EMPTY_INPU
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-n~3"></span>
+              <span class="anchor" id="variable-n~21"></span>
               integer(kind=int32),
             </td>
 <td>intent(in),</td>
@@ -1520,7 +1556,7 @@ Sets <code>ERR_INVALID_INPUT</code> if <code>n&lt;0</code>, <code>ERR_EMPTY_INPU
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~51"></span>
+              <span class="anchor" id="variable-ierr~239"></span>
               integer(kind=int32),
             </td>
 <td>intent(inout)</td>
@@ -1535,7 +1571,7 @@ Sets <code>ERR_INVALID_INPUT</code> if <code>n&lt;0</code>, <code>ERR_EMPTY_INPU
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-arg_pos~6"></span>
+              <span class="anchor" id="variable-arg_pos~10"></span>
               integer(kind=int32),
             </td>
 <td>intent(in),</td>
@@ -1606,7 +1642,7 @@ Closes the connected unit in case of an error</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-unit~2"></span>
+              <span class="anchor" id="variable-unit~17"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1621,7 +1657,7 @@ Closes the connected unit in case of an error</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~52"></span>
+              <span class="anchor" id="variable-ierr~240"></span>
               integer(kind=int32),
             </td>
 <td>intent(inout)</td>
@@ -1636,7 +1672,7 @@ Closes the connected unit in case of an error</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-arg_pos~7"></span>
+              <span class="anchor" id="variable-arg_pos~11"></span>
               integer(kind=int32),
             </td>
 <td>intent(in),</td>
@@ -1691,7 +1727,7 @@ Closes the connected unit in case of an error</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~53"></span>
+              <span class="anchor" id="variable-ierr~241"></span>
               integer(kind=int32),
             </td>
 <td>intent(inout)</td>
@@ -1706,7 +1742,7 @@ Closes the connected unit in case of an error</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-arg_pos~8"></span>
+              <span class="anchor" id="variable-arg_pos~12"></span>
               integer(kind=int32),
             </td>
 <td>intent(in),</td>
@@ -1791,7 +1827,7 @@ Closes the connected unit in case of an error</p>
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-array~2"></span>
+              <span class="anchor" id="variable-array~35"></span>
               integer(kind=int32),
             </td>
 <td>intent(in),</td>
@@ -1806,7 +1842,7 @@ Closes the connected unit in case of an error</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_elements~4"></span>
+              <span class="anchor" id="variable-n_elements~9"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1821,7 +1857,7 @@ Closes the connected unit in case of an error</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~54"></span>
+              <span class="anchor" id="variable-ierr~242"></span>
               integer(kind=int32),
             </td>
 <td>intent(inout)</td>
@@ -1836,7 +1872,7 @@ Closes the connected unit in case of an error</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-arg_pos~9"></span>
+              <span class="anchor" id="variable-arg_pos~13"></span>
               integer(kind=int32),
             </td>
 <td>intent(in),</td>
@@ -1936,7 +1972,7 @@ Closes the connected unit in case of an error</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~55"></span>
+              <span class="anchor" id="variable-ierr~243"></span>
               integer(kind=int32),
             </td>
 <td>intent(inout)</td>
@@ -1951,7 +1987,7 @@ Closes the connected unit in case of an error</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-arg_pos~10"></span>
+              <span class="anchor" id="variable-arg_pos~14"></span>
               integer(kind=int32),
             </td>
 <td>intent(in),</td>
@@ -2066,7 +2102,7 @@ Closes the connected unit in case of an error</p>
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-array~3"></span>
+              <span class="anchor" id="variable-array~36"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -2081,7 +2117,7 @@ Closes the connected unit in case of an error</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_elements~5"></span>
+              <span class="anchor" id="variable-n_elements~10"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -2096,7 +2132,7 @@ Closes the connected unit in case of an error</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~56"></span>
+              <span class="anchor" id="variable-ierr~244"></span>
               integer(kind=int32),
             </td>
 <td>intent(inout)</td>
@@ -2111,7 +2147,7 @@ Closes the connected unit in case of an error</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-arg_pos~11"></span>
+              <span class="anchor" id="variable-arg_pos~15"></span>
               integer(kind=int32),
             </td>
 <td>intent(in),</td>
@@ -2228,7 +2264,7 @@ and X-&gt;Y is exactly the same as Y-&gt;X (no tolerance).</p>
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-distances~3"></span>
+              <span class="anchor" id="variable-distances~15"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -2243,7 +2279,7 @@ and X-&gt;Y is exactly the same as Y-&gt;X (no tolerance).</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n~4"></span>
+              <span class="anchor" id="variable-n~22"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -2258,7 +2294,7 @@ and X-&gt;Y is exactly the same as Y-&gt;X (no tolerance).</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~57"></span>
+              <span class="anchor" id="variable-ierr~245"></span>
               integer(kind=int32),
             </td>
 <td>intent(inout)</td>
@@ -2273,7 +2309,7 @@ and X-&gt;Y is exactly the same as Y-&gt;X (no tolerance).</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-arg_pos~12"></span>
+              <span class="anchor" id="variable-arg_pos~16"></span>
               integer(kind=int32),
             </td>
 <td>intent(in),</td>
@@ -2346,7 +2382,7 @@ and X-&gt;Y is exactly the same as Y-&gt;X (no tolerance).</p>
             <p class="text-end">
               Documentation generated by
               <a href="https://github.com/Fortran-FOSS-Programmers/ford">FORD</a>
- on 2026-12-08 14:59 +0000             </p>
+ on 2026-12-08 16:01 +0000             </p>
           </div>
         </div>
         <br>

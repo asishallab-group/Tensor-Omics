@@ -10,7 +10,7 @@
     <meta name="author" content="" >
     <link rel="icon" href="../favicon.png">
 
-    <title>f42_binary_search_tree_c &ndash; TensorOmics</title>
+    <title>f42_sorted_index_impl &ndash; TensorOmics</title>
 
     <!-- Bootstrap -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"
@@ -77,7 +77,7 @@
 
     <div class="container">
   <div class="row">
-    <h1>f42_binary_search_tree_c
+    <h1>f42_sorted_index_impl
       <small>Module</small>
       
     </h1>
@@ -89,20 +89,20 @@
 
             <li class="list-inline-item" id="statements"><i class="fa fa-list-ol"></i>
               <a data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-html="true"
-                 title=" 0.5% of total for modules and submodules.">126 statements</a>
+                 title=" 0.2% of total for modules and submodules.">43 statements</a>
             </li>
 
             <li class="list-inline-item" id="source-file">
               <i class="fa fa-code"></i>
-              <a href="../src/f42_binary_search_tree_c.F90"> Source File</a>
+              <a href="../src/f42_sorted_index_impl.F90"> Source File</a>
             </li>
         </ul>
       </div>
       <div class="col">
         <nav aria-label="breadcrumb">
           <ol class="breadcrumb justify-content-end mb-0">
-                <li class="breadcrumb-item"><a href='../sourcefile/f42_binary_search_tree_c.f90.html'>f42_binary_search_tree_c.F90</a></li>
-            <li class="breadcrumb-item active" aria-current="page">f42_binary_search_tree_c</li>
+                <li class="breadcrumb-item"><a href='../sourcefile/f42_sorted_index_impl.f90.html'>f42_sorted_index_impl.F90</a></li>
+            <li class="breadcrumb-item active" aria-current="page">f42_sorted_index_impl</li>
           </ol>
         </nav>
       </div>
@@ -133,7 +133,18 @@
   
   
   
-  
+      <div class="card mb-4">
+      <a data-bs-toggle="collapse" href="#funcs-0"
+         aria-expanded="false" aria-controls="funcs-0">
+         <h4 class="card-header bg-primary text-white">Functions</h4>
+      </a>
+      <div id="funcs-0" class="collapse">
+        <div class="list-group list-group-flush">
+            <a class="list-group-item" href="../module/f42_sorted_index_impl.html#proc-sorted_index_value_at_impl">sorted_index_value_at_impl</a>
+        </div>
+      </div>
+    </div>
+
       <div class="card mb-4">
       <a data-bs-toggle="collapse" href="#subs-0"
          aria-expanded="false" aria-controls="subs-0">
@@ -141,9 +152,8 @@
       </a>
       <div id="subs-0" class="collapse">
         <div class="list-group list-group-flush">
-            <a class="list-group-item" href="../module/f42_binary_search_tree_c.html#proc-build_bst_index_c">build_bst_index_c</a>
-            <a class="list-group-item" href="../module/f42_binary_search_tree_c.html#proc-bst_range_query_c">bst_range_query_c</a>
-            <a class="list-group-item" href="../module/f42_binary_search_tree_c.html#proc-bst_range_query_expert_c">bst_range_query_expert_c</a>
+            <a class="list-group-item" href="../module/f42_sorted_index_impl.html#proc-build_sorted_index_impl">build_sorted_index_impl</a>
+            <a class="list-group-item" href="../module/f42_sorted_index_impl.html#proc-sorted_index_range_query_impl">sorted_index_range_query_impl</a>
         </div>
       </div>
     </div>
@@ -162,18 +172,22 @@
     </div>
 
     <div class="col-md-9" id='text'>
-      <p>Flat-index-based Binary Search Tree (BST) utilities for 1D range queries.
-This module provides routines to build a BST index (via sorting), access sorted values,
-and perform range queries over a real-valued array using the sorted index.</p>
+      <p>A sorted index of a real array, and lookups through it.</p>
+<p>The sorted index of <code>values</code> is an argsort: the 1-based positions of the values, ordered so
+that the values they point to ascend. Equal values (and -0.0 beside 0.0, which compare equal)
+come in an unspecified order. <a href="../proc/build_sorted_index.html">build_sorted_index</a> returns it;
+<a href="../proc/sorted_index_range_query.html">sorted_index_range_query</a> finds the values in a range, and
+<a href="../proc/sorted_index_value_at.html">sorted_index_value_at</a> the value at a rank. Each lookup builds the
+index for itself; its expert tier takes one you already hold, so a single index can serve many
+lookups.</p>
 <br>          <div class="card mb-4">
       <h3 class="card-header card-title bg-light">Uses</h3>
       <div class="card-body">
         <ul class="list-group list-group-flush">
             <li class="list-group-item">
               <ul class="list-inline">
-                  <li class="list-inline-item"><a href='f42_safeguard.html'>f42_safeguard</a></li>
-                  <li class="list-inline-item"><a href='http://fortranwiki.org/fortran/show/iso_c_binding'>iso_c_binding</a></li>
-                  <li class="list-inline-item"><a href='tox_errors.html'>tox_errors</a></li>
+                  <li class="list-inline-item"><a href='http://fortranwiki.org/fortran/show/iso_fortran_env'>iso_fortran_env</a></li>
+                  <li class="list-inline-item"><a href='f42_sort_impl.html'>f42_sort_impl</a></li>
               </ul>
             </li>
         </ul>
@@ -189,15 +203,18 @@ and perform range queries over a real-valued array using the sorted index.</p>
 
 
 
-
         <section>
-          <h2>Subroutines</h2>
+          <h2>Functions</h2>
               <div class="card">
-    <div class="card-header codesum"><span class="anchor" id="proc-build_bst_index_c"></span> <h3>public  subroutine <a href='../proc/build_bst_index_c.html'>build_bst_index_c</a>(values, n_values, sorted_indices, ierr) bind(C, name="build_bst_index_c")  
+    <div class="card-header codesum"><span class="anchor" id="proc-sorted_index_value_at_impl"></span> <h3>public pure function <a href='../proc/sorted_index_value_at_impl.html'>sorted_index_value_at_impl</a>(values, values_perm, n_values, position) result(sorted_value)  
 </h3></div>
     <div class="card-body">
-          
-  <p>C-wrapper for <a href="../proc/build_bst_index.html">build_bst_index</a></p><a href="../proc/build_bst_index_c.html" class="pull-right"><emph>Read more&hellip;</emph></a>
+              <dl class="dl-horizontal">
+        <dt>Author</dt><dd><a href="https://github.com/schroederaaron" target="_blank" >Aaron Schröder</a></dd>
+        <dt>License</dt><dd><a rel="license" href="https://opensource.org/licenses/MIT">MIT</a></dd>
+    </dl>
+
+  <p>The value at a rank of the sorted index: the position-th smallest of <code>values</code></p><a href="../proc/sorted_index_value_at_impl.html" class="pull-right"><emph>Read more&hellip;</emph></a>
 
   <h4>Arguments</h4>
       <table class="table table-striped varlist">
@@ -212,346 +229,299 @@ and perform range queries over a real-valued array using the sorted index.</p>
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-values~9"></span>
-              real(kind=c_double),
+              <span class="anchor" id="variable-values~3"></span>
+              real(kind=real64),
             </td>
-<td>intent(in),</td>
+<td>intent(in)</td>
               <td></td>            <td>
-              dimension(n_values), target
+              
             </td>
             <td>::</td>
-            <td><strong>values</strong></td>
+            <td><strong>values</strong>(n_values)</td>
             <td>
-<p>Input real array to be indexed</p>
+<p>The values to look up</p>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_values~7"></span>
-              integer(kind=c_int),
+              <span class="anchor" id="variable-values_perm~2"></span>
+              integer(kind=int32),
             </td>
-<td>intent(in),</td>
+<td>intent(in)</td>
               <td></td>            <td>
-              target
+              
             </td>
             <td>::</td>
-            <td><strong>n_values</strong></td>
+            <td><strong>values_perm</strong>(n_values)</td>
             <td>
-<p>Number of elements in values array</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-sorted_indices~2"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_values), target
-            </td>
-            <td>::</td>
-            <td><strong>sorted_indices</strong></td>
-            <td>
-<p>Output permutation index</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-ierr~340"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>ierr</strong></td>
-            <td>
-<p>Error code; zero on success, non-zero on failure.</p>
-            </td>
-        </tr>
-    </tbody>
-  </table>
-
-
-    </div>
-  </div>
-
-              <div class="card">
-    <div class="card-header codesum"><span class="anchor" id="proc-bst_range_query_c"></span> <h3>public  subroutine <a href='../proc/bst_range_query_c.html'>bst_range_query_c</a>(values, n_values, lower_bound, upper_bound, output_indices, n_matches, ierr) bind(C, name="bst_range_query_c")  
-</h3></div>
-    <div class="card-body">
-          
-  <p>C-wrapper for <a href="../proc/bst_range_query.html">bst_range_query</a></p><a href="../proc/bst_range_query_c.html" class="pull-right"><emph>Read more&hellip;</emph></a>
-
-  <h4>Arguments</h4>
-      <table class="table table-striped varlist">
-    <thead>
-      <tr>
-        <th scope="col">Type</th>
-<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
-        <th scope="col"></th>
-        <th scope="col">Name</th>
-        <th scope="col"></th>
-    </thead>
-    <tbody>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-values~10"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              dimension(n_values), target
-            </td>
-            <td>::</td>
-            <td><strong>values</strong></td>
-            <td>
-<p>Input real array</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-n_values~8"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>n_values</strong></td>
-            <td>
-<p>Number of elements</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-lower_bound~3"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>lower_bound</strong></td>
-            <td>
-<p>Lower bound of range (inclusive)
-The maximum valid value is <code>upper_bound</code>.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-upper_bound~3"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>upper_bound</strong></td>
-            <td>
-<p>Upper bound of range (inclusive)</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-output_indices~3"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_values), target
-            </td>
-            <td>::</td>
-            <td><strong>output_indices</strong></td>
-            <td>
-<p>Output array of matching indices.
-The first <code>n_matches</code> elements will hold the results.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-n_matches~3"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>n_matches</strong></td>
-            <td>
-<p>Number of matches found</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-ierr~341"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>ierr</strong></td>
-            <td>
-<p>Error code; zero on success, non-zero on failure.</p>
-            </td>
-        </tr>
-    </tbody>
-  </table>
-
-
-    </div>
-  </div>
-
-              <div class="card">
-    <div class="card-header codesum"><span class="anchor" id="proc-bst_range_query_expert_c"></span> <h3>public  subroutine <a href='../proc/bst_range_query_expert_c.html'>bst_range_query_expert_c</a>(values, values_perm, n_values, lower_bound, upper_bound, output_indices, n_matches, ierr) bind(C, name="bst_range_query_expert_c")  
-</h3></div>
-    <div class="card-body">
-          
-  <p>C-wrapper for <a href="../proc/bst_range_query_expert.html">bst_range_query_expert</a></p><a href="../proc/bst_range_query_expert_c.html" class="pull-right"><emph>Read more&hellip;</emph></a>
-
-  <h4>Arguments</h4>
-      <table class="table table-striped varlist">
-    <thead>
-      <tr>
-        <th scope="col">Type</th>
-<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
-        <th scope="col"></th>
-        <th scope="col">Name</th>
-        <th scope="col"></th>
-    </thead>
-    <tbody>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-values~11"></span>
-              real(kind=c_double),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              dimension(n_values), target
-            </td>
-            <td>::</td>
-            <td><strong>values</strong></td>
-            <td>
-<p>Input real array</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-values_perm~6"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              dimension(n_values), target
-            </td>
-            <td>::</td>
-            <td><strong>values_perm</strong></td>
-            <td>
-<p>Permutation of <code>values</code> in ascending order -- the BST index. The allocating entry
-point builds and heapsorts it for you; the expert one takes whatever order you
-supply, so a caller that already holds one from
-<a href="../proc/build_bst_index.html">build_bst_index</a> can reuse it across queries.
+<p>The sorted index of <code>values</code>, as
+<a href="../proc/build_sorted_index.html">build_sorted_index</a> returns it. The allocating entry point
+builds it for you; the expert one takes the index you supply as it is, so a caller
+that already holds one can reuse it: the result is the value its <code>position</code>-th entry
+points to.
 The minimum valid value is <code>1_int32</code>.
 The maximum valid value is <code>n_values</code>.</p>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_values~9"></span>
-              integer(kind=c_int),
+              <span class="anchor" id="variable-n_values~3"></span>
+              integer(kind=int32),
             </td>
-<td>intent(in),</td>
+<td>intent(in)</td>
               <td></td>            <td>
-              target
+              
             </td>
             <td>::</td>
             <td><strong>n_values</strong></td>
             <td>
-<p>Number of elements</p>
+<p>Number of values</p>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-lower_bound~4"></span>
-              real(kind=c_double),
+              <span class="anchor" id="variable-position"></span>
+              integer(kind=int32),
             </td>
-<td>intent(in),</td>
+<td>intent(in)</td>
               <td></td>            <td>
-              target
+              
+            </td>
+            <td>::</td>
+            <td><strong>position</strong></td>
+            <td>
+<p>The rank to look up, 1-based: 1 is the smallest value, <code>n_values</code> the largest
+The minimum valid value is <code>1_int32</code>.
+The maximum valid value is <code>n_values</code>.</p>
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+    <h4>
+    Return Value
+    <small>real(kind=real64)</small>
+    </h4>
+    <p>The value at that rank: the position-th smallest of <code>values</code></p>
+
+    </div>
+  </div>
+
+        </section>
+        <br>
+
+        <section>
+          <h2>Subroutines</h2>
+              <div class="card">
+    <div class="card-header codesum"><span class="anchor" id="proc-build_sorted_index_impl"></span> <h3>public pure subroutine <a href='../proc/build_sorted_index_impl.html'>build_sorted_index_impl</a>(values, n_values, sorted_indices)  
+</h3></div>
+    <div class="card-body">
+              <dl class="dl-horizontal">
+        <dt>Author</dt><dd><a href="https://github.com/schroederaaron" target="_blank" >Aaron Schröder</a></dd>
+        <dt>License</dt><dd><a rel="license" href="https://opensource.org/licenses/MIT">MIT</a></dd>
+    </dl>
+
+  <p>The sorted index of <code>values</code>: the positions that put it in ascending order</p><a href="../proc/build_sorted_index_impl.html" class="pull-right"><emph>Read more&hellip;</emph></a>
+
+  <h4>Arguments</h4>
+      <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-values"></span>
+              real(kind=real64),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>values</strong>(n_values)</td>
+            <td>
+<p>The values to index</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_values"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>n_values</strong></td>
+            <td>
+<p>Number of values</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-sorted_indices"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(out)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>sorted_indices</strong>(n_values)</td>
+            <td>
+<p>The 1-based positions of the values in ascending order of value: the first points
+to the smallest value, the last to the largest. Equal values come in an unspecified
+order.</p>
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+
+    </div>
+  </div>
+
+              <div class="card">
+    <div class="card-header codesum"><span class="anchor" id="proc-sorted_index_range_query_impl"></span> <h3>public pure subroutine <a href='../proc/sorted_index_range_query_impl.html'>sorted_index_range_query_impl</a>(values, values_perm, n_values, lower_bound, upper_bound, output_indices, n_matches)  
+</h3></div>
+    <div class="card-body">
+              <dl class="dl-horizontal">
+        <dt>Author</dt><dd><a href="https://github.com/schroederaaron" target="_blank" >Aaron Schröder</a></dd>
+        <dt>License</dt><dd><a rel="license" href="https://opensource.org/licenses/MIT">MIT</a></dd>
+    </dl>
+
+  <p>The positions of the values in [lower_bound, upper_bound], in ascending order of value</p><a href="../proc/sorted_index_range_query_impl.html" class="pull-right"><emph>Read more&hellip;</emph></a>
+
+  <h4>Arguments</h4>
+      <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-values~2"></span>
+              real(kind=real64),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>values</strong>(n_values)</td>
+            <td>
+<p>The values to search</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-values_perm"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>values_perm</strong>(n_values)</td>
+            <td>
+<p>The sorted index of <code>values</code>, as <a href="../proc/build_sorted_index.html">build_sorted_index</a>
+returns it. The allocating entry point builds it for you; the expert one takes the
+index you supply, so a caller that already holds one can reuse it across queries.
+Its entries are only checked to lie within <code>values</code>: an index that does not sort
+<code>values</code> gives unspecified positions, possibly repeated, each within <code>values</code>.
+The minimum valid value is <code>1_int32</code>.
+The maximum valid value is <code>n_values</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_values~2"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>n_values</strong></td>
+            <td>
+<p>Number of values</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-lower_bound"></span>
+              real(kind=real64),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
             </td>
             <td>::</td>
             <td><strong>lower_bound</strong></td>
             <td>
-<p>Lower bound of range (inclusive)
-The maximum valid value is <code>upper_bound</code>.</p>
+<p>The smallest value to match, inclusive</p>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-upper_bound~4"></span>
-              real(kind=c_double),
+              <span class="anchor" id="variable-upper_bound"></span>
+              real(kind=real64),
             </td>
-<td>intent(in),</td>
+<td>intent(in)</td>
               <td></td>            <td>
-              target
+              
             </td>
             <td>::</td>
             <td><strong>upper_bound</strong></td>
             <td>
-<p>Upper bound of range (inclusive)</p>
+<p>The largest value to match, inclusive
+The minimum valid value is <code>lower_bound</code>.</p>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-output_indices~4"></span>
-              integer(kind=c_int),
+              <span class="anchor" id="variable-output_indices"></span>
+              integer(kind=int32),
             </td>
-<td>intent(out),</td>
+<td>intent(out)</td>
               <td></td>            <td>
-              dimension(n_values), target
+              
             </td>
             <td>::</td>
-            <td><strong>output_indices</strong></td>
+            <td><strong>output_indices</strong>(n_values)</td>
             <td>
-<p>Output array of matching indices.
+<p>The 1-based positions in <code>values</code> of the values in [lower_bound, upper_bound], in
+ascending order of value; equal values come in an unspecified order.
 The first <code>n_matches</code> elements will hold the results.</p>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_matches~4"></span>
-              integer(kind=c_int),
+              <span class="anchor" id="variable-n_matches"></span>
+              integer(kind=int32),
             </td>
-<td>intent(out),</td>
+<td>intent(out)</td>
               <td></td>            <td>
-              target
+              
             </td>
             <td>::</td>
             <td><strong>n_matches</strong></td>
             <td>
-<p>Number of matches found</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-ierr~342"></span>
-              integer(kind=c_int),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              target
-            </td>
-            <td>::</td>
-            <td><strong>ierr</strong></td>
-            <td>
-<p>Error code; zero on success, non-zero on failure.</p>
+<p>How many values lie in [lower_bound, upper_bound]; 0 if none</p>
             </td>
         </tr>
     </tbody>
@@ -584,7 +554,7 @@ The first <code>n_matches</code> elements will hold the results.</p>
             <p class="text-end">
               Documentation generated by
               <a href="https://github.com/Fortran-FOSS-Programmers/ford">FORD</a>
- on 2026-12-08 14:59 +0000             </p>
+ on 2026-12-08 16:01 +0000             </p>
           </div>
         </div>
         <br>

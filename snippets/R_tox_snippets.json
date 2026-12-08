@@ -81,6 +81,24 @@
       ")"
     ]
   },
+  "save_flyer_json (call)": {
+    "prefix": "tox:save_flyer_json",
+    "description": "Writes the genes, their expression vectors, their families and the family centroids into",
+    "body": [
+      "save_flyer_json(",
+      "  expression_vectors = ${1:expression_vectors},",
+      "  family_centroids = ${2:family_centroids},",
+      "  gene_to_fam = ${3:gene_to_fam},",
+      "  is_outlier = ${4:is_outlier},",
+      "  axis_labels = ${5:axis_labels},",
+      "  family_ids = ${6:family_ids},",
+      "  gene_ids = ${7:gene_ids},",
+      "  gene_species = ${8:gene_species},",
+      "  gene_types = ${9:gene_types},",
+      "  filename = ${10:filename}",
+      ")"
+    ]
+  },
   "determine_shared_residual_range (call)": {
     "prefix": "tox:determine_shared_residual_range",
     "description": "This takes the pool already built; `determine_study_shared_residual_range` builds it from",

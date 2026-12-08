@@ -90,7 +90,7 @@
 
             <li class="list-inline-item" id="statements"><i class="fa fa-list-ol"></i>
               <a data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-html="true"
-                 title=" 1.2% of total for modules and submodules.">295 statements</a>
+                 title=" 1.1% of total for modules and submodules.">298 statements</a>
             </li>
 
             <li class="list-inline-item" id="source-file">
@@ -200,9 +200,9 @@
 and whole-mask operations work on 32 flags at once. <code>misc/bench/bit_masks/</code> measures both, and
 records why this module is a set of procedures on plain words rather than a derived type.</p>
 <p><strong>Layout.</strong> Flag <code>i</code> (counting from 1) is bit <code>mod(i - 1, 32)</code> of word <code>(i - 1)/32 + 1</code>, the
-least significant bit first, so <code>n_bits</code> flags take <code>ceiling(n_bits/32)</code> words. This is
-the order numpy's <code>np.unpackbits(words.view(np.uint8), bitorder="little")</code> and R's
-<code>intToBits(words)</code> decode.</p>
+least significant bit first, so a mask takes one word per 32 flags, the last one possibly
+partial (<code>bitmask_n_words(n_bits)</code>). This is the order numpy's
+<code>np.unpackbits(words.view(np.uint8), bitorder="little")</code> and R's <code>intToBits(words)</code> decode.</p>
 <p><strong>All 32 bits are used.</strong> A word whose bit 31 is set is negative, so a word is tested against
 zero with <code>/= 0</code>, never with <code>&gt; 0</code>.</p>
 <p><strong>In R the word with only bit 31 set prints as <code>NA</code>.</strong> Its bit pattern is the one R uses for
@@ -228,8 +228,8 @@ of them sizes a mask.</p>
             <li class="list-group-item">
               <ul class="list-inline">
                   <li class="list-inline-item"><a href='http://fortranwiki.org/fortran/show/iso_fortran_env'>iso_fortran_env</a></li>
-                  <li class="list-inline-item"><a href='f42_safeguard.html'>f42_safeguard</a></li>
                   <li class="list-inline-item"><a href='http://fortranwiki.org/fortran/show/iso_c_binding'>iso_c_binding</a></li>
+                  <li class="list-inline-item"><a href='f42_safeguard.html'>f42_safeguard</a></li>
               </ul>
             </li>
         </ul>
@@ -503,7 +503,7 @@ of them sizes a mask.</p>
             <td>::</td>
             <td><strong>n_words</strong></td>
             <td>
-<p>number of words of the mask, <code>ceiling(n_bits/32)</code></p>
+<p>number of words of the mask, one per 32 flags, the last one possibly partial (<code>bitmask_n_words(n_bits)</code>)</p>
             </td>
         </tr>
         <tr>
@@ -1209,7 +1209,7 @@ The maximum valid value is <code>((n_bits)/32_int32 + min(1_int32, mod((n_bits),
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-flags~11"></span>
+              <span class="anchor" id="variable-flags~5"></span>
               logical(kind=c_bool),
             </td>
 <td>intent(in),</td>
@@ -1316,7 +1316,7 @@ The maximum valid value is <code>((n_bits)/32_int32 + min(1_int32, mod((n_bits),
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-flags~12"></span>
+              <span class="anchor" id="variable-flags~6"></span>
               logical(kind=c_bool),
             </td>
 <td>intent(out),</td>
@@ -1408,7 +1408,7 @@ The maximum valid value is <code>((n_bits)/32_int32 + min(1_int32, mod((n_bits),
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-flags~13"></span>
+              <span class="anchor" id="variable-flags~7"></span>
               logical(kind=c_bool),
             </td>
 <td>intent(in),</td>
@@ -1530,7 +1530,7 @@ The maximum valid value is <code>((n_bits)/32_int32 + min(1_int32, mod((n_bits),
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-flags~14"></span>
+              <span class="anchor" id="variable-flags~8"></span>
               logical(kind=c_bool),
             </td>
 <td>intent(out),</td>
@@ -1604,7 +1604,7 @@ The maximum valid value is <code>((n_bits)/32_int32 + min(1_int32, mod((n_bits),
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-i_bit~4"></span>
+              <span class="anchor" id="variable-i_bit~3"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1678,7 +1678,7 @@ The maximum valid value is <code>((n_bits)/32_int32 + min(1_int32, mod((n_bits),
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-i_bit~5"></span>
+              <span class="anchor" id="variable-i_bit~4"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -1747,7 +1747,7 @@ The maximum valid value is <code>((n_bits)/32_int32 + min(1_int32, mod((n_bits),
             <td>::</td>
             <td><strong>n_words</strong></td>
             <td>
-<p>number of words of the mask, <code>ceiling(n_bits/32)</code></p>
+<p>number of words of the mask, one per 32 flags, the last one possibly partial (<code>bitmask_n_words(n_bits)</code>)</p>
             </td>
         </tr>
         <tr>
@@ -1767,7 +1767,7 @@ The maximum valid value is <code>((n_bits)/32_int32 + min(1_int32, mod((n_bits),
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-state"></span>
+              <span class="anchor" id="variable-state~2"></span>
               logical(kind=c_bool),
             </td>
 <td>intent(in)</td>
@@ -2206,7 +2206,7 @@ The maximum valid value is <code>((n_bits)/32_int32 + min(1_int32, mod((n_bits),
             <td>::</td>
             <td><strong>n_words</strong></td>
             <td>
-<p>number of words of the mask, <code>ceiling(n_bits/32)</code></p>
+<p>number of words of the mask, one per 32 flags, the last one possibly partial (<code>bitmask_n_words(n_bits)</code>)</p>
             </td>
         </tr>
         <tr>
@@ -2242,7 +2242,8 @@ The maximum valid value is <code>((n_bits)/32_int32 + min(1_int32, mod((n_bits),
 
   <p>The indices of the set flags, in ascending order. With <code>n_set</code> from
 <a href="../proc/bitmask_count.html">bitmask_count</a> that is all of them; a smaller
-<code>n_set</code> gives the first <code>n_set</code>, and a larger one fills the rest of <code>indices</code> with 0.</p>
+<code>n_set</code> gives the first <code>n_set</code>, and a larger one fills the rest of <code>indices</code> with 0. An
+<code>n_set</code> of 0 collects nothing, and so does a negative one.</p>
 
   <h4>Arguments</h4>
       <table class="table table-striped varlist">
@@ -2282,7 +2283,7 @@ The maximum valid value is <code>((n_bits)/32_int32 + min(1_int32, mod((n_bits),
             <td>::</td>
             <td><strong>n_set</strong></td>
             <td>
-<p>number of indices to collect</p>
+<p>number of indices to collect; 0 or less collects none</p>
             </td>
         </tr>
         <tr>
@@ -2345,7 +2346,7 @@ The maximum valid value is <code>((n_bits)/32_int32 + min(1_int32, mod((n_bits),
             <p class="text-end">
               Documentation generated by
               <a href="https://github.com/Fortran-FOSS-Programmers/ford">FORD</a>
- on 2026-12-08 14:59 +0000             </p>
+ on 2026-12-08 16:01 +0000             </p>
           </div>
         </div>
         <br>

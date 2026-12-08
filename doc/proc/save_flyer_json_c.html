@@ -1,0 +1,585 @@
+<!-- -*- mode: jinja2 -*- -->
+
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+      <meta name="description" content="Documentation for TensorOmics">
+    <meta name="author" content="" >
+    <link rel="icon" href="../favicon.png">
+
+    <title>save_flyer_json_c &ndash; TensorOmics</title>
+
+    <!-- Bootstrap -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"
+          integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+            integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
+    <!-- Font Awesome -->
+    <link href="../css/fontawesome.min.css" rel="stylesheet">
+    <link href="../css/brands.min.css" rel="stylesheet">
+    <link href="../css/regular.min.css" rel="stylesheet">
+    <link href="../css/solid.min.css" rel="stylesheet">
+    <link href="../css/v4-font-face.min.css" rel="stylesheet">
+    <link href="../css/v4-shims.min.css" rel="stylesheet">
+    <!-- MathJax -->
+    <script type="text/x-mathjax-config">
+      MathJax.Hub.Config({
+        TeX: { equationNumbers: { autoNumber: "AMS" } }
+      });
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/mathjax@2.7.9/MathJax.js?config=TeX-AMS-MML_HTMLorMML" async
+            integrity="sha256-DViIOMYdwlM/axqoGDPeUyf0urLoHMN4QACBKyB58Uw=" crossorigin="anonymous"></script>
+    <!-- Other scripts and stylesheets -->
+    <link href="../css/local.css" rel="stylesheet">
+    <link href="../css/pygments.css" rel="stylesheet">
+    <script src="../js/svg-pan-zoom.min.js"></script>
+  </head>
+
+  <body>
+
+    <!-- Fixed navbar -->
+    <div class="container-fluid mb-sm-4 mb-xl-2">
+      <nav class="navbar navbar-expand-lg navbar-dark bg-dark fixed-top">
+        <div class="container">
+          <a class="navbar-brand" href="../index.html">TensorOmics </a>
+          <button type="button" class="navbar-toggler" data-bs-toggle="collapse" data-bs-target="#navbar"
+                  aria-expanded="false" aria-controls="navbar" aria-label="Toggle navigation">
+                  <span class="navbar-toggler-icon">
+          </button>
+
+          <div id="navbar" class="navbar-collapse collapse">
+            <ul class="navbar-nav">
+                  <li class="nav-item">
+                    <a class="nav-link" href="../lists/files.html">Source Files</a>
+                  </li>
+                <li class="nav-item">
+                  <a class="nav-link" href="../lists/modules.html">Modules</a>
+                </li>
+                <li class="nav-item">
+                  <a class="nav-link" href="../lists/procedures.html">Procedures</a>
+                </li>
+                <li class="nav-item">
+                  <a class="nav-link" href="../lists/types.html">Derived Types</a>
+                </li>
+            </ul>
+              <div class="d-flex align-items-end flex-grow-1">
+                <form action="../search.html" role="search" class="ms-auto">
+                  <input type="text" class="form-control" aria-label="Search" placeholder="Search" name="q" id="tipue_search_input" autocomplete="off" required>
+                </form>
+              </div>
+          </div><!--/.nav-collapse -->
+        </div>
+      </nav>
+    </div>
+
+    <div class="container">
+  <div class="row">
+    <h1>save_flyer_json_c
+      <small>Subroutine</small>
+      
+    </h1>
+      <div class="container p-2 mb-4 bg-light border rounded-3">
+    <div class="row align-items-center justify-content-between" id="info-bar">
+      <div class="col">
+        <ul class="list-inline" style="margin-bottom:0px;display:inline">
+            <li class="list-inline-item" id="meta-license"><i class="fa fa-legal"></i> <a rel="license" href="https://opensource.org/licenses/MIT">MIT</a></li>
+
+            <li class="list-inline-item" id="statements"><i class="fa fa-list-ol"></i>
+              <a data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-html="true"
+                 title=" 0.7% of total for procedures.">173 statements</a>
+            </li>
+
+            <li class="list-inline-item" id="source-file">
+              <i class="fa fa-code"></i>
+              <a href="../src/tox_data_flyer_json_c.F90"> Source File</a>
+            </li>
+        </ul>
+      </div>
+      <div class="col">
+        <nav aria-label="breadcrumb">
+          <ol class="breadcrumb justify-content-end mb-0">
+                <li class="breadcrumb-item"><a href='../sourcefile/tox_data_flyer_json_c.f90.html'>tox_data_flyer_json_c.F90</a></li>
+                <li class="breadcrumb-item"><a href='../module/tox_data_flyer_json_c.html'>tox_data_flyer_json_c</a></li>
+            <li class="breadcrumb-item active" aria-current="page">save_flyer_json_c</li>
+          </ol>
+        </nav>
+      </div>
+    </div>
+  </div>
+  <script>
+    // Enable Bootstrap tooltips
+    (function () {
+      const tooltipTriggerList = document.querySelectorAll('[data-bs-toggle="tooltip"]')
+      const tooltipList = [...tooltipTriggerList].map(tooltipTriggerEl => new bootstrap.Tooltip(tooltipTriggerEl))
+    })();
+  </script>
+
+  </div>
+  
+  <div class="row">
+    <div class="col-md-3 hidden-xs hidden-sm visible-md visible-lg">
+      <div id="sidebar">
+      <h3>Contents</h3>
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+
+
+  </div>
+
+    </div>
+    
+    <div class="col-md-9" id='text'>
+    <h2>public  subroutine save_flyer_json_c(n_axes, n_genes, n_families, expression_vectors, family_centroids, gene_to_fam, is_outlier, axis_labels, axis_labels_strlen, family_ids, family_ids_strlen, gene_ids, gene_ids_strlen, gene_species, gene_species_strlen, gene_types, gene_types_strlen, filename, filename_strlen, ierr) bind(C, name="save_flyer_json_c")  
+</h2>
+        <div class="card mb-4">
+      <h3 class="card-header card-title bg-light">Uses</h3>
+      <div class="card-body">
+        <ul class="list-group list-group-flush">
+            <li class="list-group-item">
+              <ul class="list-inline">
+                  <li class="list-inline-item"><a href='../module/tox_data_flyer_json.html'>tox_data_flyer_json</a></li>
+              </ul>
+            </li>
+        </ul>
+      </div>
+    </div>
+
+
+    <p>Writes the genes, their expression vectors, their families and the family centroids into
+a new JSON file, the input of the flyer. Everything is checked before the file is
+created, and nothing is left behind when a check or a write fails.</p>
+<h3>The file</h3>
+<p>One UTF-8 JSON object on a single line, without whitespace, ended by a line feed. With
+two axes, one family and one gene it reads (broken into lines here):</p>
+<div class="codehilite"><pre><span></span><code><span class="p">{</span><span class="s">"kind"</span><span class="p">:</span><span class="s">"tox-flyer"</span><span class="p">,</span><span class="s">"version"</span><span class="p">:</span><span class="mi">1</span><span class="p">,</span><span class="s">"tissues"</span><span class="p">:[</span><span class="s">"liver"</span><span class="p">,</span><span class="s">"brain"</span><span class="p">],</span>
+<span class="s">"families"</span><span class="p">:[{</span><span class="s">"family"</span><span class="p">:</span><span class="s">"F1"</span><span class="p">,</span><span class="s">"gene_indices"</span><span class="p">:[</span><span class="mi">1</span><span class="p">],</span><span class="s">"centroid"</span><span class="p">:[</span><span class="m m-Double">5.0000000000000000</span><span class="nx">E</span><span class="o">-</span><span class="mi">001</span><span class="p">,</span><span class="o">-</span><span class="m m-Double">2.0000000000000000</span><span class="nx">E</span><span class="o">+</span><span class="mi">000</span><span class="p">]}],</span>
+<span class="s">"genes"</span><span class="p">:[{</span><span class="s">"coordinates"</span><span class="p">:[</span><span class="m m-Double">1.0000000000000000</span><span class="nx">E</span><span class="o">+</span><span class="mi">000</span><span class="p">,</span><span class="m m-Double">0.0</span><span class="p">],</span><span class="s">"id"</span><span class="p">:</span><span class="s">"g1"</span><span class="p">,</span><span class="s">"family"</span><span class="p">:</span><span class="s">"F1"</span><span class="p">,</span>
+<span class="s">"species"</span><span class="p">:</span><span class="s">"human"</span><span class="p">,</span><span class="s">"is_outlier"</span><span class="p">:</span><span class="kc">false</span><span class="p">,</span><span class="s">"type"</span><span class="p">:</span><span class="s">"ortholog"</span><span class="p">}]}</span>
+</code></pre></div>
+
+<p>The keys of the object:</p>
+<ul>
+<li><code>"kind"</code>: always <code>"tox-flyer"</code>;</li>
+<li><code>"version"</code>: always <code>1</code>;</li>
+<li><code>"tissues"</code>: <code>axis_labels</code> in order, the name of each coordinate axis;</li>
+<li><code>"families"</code>: one object per family, in the order of <code>family_ids</code>;</li>
+<li><code>"genes"</code>: one object per gene, in input order.</li>
+</ul>
+<p>The keys of each family:</p>
+<ul>
+<li><code>"family"</code>: its id;</li>
+<li><code>"gene_indices"</code>: the 1-based positions in <code>"genes"</code> of its members, ascending (<code>[]</code>
+for a family without genes);</li>
+<li><code>"centroid"</code>: its column of <code>family_centroids</code>, one number per axis.</li>
+</ul>
+<p>The keys of each gene, all six always present:</p>
+<ul>
+<li><code>"coordinates"</code>: its column of <code>expression_vectors</code>, one number per axis;</li>
+<li><code>"id"</code>: its id;</li>
+<li><code>"family"</code>: the id of its family, or <code>null</code> for a gene in no family (never left out);</li>
+<li><code>"species"</code>: its species;</li>
+<li><code>"is_outlier"</code>: <code>true</code> or <code>false</code>;</li>
+<li><code>"type"</code>: its type, e.g. ortholog or paralog.</li>
+</ul>
+<p>Readers ignore keys they do not know, so a key can be added without changing the
+version. Ids and labels are unique and non-empty. Numbers carry 17 significant digits,
+which read back as exactly the same double; a zero is written <code>0.0</code> or <code>-0.0</code>. Strings
+lose their trailing blanks (so a value that genuinely ends in one cannot be written);
+<code>"</code>, the backslash and the control characters are escaped.</p>
+<h3>Empty inputs</h3>
+<p>Zero genes give <code>"genes":[]</code> and families whose <code>"gene_indices"</code> are all <code>[]</code>. Zero
+families give <code>"families":[]</code>, with every gene's <code>"family"</code> null. The Python and R
+bindings cannot pass an empty array of strings yet (issue #221), so there it takes at
+least one family and one gene. At least one axis is always required.</p>
+<h3>Errors</h3>
+<p>Each is reported with the argument it concerns, and the file is not created:</p>
+<ul>
+<li><code>ERR_EMPTY_INPUT</code>: no axes;</li>
+<li><code>ERR_NAN_INF</code>: a NaN or an infinity in <code>expression_vectors</code> or <code>family_centroids</code>;</li>
+<li><code>ERR_INVALID_INPUT</code>: a <code>gene_to_fam</code> entry that is negative or above the number of
+families; an empty or a repeated entry in <code>axis_labels</code>, <code>family_ids</code> or <code>gene_ids</code>;</li>
+<li><code>ERR_INVALID_UTF8</code>: a string that is not valid UTF-8;</li>
+<li><code>ERR_FILE_OPEN</code>: <code>filename</code> exists already (it is never overwritten) or cannot be
+created.</li>
+</ul>
+<p><code>ERR_WRITE_DATA</code> means writing failed, for example on a full disk; the partial file is
+deleted.</p>
+
+
+    <h3>Arguments</h3>
+        <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_axes~26"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>n_axes</strong></td>
+            <td>
+                <p>Number of coordinate axes (e.g. tissues)</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_genes~63"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>n_genes</strong></td>
+            <td>
+                <p>Number of genes</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_families~27"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>n_families</strong></td>
+            <td>
+                <p>Number of gene families</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-expression_vectors~18"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(n_axes, n_genes), target
+            </td>
+            <td>::</td>
+            <td><strong>expression_vectors</strong></td>
+            <td>
+                <p>Coordinates of each gene, one column per gene</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-family_centroids~11"></span>
+              real(kind=c_double),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(n_axes, n_families), target
+            </td>
+            <td>::</td>
+            <td><strong>family_centroids</strong></td>
+            <td>
+                <p>Centroid of each family, one column per family</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-gene_to_fam~32"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(n_genes), target
+            </td>
+            <td>::</td>
+            <td><strong>gene_to_fam</strong></td>
+            <td>
+                <p>Index mapping -&gt; each index <code>i</code> holds the family index for the corresponding gene in <code>expression_vectors</code>, using <code>0_int32</code> for unassigned genes
+The minimum valid value is <code>1_int32</code>.
+The maximum valid value is <code>n_families</code>.
+The value <code>0_int32</code> is additionally accepted.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-is_outlier~8"></span>
+              logical(kind=c_bool),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(n_genes), target
+            </td>
+            <td>::</td>
+            <td><strong>is_outlier</strong></td>
+            <td>
+                <p>Whether each gene is an outlier</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-axis_labels~2"></span>
+              character(kind=c_char, len=1),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(axis_labels_strlen, n_axes), target
+            </td>
+            <td>::</td>
+            <td><strong>axis_labels</strong></td>
+            <td>
+                <p>Name of each coordinate axis (e.g. tissues); unique and non-empty</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-axis_labels_strlen"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>axis_labels_strlen</strong></td>
+            <td>
+                <p>length of the strings in <code>axis_labels</code></p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-family_ids~6"></span>
+              character(kind=c_char, len=1),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(family_ids_strlen, n_families), target
+            </td>
+            <td>::</td>
+            <td><strong>family_ids</strong></td>
+            <td>
+                <p>Id of each family; unique and non-empty</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-family_ids_strlen~2"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>family_ids_strlen</strong></td>
+            <td>
+                <p>length of the strings in <code>family_ids</code></p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-gene_ids~11"></span>
+              character(kind=c_char, len=1),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(gene_ids_strlen, n_genes), target
+            </td>
+            <td>::</td>
+            <td><strong>gene_ids</strong></td>
+            <td>
+                <p>Id of each gene; unique and non-empty</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-gene_ids_strlen~2"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>gene_ids_strlen</strong></td>
+            <td>
+                <p>length of the strings in <code>gene_ids</code></p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-gene_species~2"></span>
+              character(kind=c_char, len=1),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(gene_species_strlen, n_genes), target
+            </td>
+            <td>::</td>
+            <td><strong>gene_species</strong></td>
+            <td>
+                <p>Species of each gene</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-gene_species_strlen"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>gene_species_strlen</strong></td>
+            <td>
+                <p>length of the strings in <code>gene_species</code></p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-gene_types~2"></span>
+              character(kind=c_char, len=1),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(gene_types_strlen, n_genes), target
+            </td>
+            <td>::</td>
+            <td><strong>gene_types</strong></td>
+            <td>
+                <p>Type of each gene, e.g. ortholog or paralog</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-gene_types_strlen"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>gene_types_strlen</strong></td>
+            <td>
+                <p>length of the strings in <code>gene_types</code></p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-filename~59"></span>
+              character(kind=c_char, len=1),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(filename_strlen), target
+            </td>
+            <td>::</td>
+            <td><strong>filename</strong></td>
+            <td>
+                <p>Path of the JSON file to create; it must not exist yet</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-filename_strlen~9"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>filename_strlen</strong></td>
+            <td>
+                <p>length of the strings in <code>filename</code></p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-ierr~352"></span>
+              integer(kind=c_int),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              target
+            </td>
+            <td>::</td>
+            <td><strong>ierr</strong></td>
+            <td>
+                <p>Error code</p>
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+    <br>
+
+
+    
+    
+
+    
+    
+
+
+
+    
+    
+    </div>
+  </div>
+
+      <hr>
+    </div> <!-- /container -->
+    <footer>
+      <div class="container">
+        <div class="row justify-content-between">
+          <div class="col">
+            <p>
+              TensorOmics
+              &copy; 2026 <a rel="license" href="https://opensource.org/licenses/MIT">MIT</a>
+</p>
+          </div>
+          <div class="col">
+            <p class="text-end">
+              Documentation generated by
+              <a href="https://github.com/Fortran-FOSS-Programmers/ford">FORD</a>
+ on 2026-12-08 16:01 +0000             </p>
+          </div>
+        </div>
+        <br>
+      </div> <!-- /container -->
+    </footer>
+  </body>
+</html>

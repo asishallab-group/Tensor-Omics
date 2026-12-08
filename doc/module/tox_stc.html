@@ -89,7 +89,7 @@
 
             <li class="list-inline-item" id="statements"><i class="fa fa-list-ol"></i>
               <a data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-html="true"
-                 title=" 3.6% of total for modules and submodules.">926 statements</a>
+                 title=" 3.5% of total for modules and submodules.">926 statements</a>
             </li>
 
             <li class="list-inline-item" id="source-file">
@@ -192,8 +192,8 @@ Both radius variants use the same density labels, seed ordering, growth rule and
                   <li class="list-inline-item"><a href='http://fortranwiki.org/fortran/show/iso_fortran_env'>iso_fortran_env</a></li>
                   <li class="list-inline-item"><a href='tox_stc_impl.html'>tox_stc_impl</a></li>
                   <li class="list-inline-item"><a href='f42_safeguard.html'>f42_safeguard</a></li>
-                  <li class="list-inline-item"><a href='http://fortranwiki.org/fortran/show/iso_c_binding'>iso_c_binding</a></li>
                   <li class="list-inline-item"><a href='tox_errors.html'>tox_errors</a></li>
+                  <li class="list-inline-item"><a href='http://fortranwiki.org/fortran/show/iso_c_binding'>iso_c_binding</a></li>
               </ul>
             </li>
         </ul>
@@ -218,6 +218,1253 @@ Both radius variants use the same density labels, seed ordering, growth rule and
     <div class="card-body">
           
   <p>Validates its inputs, prepares what <a href="../proc/calculate_density_radius_impl.html">calculate_density_radius_impl</a> needs, then calls it. The entry point to reach for first; see <a href="../proc/calculate_density_radius_expert.html">calculate_density_radius_expert</a> to prepare it yourself.</p><a href="../proc/calculate_density_radius.html" class="pull-right"><emph>Read more&hellip;</emph></a>
+
+  <h4>Arguments</h4>
+      <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-vectors~15"></span>
+              real(kind=real64),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(n_dimensions, n_vectors)
+            </td>
+            <td>::</td>
+            <td><strong>vectors</strong></td>
+            <td>
+<p>Input data matrix (n_dimensions x n_vectors)</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_dimensions~57"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>n_dimensions</strong></td>
+            <td>
+<p>Number of dimensions</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_vectors~22"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>n_vectors</strong></td>
+            <td>
+<p>Number of vectors</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-mean_to_other_vecs_dist_quant~3"></span>
+              real(kind=real64),
+            </td>
+<td>intent(in),</td>
+              <td>optional</td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>mean_to_other_vecs_dist_quant</strong></td>
+            <td>
+<p>Quantile of the distances to the data centroid that becomes the density radius
+The minimum valid value is <code>0.0_real64</code>.
+The maximum valid value is <code>1.0_real64</code>.
+The default value is <code>0.15_real64</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-radius~18"></span>
+              real(kind=real64),
+            </td>
+<td>intent(out)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>radius</strong></td>
+            <td>
+<p>The resulting density search radius</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-ierr~298"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(out)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>ierr</strong></td>
+            <td>
+<p>Error code</p>
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+
+    </div>
+  </div>
+
+              <div class="card">
+    <div class="card-header codesum"><span class="anchor" id="proc-calculate_density_radius_expert"></span> <h3>public pure subroutine <a href='../proc/calculate_density_radius_expert.html'>calculate_density_radius_expert</a>(vectors, n_dimensions, n_vectors, tmp_mean_vec, tmp_distances, tmp_perm, tmp_all_selected, mean_to_other_vecs_dist_quant, radius, ierr)  
+</h3></div>
+    <div class="card-body">
+          
+  <p>Validates its inputs, then calls <a href="../proc/calculate_density_radius_impl.html">calculate_density_radius_impl</a> with what you supply. The expert entry point: it allocates nothing and prepares nothing; <a href="../proc/calculate_density_radius.html">calculate_density_radius</a> does both.</p><a href="../proc/calculate_density_radius_expert.html" class="pull-right"><emph>Read more&hellip;</emph></a>
+
+  <h4>Arguments</h4>
+      <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-vectors~16"></span>
+              real(kind=real64),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(n_dimensions, n_vectors)
+            </td>
+            <td>::</td>
+            <td><strong>vectors</strong></td>
+            <td>
+<p>Input data matrix (n_dimensions x n_vectors)</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_dimensions~58"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>n_dimensions</strong></td>
+            <td>
+<p>Number of dimensions</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_vectors~23"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>n_vectors</strong></td>
+            <td>
+<p>Number of vectors</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-tmp_mean_vec~3"></span>
+              real(kind=real64),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_dimensions)
+            </td>
+            <td>::</td>
+            <td><strong>tmp_mean_vec</strong></td>
+            <td>
+<p>Preallocated workspace for the mean vector</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-tmp_distances~8"></span>
+              real(kind=real64),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_vectors)
+            </td>
+            <td>::</td>
+            <td><strong>tmp_distances</strong></td>
+            <td>
+<p>Preallocated workspace for calculated distances</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-tmp_perm~13"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_vectors)
+            </td>
+            <td>::</td>
+            <td><strong>tmp_perm</strong></td>
+            <td>
+<p>Preallocated workspace for permutation indices</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-tmp_all_selected~3"></span>
+              logical(kind=c_bool),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_vectors)
+            </td>
+            <td>::</td>
+            <td><strong>tmp_all_selected</strong></td>
+            <td>
+<p>Preallocated workspace selecting every vector for the data centroid</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-mean_to_other_vecs_dist_quant~4"></span>
+              real(kind=real64),
+            </td>
+<td>intent(in),</td>
+              <td>optional</td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>mean_to_other_vecs_dist_quant</strong></td>
+            <td>
+<p>Quantile of the distances to the data centroid that becomes the density radius
+The minimum valid value is <code>0.0_real64</code>.
+The maximum valid value is <code>1.0_real64</code>.
+The default value is <code>0.15_real64</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-radius~19"></span>
+              real(kind=real64),
+            </td>
+<td>intent(out)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>radius</strong></td>
+            <td>
+<p>The resulting density search radius</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-ierr~299"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(out)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>ierr</strong></td>
+            <td>
+<p>Error code</p>
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+
+    </div>
+  </div>
+
+              <div class="card">
+    <div class="card-header codesum"><span class="anchor" id="proc-calculate_labels_as_density"></span> <h3>public pure subroutine <a href='../proc/calculate_labels_as_density.html'>calculate_labels_as_density</a>(vectors, n_dimensions, n_vectors, r, dimension_order, kd_indices, n_tiles, label_densities, ierr)  
+</h3></div>
+    <div class="card-body">
+          
+  <p>Validates its inputs, prepares what <a href="../proc/calculate_labels_as_density_impl.html">calculate_labels_as_density_impl</a> needs, then calls it. The entry point to reach for first; see <a href="../proc/calculate_labels_as_density_expert.html">calculate_labels_as_density_expert</a> to prepare it yourself.</p><a href="../proc/calculate_labels_as_density.html" class="pull-right"><emph>Read more&hellip;</emph></a>
+
+  <h4>Arguments</h4>
+      <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-vectors~17"></span>
+              real(kind=real64),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(n_dimensions, n_vectors)
+            </td>
+            <td>::</td>
+            <td><strong>vectors</strong></td>
+            <td>
+<p>Input data matrix (n_dimensions x n_vectors)</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_dimensions~59"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>n_dimensions</strong></td>
+            <td>
+<p>Number of dimensions</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_vectors~24"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>n_vectors</strong></td>
+            <td>
+<p>Number of vectors</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-r~17"></span>
+              real(kind=real64),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>r</strong></td>
+            <td>
+<p>Label-sphere search radius
+The minimum valid value is <code>0.0_real64</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-dimension_order~51"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(n_dimensions)
+            </td>
+            <td>::</td>
+            <td><strong>dimension_order</strong></td>
+            <td>
+<p>Sequence array tracking tree split axes by variance
+The minimum valid value is <code>1_int32</code>.
+The maximum valid value is <code>n_dimensions</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-kd_indices~54"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(n_vectors)
+            </td>
+            <td>::</td>
+            <td><strong>kd_indices</strong></td>
+            <td>
+<p>KD-tree index sequence array computed via <a href="../proc/build_kd_index.html">build_kd_index</a>.
+The minimum valid value is <code>1_int32</code>.
+The maximum valid value is <code>n_vectors</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_tiles~7"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>n_tiles</strong></td>
+            <td>
+<p>Number of concurrent vector tiles, at least 1. Capped at the number of points.
+The minimum valid value is <code>1_int32</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-label_densities~3"></span>
+              real(kind=real64),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_vectors)
+            </td>
+            <td>::</td>
+            <td><strong>label_densities</strong></td>
+            <td>
+<p>Output array storing generated density scalars</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-ierr~300"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(out)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>ierr</strong></td>
+            <td>
+<p>Error code</p>
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+
+    </div>
+  </div>
+
+              <div class="card">
+    <div class="card-header codesum"><span class="anchor" id="proc-calculate_labels_as_density_expert"></span> <h3>public pure subroutine <a href='../proc/calculate_labels_as_density_expert.html'>calculate_labels_as_density_expert</a>(vectors, n_dimensions, n_vectors, r, dimension_order, kd_indices, n_tiles, tmp_stack, label_densities, ierr)  
+</h3></div>
+    <div class="card-body">
+          
+  <p>Validates its inputs, then calls <a href="../proc/calculate_labels_as_density_impl.html">calculate_labels_as_density_impl</a> with what you supply. The expert entry point: it allocates nothing and prepares nothing; <a href="../proc/calculate_labels_as_density.html">calculate_labels_as_density</a> does both.</p><a href="../proc/calculate_labels_as_density_expert.html" class="pull-right"><emph>Read more&hellip;</emph></a>
+
+  <h4>Arguments</h4>
+      <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-vectors~18"></span>
+              real(kind=real64),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(n_dimensions, n_vectors)
+            </td>
+            <td>::</td>
+            <td><strong>vectors</strong></td>
+            <td>
+<p>Input data matrix (n_dimensions x n_vectors)</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_dimensions~60"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>n_dimensions</strong></td>
+            <td>
+<p>Number of dimensions</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_vectors~25"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>n_vectors</strong></td>
+            <td>
+<p>Number of vectors</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-r~18"></span>
+              real(kind=real64),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>r</strong></td>
+            <td>
+<p>Label-sphere search radius
+The minimum valid value is <code>0.0_real64</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-dimension_order~52"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(n_dimensions)
+            </td>
+            <td>::</td>
+            <td><strong>dimension_order</strong></td>
+            <td>
+<p>Sequence array tracking tree split axes by variance
+The minimum valid value is <code>1_int32</code>.
+The maximum valid value is <code>n_dimensions</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-kd_indices~55"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(n_vectors)
+            </td>
+            <td>::</td>
+            <td><strong>kd_indices</strong></td>
+            <td>
+<p>KD-tree index sequence array computed via <a href="../proc/build_kd_index.html">build_kd_index</a>.
+The minimum valid value is <code>1_int32</code>.
+The maximum valid value is <code>n_vectors</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_tiles~8"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>n_tiles</strong></td>
+            <td>
+<p>Number of concurrent vector tiles, at least 1. Capped at the number of points.
+The minimum valid value is <code>1_int32</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-tmp_stack~15"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(inout),</td>
+              <td></td>            <td>
+              dimension(3, 64, min(n_tiles,n_vectors))
+            </td>
+            <td>::</td>
+            <td><strong>tmp_stack</strong></td>
+            <td>
+<p>Preallocated traversal stack per tile, reused serially across its vectors</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-label_densities~4"></span>
+              real(kind=real64),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_vectors)
+            </td>
+            <td>::</td>
+            <td><strong>label_densities</strong></td>
+            <td>
+<p>Output array storing generated density scalars</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-ierr~301"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(out)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>ierr</strong></td>
+            <td>
+<p>Error code</p>
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+
+    </div>
+  </div>
+
+              <div class="card">
+    <div class="card-header codesum"><span class="anchor" id="proc-identify_ensemble_seeds_global_radius"></span> <h3>public pure subroutine <a href='../proc/identify_ensemble_seeds_global_radius.html'>identify_ensemble_seeds_global_radius</a>(vectors, n_dimensions, n_vectors, density_labels, k_seeding, sorted_perm, n_seeds, seed_mask, ierr)  
+</h3></div>
+    <div class="card-body">
+          
+  <p>Validates its inputs, prepares what <a href="../proc/identify_ensemble_seeds_global_radius_impl.html">identify_ensemble_seeds_global_radius_impl</a> needs, then calls it. The entry point to reach for first; see <a href="../proc/identify_ensemble_seeds_global_radius_expert.html">identify_ensemble_seeds_global_radius_expert</a> to prepare it yourself.</p><a href="../proc/identify_ensemble_seeds_global_radius.html" class="pull-right"><emph>Read more&hellip;</emph></a>
+
+  <h4>Arguments</h4>
+      <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-vectors~19"></span>
+              real(kind=real64),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(n_dimensions, n_vectors)
+            </td>
+            <td>::</td>
+            <td><strong>vectors</strong></td>
+            <td>
+<p>Input coordinate vectors</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_dimensions~61"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>n_dimensions</strong></td>
+            <td>
+<p>Number of dimensions</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_vectors~26"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>n_vectors</strong></td>
+            <td>
+<p>Number of vectors
+The minimum valid value is <code>2_int32</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-density_labels~14"></span>
+              real(kind=real64),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(n_vectors)
+            </td>
+            <td>::</td>
+            <td><strong>density_labels</strong></td>
+            <td>
+<p>Precalculated ambient density counts
+The minimum valid value is <code>1.0_real64</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-k_seeding~5"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>k_seeding</strong></td>
+            <td>
+<p>Number of nearest other ambient vectors covered by each selected seed
+The minimum valid value is <code>1_int32</code>.
+The maximum valid value is <code>n_vectors - 1_int32</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-sorted_perm~5"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_vectors)
+            </td>
+            <td>::</td>
+            <td><strong>sorted_perm</strong></td>
+            <td>
+<p>Vector indices sorted by descending density</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_seeds~11"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(out)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>n_seeds</strong></td>
+            <td>
+<p>Number of selected seed vectors</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-seed_mask~5"></span>
+              logical(kind=c_bool),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_vectors)
+            </td>
+            <td>::</td>
+            <td><strong>seed_mask</strong></td>
+            <td>
+<p>Logical mask identifying the selected seeds</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-ierr~302"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(out)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>ierr</strong></td>
+            <td>
+<p>Error code; zero on success, non-zero on failure.</p>
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+
+    </div>
+  </div>
+
+              <div class="card">
+    <div class="card-header codesum"><span class="anchor" id="proc-identify_ensemble_seeds_global_radius_expert"></span> <h3>public pure subroutine <a href='../proc/identify_ensemble_seeds_global_radius_expert.html'>identify_ensemble_seeds_global_radius_expert</a>(vectors, n_dimensions, n_vectors, density_labels, k_seeding, tmp_perm, tmp_distances, tmp_visited_mask, sorted_perm, n_seeds, seed_mask, ierr)  
+</h3></div>
+    <div class="card-body">
+          
+  <p>Validates its inputs, then calls <a href="../proc/identify_ensemble_seeds_global_radius_impl.html">identify_ensemble_seeds_global_radius_impl</a> with what you supply. The expert entry point: it allocates nothing and prepares nothing; <a href="../proc/identify_ensemble_seeds_global_radius.html">identify_ensemble_seeds_global_radius</a> does both.</p><a href="../proc/identify_ensemble_seeds_global_radius_expert.html" class="pull-right"><emph>Read more&hellip;</emph></a>
+
+  <h4>Arguments</h4>
+      <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-vectors~20"></span>
+              real(kind=real64),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(n_dimensions, n_vectors)
+            </td>
+            <td>::</td>
+            <td><strong>vectors</strong></td>
+            <td>
+<p>Input coordinate vectors</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_dimensions~62"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>n_dimensions</strong></td>
+            <td>
+<p>Number of dimensions</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_vectors~27"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>n_vectors</strong></td>
+            <td>
+<p>Number of vectors
+The minimum valid value is <code>2_int32</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-density_labels~15"></span>
+              real(kind=real64),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(n_vectors)
+            </td>
+            <td>::</td>
+            <td><strong>density_labels</strong></td>
+            <td>
+<p>Precalculated ambient density counts
+The minimum valid value is <code>1.0_real64</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-k_seeding~6"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>k_seeding</strong></td>
+            <td>
+<p>Number of nearest other ambient vectors covered by each selected seed
+The minimum valid value is <code>1_int32</code>.
+The maximum valid value is <code>n_vectors - 1_int32</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-tmp_perm~15"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_vectors)
+            </td>
+            <td>::</td>
+            <td><strong>tmp_perm</strong></td>
+            <td>
+<p>Permutation workspace for density and distance sorting</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-tmp_distances~10"></span>
+              real(kind=real64),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_vectors)
+            </td>
+            <td>::</td>
+            <td><strong>tmp_distances</strong></td>
+            <td>
+<p>Seed-to-vector Euclidean distance workspace</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-tmp_visited_mask~4"></span>
+              logical(kind=c_bool),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_vectors)
+            </td>
+            <td>::</td>
+            <td><strong>tmp_visited_mask</strong></td>
+            <td>
+<p>Workspace marking seeds and their covered neighbors</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-sorted_perm~6"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_vectors)
+            </td>
+            <td>::</td>
+            <td><strong>sorted_perm</strong></td>
+            <td>
+<p>Vector indices sorted by descending density</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_seeds~12"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(out)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>n_seeds</strong></td>
+            <td>
+<p>Number of selected seed vectors</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-seed_mask~6"></span>
+              logical(kind=c_bool),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_vectors)
+            </td>
+            <td>::</td>
+            <td><strong>seed_mask</strong></td>
+            <td>
+<p>Logical mask identifying the selected seeds</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-ierr~303"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(out)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>ierr</strong></td>
+            <td>
+<p>Error code; zero on success, non-zero on failure.</p>
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+
+    </div>
+  </div>
+
+              <div class="card">
+    <div class="card-header codesum"><span class="anchor" id="proc-identify_ensemble_seeds"></span> <h3>public pure subroutine <a href='../proc/identify_ensemble_seeds.html'>identify_ensemble_seeds</a>(vectors, n_dimensions, n_vectors, density_labels, dimension_order, kd_indices, k_seeding, sorted_perm, n_seeds, seed_mask, seed_radii, coverage_quant, ierr)  
+</h3></div>
+    <div class="card-body">
+          
+  <p>Validates its inputs, prepares what <a href="../proc/identify_ensemble_seeds_impl.html">identify_ensemble_seeds_impl</a> needs, then calls it. The entry point to reach for first; see <a href="../proc/identify_ensemble_seeds_expert.html">identify_ensemble_seeds_expert</a> to prepare it yourself.</p><a href="../proc/identify_ensemble_seeds.html" class="pull-right"><emph>Read more&hellip;</emph></a>
+
+  <h4>Arguments</h4>
+      <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-vectors~21"></span>
+              real(kind=real64),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(n_dimensions, n_vectors)
+            </td>
+            <td>::</td>
+            <td><strong>vectors</strong></td>
+            <td>
+<p>Input data matrix (n_dimensions x n_vectors)</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_dimensions~63"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>n_dimensions</strong></td>
+            <td>
+<p>Number of dimensions</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_vectors~28"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>n_vectors</strong></td>
+            <td>
+<p>Number of vectors
+The minimum valid value is <code>2_int32</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-density_labels~16"></span>
+              real(kind=real64),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(n_vectors)
+            </td>
+            <td>::</td>
+            <td><strong>density_labels</strong></td>
+            <td>
+<p>Precalculated density labels for all ambient vectors
+The minimum valid value is <code>1.0_real64</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-dimension_order~53"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(n_dimensions)
+            </td>
+            <td>::</td>
+            <td><strong>dimension_order</strong></td>
+            <td>
+<p>Dimension split order array tracking the K-D tree structure
+The minimum valid value is <code>1_int32</code>.
+The maximum valid value is <code>n_dimensions</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-kd_indices~56"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(n_vectors)
+            </td>
+            <td>::</td>
+            <td><strong>kd_indices</strong></td>
+            <td>
+<p>K-D tree index sequence array
+The minimum valid value is <code>1_int32</code>.
+The maximum valid value is <code>n_vectors</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-k_seeding~7"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>k_seeding</strong></td>
+            <td>
+<p>Number of nearest neighbors used to estimate each seed's local coverage radius
+The minimum valid value is <code>1_int32</code>.
+The maximum valid value is <code>n_vectors - 1_int32</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-sorted_perm~7"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_vectors)
+            </td>
+            <td>::</td>
+            <td><strong>sorted_perm</strong></td>
+            <td>
+<p>Vector indices sorted by density descending</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_seeds~13"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(out)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>n_seeds</strong></td>
+            <td>
+<p>Number of selected seed vectors</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-seed_mask~7"></span>
+              logical(kind=c_bool),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_vectors)
+            </td>
+            <td>::</td>
+            <td><strong>seed_mask</strong></td>
+            <td>
+<p>Logical mask identifying selected seed vectors</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-seed_radii~5"></span>
+              real(kind=real64),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_vectors)
+            </td>
+            <td>::</td>
+            <td><strong>seed_radii</strong></td>
+            <td>
+<p>Per-seed growth radius, stored at each seed's own vector index; zero at non-seeds</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-coverage_quant~3"></span>
+              real(kind=real64),
+            </td>
+<td>intent(in),</td>
+              <td>optional</td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>coverage_quant</strong></td>
+            <td>
+<p>Quantile of each seed's k-nearest-neighbor distances used as its coverage and growth radius
+The minimum valid value is <code>0.0_real64</code>.
+The maximum valid value is <code>1.0_real64</code>.
+The default value is <code>0.5_real64</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-ierr~304"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(out)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>ierr</strong></td>
+            <td>
+<p>Error code; zero on success, non-zero on failure.</p>
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+
+    </div>
+  </div>
+
+              <div class="card">
+    <div class="card-header codesum"><span class="anchor" id="proc-identify_ensemble_seeds_expert"></span> <h3>public pure subroutine <a href='../proc/identify_ensemble_seeds_expert.html'>identify_ensemble_seeds_expert</a>(vectors, n_dimensions, n_vectors, density_labels, dimension_order, kd_indices, k_seeding, tmp_perm, tmp_distances, tmp_stack, tmp_visited_mask, tmp_newly_covered_mask, sorted_perm, n_seeds, seed_mask, seed_radii, coverage_quant, ierr)  
+</h3></div>
+    <div class="card-body">
+          
+  <p>Validates its inputs, then calls <a href="../proc/identify_ensemble_seeds_impl.html">identify_ensemble_seeds_impl</a> with what you supply. The expert entry point: it allocates nothing and prepares nothing; <a href="../proc/identify_ensemble_seeds.html">identify_ensemble_seeds</a> does both.</p><a href="../proc/identify_ensemble_seeds_expert.html" class="pull-right"><emph>Read more&hellip;</emph></a>
 
   <h4>Arguments</h4>
       <table class="table table-striped varlist">
@@ -262,7 +1509,299 @@ Both radius variants use the same density labels, seed ordering, growth rule and
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_vectors~34"></span>
+              <span class="anchor" id="variable-n_vectors~29"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>n_vectors</strong></td>
+            <td>
+<p>Number of vectors
+The minimum valid value is <code>2_int32</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-density_labels~17"></span>
+              real(kind=real64),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(n_vectors)
+            </td>
+            <td>::</td>
+            <td><strong>density_labels</strong></td>
+            <td>
+<p>Precalculated density labels for all ambient vectors
+The minimum valid value is <code>1.0_real64</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-dimension_order~54"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(n_dimensions)
+            </td>
+            <td>::</td>
+            <td><strong>dimension_order</strong></td>
+            <td>
+<p>Dimension split order array tracking the K-D tree structure
+The minimum valid value is <code>1_int32</code>.
+The maximum valid value is <code>n_dimensions</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-kd_indices~57"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(n_vectors)
+            </td>
+            <td>::</td>
+            <td><strong>kd_indices</strong></td>
+            <td>
+<p>K-D tree index sequence array
+The minimum valid value is <code>1_int32</code>.
+The maximum valid value is <code>n_vectors</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-k_seeding~8"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>k_seeding</strong></td>
+            <td>
+<p>Number of nearest neighbors used to estimate each seed's local coverage radius
+The minimum valid value is <code>1_int32</code>.
+The maximum valid value is <code>n_vectors - 1_int32</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-tmp_perm~17"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_vectors)
+            </td>
+            <td>::</td>
+            <td><strong>tmp_perm</strong></td>
+            <td>
+<p>Preallocated permutation workspace</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-tmp_distances~12"></span>
+              real(kind=real64),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_vectors)
+            </td>
+            <td>::</td>
+            <td><strong>tmp_distances</strong></td>
+            <td>
+<p>Preallocated candidate-to-vector distance workspace</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-tmp_stack~17"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(inout),</td>
+              <td></td>            <td>
+              dimension(3, 64)
+            </td>
+            <td>::</td>
+            <td><strong>tmp_stack</strong></td>
+            <td>
+<p>Preallocated K-D tree traversal stack</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-tmp_visited_mask~6"></span>
+              logical(kind=c_bool),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_vectors)
+            </td>
+            <td>::</td>
+            <td><strong>tmp_visited_mask</strong></td>
+            <td>
+<p>Preallocated workspace tracking vectors already covered during seeding</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-tmp_newly_covered_mask~3"></span>
+              logical(kind=c_bool),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_vectors)
+            </td>
+            <td>::</td>
+            <td><strong>tmp_newly_covered_mask</strong></td>
+            <td>
+<p>Preallocated workspace for the current seed's coverage query</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-sorted_perm~8"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_vectors)
+            </td>
+            <td>::</td>
+            <td><strong>sorted_perm</strong></td>
+            <td>
+<p>Vector indices sorted by density descending</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_seeds~14"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(out)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>n_seeds</strong></td>
+            <td>
+<p>Number of selected seed vectors</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-seed_mask~8"></span>
+              logical(kind=c_bool),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_vectors)
+            </td>
+            <td>::</td>
+            <td><strong>seed_mask</strong></td>
+            <td>
+<p>Logical mask identifying selected seed vectors</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-seed_radii~6"></span>
+              real(kind=real64),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_vectors)
+            </td>
+            <td>::</td>
+            <td><strong>seed_radii</strong></td>
+            <td>
+<p>Per-seed growth radius, stored at each seed's own vector index; zero at non-seeds</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-coverage_quant~4"></span>
+              real(kind=real64),
+            </td>
+<td>intent(in),</td>
+              <td>optional</td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>coverage_quant</strong></td>
+            <td>
+<p>Quantile of each seed's k-nearest-neighbor distances used as its coverage and growth radius
+The minimum valid value is <code>0.0_real64</code>.
+The maximum valid value is <code>1.0_real64</code>.
+The default value is <code>0.5_real64</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-ierr~305"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(out)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>ierr</strong></td>
+            <td>
+<p>Error code; zero on success, non-zero on failure.</p>
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+
+    </div>
+  </div>
+
+              <div class="card">
+    <div class="card-header codesum"><span class="anchor" id="proc-compute_ambient_density_stats"></span> <h3>public pure subroutine <a href='../proc/compute_ambient_density_stats.html'>compute_ambient_density_stats</a>(density_labels, n_vectors, median_ambient, mad_ambient, ierr)  
+</h3></div>
+    <div class="card-body">
+          
+  <p>Validates its inputs, prepares what <a href="../proc/compute_ambient_density_stats_impl.html">compute_ambient_density_stats_impl</a> needs, then calls it. The entry point to reach for first; see <a href="../proc/compute_ambient_density_stats_expert.html">compute_ambient_density_stats_expert</a> to prepare it yourself.</p><a href="../proc/compute_ambient_density_stats.html" class="pull-right"><emph>Read more&hellip;</emph></a>
+
+  <h4>Arguments</h4>
+      <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-density_labels~18"></span>
+              real(kind=real64),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(n_vectors)
+            </td>
+            <td>::</td>
+            <td><strong>density_labels</strong></td>
+            <td>
+<p>Density labels for all vectors, from <code>calculate_labels_as_density</code>.
+The minimum valid value is <code>1.0_real64</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_vectors~30"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -277,25 +1816,7 @@ Both radius variants use the same density labels, seed ordering, growth rule and
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-mean_to_other_vecs_dist_quant~4"></span>
-              real(kind=real64),
-            </td>
-<td>intent(in),</td>
-              <td>optional</td>            <td>
-              
-            </td>
-            <td>::</td>
-            <td><strong>mean_to_other_vecs_dist_quant</strong></td>
-            <td>
-<p>Quantile of the distances to the data centroid that becomes the density radius
-The minimum valid value is <code>0.0_real64</code>.
-The maximum valid value is <code>1.0_real64</code>.
-The default value is <code>0.15_real64</code>.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-radius~19"></span>
+              <span class="anchor" id="variable-median_ambient~3"></span>
               real(kind=real64),
             </td>
 <td>intent(out)</td>
@@ -303,14 +1824,29 @@ The default value is <code>0.15_real64</code>.</p>
               
             </td>
             <td>::</td>
-            <td><strong>radius</strong></td>
+            <td><strong>median_ambient</strong></td>
             <td>
-<p>The resulting density search radius</p>
+<p>Ambient median density median_{i=1..N}(rho_i)</p>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~385"></span>
+              <span class="anchor" id="variable-mad_ambient~7"></span>
+              real(kind=real64),
+            </td>
+<td>intent(out)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>mad_ambient</strong></td>
+            <td>
+<p>Ambient median absolute deviation median_{i=1..N}(|rho_i - median_ambient|)</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-ierr~306"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -320,7 +1856,7 @@ The default value is <code>0.15_real64</code>.</p>
             <td>::</td>
             <td><strong>ierr</strong></td>
             <td>
-<p>Error code</p>
+<p>Error code; zero on success, non-zero on failure.</p>
             </td>
         </tr>
     </tbody>
@@ -331,11 +1867,142 @@ The default value is <code>0.15_real64</code>.</p>
   </div>
 
               <div class="card">
-    <div class="card-header codesum"><span class="anchor" id="proc-calculate_density_radius_expert"></span> <h3>public pure subroutine <a href='../proc/calculate_density_radius_expert.html'>calculate_density_radius_expert</a>(vectors, n_dimensions, n_vectors, tmp_mean_vec, tmp_distances, tmp_perm, tmp_all_selected, mean_to_other_vecs_dist_quant, radius, ierr)  
+    <div class="card-header codesum"><span class="anchor" id="proc-compute_ambient_density_stats_expert"></span> <h3>public pure subroutine <a href='../proc/compute_ambient_density_stats_expert.html'>compute_ambient_density_stats_expert</a>(density_labels, n_vectors, tmp_perm, tmp_abs_diff, median_ambient, mad_ambient, ierr)  
 </h3></div>
     <div class="card-body">
           
-  <p>Validates its inputs, then calls <a href="../proc/calculate_density_radius_impl.html">calculate_density_radius_impl</a> with what you supply. The expert entry point: it allocates nothing and prepares nothing; <a href="../proc/calculate_density_radius.html">calculate_density_radius</a> does both.</p><a href="../proc/calculate_density_radius_expert.html" class="pull-right"><emph>Read more&hellip;</emph></a>
+  <p>Validates its inputs, then calls <a href="../proc/compute_ambient_density_stats_impl.html">compute_ambient_density_stats_impl</a> with what you supply. The expert entry point: it allocates nothing and prepares nothing; <a href="../proc/compute_ambient_density_stats.html">compute_ambient_density_stats</a> does both.</p><a href="../proc/compute_ambient_density_stats_expert.html" class="pull-right"><emph>Read more&hellip;</emph></a>
+
+  <h4>Arguments</h4>
+      <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-density_labels~19"></span>
+              real(kind=real64),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(n_vectors)
+            </td>
+            <td>::</td>
+            <td><strong>density_labels</strong></td>
+            <td>
+<p>Density labels for all vectors, from <code>calculate_labels_as_density</code>.
+The minimum valid value is <code>1.0_real64</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_vectors~31"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>n_vectors</strong></td>
+            <td>
+<p>Number of vectors</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-tmp_perm~19"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(inout),</td>
+              <td></td>            <td>
+              dimension(n_vectors)
+            </td>
+            <td>::</td>
+            <td><strong>tmp_perm</strong></td>
+            <td>
+<p>Preallocated workspace array for sorting and percentiles</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-tmp_abs_diff~6"></span>
+              real(kind=real64),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_vectors)
+            </td>
+            <td>::</td>
+            <td><strong>tmp_abs_diff</strong></td>
+            <td>
+<p>Preallocated workspace array for the absolute deviations</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-median_ambient~4"></span>
+              real(kind=real64),
+            </td>
+<td>intent(out)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>median_ambient</strong></td>
+            <td>
+<p>Ambient median density median_{i=1..N}(rho_i)</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-mad_ambient~8"></span>
+              real(kind=real64),
+            </td>
+<td>intent(out)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>mad_ambient</strong></td>
+            <td>
+<p>Ambient median absolute deviation median_{i=1..N}(|rho_i - median_ambient|)</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-ierr~307"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(out)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>ierr</strong></td>
+            <td>
+<p>Error code; zero on success, non-zero on failure.</p>
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+
+    </div>
+  </div>
+
+              <div class="card">
+    <div class="card-header codesum"><span class="anchor" id="proc-obtain_ensembles_global_radius"></span> <h3>public pure subroutine <a href='../proc/obtain_ensembles_global_radius.html'>obtain_ensembles_global_radius</a>(vectors, n_dimensions, n_vectors, dimension_order, kd_indices, density_labels, seed_indices, n_seeds, r, alpha_mad, alpha_accept, t_observables, n_tiles, ensemble_matrix, stop_reasons, mad_ambient, ierr)  
+</h3></div>
+    <div class="card-body">
+          
+  <p>Validates its inputs, prepares what <a href="../proc/obtain_ensembles_impl.html">obtain_ensembles_impl</a> needs, then calls it. The entry point to reach for first; see <a href="../proc/obtain_ensembles_global_radius_expert.html">obtain_ensembles_global_radius_expert</a> to prepare it yourself.</p><a href="../proc/obtain_ensembles_global_radius.html" class="pull-right"><emph>Read more&hellip;</emph></a>
 
   <h4>Arguments</h4>
       <table class="table table-striped varlist">
@@ -380,7 +2047,7 @@ The default value is <code>0.15_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_vectors~35"></span>
+              <span class="anchor" id="variable-n_vectors~32"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -395,67 +2062,107 @@ The default value is <code>0.15_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_mean_vec~4"></span>
-              real(kind=real64),
+              <span class="anchor" id="variable-dimension_order~55"></span>
+              integer(kind=int32),
             </td>
-<td>intent(out),</td>
+<td>intent(in),</td>
               <td></td>            <td>
               dimension(n_dimensions)
             </td>
             <td>::</td>
-            <td><strong>tmp_mean_vec</strong></td>
+            <td><strong>dimension_order</strong></td>
             <td>
-<p>Preallocated workspace for the mean vector</p>
+<p>Sequence array tracking split dimensions for KD-tree
+The minimum valid value is <code>1_int32</code>.
+The maximum valid value is <code>n_dimensions</code>.</p>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_distances~11"></span>
-              real(kind=real64),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_vectors)
-            </td>
-            <td>::</td>
-            <td><strong>tmp_distances</strong></td>
-            <td>
-<p>Preallocated workspace for calculated distances</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-tmp_perm~26"></span>
+              <span class="anchor" id="variable-kd_indices~58"></span>
               integer(kind=int32),
             </td>
-<td>intent(out),</td>
+<td>intent(in),</td>
               <td></td>            <td>
               dimension(n_vectors)
             </td>
             <td>::</td>
-            <td><strong>tmp_perm</strong></td>
+            <td><strong>kd_indices</strong></td>
             <td>
-<p>Preallocated workspace for permutation indices</p>
+<p>KD-tree index sequence array computed via <a href="../proc/build_kd_index.html">build_kd_index</a>.
+The minimum valid value is <code>1_int32</code>.
+The maximum valid value is <code>n_vectors</code>.</p>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_all_selected~4"></span>
-              logical(kind=c_bool),
+              <span class="anchor" id="variable-density_labels~20"></span>
+              real(kind=real64),
             </td>
-<td>intent(out),</td>
+<td>intent(in),</td>
               <td></td>            <td>
               dimension(n_vectors)
             </td>
             <td>::</td>
-            <td><strong>tmp_all_selected</strong></td>
+            <td><strong>density_labels</strong></td>
             <td>
-<p>Preallocated workspace selecting every vector for the data centroid</p>
+<p>Density labels for all vectors, from <code>calculate_labels_as_density</code>.
+The minimum valid value is <code>1.0_real64</code>.</p>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-mean_to_other_vecs_dist_quant~5"></span>
+              <span class="anchor" id="variable-seed_indices~5"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(n_seeds)
+            </td>
+            <td>::</td>
+            <td><strong>seed_indices</strong></td>
+            <td>
+<p>Indices of the seed vectors to grow from, from <code>identify_ensemble_seeds</code>.
+The minimum valid value is <code>1_int32</code>.
+The maximum valid value is <code>n_vectors</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_seeds~15"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>n_seeds</strong></td>
+            <td>
+<p>Number of seed vectors, from <code>identify_ensemble_seeds</code>.
+The minimum valid value is <code>0_int32</code>.
+The maximum valid value is <code>n_vectors</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-r~19"></span>
+              real(kind=real64),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>r</strong></td>
+            <td>
+<p>Uniform growth radius for every seed.
+The minimum valid value is <code>0.0_real64</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-alpha_mad~7"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -463,17 +2170,97 @@ The default value is <code>0.15_real64</code>.</p>
               
             </td>
             <td>::</td>
-            <td><strong>mean_to_other_vecs_dist_quant</strong></td>
+            <td><strong>alpha_mad</strong></td>
             <td>
-<p>Quantile of the distances to the data centroid that becomes the density radius
+<p>MAD multiplier for density compatibility threshold
 The minimum valid value is <code>0.0_real64</code>.
-The maximum valid value is <code>1.0_real64</code>.
-The default value is <code>0.15_real64</code>.</p>
+The default value is <code>0.5_real64</code>.</p>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-radius~20"></span>
+              <span class="anchor" id="variable-alpha_accept~6"></span>
+              real(kind=real64),
+            </td>
+<td>intent(in),</td>
+              <td>optional</td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>alpha_accept</strong></td>
+            <td>
+<p>Acceptance log2 fold-change threshold
+The minimum valid value is <code>0.0_real64</code>.
+The default value is <code>0.5_real64</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-t_observables~5"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>t_observables</strong></td>
+            <td>
+<p>History window in iterations, at least two because acceptance compares two consecutive
+steps. Pass n_vectors to retain the full history.
+The minimum valid value is <code>2_int32</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_tiles~9"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>n_tiles</strong></td>
+            <td>
+<p>Number of concurrent seed tiles, at least 1. Capped at the number of seeds when nonzero.
+The minimum valid value is <code>1_int32</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-ensemble_matrix~5"></span>
+              logical(kind=c_bool),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_vectors, n_seeds)
+            </td>
+            <td>::</td>
+            <td><strong>ensemble_matrix</strong></td>
+            <td>
+<p>Output matrix storing unmerged grown ensemble masks</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-stop_reasons~5"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_seeds)
+            </td>
+            <td>::</td>
+            <td><strong>stop_reasons</strong></td>
+            <td>
+<p>Per-seed stop code. 1: fixed point, 2: rejection after acceptance,
+3: first step rejected, 4: no candidates.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-mad_ambient~9"></span>
               real(kind=real64),
             </td>
 <td>intent(out)</td>
@@ -481,14 +2268,15 @@ The default value is <code>0.15_real64</code>.</p>
               
             </td>
             <td>::</td>
-            <td><strong>radius</strong></td>
+            <td><strong>mad_ambient</strong></td>
             <td>
-<p>The resulting density search radius</p>
+<p>Median absolute deviation of <code>density_labels</code>, which scales the <code>alpha_mad</code> density tolerance.
+Zero when there are no seeds; otherwise positive on success, because a zero value is an error.</p>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~386"></span>
+              <span class="anchor" id="variable-ierr~308"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -498,7 +2286,8 @@ The default value is <code>0.15_real64</code>.</p>
             <td>::</td>
             <td><strong>ierr</strong></td>
             <td>
-<p>Error code</p>
+<p>Invalid input when the median absolute deviation of <code>density_labels</code> is zero (more than
+half the labels are equal), which leaves no density tolerance for growth.</p>
             </td>
         </tr>
     </tbody>
@@ -509,11 +2298,11 @@ The default value is <code>0.15_real64</code>.</p>
   </div>
 
               <div class="card">
-    <div class="card-header codesum"><span class="anchor" id="proc-calculate_labels_as_density"></span> <h3>public pure subroutine <a href='../proc/calculate_labels_as_density.html'>calculate_labels_as_density</a>(vectors, n_dimensions, n_vectors, r, dimension_order, kd_indices, n_tiles, label_densities, ierr)  
+    <div class="card-header codesum"><span class="anchor" id="proc-obtain_ensembles_global_radius_expert"></span> <h3>public pure subroutine <a href='../proc/obtain_ensembles_global_radius_expert.html'>obtain_ensembles_global_radius_expert</a>(vectors, n_dimensions, n_vectors, dimension_order, kd_indices, density_labels, seed_indices, n_seeds, r, alpha_mad, alpha_accept, t_observables, n_tiles, tmp_stack, tmp_vicinity_mask, tmp_surface_mask, tmp_perm, tmp_abs_diff, tmp_observables, tmp_current_mask, ensemble_matrix, stop_reasons, mad_ambient, ierr)  
 </h3></div>
     <div class="card-body">
           
-  <p>Validates its inputs, prepares what <a href="../proc/calculate_labels_as_density_impl.html">calculate_labels_as_density_impl</a> needs, then calls it. The entry point to reach for first; see <a href="../proc/calculate_labels_as_density_expert.html">calculate_labels_as_density_expert</a> to prepare it yourself.</p><a href="../proc/calculate_labels_as_density.html" class="pull-right"><emph>Read more&hellip;</emph></a>
+  <p>Validates its inputs, then calls <a href="../proc/obtain_ensembles_impl.html">obtain_ensembles_impl</a> with what you supply. The expert entry point: it allocates nothing and prepares nothing; <a href="../proc/obtain_ensembles_global_radius.html">obtain_ensembles_global_radius</a> does both.</p><a href="../proc/obtain_ensembles_global_radius_expert.html" class="pull-right"><emph>Read more&hellip;</emph></a>
 
   <h4>Arguments</h4>
       <table class="table table-striped varlist">
@@ -558,7 +2347,7 @@ The default value is <code>0.15_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_vectors~36"></span>
+              <span class="anchor" id="variable-n_vectors~33"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -573,22 +2362,6 @@ The default value is <code>0.15_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-r~21"></span>
-              real(kind=real64),
-            </td>
-<td>intent(in)</td>
-              <td></td>            <td>
-              
-            </td>
-            <td>::</td>
-            <td><strong>r</strong></td>
-            <td>
-<p>Label-sphere search radius
-The minimum valid value is <code>0.0_real64</code>.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
               <span class="anchor" id="variable-dimension_order~56"></span>
               integer(kind=int32),
             </td>
@@ -599,7 +2372,7 @@ The minimum valid value is <code>0.0_real64</code>.</p>
             <td>::</td>
             <td><strong>dimension_order</strong></td>
             <td>
-<p>Sequence array tracking tree split axes by variance
+<p>Sequence array tracking split dimensions for KD-tree
 The minimum valid value is <code>1_int32</code>.
 The maximum valid value is <code>n_dimensions</code>.</p>
             </td>
@@ -623,7 +2396,124 @@ The maximum valid value is <code>n_vectors</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_tiles~9"></span>
+              <span class="anchor" id="variable-density_labels~21"></span>
+              real(kind=real64),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(n_vectors)
+            </td>
+            <td>::</td>
+            <td><strong>density_labels</strong></td>
+            <td>
+<p>Density labels for all vectors, from <code>calculate_labels_as_density</code>.
+The minimum valid value is <code>1.0_real64</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-seed_indices~6"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(n_seeds)
+            </td>
+            <td>::</td>
+            <td><strong>seed_indices</strong></td>
+            <td>
+<p>Indices of the seed vectors to grow from, from <code>identify_ensemble_seeds</code>.
+The minimum valid value is <code>1_int32</code>.
+The maximum valid value is <code>n_vectors</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_seeds~16"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>n_seeds</strong></td>
+            <td>
+<p>Number of seed vectors, from <code>identify_ensemble_seeds</code>.
+The minimum valid value is <code>0_int32</code>.
+The maximum valid value is <code>n_vectors</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-r~20"></span>
+              real(kind=real64),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>r</strong></td>
+            <td>
+<p>Uniform growth radius for every seed.
+The minimum valid value is <code>0.0_real64</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-alpha_mad~8"></span>
+              real(kind=real64),
+            </td>
+<td>intent(in),</td>
+              <td>optional</td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>alpha_mad</strong></td>
+            <td>
+<p>MAD multiplier for density compatibility threshold
+The minimum valid value is <code>0.0_real64</code>.
+The default value is <code>0.5_real64</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-alpha_accept~7"></span>
+              real(kind=real64),
+            </td>
+<td>intent(in),</td>
+              <td>optional</td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>alpha_accept</strong></td>
+            <td>
+<p>Acceptance log2 fold-change threshold
+The minimum valid value is <code>0.0_real64</code>.
+The default value is <code>0.5_real64</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-t_observables~6"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>t_observables</strong></td>
+            <td>
+<p>History window in iterations, at least two because acceptance compares two consecutive
+steps. Pass n_vectors to retain the full history.
+The minimum valid value is <code>2_int32</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_tiles~10"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -633,28 +2523,166 @@ The maximum valid value is <code>n_vectors</code>.</p>
             <td>::</td>
             <td><strong>n_tiles</strong></td>
             <td>
-<p>Number of concurrent vector tiles, at least 1. Capped at the number of points.
+<p>Number of concurrent seed tiles, at least 1. Capped at the number of seeds when nonzero.
 The minimum valid value is <code>1_int32</code>.</p>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-label_densities~4"></span>
-              real(kind=real64),
+              <span class="anchor" id="variable-tmp_stack~19"></span>
+              integer(kind=int32),
             </td>
-<td>intent(out),</td>
+<td>intent(inout),</td>
               <td></td>            <td>
-              dimension(n_vectors)
+              dimension(3, 64, min(n_tiles,max(1_int32,n_seeds)))
             </td>
             <td>::</td>
-            <td><strong>label_densities</strong></td>
+            <td><strong>tmp_stack</strong></td>
             <td>
-<p>Output array storing generated density scalars</p>
+<p>Workspace stack for tree traversal per tile</p>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~387"></span>
+              <span class="anchor" id="variable-tmp_vicinity_mask~5"></span>
+              logical(kind=c_bool),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_vectors, min(n_tiles,max(1_int32,n_seeds)))
+            </td>
+            <td>::</td>
+            <td><strong>tmp_vicinity_mask</strong></td>
+            <td>
+<p>Workspace mask holding one member's neighborhood query result per tile</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-tmp_surface_mask~5"></span>
+              logical(kind=c_bool),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_vectors, min(n_tiles,max(1_int32,n_seeds)))
+            </td>
+            <td>::</td>
+            <td><strong>tmp_surface_mask</strong></td>
+            <td>
+<p>Cached spatial neighborhood union per tile, reset for each seed</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-tmp_perm~21"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(inout),</td>
+              <td></td>            <td>
+              dimension(n_vectors, min(n_tiles,max(1_int32,n_seeds)))
+            </td>
+            <td>::</td>
+            <td><strong>tmp_perm</strong></td>
+            <td>
+<p>Sorting workspace, reused for newly accepted member indices between growth rounds per tile</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-tmp_abs_diff~8"></span>
+              real(kind=real64),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_vectors, min(n_tiles,max(1_int32,n_seeds)))
+            </td>
+            <td>::</td>
+            <td><strong>tmp_abs_diff</strong></td>
+            <td>
+<p>Workspace array for deviation calculations per tile</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-tmp_observables~4"></span>
+              real(kind=real64),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(5, max(2_int32,min(t_observables,n_vectors)), min(n_tiles,max(1_int32,n_seeds)))
+            </td>
+            <td>::</td>
+            <td><strong>tmp_observables</strong></td>
+            <td>
+<p>Observable history per tile. Growth adds at least one member per iteration, so more than
+n_vectors columns are never needed; at least two are kept so acceptance can compare steps.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-tmp_current_mask~4"></span>
+              logical(kind=c_bool),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_vectors, min(n_tiles,max(1_int32,n_seeds)))
+            </td>
+            <td>::</td>
+            <td><strong>tmp_current_mask</strong></td>
+            <td>
+<p>Workspace holding accepted seed ensemble membership per tile</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-ensemble_matrix~6"></span>
+              logical(kind=c_bool),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_vectors, n_seeds)
+            </td>
+            <td>::</td>
+            <td><strong>ensemble_matrix</strong></td>
+            <td>
+<p>Output matrix storing unmerged grown ensemble masks</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-stop_reasons~6"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_seeds)
+            </td>
+            <td>::</td>
+            <td><strong>stop_reasons</strong></td>
+            <td>
+<p>Per-seed stop code. 1: fixed point, 2: rejection after acceptance,
+3: first step rejected, 4: no candidates.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-mad_ambient~10"></span>
+              real(kind=real64),
+            </td>
+<td>intent(out)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>mad_ambient</strong></td>
+            <td>
+<p>Median absolute deviation of <code>density_labels</code>, which scales the <code>alpha_mad</code> density tolerance.
+Zero when there are no seeds; otherwise positive on success, because a zero value is an error.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-ierr~309"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -664,7 +2692,8 @@ The minimum valid value is <code>1_int32</code>.</p>
             <td>::</td>
             <td><strong>ierr</strong></td>
             <td>
-<p>Error code</p>
+<p>Invalid input when the median absolute deviation of <code>density_labels</code> is zero (more than
+half the labels are equal), which leaves no density tolerance for growth.</p>
             </td>
         </tr>
     </tbody>
@@ -675,11 +2704,11 @@ The minimum valid value is <code>1_int32</code>.</p>
   </div>
 
               <div class="card">
-    <div class="card-header codesum"><span class="anchor" id="proc-calculate_labels_as_density_expert"></span> <h3>public pure subroutine <a href='../proc/calculate_labels_as_density_expert.html'>calculate_labels_as_density_expert</a>(vectors, n_dimensions, n_vectors, r, dimension_order, kd_indices, n_tiles, tmp_stack, label_densities, ierr)  
+    <div class="card-header codesum"><span class="anchor" id="proc-obtain_ensembles_seed_radius"></span> <h3>public pure subroutine <a href='../proc/obtain_ensembles_seed_radius.html'>obtain_ensembles_seed_radius</a>(vectors, n_dimensions, n_vectors, dimension_order, kd_indices, density_labels, seed_indices, n_seeds, seed_radii, alpha_mad, alpha_accept, t_observables, n_tiles, ensemble_matrix, stop_reasons, mad_ambient, ierr)  
 </h3></div>
     <div class="card-body">
           
-  <p>Validates its inputs, then calls <a href="../proc/calculate_labels_as_density_impl.html">calculate_labels_as_density_impl</a> with what you supply. The expert entry point: it allocates nothing and prepares nothing; <a href="../proc/calculate_labels_as_density.html">calculate_labels_as_density</a> does both.</p><a href="../proc/calculate_labels_as_density_expert.html" class="pull-right"><emph>Read more&hellip;</emph></a>
+  <p>Validates its inputs, prepares what <a href="../proc/obtain_ensembles_impl.html">obtain_ensembles_impl</a> needs, then calls it. The entry point to reach for first; see <a href="../proc/obtain_ensembles_seed_radius_expert.html">obtain_ensembles_seed_radius_expert</a> to prepare it yourself.</p><a href="../proc/obtain_ensembles_seed_radius.html" class="pull-right"><emph>Read more&hellip;</emph></a>
 
   <h4>Arguments</h4>
       <table class="table table-striped varlist">
@@ -724,7 +2753,7 @@ The minimum valid value is <code>1_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_vectors~37"></span>
+              <span class="anchor" id="variable-n_vectors~34"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -739,22 +2768,6 @@ The minimum valid value is <code>1_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-r~22"></span>
-              real(kind=real64),
-            </td>
-<td>intent(in)</td>
-              <td></td>            <td>
-              
-            </td>
-            <td>::</td>
-            <td><strong>r</strong></td>
-            <td>
-<p>Label-sphere search radius
-The minimum valid value is <code>0.0_real64</code>.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
               <span class="anchor" id="variable-dimension_order~57"></span>
               integer(kind=int32),
             </td>
@@ -765,7 +2778,7 @@ The minimum valid value is <code>0.0_real64</code>.</p>
             <td>::</td>
             <td><strong>dimension_order</strong></td>
             <td>
-<p>Sequence array tracking tree split axes by variance
+<p>Sequence array tracking split dimensions for KD-tree
 The minimum valid value is <code>1_int32</code>.
 The maximum valid value is <code>n_dimensions</code>.</p>
             </td>
@@ -789,1614 +2802,7 @@ The maximum valid value is <code>n_vectors</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_tiles~10"></span>
-              integer(kind=int32),
-            </td>
-<td>intent(in)</td>
-              <td></td>            <td>
-              
-            </td>
-            <td>::</td>
-            <td><strong>n_tiles</strong></td>
-            <td>
-<p>Number of concurrent vector tiles, at least 1. Capped at the number of points.
-The minimum valid value is <code>1_int32</code>.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-tmp_stack~20"></span>
-              integer(kind=int32),
-            </td>
-<td>intent(inout),</td>
-              <td></td>            <td>
-              dimension(3, 64, min(n_tiles,n_vectors))
-            </td>
-            <td>::</td>
-            <td><strong>tmp_stack</strong></td>
-            <td>
-<p>Preallocated traversal stack per tile, reused serially across its vectors</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-label_densities~5"></span>
-              real(kind=real64),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_vectors)
-            </td>
-            <td>::</td>
-            <td><strong>label_densities</strong></td>
-            <td>
-<p>Output array storing generated density scalars</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-ierr~388"></span>
-              integer(kind=int32),
-            </td>
-<td>intent(out)</td>
-              <td></td>            <td>
-              
-            </td>
-            <td>::</td>
-            <td><strong>ierr</strong></td>
-            <td>
-<p>Error code</p>
-            </td>
-        </tr>
-    </tbody>
-  </table>
-
-
-    </div>
-  </div>
-
-              <div class="card">
-    <div class="card-header codesum"><span class="anchor" id="proc-identify_ensemble_seeds_global_radius"></span> <h3>public pure subroutine <a href='../proc/identify_ensemble_seeds_global_radius.html'>identify_ensemble_seeds_global_radius</a>(vectors, n_dimensions, n_vectors, density_labels, k_seeding, sorted_perm, n_seeds, seed_mask, ierr)  
-</h3></div>
-    <div class="card-body">
-          
-  <p>Validates its inputs, prepares what <a href="../proc/identify_ensemble_seeds_global_radius_impl.html">identify_ensemble_seeds_global_radius_impl</a> needs, then calls it. The entry point to reach for first; see <a href="../proc/identify_ensemble_seeds_global_radius_expert.html">identify_ensemble_seeds_global_radius_expert</a> to prepare it yourself.</p><a href="../proc/identify_ensemble_seeds_global_radius.html" class="pull-right"><emph>Read more&hellip;</emph></a>
-
-  <h4>Arguments</h4>
-      <table class="table table-striped varlist">
-    <thead>
-      <tr>
-        <th scope="col">Type</th>
-<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
-        <th scope="col"></th>
-        <th scope="col">Name</th>
-        <th scope="col"></th>
-    </thead>
-    <tbody>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-vectors~26"></span>
-              real(kind=real64),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              dimension(n_dimensions, n_vectors)
-            </td>
-            <td>::</td>
-            <td><strong>vectors</strong></td>
-            <td>
-<p>Input coordinate vectors</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-n_dimensions~68"></span>
-              integer(kind=int32),
-            </td>
-<td>intent(in)</td>
-              <td></td>            <td>
-              
-            </td>
-            <td>::</td>
-            <td><strong>n_dimensions</strong></td>
-            <td>
-<p>Number of dimensions</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-n_vectors~38"></span>
-              integer(kind=int32),
-            </td>
-<td>intent(in)</td>
-              <td></td>            <td>
-              
-            </td>
-            <td>::</td>
-            <td><strong>n_vectors</strong></td>
-            <td>
-<p>Number of vectors
-The minimum valid value is <code>2_int32</code>.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-density_labels~23"></span>
-              real(kind=real64),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              dimension(n_vectors)
-            </td>
-            <td>::</td>
-            <td><strong>density_labels</strong></td>
-            <td>
-<p>Precalculated ambient density counts
-The minimum valid value is <code>1.0_real64</code>.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-k_seeding~7"></span>
-              integer(kind=int32),
-            </td>
-<td>intent(in)</td>
-              <td></td>            <td>
-              
-            </td>
-            <td>::</td>
-            <td><strong>k_seeding</strong></td>
-            <td>
-<p>Number of nearest other ambient vectors covered by each selected seed
-The minimum valid value is <code>1_int32</code>.
-The maximum valid value is <code>n_vectors - 1_int32</code>.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-sorted_perm~7"></span>
-              integer(kind=int32),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_vectors)
-            </td>
-            <td>::</td>
-            <td><strong>sorted_perm</strong></td>
-            <td>
-<p>Vector indices sorted by descending density</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-n_seeds~15"></span>
-              integer(kind=int32),
-            </td>
-<td>intent(out)</td>
-              <td></td>            <td>
-              
-            </td>
-            <td>::</td>
-            <td><strong>n_seeds</strong></td>
-            <td>
-<p>Number of selected seed vectors</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-seed_mask~7"></span>
-              logical(kind=c_bool),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_vectors)
-            </td>
-            <td>::</td>
-            <td><strong>seed_mask</strong></td>
-            <td>
-<p>Logical mask identifying the selected seeds</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-ierr~389"></span>
-              integer(kind=int32),
-            </td>
-<td>intent(out)</td>
-              <td></td>            <td>
-              
-            </td>
-            <td>::</td>
-            <td><strong>ierr</strong></td>
-            <td>
-<p>Error code; zero on success, non-zero on failure.</p>
-            </td>
-        </tr>
-    </tbody>
-  </table>
-
-
-    </div>
-  </div>
-
-              <div class="card">
-    <div class="card-header codesum"><span class="anchor" id="proc-identify_ensemble_seeds_global_radius_expert"></span> <h3>public pure subroutine <a href='../proc/identify_ensemble_seeds_global_radius_expert.html'>identify_ensemble_seeds_global_radius_expert</a>(vectors, n_dimensions, n_vectors, density_labels, k_seeding, tmp_perm, tmp_distances, tmp_visited_mask, sorted_perm, n_seeds, seed_mask, ierr)  
-</h3></div>
-    <div class="card-body">
-          
-  <p>Validates its inputs, then calls <a href="../proc/identify_ensemble_seeds_global_radius_impl.html">identify_ensemble_seeds_global_radius_impl</a> with what you supply. The expert entry point: it allocates nothing and prepares nothing; <a href="../proc/identify_ensemble_seeds_global_radius.html">identify_ensemble_seeds_global_radius</a> does both.</p><a href="../proc/identify_ensemble_seeds_global_radius_expert.html" class="pull-right"><emph>Read more&hellip;</emph></a>
-
-  <h4>Arguments</h4>
-      <table class="table table-striped varlist">
-    <thead>
-      <tr>
-        <th scope="col">Type</th>
-<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
-        <th scope="col"></th>
-        <th scope="col">Name</th>
-        <th scope="col"></th>
-    </thead>
-    <tbody>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-vectors~27"></span>
-              real(kind=real64),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              dimension(n_dimensions, n_vectors)
-            </td>
-            <td>::</td>
-            <td><strong>vectors</strong></td>
-            <td>
-<p>Input coordinate vectors</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-n_dimensions~69"></span>
-              integer(kind=int32),
-            </td>
-<td>intent(in)</td>
-              <td></td>            <td>
-              
-            </td>
-            <td>::</td>
-            <td><strong>n_dimensions</strong></td>
-            <td>
-<p>Number of dimensions</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-n_vectors~39"></span>
-              integer(kind=int32),
-            </td>
-<td>intent(in)</td>
-              <td></td>            <td>
-              
-            </td>
-            <td>::</td>
-            <td><strong>n_vectors</strong></td>
-            <td>
-<p>Number of vectors
-The minimum valid value is <code>2_int32</code>.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-density_labels~24"></span>
-              real(kind=real64),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              dimension(n_vectors)
-            </td>
-            <td>::</td>
-            <td><strong>density_labels</strong></td>
-            <td>
-<p>Precalculated ambient density counts
-The minimum valid value is <code>1.0_real64</code>.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-k_seeding~8"></span>
-              integer(kind=int32),
-            </td>
-<td>intent(in)</td>
-              <td></td>            <td>
-              
-            </td>
-            <td>::</td>
-            <td><strong>k_seeding</strong></td>
-            <td>
-<p>Number of nearest other ambient vectors covered by each selected seed
-The minimum valid value is <code>1_int32</code>.
-The maximum valid value is <code>n_vectors - 1_int32</code>.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-tmp_perm~28"></span>
-              integer(kind=int32),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_vectors)
-            </td>
-            <td>::</td>
-            <td><strong>tmp_perm</strong></td>
-            <td>
-<p>Permutation workspace for density and distance sorting</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-tmp_distances~13"></span>
-              real(kind=real64),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_vectors)
-            </td>
-            <td>::</td>
-            <td><strong>tmp_distances</strong></td>
-            <td>
-<p>Seed-to-vector Euclidean distance workspace</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-tmp_visited_mask~6"></span>
-              logical(kind=c_bool),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_vectors)
-            </td>
-            <td>::</td>
-            <td><strong>tmp_visited_mask</strong></td>
-            <td>
-<p>Workspace marking seeds and their covered neighbors</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-sorted_perm~8"></span>
-              integer(kind=int32),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_vectors)
-            </td>
-            <td>::</td>
-            <td><strong>sorted_perm</strong></td>
-            <td>
-<p>Vector indices sorted by descending density</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-n_seeds~16"></span>
-              integer(kind=int32),
-            </td>
-<td>intent(out)</td>
-              <td></td>            <td>
-              
-            </td>
-            <td>::</td>
-            <td><strong>n_seeds</strong></td>
-            <td>
-<p>Number of selected seed vectors</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-seed_mask~8"></span>
-              logical(kind=c_bool),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_vectors)
-            </td>
-            <td>::</td>
-            <td><strong>seed_mask</strong></td>
-            <td>
-<p>Logical mask identifying the selected seeds</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-ierr~390"></span>
-              integer(kind=int32),
-            </td>
-<td>intent(out)</td>
-              <td></td>            <td>
-              
-            </td>
-            <td>::</td>
-            <td><strong>ierr</strong></td>
-            <td>
-<p>Error code; zero on success, non-zero on failure.</p>
-            </td>
-        </tr>
-    </tbody>
-  </table>
-
-
-    </div>
-  </div>
-
-              <div class="card">
-    <div class="card-header codesum"><span class="anchor" id="proc-identify_ensemble_seeds"></span> <h3>public pure subroutine <a href='../proc/identify_ensemble_seeds.html'>identify_ensemble_seeds</a>(vectors, n_dimensions, n_vectors, density_labels, dimension_order, kd_indices, k_seeding, sorted_perm, n_seeds, seed_mask, seed_radii, coverage_quant, ierr)  
-</h3></div>
-    <div class="card-body">
-          
-  <p>Validates its inputs, prepares what <a href="../proc/identify_ensemble_seeds_impl.html">identify_ensemble_seeds_impl</a> needs, then calls it. The entry point to reach for first; see <a href="../proc/identify_ensemble_seeds_expert.html">identify_ensemble_seeds_expert</a> to prepare it yourself.</p><a href="../proc/identify_ensemble_seeds.html" class="pull-right"><emph>Read more&hellip;</emph></a>
-
-  <h4>Arguments</h4>
-      <table class="table table-striped varlist">
-    <thead>
-      <tr>
-        <th scope="col">Type</th>
-<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
-        <th scope="col"></th>
-        <th scope="col">Name</th>
-        <th scope="col"></th>
-    </thead>
-    <tbody>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-vectors~28"></span>
-              real(kind=real64),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              dimension(n_dimensions, n_vectors)
-            </td>
-            <td>::</td>
-            <td><strong>vectors</strong></td>
-            <td>
-<p>Input data matrix (n_dimensions x n_vectors)</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-n_dimensions~70"></span>
-              integer(kind=int32),
-            </td>
-<td>intent(in)</td>
-              <td></td>            <td>
-              
-            </td>
-            <td>::</td>
-            <td><strong>n_dimensions</strong></td>
-            <td>
-<p>Number of dimensions</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-n_vectors~40"></span>
-              integer(kind=int32),
-            </td>
-<td>intent(in)</td>
-              <td></td>            <td>
-              
-            </td>
-            <td>::</td>
-            <td><strong>n_vectors</strong></td>
-            <td>
-<p>Number of vectors
-The minimum valid value is <code>2_int32</code>.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-density_labels~25"></span>
-              real(kind=real64),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              dimension(n_vectors)
-            </td>
-            <td>::</td>
-            <td><strong>density_labels</strong></td>
-            <td>
-<p>Precalculated density labels for all ambient vectors
-The minimum valid value is <code>1.0_real64</code>.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-dimension_order~58"></span>
-              integer(kind=int32),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              dimension(n_dimensions)
-            </td>
-            <td>::</td>
-            <td><strong>dimension_order</strong></td>
-            <td>
-<p>Dimension split order array tracking the K-D tree structure
-The minimum valid value is <code>1_int32</code>.
-The maximum valid value is <code>n_dimensions</code>.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-kd_indices~61"></span>
-              integer(kind=int32),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              dimension(n_vectors)
-            </td>
-            <td>::</td>
-            <td><strong>kd_indices</strong></td>
-            <td>
-<p>K-D tree index sequence array
-The minimum valid value is <code>1_int32</code>.
-The maximum valid value is <code>n_vectors</code>.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-k_seeding~9"></span>
-              integer(kind=int32),
-            </td>
-<td>intent(in)</td>
-              <td></td>            <td>
-              
-            </td>
-            <td>::</td>
-            <td><strong>k_seeding</strong></td>
-            <td>
-<p>Number of nearest neighbors used to estimate each seed's local coverage radius
-The minimum valid value is <code>1_int32</code>.
-The maximum valid value is <code>n_vectors - 1_int32</code>.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-sorted_perm~9"></span>
-              integer(kind=int32),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_vectors)
-            </td>
-            <td>::</td>
-            <td><strong>sorted_perm</strong></td>
-            <td>
-<p>Vector indices sorted by density descending</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-n_seeds~17"></span>
-              integer(kind=int32),
-            </td>
-<td>intent(out)</td>
-              <td></td>            <td>
-              
-            </td>
-            <td>::</td>
-            <td><strong>n_seeds</strong></td>
-            <td>
-<p>Number of selected seed vectors</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-seed_mask~9"></span>
-              logical(kind=c_bool),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_vectors)
-            </td>
-            <td>::</td>
-            <td><strong>seed_mask</strong></td>
-            <td>
-<p>Logical mask identifying selected seed vectors</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-seed_radii~7"></span>
-              real(kind=real64),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_vectors)
-            </td>
-            <td>::</td>
-            <td><strong>seed_radii</strong></td>
-            <td>
-<p>Per-seed growth radius, stored at each seed's own vector index; zero at non-seeds</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-coverage_quant~4"></span>
-              real(kind=real64),
-            </td>
-<td>intent(in),</td>
-              <td>optional</td>            <td>
-              
-            </td>
-            <td>::</td>
-            <td><strong>coverage_quant</strong></td>
-            <td>
-<p>Quantile of each seed's k-nearest-neighbor distances used as its coverage and growth radius
-The minimum valid value is <code>0.0_real64</code>.
-The maximum valid value is <code>1.0_real64</code>.
-The default value is <code>0.5_real64</code>.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-ierr~391"></span>
-              integer(kind=int32),
-            </td>
-<td>intent(out)</td>
-              <td></td>            <td>
-              
-            </td>
-            <td>::</td>
-            <td><strong>ierr</strong></td>
-            <td>
-<p>Error code; zero on success, non-zero on failure.</p>
-            </td>
-        </tr>
-    </tbody>
-  </table>
-
-
-    </div>
-  </div>
-
-              <div class="card">
-    <div class="card-header codesum"><span class="anchor" id="proc-identify_ensemble_seeds_expert"></span> <h3>public pure subroutine <a href='../proc/identify_ensemble_seeds_expert.html'>identify_ensemble_seeds_expert</a>(vectors, n_dimensions, n_vectors, density_labels, dimension_order, kd_indices, k_seeding, tmp_perm, tmp_distances, tmp_stack, tmp_visited_mask, tmp_newly_covered_mask, sorted_perm, n_seeds, seed_mask, seed_radii, coverage_quant, ierr)  
-</h3></div>
-    <div class="card-body">
-          
-  <p>Validates its inputs, then calls <a href="../proc/identify_ensemble_seeds_impl.html">identify_ensemble_seeds_impl</a> with what you supply. The expert entry point: it allocates nothing and prepares nothing; <a href="../proc/identify_ensemble_seeds.html">identify_ensemble_seeds</a> does both.</p><a href="../proc/identify_ensemble_seeds_expert.html" class="pull-right"><emph>Read more&hellip;</emph></a>
-
-  <h4>Arguments</h4>
-      <table class="table table-striped varlist">
-    <thead>
-      <tr>
-        <th scope="col">Type</th>
-<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
-        <th scope="col"></th>
-        <th scope="col">Name</th>
-        <th scope="col"></th>
-    </thead>
-    <tbody>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-vectors~29"></span>
-              real(kind=real64),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              dimension(n_dimensions, n_vectors)
-            </td>
-            <td>::</td>
-            <td><strong>vectors</strong></td>
-            <td>
-<p>Input data matrix (n_dimensions x n_vectors)</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-n_dimensions~71"></span>
-              integer(kind=int32),
-            </td>
-<td>intent(in)</td>
-              <td></td>            <td>
-              
-            </td>
-            <td>::</td>
-            <td><strong>n_dimensions</strong></td>
-            <td>
-<p>Number of dimensions</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-n_vectors~41"></span>
-              integer(kind=int32),
-            </td>
-<td>intent(in)</td>
-              <td></td>            <td>
-              
-            </td>
-            <td>::</td>
-            <td><strong>n_vectors</strong></td>
-            <td>
-<p>Number of vectors
-The minimum valid value is <code>2_int32</code>.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-density_labels~26"></span>
-              real(kind=real64),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              dimension(n_vectors)
-            </td>
-            <td>::</td>
-            <td><strong>density_labels</strong></td>
-            <td>
-<p>Precalculated density labels for all ambient vectors
-The minimum valid value is <code>1.0_real64</code>.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-dimension_order~59"></span>
-              integer(kind=int32),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              dimension(n_dimensions)
-            </td>
-            <td>::</td>
-            <td><strong>dimension_order</strong></td>
-            <td>
-<p>Dimension split order array tracking the K-D tree structure
-The minimum valid value is <code>1_int32</code>.
-The maximum valid value is <code>n_dimensions</code>.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-kd_indices~62"></span>
-              integer(kind=int32),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              dimension(n_vectors)
-            </td>
-            <td>::</td>
-            <td><strong>kd_indices</strong></td>
-            <td>
-<p>K-D tree index sequence array
-The minimum valid value is <code>1_int32</code>.
-The maximum valid value is <code>n_vectors</code>.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-k_seeding~10"></span>
-              integer(kind=int32),
-            </td>
-<td>intent(in)</td>
-              <td></td>            <td>
-              
-            </td>
-            <td>::</td>
-            <td><strong>k_seeding</strong></td>
-            <td>
-<p>Number of nearest neighbors used to estimate each seed's local coverage radius
-The minimum valid value is <code>1_int32</code>.
-The maximum valid value is <code>n_vectors - 1_int32</code>.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-tmp_perm~30"></span>
-              integer(kind=int32),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_vectors)
-            </td>
-            <td>::</td>
-            <td><strong>tmp_perm</strong></td>
-            <td>
-<p>Preallocated permutation workspace</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-tmp_distances~15"></span>
-              real(kind=real64),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_vectors)
-            </td>
-            <td>::</td>
-            <td><strong>tmp_distances</strong></td>
-            <td>
-<p>Preallocated candidate-to-vector distance workspace</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-tmp_stack~22"></span>
-              integer(kind=int32),
-            </td>
-<td>intent(inout),</td>
-              <td></td>            <td>
-              dimension(3, 64)
-            </td>
-            <td>::</td>
-            <td><strong>tmp_stack</strong></td>
-            <td>
-<p>Preallocated K-D tree traversal stack</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-tmp_visited_mask~8"></span>
-              logical(kind=c_bool),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_vectors)
-            </td>
-            <td>::</td>
-            <td><strong>tmp_visited_mask</strong></td>
-            <td>
-<p>Preallocated workspace tracking vectors already covered during seeding</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-tmp_newly_covered_mask~4"></span>
-              logical(kind=c_bool),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_vectors)
-            </td>
-            <td>::</td>
-            <td><strong>tmp_newly_covered_mask</strong></td>
-            <td>
-<p>Preallocated workspace for the current seed's coverage query</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-sorted_perm~10"></span>
-              integer(kind=int32),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_vectors)
-            </td>
-            <td>::</td>
-            <td><strong>sorted_perm</strong></td>
-            <td>
-<p>Vector indices sorted by density descending</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-n_seeds~18"></span>
-              integer(kind=int32),
-            </td>
-<td>intent(out)</td>
-              <td></td>            <td>
-              
-            </td>
-            <td>::</td>
-            <td><strong>n_seeds</strong></td>
-            <td>
-<p>Number of selected seed vectors</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-seed_mask~10"></span>
-              logical(kind=c_bool),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_vectors)
-            </td>
-            <td>::</td>
-            <td><strong>seed_mask</strong></td>
-            <td>
-<p>Logical mask identifying selected seed vectors</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-seed_radii~8"></span>
-              real(kind=real64),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_vectors)
-            </td>
-            <td>::</td>
-            <td><strong>seed_radii</strong></td>
-            <td>
-<p>Per-seed growth radius, stored at each seed's own vector index; zero at non-seeds</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-coverage_quant~5"></span>
-              real(kind=real64),
-            </td>
-<td>intent(in),</td>
-              <td>optional</td>            <td>
-              
-            </td>
-            <td>::</td>
-            <td><strong>coverage_quant</strong></td>
-            <td>
-<p>Quantile of each seed's k-nearest-neighbor distances used as its coverage and growth radius
-The minimum valid value is <code>0.0_real64</code>.
-The maximum valid value is <code>1.0_real64</code>.
-The default value is <code>0.5_real64</code>.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-ierr~392"></span>
-              integer(kind=int32),
-            </td>
-<td>intent(out)</td>
-              <td></td>            <td>
-              
-            </td>
-            <td>::</td>
-            <td><strong>ierr</strong></td>
-            <td>
-<p>Error code; zero on success, non-zero on failure.</p>
-            </td>
-        </tr>
-    </tbody>
-  </table>
-
-
-    </div>
-  </div>
-
-              <div class="card">
-    <div class="card-header codesum"><span class="anchor" id="proc-compute_ambient_density_stats"></span> <h3>public pure subroutine <a href='../proc/compute_ambient_density_stats.html'>compute_ambient_density_stats</a>(density_labels, n_vectors, median_ambient, mad_ambient, ierr)  
-</h3></div>
-    <div class="card-body">
-          
-  <p>Validates its inputs, prepares what <a href="../proc/compute_ambient_density_stats_impl.html">compute_ambient_density_stats_impl</a> needs, then calls it. The entry point to reach for first; see <a href="../proc/compute_ambient_density_stats_expert.html">compute_ambient_density_stats_expert</a> to prepare it yourself.</p><a href="../proc/compute_ambient_density_stats.html" class="pull-right"><emph>Read more&hellip;</emph></a>
-
-  <h4>Arguments</h4>
-      <table class="table table-striped varlist">
-    <thead>
-      <tr>
-        <th scope="col">Type</th>
-<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
-        <th scope="col"></th>
-        <th scope="col">Name</th>
-        <th scope="col"></th>
-    </thead>
-    <tbody>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-density_labels~27"></span>
-              real(kind=real64),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              dimension(n_vectors)
-            </td>
-            <td>::</td>
-            <td><strong>density_labels</strong></td>
-            <td>
-<p>Density labels for all vectors, from <code>calculate_labels_as_density</code>.
-The minimum valid value is <code>1.0_real64</code>.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-n_vectors~42"></span>
-              integer(kind=int32),
-            </td>
-<td>intent(in)</td>
-              <td></td>            <td>
-              
-            </td>
-            <td>::</td>
-            <td><strong>n_vectors</strong></td>
-            <td>
-<p>Number of vectors</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-median_ambient~6"></span>
-              real(kind=real64),
-            </td>
-<td>intent(out)</td>
-              <td></td>            <td>
-              
-            </td>
-            <td>::</td>
-            <td><strong>median_ambient</strong></td>
-            <td>
-<p>Ambient median density median_{i=1..N}(rho_i)</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-mad_ambient~12"></span>
-              real(kind=real64),
-            </td>
-<td>intent(out)</td>
-              <td></td>            <td>
-              
-            </td>
-            <td>::</td>
-            <td><strong>mad_ambient</strong></td>
-            <td>
-<p>Ambient median absolute deviation median_{i=1..N}(|rho_i - median_ambient|)</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-ierr~393"></span>
-              integer(kind=int32),
-            </td>
-<td>intent(out)</td>
-              <td></td>            <td>
-              
-            </td>
-            <td>::</td>
-            <td><strong>ierr</strong></td>
-            <td>
-<p>Error code; zero on success, non-zero on failure.</p>
-            </td>
-        </tr>
-    </tbody>
-  </table>
-
-
-    </div>
-  </div>
-
-              <div class="card">
-    <div class="card-header codesum"><span class="anchor" id="proc-compute_ambient_density_stats_expert"></span> <h3>public pure subroutine <a href='../proc/compute_ambient_density_stats_expert.html'>compute_ambient_density_stats_expert</a>(density_labels, n_vectors, tmp_perm, tmp_abs_diff, median_ambient, mad_ambient, ierr)  
-</h3></div>
-    <div class="card-body">
-          
-  <p>Validates its inputs, then calls <a href="../proc/compute_ambient_density_stats_impl.html">compute_ambient_density_stats_impl</a> with what you supply. The expert entry point: it allocates nothing and prepares nothing; <a href="../proc/compute_ambient_density_stats.html">compute_ambient_density_stats</a> does both.</p><a href="../proc/compute_ambient_density_stats_expert.html" class="pull-right"><emph>Read more&hellip;</emph></a>
-
-  <h4>Arguments</h4>
-      <table class="table table-striped varlist">
-    <thead>
-      <tr>
-        <th scope="col">Type</th>
-<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
-        <th scope="col"></th>
-        <th scope="col">Name</th>
-        <th scope="col"></th>
-    </thead>
-    <tbody>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-density_labels~28"></span>
-              real(kind=real64),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              dimension(n_vectors)
-            </td>
-            <td>::</td>
-            <td><strong>density_labels</strong></td>
-            <td>
-<p>Density labels for all vectors, from <code>calculate_labels_as_density</code>.
-The minimum valid value is <code>1.0_real64</code>.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-n_vectors~43"></span>
-              integer(kind=int32),
-            </td>
-<td>intent(in)</td>
-              <td></td>            <td>
-              
-            </td>
-            <td>::</td>
-            <td><strong>n_vectors</strong></td>
-            <td>
-<p>Number of vectors</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-tmp_perm~32"></span>
-              integer(kind=int32),
-            </td>
-<td>intent(inout),</td>
-              <td></td>            <td>
-              dimension(n_vectors)
-            </td>
-            <td>::</td>
-            <td><strong>tmp_perm</strong></td>
-            <td>
-<p>Preallocated workspace array for sorting and percentiles</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-tmp_abs_diff~11"></span>
-              real(kind=real64),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_vectors)
-            </td>
-            <td>::</td>
-            <td><strong>tmp_abs_diff</strong></td>
-            <td>
-<p>Preallocated workspace array for the absolute deviations</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-median_ambient~7"></span>
-              real(kind=real64),
-            </td>
-<td>intent(out)</td>
-              <td></td>            <td>
-              
-            </td>
-            <td>::</td>
-            <td><strong>median_ambient</strong></td>
-            <td>
-<p>Ambient median density median_{i=1..N}(rho_i)</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-mad_ambient~13"></span>
-              real(kind=real64),
-            </td>
-<td>intent(out)</td>
-              <td></td>            <td>
-              
-            </td>
-            <td>::</td>
-            <td><strong>mad_ambient</strong></td>
-            <td>
-<p>Ambient median absolute deviation median_{i=1..N}(|rho_i - median_ambient|)</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-ierr~394"></span>
-              integer(kind=int32),
-            </td>
-<td>intent(out)</td>
-              <td></td>            <td>
-              
-            </td>
-            <td>::</td>
-            <td><strong>ierr</strong></td>
-            <td>
-<p>Error code; zero on success, non-zero on failure.</p>
-            </td>
-        </tr>
-    </tbody>
-  </table>
-
-
-    </div>
-  </div>
-
-              <div class="card">
-    <div class="card-header codesum"><span class="anchor" id="proc-obtain_ensembles_global_radius"></span> <h3>public pure subroutine <a href='../proc/obtain_ensembles_global_radius.html'>obtain_ensembles_global_radius</a>(vectors, n_dimensions, n_vectors, dimension_order, kd_indices, density_labels, seed_indices, n_seeds, r, alpha_mad, alpha_accept, t_observables, n_tiles, ensemble_matrix, stop_reasons, mad_ambient, ierr)  
-</h3></div>
-    <div class="card-body">
-          
-  <p>Validates its inputs, prepares what <a href="../proc/obtain_ensembles_impl.html">obtain_ensembles_impl</a> needs, then calls it. The entry point to reach for first; see <a href="../proc/obtain_ensembles_global_radius_expert.html">obtain_ensembles_global_radius_expert</a> to prepare it yourself.</p><a href="../proc/obtain_ensembles_global_radius.html" class="pull-right"><emph>Read more&hellip;</emph></a>
-
-  <h4>Arguments</h4>
-      <table class="table table-striped varlist">
-    <thead>
-      <tr>
-        <th scope="col">Type</th>
-<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
-        <th scope="col"></th>
-        <th scope="col">Name</th>
-        <th scope="col"></th>
-    </thead>
-    <tbody>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-vectors~30"></span>
-              real(kind=real64),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              dimension(n_dimensions, n_vectors)
-            </td>
-            <td>::</td>
-            <td><strong>vectors</strong></td>
-            <td>
-<p>Input data matrix (n_dimensions x n_vectors)</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-n_dimensions~72"></span>
-              integer(kind=int32),
-            </td>
-<td>intent(in)</td>
-              <td></td>            <td>
-              
-            </td>
-            <td>::</td>
-            <td><strong>n_dimensions</strong></td>
-            <td>
-<p>Number of dimensions</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-n_vectors~44"></span>
-              integer(kind=int32),
-            </td>
-<td>intent(in)</td>
-              <td></td>            <td>
-              
-            </td>
-            <td>::</td>
-            <td><strong>n_vectors</strong></td>
-            <td>
-<p>Number of vectors</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-dimension_order~60"></span>
-              integer(kind=int32),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              dimension(n_dimensions)
-            </td>
-            <td>::</td>
-            <td><strong>dimension_order</strong></td>
-            <td>
-<p>Sequence array tracking split dimensions for KD-tree
-The minimum valid value is <code>1_int32</code>.
-The maximum valid value is <code>n_dimensions</code>.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-kd_indices~63"></span>
-              integer(kind=int32),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              dimension(n_vectors)
-            </td>
-            <td>::</td>
-            <td><strong>kd_indices</strong></td>
-            <td>
-<p>KD-tree index sequence array computed via <a href="../proc/build_kd_index.html">build_kd_index</a>.
-The minimum valid value is <code>1_int32</code>.
-The maximum valid value is <code>n_vectors</code>.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-density_labels~29"></span>
-              real(kind=real64),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              dimension(n_vectors)
-            </td>
-            <td>::</td>
-            <td><strong>density_labels</strong></td>
-            <td>
-<p>Density labels for all vectors, from <code>calculate_labels_as_density</code>.
-The minimum valid value is <code>1.0_real64</code>.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-seed_indices~6"></span>
-              integer(kind=int32),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              dimension(n_seeds)
-            </td>
-            <td>::</td>
-            <td><strong>seed_indices</strong></td>
-            <td>
-<p>Indices of the seed vectors to grow from, from <code>identify_ensemble_seeds</code>.
-The minimum valid value is <code>1_int32</code>.
-The maximum valid value is <code>n_vectors</code>.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-n_seeds~19"></span>
-              integer(kind=int32),
-            </td>
-<td>intent(in)</td>
-              <td></td>            <td>
-              
-            </td>
-            <td>::</td>
-            <td><strong>n_seeds</strong></td>
-            <td>
-<p>Number of seed vectors, from <code>identify_ensemble_seeds</code>.
-The minimum valid value is <code>0_int32</code>.
-The maximum valid value is <code>n_vectors</code>.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-r~23"></span>
-              real(kind=real64),
-            </td>
-<td>intent(in)</td>
-              <td></td>            <td>
-              
-            </td>
-            <td>::</td>
-            <td><strong>r</strong></td>
-            <td>
-<p>Uniform growth radius for every seed.
-The minimum valid value is <code>0.0_real64</code>.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-alpha_mad~11"></span>
-              real(kind=real64),
-            </td>
-<td>intent(in),</td>
-              <td>optional</td>            <td>
-              
-            </td>
-            <td>::</td>
-            <td><strong>alpha_mad</strong></td>
-            <td>
-<p>MAD multiplier for density compatibility threshold
-The minimum valid value is <code>0.0_real64</code>.
-The default value is <code>0.5_real64</code>.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-alpha_accept~10"></span>
-              real(kind=real64),
-            </td>
-<td>intent(in),</td>
-              <td>optional</td>            <td>
-              
-            </td>
-            <td>::</td>
-            <td><strong>alpha_accept</strong></td>
-            <td>
-<p>Acceptance log2 fold-change threshold
-The minimum valid value is <code>0.0_real64</code>.
-The default value is <code>0.5_real64</code>.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-t_observables~6"></span>
-              integer(kind=int32),
-            </td>
-<td>intent(in)</td>
-              <td></td>            <td>
-              
-            </td>
-            <td>::</td>
-            <td><strong>t_observables</strong></td>
-            <td>
-<p>History window in iterations, at least two because acceptance compares two consecutive
-steps. Pass n_vectors to retain the full history.
-The minimum valid value is <code>2_int32</code>.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-n_tiles~11"></span>
-              integer(kind=int32),
-            </td>
-<td>intent(in)</td>
-              <td></td>            <td>
-              
-            </td>
-            <td>::</td>
-            <td><strong>n_tiles</strong></td>
-            <td>
-<p>Number of concurrent seed tiles, at least 1. Capped at the number of seeds when nonzero.
-The minimum valid value is <code>1_int32</code>.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-ensemble_matrix~6"></span>
-              logical(kind=c_bool),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_vectors, n_seeds)
-            </td>
-            <td>::</td>
-            <td><strong>ensemble_matrix</strong></td>
-            <td>
-<p>Output matrix storing unmerged grown ensemble masks</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-stop_reasons~6"></span>
-              integer(kind=int32),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_seeds)
-            </td>
-            <td>::</td>
-            <td><strong>stop_reasons</strong></td>
-            <td>
-<p>Per-seed stop code. 1: fixed point, 2: rejection after acceptance,
-3: first step rejected, 4: no candidates.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-mad_ambient~14"></span>
-              real(kind=real64),
-            </td>
-<td>intent(out)</td>
-              <td></td>            <td>
-              
-            </td>
-            <td>::</td>
-            <td><strong>mad_ambient</strong></td>
-            <td>
-<p>Median absolute deviation of <code>density_labels</code>, which scales the <code>alpha_mad</code> density tolerance.
-Zero when there are no seeds; otherwise positive on success, because a zero value is an error.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-ierr~395"></span>
-              integer(kind=int32),
-            </td>
-<td>intent(out)</td>
-              <td></td>            <td>
-              
-            </td>
-            <td>::</td>
-            <td><strong>ierr</strong></td>
-            <td>
-<p>Invalid input when the median absolute deviation of <code>density_labels</code> is zero (more than
-half the labels are equal), which leaves no density tolerance for growth.</p>
-            </td>
-        </tr>
-    </tbody>
-  </table>
-
-
-    </div>
-  </div>
-
-              <div class="card">
-    <div class="card-header codesum"><span class="anchor" id="proc-obtain_ensembles_global_radius_expert"></span> <h3>public pure subroutine <a href='../proc/obtain_ensembles_global_radius_expert.html'>obtain_ensembles_global_radius_expert</a>(vectors, n_dimensions, n_vectors, dimension_order, kd_indices, density_labels, seed_indices, n_seeds, r, alpha_mad, alpha_accept, t_observables, n_tiles, tmp_stack, tmp_vicinity_mask, tmp_surface_mask, tmp_perm, tmp_abs_diff, tmp_observables, tmp_current_mask, ensemble_matrix, stop_reasons, mad_ambient, ierr)  
-</h3></div>
-    <div class="card-body">
-          
-  <p>Validates its inputs, then calls <a href="../proc/obtain_ensembles_impl.html">obtain_ensembles_impl</a> with what you supply. The expert entry point: it allocates nothing and prepares nothing; <a href="../proc/obtain_ensembles_global_radius.html">obtain_ensembles_global_radius</a> does both.</p><a href="../proc/obtain_ensembles_global_radius_expert.html" class="pull-right"><emph>Read more&hellip;</emph></a>
-
-  <h4>Arguments</h4>
-      <table class="table table-striped varlist">
-    <thead>
-      <tr>
-        <th scope="col">Type</th>
-<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
-        <th scope="col"></th>
-        <th scope="col">Name</th>
-        <th scope="col"></th>
-    </thead>
-    <tbody>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-vectors~31"></span>
-              real(kind=real64),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              dimension(n_dimensions, n_vectors)
-            </td>
-            <td>::</td>
-            <td><strong>vectors</strong></td>
-            <td>
-<p>Input data matrix (n_dimensions x n_vectors)</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-n_dimensions~73"></span>
-              integer(kind=int32),
-            </td>
-<td>intent(in)</td>
-              <td></td>            <td>
-              
-            </td>
-            <td>::</td>
-            <td><strong>n_dimensions</strong></td>
-            <td>
-<p>Number of dimensions</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-n_vectors~45"></span>
-              integer(kind=int32),
-            </td>
-<td>intent(in)</td>
-              <td></td>            <td>
-              
-            </td>
-            <td>::</td>
-            <td><strong>n_vectors</strong></td>
-            <td>
-<p>Number of vectors</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-dimension_order~61"></span>
-              integer(kind=int32),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              dimension(n_dimensions)
-            </td>
-            <td>::</td>
-            <td><strong>dimension_order</strong></td>
-            <td>
-<p>Sequence array tracking split dimensions for KD-tree
-The minimum valid value is <code>1_int32</code>.
-The maximum valid value is <code>n_dimensions</code>.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-kd_indices~64"></span>
-              integer(kind=int32),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              dimension(n_vectors)
-            </td>
-            <td>::</td>
-            <td><strong>kd_indices</strong></td>
-            <td>
-<p>KD-tree index sequence array computed via <a href="../proc/build_kd_index.html">build_kd_index</a>.
-The minimum valid value is <code>1_int32</code>.
-The maximum valid value is <code>n_vectors</code>.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-density_labels~30"></span>
+              <span class="anchor" id="variable-density_labels~22"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -2429,7 +2835,7 @@ The maximum valid value is <code>n_vectors</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_seeds~20"></span>
+              <span class="anchor" id="variable-n_seeds~17"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -2446,23 +2852,23 @@ The maximum valid value is <code>n_vectors</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-r~24"></span>
+              <span class="anchor" id="variable-seed_radii~7"></span>
               real(kind=real64),
             </td>
-<td>intent(in)</td>
+<td>intent(in),</td>
               <td></td>            <td>
-              
+              dimension(n_seeds)
             </td>
             <td>::</td>
-            <td><strong>r</strong></td>
+            <td><strong>seed_radii</strong></td>
             <td>
-<p>Uniform growth radius for every seed.
+<p>Per-seed growth radius, allowing tighter growth in dense regions and wider growth in sparse regions.
 The minimum valid value is <code>0.0_real64</code>.</p>
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-alpha_mad~12"></span>
+              <span class="anchor" id="variable-alpha_mad~9"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -2479,7 +2885,7 @@ The default value is <code>0.5_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-alpha_accept~11"></span>
+              <span class="anchor" id="variable-alpha_accept~8"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -2513,7 +2919,7 @@ The minimum valid value is <code>2_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_tiles~12"></span>
+              <span class="anchor" id="variable-n_tiles~11"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -2525,112 +2931,6 @@ The minimum valid value is <code>2_int32</code>.</p>
             <td>
 <p>Number of concurrent seed tiles, at least 1. Capped at the number of seeds when nonzero.
 The minimum valid value is <code>1_int32</code>.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-tmp_stack~24"></span>
-              integer(kind=int32),
-            </td>
-<td>intent(inout),</td>
-              <td></td>            <td>
-              dimension(3, 64, min(n_tiles,max(1_int32,n_seeds)))
-            </td>
-            <td>::</td>
-            <td><strong>tmp_stack</strong></td>
-            <td>
-<p>Workspace stack for tree traversal per tile</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-tmp_vicinity_mask~8"></span>
-              logical(kind=c_bool),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_vectors, min(n_tiles,max(1_int32,n_seeds)))
-            </td>
-            <td>::</td>
-            <td><strong>tmp_vicinity_mask</strong></td>
-            <td>
-<p>Workspace mask holding one member's neighborhood query result per tile</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-tmp_surface_mask~8"></span>
-              logical(kind=c_bool),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_vectors, min(n_tiles,max(1_int32,n_seeds)))
-            </td>
-            <td>::</td>
-            <td><strong>tmp_surface_mask</strong></td>
-            <td>
-<p>Cached spatial neighborhood union per tile, reset for each seed</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-tmp_perm~34"></span>
-              integer(kind=int32),
-            </td>
-<td>intent(inout),</td>
-              <td></td>            <td>
-              dimension(n_vectors, min(n_tiles,max(1_int32,n_seeds)))
-            </td>
-            <td>::</td>
-            <td><strong>tmp_perm</strong></td>
-            <td>
-<p>Sorting workspace, reused for newly accepted member indices between growth rounds per tile</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-tmp_abs_diff~13"></span>
-              real(kind=real64),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_vectors, min(n_tiles,max(1_int32,n_seeds)))
-            </td>
-            <td>::</td>
-            <td><strong>tmp_abs_diff</strong></td>
-            <td>
-<p>Workspace array for deviation calculations per tile</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-tmp_observables~6"></span>
-              real(kind=real64),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(5, max(2_int32,min(t_observables,n_vectors)), min(n_tiles,max(1_int32,n_seeds)))
-            </td>
-            <td>::</td>
-            <td><strong>tmp_observables</strong></td>
-            <td>
-<p>Observable history per tile. Growth adds at least one member per iteration, so more than
-n_vectors columns are never needed; at least two are kept so acceptance can compare steps.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-tmp_current_mask~5"></span>
-              logical(kind=c_bool),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_vectors, min(n_tiles,max(1_int32,n_seeds)))
-            </td>
-            <td>::</td>
-            <td><strong>tmp_current_mask</strong></td>
-            <td>
-<p>Workspace holding accepted seed ensemble membership per tile</p>
             </td>
         </tr>
         <tr>
@@ -2666,7 +2966,7 @@ n_vectors columns are never needed; at least two are kept so acceptance can comp
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-mad_ambient~15"></span>
+              <span class="anchor" id="variable-mad_ambient~11"></span>
               real(kind=real64),
             </td>
 <td>intent(out)</td>
@@ -2682,307 +2982,7 @@ Zero when there are no seeds; otherwise positive on success, because a zero valu
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~396"></span>
-              integer(kind=int32),
-            </td>
-<td>intent(out)</td>
-              <td></td>            <td>
-              
-            </td>
-            <td>::</td>
-            <td><strong>ierr</strong></td>
-            <td>
-<p>Invalid input when the median absolute deviation of <code>density_labels</code> is zero (more than
-half the labels are equal), which leaves no density tolerance for growth.</p>
-            </td>
-        </tr>
-    </tbody>
-  </table>
-
-
-    </div>
-  </div>
-
-              <div class="card">
-    <div class="card-header codesum"><span class="anchor" id="proc-obtain_ensembles_seed_radius"></span> <h3>public pure subroutine <a href='../proc/obtain_ensembles_seed_radius.html'>obtain_ensembles_seed_radius</a>(vectors, n_dimensions, n_vectors, dimension_order, kd_indices, density_labels, seed_indices, n_seeds, seed_radii, alpha_mad, alpha_accept, t_observables, n_tiles, ensemble_matrix, stop_reasons, mad_ambient, ierr)  
-</h3></div>
-    <div class="card-body">
-          
-  <p>Validates its inputs, prepares what <a href="../proc/obtain_ensembles_impl.html">obtain_ensembles_impl</a> needs, then calls it. The entry point to reach for first; see <a href="../proc/obtain_ensembles_seed_radius_expert.html">obtain_ensembles_seed_radius_expert</a> to prepare it yourself.</p><a href="../proc/obtain_ensembles_seed_radius.html" class="pull-right"><emph>Read more&hellip;</emph></a>
-
-  <h4>Arguments</h4>
-      <table class="table table-striped varlist">
-    <thead>
-      <tr>
-        <th scope="col">Type</th>
-<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
-        <th scope="col"></th>
-        <th scope="col">Name</th>
-        <th scope="col"></th>
-    </thead>
-    <tbody>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-vectors~32"></span>
-              real(kind=real64),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              dimension(n_dimensions, n_vectors)
-            </td>
-            <td>::</td>
-            <td><strong>vectors</strong></td>
-            <td>
-<p>Input data matrix (n_dimensions x n_vectors)</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-n_dimensions~74"></span>
-              integer(kind=int32),
-            </td>
-<td>intent(in)</td>
-              <td></td>            <td>
-              
-            </td>
-            <td>::</td>
-            <td><strong>n_dimensions</strong></td>
-            <td>
-<p>Number of dimensions</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-n_vectors~46"></span>
-              integer(kind=int32),
-            </td>
-<td>intent(in)</td>
-              <td></td>            <td>
-              
-            </td>
-            <td>::</td>
-            <td><strong>n_vectors</strong></td>
-            <td>
-<p>Number of vectors</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-dimension_order~62"></span>
-              integer(kind=int32),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              dimension(n_dimensions)
-            </td>
-            <td>::</td>
-            <td><strong>dimension_order</strong></td>
-            <td>
-<p>Sequence array tracking split dimensions for KD-tree
-The minimum valid value is <code>1_int32</code>.
-The maximum valid value is <code>n_dimensions</code>.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-kd_indices~65"></span>
-              integer(kind=int32),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              dimension(n_vectors)
-            </td>
-            <td>::</td>
-            <td><strong>kd_indices</strong></td>
-            <td>
-<p>KD-tree index sequence array computed via <a href="../proc/build_kd_index.html">build_kd_index</a>.
-The minimum valid value is <code>1_int32</code>.
-The maximum valid value is <code>n_vectors</code>.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-density_labels~31"></span>
-              real(kind=real64),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              dimension(n_vectors)
-            </td>
-            <td>::</td>
-            <td><strong>density_labels</strong></td>
-            <td>
-<p>Density labels for all vectors, from <code>calculate_labels_as_density</code>.
-The minimum valid value is <code>1.0_real64</code>.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-seed_indices~8"></span>
-              integer(kind=int32),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              dimension(n_seeds)
-            </td>
-            <td>::</td>
-            <td><strong>seed_indices</strong></td>
-            <td>
-<p>Indices of the seed vectors to grow from, from <code>identify_ensemble_seeds</code>.
-The minimum valid value is <code>1_int32</code>.
-The maximum valid value is <code>n_vectors</code>.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-n_seeds~21"></span>
-              integer(kind=int32),
-            </td>
-<td>intent(in)</td>
-              <td></td>            <td>
-              
-            </td>
-            <td>::</td>
-            <td><strong>n_seeds</strong></td>
-            <td>
-<p>Number of seed vectors, from <code>identify_ensemble_seeds</code>.
-The minimum valid value is <code>0_int32</code>.
-The maximum valid value is <code>n_vectors</code>.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-seed_radii~9"></span>
-              real(kind=real64),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              dimension(n_seeds)
-            </td>
-            <td>::</td>
-            <td><strong>seed_radii</strong></td>
-            <td>
-<p>Per-seed growth radius, allowing tighter growth in dense regions and wider growth in sparse regions.
-The minimum valid value is <code>0.0_real64</code>.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-alpha_mad~13"></span>
-              real(kind=real64),
-            </td>
-<td>intent(in),</td>
-              <td>optional</td>            <td>
-              
-            </td>
-            <td>::</td>
-            <td><strong>alpha_mad</strong></td>
-            <td>
-<p>MAD multiplier for density compatibility threshold
-The minimum valid value is <code>0.0_real64</code>.
-The default value is <code>0.5_real64</code>.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-alpha_accept~12"></span>
-              real(kind=real64),
-            </td>
-<td>intent(in),</td>
-              <td>optional</td>            <td>
-              
-            </td>
-            <td>::</td>
-            <td><strong>alpha_accept</strong></td>
-            <td>
-<p>Acceptance log2 fold-change threshold
-The minimum valid value is <code>0.0_real64</code>.
-The default value is <code>0.5_real64</code>.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-t_observables~8"></span>
-              integer(kind=int32),
-            </td>
-<td>intent(in)</td>
-              <td></td>            <td>
-              
-            </td>
-            <td>::</td>
-            <td><strong>t_observables</strong></td>
-            <td>
-<p>History window in iterations, at least two because acceptance compares two consecutive
-steps. Pass n_vectors to retain the full history.
-The minimum valid value is <code>2_int32</code>.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-n_tiles~13"></span>
-              integer(kind=int32),
-            </td>
-<td>intent(in)</td>
-              <td></td>            <td>
-              
-            </td>
-            <td>::</td>
-            <td><strong>n_tiles</strong></td>
-            <td>
-<p>Number of concurrent seed tiles, at least 1. Capped at the number of seeds when nonzero.
-The minimum valid value is <code>1_int32</code>.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-ensemble_matrix~8"></span>
-              logical(kind=c_bool),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_vectors, n_seeds)
-            </td>
-            <td>::</td>
-            <td><strong>ensemble_matrix</strong></td>
-            <td>
-<p>Output matrix storing unmerged grown ensemble masks</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-stop_reasons~8"></span>
-              integer(kind=int32),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_seeds)
-            </td>
-            <td>::</td>
-            <td><strong>stop_reasons</strong></td>
-            <td>
-<p>Per-seed stop code. 1: fixed point, 2: rejection after acceptance,
-3: first step rejected, 4: no candidates.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-mad_ambient~16"></span>
-              real(kind=real64),
-            </td>
-<td>intent(out)</td>
-              <td></td>            <td>
-              
-            </td>
-            <td>::</td>
-            <td><strong>mad_ambient</strong></td>
-            <td>
-<p>Median absolute deviation of <code>density_labels</code>, which scales the <code>alpha_mad</code> density tolerance.
-Zero when there are no seeds; otherwise positive on success, because a zero value is an error.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-ierr~397"></span>
+              <span class="anchor" id="variable-ierr~310"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -3023,7 +3023,7 @@ half the labels are equal), which leaves no density tolerance for growth.</p>
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-vectors~33"></span>
+              <span class="anchor" id="variable-vectors~26"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -3038,7 +3038,7 @@ half the labels are equal), which leaves no density tolerance for growth.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_dimensions~75"></span>
+              <span class="anchor" id="variable-n_dimensions~68"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -3053,7 +3053,7 @@ half the labels are equal), which leaves no density tolerance for growth.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_vectors~47"></span>
+              <span class="anchor" id="variable-n_vectors~35"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -3068,7 +3068,7 @@ half the labels are equal), which leaves no density tolerance for growth.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-dimension_order~63"></span>
+              <span class="anchor" id="variable-dimension_order~58"></span>
               integer(kind=int32),
             </td>
 <td>intent(in),</td>
@@ -3085,7 +3085,7 @@ The maximum valid value is <code>n_dimensions</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-kd_indices~66"></span>
+              <span class="anchor" id="variable-kd_indices~61"></span>
               integer(kind=int32),
             </td>
 <td>intent(in),</td>
@@ -3102,7 +3102,7 @@ The maximum valid value is <code>n_vectors</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-density_labels~32"></span>
+              <span class="anchor" id="variable-density_labels~23"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -3118,7 +3118,7 @@ The minimum valid value is <code>1.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-seed_indices~9"></span>
+              <span class="anchor" id="variable-seed_indices~8"></span>
               integer(kind=int32),
             </td>
 <td>intent(in),</td>
@@ -3135,7 +3135,7 @@ The maximum valid value is <code>n_vectors</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_seeds~22"></span>
+              <span class="anchor" id="variable-n_seeds~18"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -3152,7 +3152,7 @@ The maximum valid value is <code>n_vectors</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-seed_radii~10"></span>
+              <span class="anchor" id="variable-seed_radii~8"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -3168,7 +3168,7 @@ The minimum valid value is <code>0.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-alpha_mad~14"></span>
+              <span class="anchor" id="variable-alpha_mad~10"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -3185,7 +3185,7 @@ The default value is <code>0.5_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-alpha_accept~13"></span>
+              <span class="anchor" id="variable-alpha_accept~9"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -3202,7 +3202,7 @@ The default value is <code>0.5_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-t_observables~9"></span>
+              <span class="anchor" id="variable-t_observables~8"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -3219,7 +3219,7 @@ The minimum valid value is <code>2_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_tiles~14"></span>
+              <span class="anchor" id="variable-n_tiles~12"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -3235,7 +3235,7 @@ The minimum valid value is <code>1_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_stack~26"></span>
+              <span class="anchor" id="variable-tmp_stack~21"></span>
               integer(kind=int32),
             </td>
 <td>intent(inout),</td>
@@ -3250,7 +3250,7 @@ The minimum valid value is <code>1_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_vicinity_mask~10"></span>
+              <span class="anchor" id="variable-tmp_vicinity_mask~7"></span>
               logical(kind=c_bool),
             </td>
 <td>intent(out),</td>
@@ -3265,7 +3265,7 @@ The minimum valid value is <code>1_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_surface_mask~10"></span>
+              <span class="anchor" id="variable-tmp_surface_mask~7"></span>
               logical(kind=c_bool),
             </td>
 <td>intent(out),</td>
@@ -3280,7 +3280,7 @@ The minimum valid value is <code>1_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_perm~36"></span>
+              <span class="anchor" id="variable-tmp_perm~23"></span>
               integer(kind=int32),
             </td>
 <td>intent(inout),</td>
@@ -3295,7 +3295,7 @@ The minimum valid value is <code>1_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_abs_diff~15"></span>
+              <span class="anchor" id="variable-tmp_abs_diff~10"></span>
               real(kind=real64),
             </td>
 <td>intent(out),</td>
@@ -3310,7 +3310,7 @@ The minimum valid value is <code>1_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_observables~8"></span>
+              <span class="anchor" id="variable-tmp_observables~6"></span>
               real(kind=real64),
             </td>
 <td>intent(out),</td>
@@ -3326,7 +3326,7 @@ n_vectors columns are never needed; at least two are kept so acceptance can comp
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_current_mask~7"></span>
+              <span class="anchor" id="variable-tmp_current_mask~6"></span>
               logical(kind=c_bool),
             </td>
 <td>intent(out),</td>
@@ -3341,7 +3341,7 @@ n_vectors columns are never needed; at least two are kept so acceptance can comp
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ensemble_matrix~9"></span>
+              <span class="anchor" id="variable-ensemble_matrix~8"></span>
               logical(kind=c_bool),
             </td>
 <td>intent(out),</td>
@@ -3356,7 +3356,7 @@ n_vectors columns are never needed; at least two are kept so acceptance can comp
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-stop_reasons~9"></span>
+              <span class="anchor" id="variable-stop_reasons~8"></span>
               integer(kind=int32),
             </td>
 <td>intent(out),</td>
@@ -3372,7 +3372,7 @@ n_vectors columns are never needed; at least two are kept so acceptance can comp
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-mad_ambient~17"></span>
+              <span class="anchor" id="variable-mad_ambient~12"></span>
               real(kind=real64),
             </td>
 <td>intent(out)</td>
@@ -3388,7 +3388,7 @@ Zero when there are no seeds; otherwise positive on success, because a zero valu
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~398"></span>
+              <span class="anchor" id="variable-ierr~311"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -3429,6 +3429,142 @@ half the labels are equal), which leaves no density tolerance for growth.</p>
     <tbody>
         <tr>
             <td>
+              <span class="anchor" id="variable-raw_masks~3"></span>
+              logical(kind=c_bool),
+            </td>
+<td>intent(in),</td>
+              <td></td>            <td>
+              dimension(n_vectors, n_seeds)
+            </td>
+            <td>::</td>
+            <td><strong>raw_masks</strong></td>
+            <td>
+<p>Matrix of raw unmerged boolean ensemble masks</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_vectors~36"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>n_vectors</strong></td>
+            <td>
+<p>Total number of ambient vectors</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_seeds~19"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>n_seeds</strong></td>
+            <td>
+<p>Total number of grown raw ensemble columns
+The minimum valid value is <code>0_int32</code>.
+The maximum valid value is <code>n_vectors</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-min_overlap_coefficient~3"></span>
+              real(kind=real64),
+            </td>
+<td>intent(in),</td>
+              <td>optional</td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>min_overlap_coefficient</strong></td>
+            <td>
+<p>Minimum Overlap Coefficient required to merge two ensembles
+The minimum valid value is <code>0.0_real64</code>.
+The maximum valid value is <code>1.0_real64</code>.
+The default value is <code>0.9_real64</code>.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-merged_masks~3"></span>
+              logical(kind=c_bool),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_vectors, n_seeds)
+            </td>
+            <td>::</td>
+            <td><strong>merged_masks</strong></td>
+            <td>
+<p>Output matrix storing merged boolean ensemble masks
+The first <code>n_ensembles</code> elements will hold the results.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n_ensembles~3"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(out)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>n_ensembles</strong></td>
+            <td>
+<p>Final count of merged non-singleton ensembles</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-ierr~312"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(out)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>ierr</strong></td>
+            <td>
+<p>Error status flag</p>
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+
+    </div>
+  </div>
+
+              <div class="card">
+    <div class="card-header codesum"><span class="anchor" id="proc-merge_ensembles_expert"></span> <h3>public pure subroutine <a href='../proc/merge_ensembles_expert.html'>merge_ensembles_expert</a>(raw_masks, n_vectors, n_seeds, min_overlap_coefficient, merged_masks, tmp_active_flag, tmp_parent, n_ensembles, ierr)  
+</h3></div>
+    <div class="card-body">
+          
+  <p>Validates its inputs, then calls <a href="../proc/merge_ensembles_impl.html">merge_ensembles_impl</a> with what you supply. The expert entry point: it allocates nothing and prepares nothing; <a href="../proc/merge_ensembles.html">merge_ensembles</a> does both.</p><a href="../proc/merge_ensembles_expert.html" class="pull-right"><emph>Read more&hellip;</emph></a>
+
+  <h4>Arguments</h4>
+      <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
               <span class="anchor" id="variable-raw_masks~4"></span>
               logical(kind=c_bool),
             </td>
@@ -3444,7 +3580,7 @@ half the labels are equal), which leaves no density tolerance for growth.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_vectors~48"></span>
+              <span class="anchor" id="variable-n_vectors~37"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -3459,7 +3595,7 @@ half the labels are equal), which leaves no density tolerance for growth.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_seeds~23"></span>
+              <span class="anchor" id="variable-n_seeds~20"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -3510,6 +3646,36 @@ The first <code>n_ensembles</code> elements will hold the results.</p>
         </tr>
         <tr>
             <td>
+              <span class="anchor" id="variable-tmp_active_flag~3"></span>
+              logical(kind=c_bool),
+            </td>
+<td>intent(out),</td>
+              <td></td>            <td>
+              dimension(n_seeds)
+            </td>
+            <td>::</td>
+            <td><strong>tmp_active_flag</strong></td>
+            <td>
+<p>Preallocated workspace marking the component roots that survive as ensembles</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-tmp_parent~3"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(inout),</td>
+              <td></td>            <td>
+              dimension(n_seeds)
+            </td>
+            <td>::</td>
+            <td><strong>tmp_parent</strong></td>
+            <td>
+<p>Preallocated union-find parent pointers</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
               <span class="anchor" id="variable-n_ensembles~4"></span>
               integer(kind=int32),
             </td>
@@ -3525,173 +3691,7 @@ The first <code>n_ensembles</code> elements will hold the results.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~399"></span>
-              integer(kind=int32),
-            </td>
-<td>intent(out)</td>
-              <td></td>            <td>
-              
-            </td>
-            <td>::</td>
-            <td><strong>ierr</strong></td>
-            <td>
-<p>Error status flag</p>
-            </td>
-        </tr>
-    </tbody>
-  </table>
-
-
-    </div>
-  </div>
-
-              <div class="card">
-    <div class="card-header codesum"><span class="anchor" id="proc-merge_ensembles_expert"></span> <h3>public pure subroutine <a href='../proc/merge_ensembles_expert.html'>merge_ensembles_expert</a>(raw_masks, n_vectors, n_seeds, min_overlap_coefficient, merged_masks, tmp_active_flag, tmp_parent, n_ensembles, ierr)  
-</h3></div>
-    <div class="card-body">
-          
-  <p>Validates its inputs, then calls <a href="../proc/merge_ensembles_impl.html">merge_ensembles_impl</a> with what you supply. The expert entry point: it allocates nothing and prepares nothing; <a href="../proc/merge_ensembles.html">merge_ensembles</a> does both.</p><a href="../proc/merge_ensembles_expert.html" class="pull-right"><emph>Read more&hellip;</emph></a>
-
-  <h4>Arguments</h4>
-      <table class="table table-striped varlist">
-    <thead>
-      <tr>
-        <th scope="col">Type</th>
-<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
-        <th scope="col"></th>
-        <th scope="col">Name</th>
-        <th scope="col"></th>
-    </thead>
-    <tbody>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-raw_masks~5"></span>
-              logical(kind=c_bool),
-            </td>
-<td>intent(in),</td>
-              <td></td>            <td>
-              dimension(n_vectors, n_seeds)
-            </td>
-            <td>::</td>
-            <td><strong>raw_masks</strong></td>
-            <td>
-<p>Matrix of raw unmerged boolean ensemble masks</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-n_vectors~49"></span>
-              integer(kind=int32),
-            </td>
-<td>intent(in)</td>
-              <td></td>            <td>
-              
-            </td>
-            <td>::</td>
-            <td><strong>n_vectors</strong></td>
-            <td>
-<p>Total number of ambient vectors</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-n_seeds~24"></span>
-              integer(kind=int32),
-            </td>
-<td>intent(in)</td>
-              <td></td>            <td>
-              
-            </td>
-            <td>::</td>
-            <td><strong>n_seeds</strong></td>
-            <td>
-<p>Total number of grown raw ensemble columns
-The minimum valid value is <code>0_int32</code>.
-The maximum valid value is <code>n_vectors</code>.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-min_overlap_coefficient~5"></span>
-              real(kind=real64),
-            </td>
-<td>intent(in),</td>
-              <td>optional</td>            <td>
-              
-            </td>
-            <td>::</td>
-            <td><strong>min_overlap_coefficient</strong></td>
-            <td>
-<p>Minimum Overlap Coefficient required to merge two ensembles
-The minimum valid value is <code>0.0_real64</code>.
-The maximum valid value is <code>1.0_real64</code>.
-The default value is <code>0.9_real64</code>.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-merged_masks~5"></span>
-              logical(kind=c_bool),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_vectors, n_seeds)
-            </td>
-            <td>::</td>
-            <td><strong>merged_masks</strong></td>
-            <td>
-<p>Output matrix storing merged boolean ensemble masks
-The first <code>n_ensembles</code> elements will hold the results.</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-tmp_active_flag~4"></span>
-              logical(kind=c_bool),
-            </td>
-<td>intent(out),</td>
-              <td></td>            <td>
-              dimension(n_seeds)
-            </td>
-            <td>::</td>
-            <td><strong>tmp_active_flag</strong></td>
-            <td>
-<p>Preallocated workspace marking the component roots that survive as ensembles</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-tmp_parent~4"></span>
-              integer(kind=int32),
-            </td>
-<td>intent(inout),</td>
-              <td></td>            <td>
-              dimension(n_seeds)
-            </td>
-            <td>::</td>
-            <td><strong>tmp_parent</strong></td>
-            <td>
-<p>Preallocated union-find parent pointers</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-n_ensembles~5"></span>
-              integer(kind=int32),
-            </td>
-<td>intent(out)</td>
-              <td></td>            <td>
-              
-            </td>
-            <td>::</td>
-            <td><strong>n_ensembles</strong></td>
-            <td>
-<p>Final count of merged non-singleton ensembles</p>
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-ierr~400"></span>
+              <span class="anchor" id="variable-ierr~313"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -3731,7 +3731,7 @@ The first <code>n_ensembles</code> elements will hold the results.</p>
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-vectors~34"></span>
+              <span class="anchor" id="variable-vectors~27"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -3746,7 +3746,7 @@ The first <code>n_ensembles</code> elements will hold the results.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_dimensions~76"></span>
+              <span class="anchor" id="variable-n_dimensions~69"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -3761,7 +3761,7 @@ The first <code>n_ensembles</code> elements will hold the results.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_vectors~50"></span>
+              <span class="anchor" id="variable-n_vectors~38"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -3776,7 +3776,7 @@ The first <code>n_ensembles</code> elements will hold the results.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ensemble_mask~8"></span>
+              <span class="anchor" id="variable-ensemble_mask~4"></span>
               logical(kind=c_bool),
             </td>
 <td>intent(in),</td>
@@ -3791,7 +3791,7 @@ The first <code>n_ensembles</code> elements will hold the results.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-r~25"></span>
+              <span class="anchor" id="variable-r~21"></span>
               real(kind=real64),
             </td>
 <td>intent(in)</td>
@@ -3807,7 +3807,7 @@ The minimum valid value is <code>0.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-dimension_order~64"></span>
+              <span class="anchor" id="variable-dimension_order~59"></span>
               integer(kind=int32),
             </td>
 <td>intent(in),</td>
@@ -3824,7 +3824,7 @@ The maximum valid value is <code>n_dimensions</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-kd_indices~67"></span>
+              <span class="anchor" id="variable-kd_indices~62"></span>
               integer(kind=int32),
             </td>
 <td>intent(in),</td>
@@ -3841,7 +3841,7 @@ The maximum valid value is <code>n_vectors</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-density_labels~33"></span>
+              <span class="anchor" id="variable-density_labels~24"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -3857,7 +3857,7 @@ The minimum valid value is <code>1.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-alpha_mad~15"></span>
+              <span class="anchor" id="variable-alpha_mad~11"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -3874,7 +3874,7 @@ The default value is <code>0.5_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-grown_mask~4"></span>
+              <span class="anchor" id="variable-grown_mask~3"></span>
               logical(kind=c_bool),
             </td>
 <td>intent(out),</td>
@@ -3889,7 +3889,7 @@ The default value is <code>0.5_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~401"></span>
+              <span class="anchor" id="variable-ierr~314"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -3930,7 +3930,7 @@ half the labels are equal), which leaves no density tolerance for growth.</p>
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-vectors~35"></span>
+              <span class="anchor" id="variable-vectors~28"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -3945,7 +3945,7 @@ half the labels are equal), which leaves no density tolerance for growth.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_dimensions~77"></span>
+              <span class="anchor" id="variable-n_dimensions~70"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -3960,7 +3960,7 @@ half the labels are equal), which leaves no density tolerance for growth.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_vectors~51"></span>
+              <span class="anchor" id="variable-n_vectors~39"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -3975,7 +3975,7 @@ half the labels are equal), which leaves no density tolerance for growth.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ensemble_mask~9"></span>
+              <span class="anchor" id="variable-ensemble_mask~5"></span>
               logical(kind=c_bool),
             </td>
 <td>intent(in),</td>
@@ -3990,7 +3990,7 @@ half the labels are equal), which leaves no density tolerance for growth.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-r~26"></span>
+              <span class="anchor" id="variable-r~22"></span>
               real(kind=real64),
             </td>
 <td>intent(in)</td>
@@ -4006,7 +4006,7 @@ The minimum valid value is <code>0.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-dimension_order~65"></span>
+              <span class="anchor" id="variable-dimension_order~60"></span>
               integer(kind=int32),
             </td>
 <td>intent(in),</td>
@@ -4023,7 +4023,7 @@ The maximum valid value is <code>n_dimensions</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-kd_indices~68"></span>
+              <span class="anchor" id="variable-kd_indices~63"></span>
               integer(kind=int32),
             </td>
 <td>intent(in),</td>
@@ -4040,7 +4040,7 @@ The maximum valid value is <code>n_vectors</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-density_labels~34"></span>
+              <span class="anchor" id="variable-density_labels~25"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -4056,7 +4056,7 @@ The minimum valid value is <code>1.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-alpha_mad~16"></span>
+              <span class="anchor" id="variable-alpha_mad~12"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -4073,7 +4073,7 @@ The default value is <code>0.5_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_stack~28"></span>
+              <span class="anchor" id="variable-tmp_stack~23"></span>
               integer(kind=int32),
             </td>
 <td>intent(inout),</td>
@@ -4088,7 +4088,7 @@ The default value is <code>0.5_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_vicinity_mask~12"></span>
+              <span class="anchor" id="variable-tmp_vicinity_mask~9"></span>
               logical(kind=c_bool),
             </td>
 <td>intent(out),</td>
@@ -4103,7 +4103,7 @@ The default value is <code>0.5_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_surface_mask~12"></span>
+              <span class="anchor" id="variable-tmp_surface_mask~9"></span>
               logical(kind=c_bool),
             </td>
 <td>intent(out),</td>
@@ -4118,7 +4118,7 @@ The default value is <code>0.5_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_perm~38"></span>
+              <span class="anchor" id="variable-tmp_perm~25"></span>
               integer(kind=int32),
             </td>
 <td>intent(inout),</td>
@@ -4133,7 +4133,7 @@ The default value is <code>0.5_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-tmp_abs_diff~17"></span>
+              <span class="anchor" id="variable-tmp_abs_diff~12"></span>
               real(kind=real64),
             </td>
 <td>intent(out),</td>
@@ -4148,7 +4148,7 @@ The default value is <code>0.5_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-grown_mask~5"></span>
+              <span class="anchor" id="variable-grown_mask~4"></span>
               logical(kind=c_bool),
             </td>
 <td>intent(out),</td>
@@ -4163,7 +4163,7 @@ The default value is <code>0.5_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~402"></span>
+              <span class="anchor" id="variable-ierr~315"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -4204,7 +4204,7 @@ half the labels are equal), which leaves no density tolerance for growth.</p>
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-ensemble_mask~10"></span>
+              <span class="anchor" id="variable-ensemble_mask~6"></span>
               logical(kind=c_bool),
             </td>
 <td>intent(in),</td>
@@ -4219,7 +4219,7 @@ half the labels are equal), which leaves no density tolerance for growth.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-density_labels~35"></span>
+              <span class="anchor" id="variable-density_labels~26"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -4235,7 +4235,7 @@ The minimum valid value is <code>1.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_vectors~52"></span>
+              <span class="anchor" id="variable-n_vectors~40"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -4250,7 +4250,7 @@ The minimum valid value is <code>1.0_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-candidate_count~5"></span>
+              <span class="anchor" id="variable-candidate_count~2"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -4266,7 +4266,7 @@ The minimum valid value is <code>0_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-current_iter~7"></span>
+              <span class="anchor" id="variable-current_iter~3"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -4282,7 +4282,7 @@ The minimum valid value is <code>1_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-observables~7"></span>
+              <span class="anchor" id="variable-observables~3"></span>
               real(kind=real64),
             </td>
 <td>intent(inout),</td>
@@ -4297,7 +4297,7 @@ The minimum valid value is <code>1_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_history~5"></span>
+              <span class="anchor" id="variable-n_history~3"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -4315,7 +4315,7 @@ The minimum valid value is <code>2_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_observables~5"></span>
+              <span class="anchor" id="variable-n_observables~3"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -4332,7 +4332,7 @@ The maximum valid value is <code>5</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~403"></span>
+              <span class="anchor" id="variable-ierr~316"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -4372,7 +4372,7 @@ The maximum valid value is <code>5</code>.</p>
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-observables~8"></span>
+              <span class="anchor" id="variable-observables~4"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -4387,7 +4387,7 @@ The maximum valid value is <code>5</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_history~6"></span>
+              <span class="anchor" id="variable-n_history~4"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -4404,7 +4404,7 @@ The minimum valid value is <code>2_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n_observables~6"></span>
+              <span class="anchor" id="variable-n_observables~4"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -4421,7 +4421,7 @@ The maximum valid value is <code>5</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-current_iter~8"></span>
+              <span class="anchor" id="variable-current_iter~4"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -4437,7 +4437,7 @@ The minimum valid value is <code>1_int32</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-alpha_accept~14"></span>
+              <span class="anchor" id="variable-alpha_accept~10"></span>
               real(kind=real64),
             </td>
 <td>intent(in),</td>
@@ -4454,7 +4454,7 @@ The default value is <code>0.5_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-is_accepted~5"></span>
+              <span class="anchor" id="variable-is_accepted~2"></span>
               logical(kind=c_bool),
             </td>
 <td>intent(out)</td>
@@ -4469,7 +4469,7 @@ The default value is <code>0.5_real64</code>.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~404"></span>
+              <span class="anchor" id="variable-ierr~317"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -4512,7 +4512,7 @@ The default value is <code>0.5_real64</code>.</p>
             <p class="text-end">
               Documentation generated by
               <a href="https://github.com/Fortran-FOSS-Programmers/ford">FORD</a>
- on 2026-12-08 14:59 +0000             </p>
+ on 2026-12-08 16:01 +0000             </p>
           </div>
         </div>
         <br>

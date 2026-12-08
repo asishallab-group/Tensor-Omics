@@ -90,7 +90,7 @@
 
             <li class="list-inline-item" id="statements"><i class="fa fa-list-ol"></i>
               <a data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-html="true"
-                 title=" 1.1% of total for modules and submodules.">271 statements</a>
+                 title=" 1.3% of total for modules and submodules.">343 statements</a>
             </li>
 
             <li class="list-inline-item" id="source-file">
@@ -124,7 +124,19 @@
         <div id="sidebar">
       <h3>Contents</h3>
   
-  
+      <div class="card mb-4">
+      <a data-bs-toggle="collapse" href="#vars-0"
+         aria-expanded="false" aria-controls="vars-0">
+         <h4 class="card-header bg-primary text-white">Variables</h4>
+      </a>
+      <div id="vars-0" class="collapse">
+        <div class="list-group list-group-flush">
+            <a class="list-group-item" href="../module/f42_xxh3_hashmap.html#variable-hashmap_key_not_found">HASHMAP_KEY_NOT_FOUND</a>
+            <a class="list-group-item" href="../module/f42_xxh3_hashmap.html#variable-hashmap_max_initial_size">HASHMAP_MAX_INITIAL_SIZE</a>
+        </div>
+      </div>
+    </div>
+
   
   
   
@@ -191,9 +203,18 @@
 
     <div class="col-md-9" id='text'>
       <p>String-keyed hashmap (<code>character -&gt; integer(int32)</code>) and hashset (<code>character</code> membership),
-implemented as power-of-two-sized bucket arrays with separate chaining and the external XXH3
-algorithm for hashing. Both containers rehash into a larger bucket array of their own accord
-once three quarters full, so a caller never sizes one twice.</p>
+implemented as power-of-two-sized bucket arrays with separate chaining, hashed with XXH3 from
+the system's xxhash library (libxxhash, linked through fpm.toml). Both containers double
+their bucket array of their own accord when a key is added to one more than three quarters
+full, so a caller never sizes one twice; a size given to create only saves the growths.</p>
+<p>A key is hashed and compared without its trailing blanks: <code>'a'</code> and <code>'a  '</code> are one key, and
+so are <code>''</code> and <code>' '</code>. Leading blanks, case and every other character count.</p>
+<p>Create a container before use and destroy it after; one never created, or destroyed, holds no
+key and takes none. Do not assign containers: an assignment copies only the pointer to the
+table, so the copy shares it, and any create, put or destroy through one copy may leave the
+other dangling (a create destroys first, a growing put frees the old table) or with a stale
+count. Separate containers may be used in separate threads; a create, put or destroy must not
+run alongside any other use of the same one.</p>
 <br>          <div class="card mb-4">
       <h3 class="card-header card-title bg-light">Uses</h3>
       <div class="card-body">
@@ -201,11 +222,11 @@ once three quarters full, so a caller never sizes one twice.</p>
             <li class="list-group-item">
               <ul class="list-inline">
                   <li class="list-inline-item"><a href='http://fortranwiki.org/fortran/show/iso_fortran_env'>iso_fortran_env</a></li>
-                  <li class="list-inline-item"><a href='f42_math_impl.html'>f42_math_impl</a></li>
-                  <li class="list-inline-item"><a href='f42_config.html'>f42_config</a></li>
                   <li class="list-inline-item"><a href='f42_safeguard.html'>f42_safeguard</a></li>
-                  <li class="list-inline-item"><a href='http://fortranwiki.org/fortran/show/iso_c_binding'>iso_c_binding</a></li>
+                  <li class="list-inline-item"><a href='f42_config.html'>f42_config</a></li>
                   <li class="list-inline-item"><a href='tox_errors.html'>tox_errors</a></li>
+                  <li class="list-inline-item"><a href='f42_math_impl.html'>f42_math_impl</a></li>
+                  <li class="list-inline-item"><a href='http://fortranwiki.org/fortran/show/iso_c_binding'>iso_c_binding</a></li>
               </ul>
             </li>
         </ul>
@@ -216,6 +237,61 @@ once three quarters full, so a caller never sizes one twice.</p>
       <br>
 
 
+        <section>
+          <h2>Variables</h2>
+            <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Visibility</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+<th></th><th scope="col">Initial</th>        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-hashmap_key_not_found"></span>
+              integer(kind=int32),
+            </td>
+              <td>public,</td>
+            <td>
+parameter               
+            </td>
+            <td>::</td>
+            <td><strong>HASHMAP_KEY_NOT_FOUND</strong></td>
+<td> =</td>
+                <td>-1_int32</td>
+            <td>
+                <p>What <a href="../proc/hashmap_get.html">hashmap_get</a> returns for a key the map does
+not hold. A stored value of -1 comes back the same, so a map whose values may be -1
+cannot tell it from a missing key: store indices, or other values that cannot be -1.</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-hashmap_max_initial_size"></span>
+              integer(kind=int32),
+            </td>
+              <td>public,</td>
+            <td>
+parameter               
+            </td>
+            <td>::</td>
+            <td><strong>HASHMAP_MAX_INITIAL_SIZE</strong></td>
+<td> =</td>
+                <td>3*(MAX_BUCKETS/4)</td>
+            <td>
+                <p>The largest <code>initial_size</code> that hashmap_create and hashset_create take: 805306368 keys,
+whose 4/3 is exactly the largest table, 2**30 buckets (tens of GiB before any key; the
+bytes per bucket depend on the compiler).</p>
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+        </section>
+        <br>
 
 
 
@@ -233,7 +309,8 @@ once three quarters full, so a caller never sizes one twice.</p>
     </div>
     <div class="card-body">
       <p>Hashmap of <code>character</code> keys to <code>integer(int32)</code> values, using separate chaining over a
-power-of-two-sized bucket array.</p>
+power-of-two-sized bucket array. Use it through hashmap_create, hashmap_put, hashmap_get
+and hashmap_destroy; the components are public for reading only.</p>
 
         <h4>Components</h4>
           <table class="table table-striped varlist">
@@ -260,7 +337,7 @@ power-of-two-sized bucket array.</p>
 <td> =</td>
                 <td>0</td>
             <td>
-<p>Number of buckets (always a power of two, see <a href="../proc/next_power_of_two.html">next_power_of_two</a>).</p>
+<p>Number of buckets: a power of two from 128 to 2**30, or 0 without a table.</p>
             </td>
         </tr>
         <tr>
@@ -277,7 +354,7 @@ power-of-two-sized bucket array.</p>
 <td> =</td>
                 <td>0</td>
             <td>
-<p>Number of key-value pairs currently stored.</p>
+<p>Number of keys currently stored.</p>
             </td>
         </tr>
         <tr>
@@ -317,7 +394,9 @@ elements themselves only ever use their <code>next</code> pointer, never <code>k
       </h3>
     </div>
     <div class="card-body">
-      <p>Hashset of <code>character</code> keys, using separate chaining over a power-of-two-sized bucket array.</p>
+      <p>Hashset of <code>character</code> keys, using separate chaining over a power-of-two-sized bucket array.
+Use it through hashset_create, hashset_put, is_in_hashset and hashset_destroy; the
+components are public for reading only.</p>
 
         <h4>Components</h4>
           <table class="table table-striped varlist">
@@ -344,7 +423,7 @@ elements themselves only ever use their <code>next</code> pointer, never <code>k
 <td> =</td>
                 <td>0</td>
             <td>
-<p>Number of buckets (always a power of two, see <a href="../proc/next_power_of_two.html">next_power_of_two</a>).</p>
+<p>Number of buckets: a power of two from 128 to 2**30, or 0 without a table.</p>
             </td>
         </tr>
         <tr>
@@ -361,7 +440,7 @@ elements themselves only ever use their <code>next</code> pointer, never <code>k
 <td> =</td>
                 <td>0</td>
             <td>
-<p>Number of key-value pairs currently stored.</p>
+<p>Number of keys currently stored.</p>
             </td>
         </tr>
         <tr>
@@ -405,7 +484,8 @@ elements themselves only ever use their <code>next</code> pointer, never <code>k
         <dt>License</dt><dd><a rel="license" href="https://opensource.org/licenses/MIT">MIT</a></dd>
     </dl>
 
-  <p>Checks whether <code>key</code> is a member of <code>hashset</code>.</p>
+  <p>Checks whether <code>key</code> is a member of <code>hashset</code>; a set without a table (never created, or
+destroyed) has no member.</p>
 
   <h4>Arguments</h4>
       <table class="table table-striped varlist">
@@ -469,7 +549,8 @@ elements themselves only ever use their <code>next</code> pointer, never <code>k
         <dt>License</dt><dd><a rel="license" href="https://opensource.org/licenses/MIT">MIT</a></dd>
     </dl>
 
-  <p>Lookup a key</p>
+  <p>Lookup a key: its value, or HASHMAP_KEY_NOT_FOUND for a key the map does not hold, and for
+any key in a map without a table (never created, or destroyed). A stored -1 looks the same.</p>
 
   <h4>Arguments</h4>
       <table class="table table-striped varlist">
@@ -519,7 +600,7 @@ elements themselves only ever use their <code>next</code> pointer, never <code>k
     Return Value
     <small>integer(kind=int32)</small>
     </h4>
-    <p>return value</p>
+    <p>the value stored with <code>key</code>, or HASHMAP_KEY_NOT_FOUND</p>
 
     </div>
   </div>
@@ -530,7 +611,7 @@ elements themselves only ever use their <code>next</code> pointer, never <code>k
         <section>
           <h2>Subroutines</h2>
               <div class="card">
-    <div class="card-header codesum"><span class="anchor" id="proc-hashmap_create"></span> <h3>public  subroutine <a href='../proc/hashmap_create.html'>hashmap_create</a>(map, initial_size)  
+    <div class="card-header codesum"><span class="anchor" id="proc-hashmap_create"></span> <h3>public  subroutine <a href='../proc/hashmap_create.html'>hashmap_create</a>(map, initial_size, ierr)  
 </h3></div>
     <div class="card-body">
               <dl class="dl-horizontal">
@@ -538,7 +619,10 @@ elements themselves only ever use their <code>next</code> pointer, never <code>k
         <dt>License</dt><dd><a rel="license" href="https://opensource.org/licenses/MIT">MIT</a></dd>
     </dl>
 
-  <p>Create the hashmap</p>
+  <p>Create the hashmap. A map created before is destroyed first, so creating one again empties it.
+An <code>initial_size</code> below 0 or above HASHMAP_MAX_INITIAL_SIZE is refused with
+ERR_INVALID_INPUT naming argument 2, and a table that cannot be allocated with
+ERR_ALLOC_FAIL; either way the map is left without a table, as after a destroy.</p>
 
   <h4>Arguments</h4>
       <table class="table table-striped varlist">
@@ -556,7 +640,7 @@ elements themselves only ever use their <code>next</code> pointer, never <code>k
               <span class="anchor" id="variable-map"></span>
               type(<a href='../type/hashmap_type.html'>hashmap_type</a>),
             </td>
-<td>intent(out)</td>
+<td>intent(inout)</td>
               <td></td>            <td>
               
             </td>
@@ -578,9 +662,23 @@ elements themselves only ever use their <code>next</code> pointer, never <code>k
             <td>::</td>
             <td><strong>initial_size</strong></td>
             <td>
-<p>Desired initial element capacity; the actual bucket count is derived from this
-(scaled by MAX_LOAD_FACTOR and rounded up to a power of two, floored at 128),
-default: 1024 buckets</p>
+<p>How many keys the table should take without growing: it gets the smallest power of
+two of at least 4/3 of that many buckets, and at least 128; default: 1024 buckets</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-ierr~286"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(out)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>ierr</strong></td>
+            <td>
+<p>Error code</p>
             </td>
         </tr>
     </tbody>
@@ -591,7 +689,7 @@ default: 1024 buckets</p>
   </div>
 
               <div class="card">
-    <div class="card-header codesum"><span class="anchor" id="proc-hashset_create"></span> <h3>public  subroutine <a href='../proc/hashset_create.html'>hashset_create</a>(set, initial_size)  
+    <div class="card-header codesum"><span class="anchor" id="proc-hashset_create"></span> <h3>public  subroutine <a href='../proc/hashset_create.html'>hashset_create</a>(set, initial_size, ierr)  
 </h3></div>
     <div class="card-body">
               <dl class="dl-horizontal">
@@ -599,7 +697,10 @@ default: 1024 buckets</p>
         <dt>License</dt><dd><a rel="license" href="https://opensource.org/licenses/MIT">MIT</a></dd>
     </dl>
 
-  <p>Create the hashset</p>
+  <p>Create the hashset. A set created before is destroyed first, so creating one again empties it.
+An <code>initial_size</code> below 0 or above HASHMAP_MAX_INITIAL_SIZE is refused with
+ERR_INVALID_INPUT naming argument 2, and a table that cannot be allocated with
+ERR_ALLOC_FAIL; either way the set is left without a table, as after a destroy.</p>
 
   <h4>Arguments</h4>
       <table class="table table-striped varlist">
@@ -617,7 +718,7 @@ default: 1024 buckets</p>
               <span class="anchor" id="variable-set"></span>
               type(<a href='../type/hashset_type.html'>hashset_type</a>),
             </td>
-<td>intent(out)</td>
+<td>intent(inout)</td>
               <td></td>            <td>
               
             </td>
@@ -639,9 +740,23 @@ default: 1024 buckets</p>
             <td>::</td>
             <td><strong>initial_size</strong></td>
             <td>
-<p>Desired initial element capacity; the actual bucket count is derived from this
-(scaled by MAX_LOAD_FACTOR and rounded up to a power of two, floored at 128),
-default: 1024 buckets</p>
+<p>How many keys the table should take without growing: it gets the smallest power of
+two of at least 4/3 of that many buckets, and at least 128; default: 1024 buckets</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-ierr~287"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(out)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>ierr</strong></td>
+            <td>
+<p>Error code</p>
             </td>
         </tr>
     </tbody>
@@ -660,7 +775,8 @@ default: 1024 buckets</p>
         <dt>License</dt><dd><a rel="license" href="https://opensource.org/licenses/MIT">MIT</a></dd>
     </dl>
 
-  <p>Destroy the hashmap</p>
+  <p>Destroy the hashmap: free its table and every key, leaving size and count 0. A map never
+created, or destroyed already, is left as it is.</p>
 
   <h4>Arguments</h4>
       <table class="table table-striped varlist">
@@ -704,7 +820,8 @@ default: 1024 buckets</p>
         <dt>License</dt><dd><a rel="license" href="https://opensource.org/licenses/MIT">MIT</a></dd>
     </dl>
 
-  <p>Destroy the set</p>
+  <p>Destroy the set: free its table and every key, leaving size and count 0. A set never
+created, or destroyed already, is left as it is.</p>
 
   <h4>Arguments</h4>
       <table class="table table-striped varlist">
@@ -740,7 +857,7 @@ default: 1024 buckets</p>
   </div>
 
               <div class="card">
-    <div class="card-header codesum"><span class="anchor" id="proc-hashmap_put"></span> <h3>public  subroutine <a href='../proc/hashmap_put.html'>hashmap_put</a>(map, key, value)  
+    <div class="card-header codesum"><span class="anchor" id="proc-hashmap_put"></span> <h3>public  subroutine <a href='../proc/hashmap_put.html'>hashmap_put</a>(map, key, value, ierr)  
 </h3></div>
     <div class="card-body">
               <dl class="dl-horizontal">
@@ -748,7 +865,10 @@ default: 1024 buckets</p>
         <dt>License</dt><dd><a rel="license" href="https://opensource.org/licenses/MIT">MIT</a></dd>
     </dl>
 
-  <p>Insert a key-value pair</p>
+  <p>Insert a key-value pair, or give a key the map holds its new value; only a new key can grow
+the table. A map without a table (never created, or destroyed) is refused
+with ERR_POINTER_NULL naming argument 1; a node, or the larger table a growth needs, that
+cannot be allocated gives ERR_ALLOC_FAIL, and either leaves the map as it was.</p>
 
   <h4>Arguments</h4>
       <table class="table table-striped varlist">
@@ -793,7 +913,7 @@ default: 1024 buckets</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-value~5"></span>
+              <span class="anchor" id="variable-value~14"></span>
               integer(kind=int32),
             </td>
 <td>intent(in)</td>
@@ -804,6 +924,21 @@ default: 1024 buckets</p>
             <td><strong>value</strong></td>
             <td>
 <p>value to store</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-ierr~289"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(out)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>ierr</strong></td>
+            <td>
+<p>Error code</p>
             </td>
         </tr>
     </tbody>
@@ -822,7 +957,10 @@ default: 1024 buckets</p>
         <dt>License</dt><dd><a rel="license" href="https://opensource.org/licenses/MIT">MIT</a></dd>
     </dl>
 
-  <p>Insert a key-value pair</p>
+  <p>Insert a key. A key the set holds already is refused with ERR_INVALID_INPUT, not argument
+related, and never grows the table. A set without a table (never created, or destroyed) is
+refused with ERR_POINTER_NULL naming argument 1; a node, or the larger table a growth needs,
+that cannot be allocated gives ERR_ALLOC_FAIL. Any refusal leaves the set as it was.</p>
 
   <h4>Arguments</h4>
       <table class="table table-striped varlist">
@@ -847,7 +985,7 @@ default: 1024 buckets</p>
             <td>::</td>
             <td><strong>set</strong></td>
             <td>
-<p>hashmap to insert into</p>
+<p>hashset to insert into</p>
             </td>
         </tr>
         <tr>
@@ -867,7 +1005,7 @@ default: 1024 buckets</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ierr~129"></span>
+              <span class="anchor" id="variable-ierr~290"></span>
               integer(kind=int32),
             </td>
 <td>intent(out)</td>
@@ -910,7 +1048,7 @@ default: 1024 buckets</p>
             <p class="text-end">
               Documentation generated by
               <a href="https://github.com/Fortran-FOSS-Programmers/ford">FORD</a>
- on 2026-12-08 14:59 +0000             </p>
+ on 2026-12-08 16:01 +0000             </p>
           </div>
         </div>
         <br>

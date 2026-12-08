@@ -402,7 +402,8 @@ multiply-first formula as it always was.</p></td>
                  <td>Subroutine</td>
                  <td><p>The indices of the set flags, in ascending order. With <code>n_set</code> from
 <a href="../proc/bitmask_count.html">bitmask_count</a> that is all of them; a smaller
-<code>n_set</code> gives the first <code>n_set</code>, and a larger one fills the rest of <code>indices</code> with 0.</p></td>
+<code>n_set</code> gives the first <code>n_set</code>, and a larger one fills the rest of <code>indices</code> with 0. An
+<code>n_set</code> of 0 collects nothing, and so does a negative one.</p></td>
                </tr>
 			   <tr>
                  <td><a href='../proc/bitmask_is_subset.html'>bitmask_is_subset</a></td>
@@ -538,54 +539,6 @@ the set flags of a mask:</p><a href="../proc/bitmask_next.html" class="pull-righ
                  <td><p>Unpacks every column of a matrix of bit masks into a <code>logical(c_bool)</code> column.</p><a href="../proc/bitmasks_to_logical_2d_impl.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
                </tr>
 			   <tr>
-                 <td><a href='../proc/bst_range_query.html'>bst_range_query</a></td>
-                 <td><a href='../module/f42_binary_search_tree.html'>f42_binary_search_tree</a></td>
-                 <td>Subroutine</td>
-                 <td><p>Validates its inputs, prepares what <a href="../proc/bst_range_query_impl.html">bst_range_query_impl</a> needs, then calls it. The entry point to reach for first; see <a href="../proc/bst_range_query_expert.html">bst_range_query_expert</a> to prepare it yourself.</p><a href="../proc/bst_range_query.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
-               </tr>
-			   <tr>
-                 <td><a href='../proc/bst_range_query_c.html'>bst_range_query_c</a></td>
-                 <td><a href='../module/f42_binary_search_tree_c.html'>f42_binary_search_tree_c</a></td>
-                 <td>Subroutine</td>
-                 <td><p>C-wrapper for <a href="../proc/bst_range_query.html">bst_range_query</a></p><a href="../proc/bst_range_query_c.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
-               </tr>
-			   <tr>
-                 <td><a href='../proc/bst_range_query_expert.html'>bst_range_query_expert</a></td>
-                 <td><a href='../module/f42_binary_search_tree.html'>f42_binary_search_tree</a></td>
-                 <td>Subroutine</td>
-                 <td><p>Validates its inputs, then calls <a href="../proc/bst_range_query_impl.html">bst_range_query_impl</a> with what you supply. The expert entry point: it allocates nothing and prepares nothing; <a href="../proc/bst_range_query.html">bst_range_query</a> does both.</p><a href="../proc/bst_range_query_expert.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
-               </tr>
-			   <tr>
-                 <td><a href='../proc/bst_range_query_expert_c.html'>bst_range_query_expert_c</a></td>
-                 <td><a href='../module/f42_binary_search_tree_c.html'>f42_binary_search_tree_c</a></td>
-                 <td>Subroutine</td>
-                 <td><p>C-wrapper for <a href="../proc/bst_range_query_expert.html">bst_range_query_expert</a></p><a href="../proc/bst_range_query_expert_c.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
-               </tr>
-			   <tr>
-                 <td><a href='../proc/bst_range_query_impl.html'>bst_range_query_impl</a></td>
-                 <td><a href='../module/f42_binary_search_tree_impl.html'>f42_binary_search_tree_impl</a></td>
-                 <td>Subroutine</td>
-                 <td><p>Perform a 1D range query over the sorted index</p><a href="../proc/bst_range_query_impl.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
-               </tr>
-			   <tr>
-                 <td><a href='../proc/build_bst_index.html'>build_bst_index</a></td>
-                 <td><a href='../module/f42_binary_search_tree.html'>f42_binary_search_tree</a></td>
-                 <td>Subroutine</td>
-                 <td><p>Validates its inputs, then calls <a href="../proc/build_bst_index_impl.html">build_bst_index_impl</a>.</p><a href="../proc/build_bst_index.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
-               </tr>
-			   <tr>
-                 <td><a href='../proc/build_bst_index_c.html'>build_bst_index_c</a></td>
-                 <td><a href='../module/f42_binary_search_tree_c.html'>f42_binary_search_tree_c</a></td>
-                 <td>Subroutine</td>
-                 <td><p>C-wrapper for <a href="../proc/build_bst_index.html">build_bst_index</a></p><a href="../proc/build_bst_index_c.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
-               </tr>
-			   <tr>
-                 <td><a href='../proc/build_bst_index_impl.html'>build_bst_index_impl</a></td>
-                 <td><a href='../module/f42_binary_search_tree_impl.html'>f42_binary_search_tree_impl</a></td>
-                 <td>Subroutine</td>
-                 <td><p>Build the BST index by sorting indices using values in x</p><a href="../proc/build_bst_index_impl.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
-               </tr>
-			   <tr>
                  <td><a href='../proc/build_kd_index.html'>build_kd_index</a></td>
                  <td><a href='../module/f42_kd_tree.html'>f42_kd_tree</a></td>
                  <td>Subroutine</td>
@@ -632,6 +585,24 @@ the set flags of a mask:</p><a href="../proc/bitmask_next.html" class="pull-righ
                  <td><a href='../module/tox_data_integration_jsd_impl.html'>tox_data_integration_jsd_impl</a></td>
                  <td>Subroutine</td>
                  <td><p>Summarize the neighborhood residuals in absolute histogram counts and probability mass functions</p><a href="../proc/build_residual_histograms_impl.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/build_sorted_index.html'>build_sorted_index</a></td>
+                 <td><a href='../module/f42_sorted_index.html'>f42_sorted_index</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Validates its inputs, then calls <a href="../proc/build_sorted_index_impl.html">build_sorted_index_impl</a>.</p><a href="../proc/build_sorted_index.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/build_sorted_index_c.html'>build_sorted_index_c</a></td>
+                 <td><a href='../module/f42_sorted_index_c.html'>f42_sorted_index_c</a></td>
+                 <td>Subroutine</td>
+                 <td><p>C-wrapper for <a href="../proc/build_sorted_index.html">build_sorted_index</a></p><a href="../proc/build_sorted_index_c.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/build_sorted_index_impl.html'>build_sorted_index_impl</a></td>
+                 <td><a href='../module/f42_sorted_index_impl.html'>f42_sorted_index_impl</a></td>
+                 <td>Subroutine</td>
+                 <td><p>The sorted index of <code>values</code>: the positions that put it in ascending order</p><a href="../proc/build_sorted_index_impl.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
                </tr>
 			   <tr>
                  <td><a href='../proc/build_spherical_kd.html'>build_spherical_kd</a></td>
@@ -2237,12 +2208,6 @@ index, i.e. <code>point_values = points(:, kd_indices(position))</code>.</p></td
                  <td><p>returns the centroid and the shift of a gene</p></td>
                </tr>
 			   <tr>
-                 <td><a href='../proc/get_sorted_value.html'>get_sorted_value</a></td>
-                 <td><a href='../module/f42_binary_search_tree_impl.html'>f42_binary_search_tree_impl</a></td>
-                 <td>Function</td>
-                 <td><p>Get the value at the sorted position.</p></td>
-               </tr>
-			   <tr>
                  <td><a href='../proc/get_tox_data_dims.html'>get_tox_data_dims</a></td>
                  <td><a href='../module/tox_data_archive.html'>tox_data_archive</a></td>
                  <td>Subroutine</td>
@@ -2399,43 +2364,58 @@ inside the loop that reads the archive, which is exactly that window.</p></td>
                  <td><a href='../proc/hashmap_create.html'>hashmap_create</a></td>
                  <td><a href='../module/f42_xxh3_hashmap.html'>f42_xxh3_hashmap</a></td>
                  <td>Subroutine</td>
-                 <td><p>Create the hashmap</p></td>
+                 <td><p>Create the hashmap. A map created before is destroyed first, so creating one again empties it.
+An <code>initial_size</code> below 0 or above HASHMAP_MAX_INITIAL_SIZE is refused with
+ERR_INVALID_INPUT naming argument 2, and a table that cannot be allocated with
+ERR_ALLOC_FAIL; either way the map is left without a table, as after a destroy.</p></td>
                </tr>
 			   <tr>
                  <td><a href='../proc/hashmap_destroy.html'>hashmap_destroy</a></td>
                  <td><a href='../module/f42_xxh3_hashmap.html'>f42_xxh3_hashmap</a></td>
                  <td>Subroutine</td>
-                 <td><p>Destroy the hashmap</p></td>
+                 <td><p>Destroy the hashmap: free its table and every key, leaving size and count 0. A map never
+created, or destroyed already, is left as it is.</p></td>
                </tr>
 			   <tr>
                  <td><a href='../proc/hashmap_get.html'>hashmap_get</a></td>
                  <td><a href='../module/f42_xxh3_hashmap.html'>f42_xxh3_hashmap</a></td>
                  <td>Function</td>
-                 <td><p>Lookup a key</p></td>
+                 <td><p>Lookup a key: its value, or HASHMAP_KEY_NOT_FOUND for a key the map does not hold, and for
+any key in a map without a table (never created, or destroyed). A stored -1 looks the same.</p></td>
                </tr>
 			   <tr>
                  <td><a href='../proc/hashmap_put.html'>hashmap_put</a></td>
                  <td><a href='../module/f42_xxh3_hashmap.html'>f42_xxh3_hashmap</a></td>
                  <td>Subroutine</td>
-                 <td><p>Insert a key-value pair</p></td>
+                 <td><p>Insert a key-value pair, or give a key the map holds its new value; only a new key can grow
+the table. A map without a table (never created, or destroyed) is refused
+with ERR_POINTER_NULL naming argument 1; a node, or the larger table a growth needs, that
+cannot be allocated gives ERR_ALLOC_FAIL, and either leaves the map as it was.</p></td>
                </tr>
 			   <tr>
                  <td><a href='../proc/hashset_create.html'>hashset_create</a></td>
                  <td><a href='../module/f42_xxh3_hashmap.html'>f42_xxh3_hashmap</a></td>
                  <td>Subroutine</td>
-                 <td><p>Create the hashset</p></td>
+                 <td><p>Create the hashset. A set created before is destroyed first, so creating one again empties it.
+An <code>initial_size</code> below 0 or above HASHMAP_MAX_INITIAL_SIZE is refused with
+ERR_INVALID_INPUT naming argument 2, and a table that cannot be allocated with
+ERR_ALLOC_FAIL; either way the set is left without a table, as after a destroy.</p></td>
                </tr>
 			   <tr>
                  <td><a href='../proc/hashset_destroy.html'>hashset_destroy</a></td>
                  <td><a href='../module/f42_xxh3_hashmap.html'>f42_xxh3_hashmap</a></td>
                  <td>Subroutine</td>
-                 <td><p>Destroy the set</p></td>
+                 <td><p>Destroy the set: free its table and every key, leaving size and count 0. A set never
+created, or destroyed already, is left as it is.</p></td>
                </tr>
 			   <tr>
                  <td><a href='../proc/hashset_put.html'>hashset_put</a></td>
                  <td><a href='../module/f42_xxh3_hashmap.html'>f42_xxh3_hashmap</a></td>
                  <td>Subroutine</td>
-                 <td><p>Insert a key-value pair</p></td>
+                 <td><p>Insert a key. A key the set holds already is refused with ERR_INVALID_INPUT, not argument
+related, and never grows the table. A set without a table (never created, or destroyed) is
+refused with ERR_POINTER_NULL naming argument 1; a node, or the larger table a growth needs,
+that cannot be allocated gives ERR_ALLOC_FAIL. Any refusal leaves the set as it was.</p></td>
                </tr>
 			   <tr>
                  <td><a href='../proc/heapify_character.html'>heapify_character</a></td>
@@ -2621,7 +2601,8 @@ itself would justify. See <a href="../proc/is_close_within.html">is_close_within
                  <td><a href='../proc/is_in_hashset.html'>is_in_hashset</a></td>
                  <td><a href='../module/f42_xxh3_hashmap.html'>f42_xxh3_hashmap</a></td>
                  <td>Function</td>
-                 <td><p>Checks whether <code>key</code> is a member of <code>hashset</code>.</p></td>
+                 <td><p>Checks whether <code>key</code> is a member of <code>hashset</code>; a set without a table (never created, or
+destroyed) has no member.</p></td>
                </tr>
 			   <tr>
                  <td><a href='../proc/is_ok.html'>is_ok</a></td>
@@ -2634,6 +2615,70 @@ itself would justify. See <a href="../proc/is_close_within.html">is_close_within
                  <td><a href='../module/tox_data_integration_jsd_impl.html'>tox_data_integration_jsd_impl</a></td>
                  <td>Subroutine</td>
                  <td><p>Run the pipeline build_residual_histograms =&gt; compute_weighted_global_divergence</p><a href="../proc/jct_compute_jsd_pipeline_helper.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/json_begin_array.html'>json_begin_array</a></td>
+                 <td><a href='../module/f42_serde_json_serialize.html'>f42_serde_json_serialize</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Open an array: a member of the enclosing object when <code>key</code> is given, otherwise an
+element of the enclosing array or the root.</p></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/json_begin_object.html'>json_begin_object</a></td>
+                 <td><a href='../module/f42_serde_json_serialize.html'>f42_serde_json_serialize</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Open an object: a member of the enclosing object when <code>key</code> is given, otherwise an
+element of the enclosing array or the root.</p></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/json_close.html'>json_close</a></td>
+                 <td><a href='../module/f42_serde_json_serialize.html'>f42_serde_json_serialize</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Finish the document, close the file and return the writer's first error.</p><a href="../proc/json_close.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../interface/json_element.html'>json_element</a></td>
+                 <td><a href='../module/f42_serde_json_serialize.html'>f42_serde_json_serialize</a></td>
+                 <td>Interface</td>
+                 <td><p>Write one value inside an array, or as the root of the document.</p><a href="../interface/json_element.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/json_end_array.html'>json_end_array</a></td>
+                 <td><a href='../module/f42_serde_json_serialize.html'>f42_serde_json_serialize</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Close the innermost open container, which must be an array.</p></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/json_end_object.html'>json_end_object</a></td>
+                 <td><a href='../module/f42_serde_json_serialize.html'>f42_serde_json_serialize</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Close the innermost open container, which must be an object.</p></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/json_is_valid_utf8.html'>json_is_valid_utf8</a></td>
+                 <td><a href='../module/f42_serde_json_serialize.html'>f42_serde_json_serialize</a></td>
+                 <td>Function</td>
+                 <td><p>Whether <code>text</code>, without its trailing blanks, is valid UTF-8 -- the test the writer applies
+to every key and string value, see <a href="../module/f42_serde_json_serialize.html">f42_serde_json_serialize</a>.</p></td>
+               </tr>
+			   <tr>
+                 <td><a href='../interface/json_member.html'>json_member</a></td>
+                 <td><a href='../module/f42_serde_json_serialize.html'>f42_serde_json_serialize</a></td>
+                 <td>Interface</td>
+                 <td><p>Write one <code>"key":value</code> pair inside an object.</p><a href="../interface/json_member.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/json_null.html'>json_null</a></td>
+                 <td><a href='../module/f42_serde_json_serialize.html'>f42_serde_json_serialize</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Write <code>null</code>: a member of the enclosing object when <code>key</code> is given, otherwise an element
+of the enclosing array or the root.</p></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/json_open.html'>json_open</a></td>
+                 <td><a href='../module/f42_serde_json_serialize.html'>f42_serde_json_serialize</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Create <code>filename</code> and open the writer on it.</p><a href="../proc/json_open.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
                </tr>
 			   <tr>
                  <td><a href='../proc/k_means_assign_cluster_helper.html'>k_means_assign_cluster_helper</a></td>
@@ -3760,6 +3805,18 @@ zero gene (or, where subnormals are flushed, one made only of subnormal values).
                  <td><p>Wrapper for serialize_char_1D function</p></td>
                </tr>
 			   <tr>
+                 <td><a href='../proc/save_flyer_json.html'>save_flyer_json</a></td>
+                 <td><a href='../module/tox_data_flyer_json.html'>tox_data_flyer_json</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Write a data set as a flyer JSON file</p><a href="../proc/save_flyer_json.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/save_flyer_json_c.html'>save_flyer_json_c</a></td>
+                 <td><a href='../module/tox_data_flyer_json_c.html'>tox_data_flyer_json_c</a></td>
+                 <td>Subroutine</td>
+                 <td><p>C-wrapper for <a href="../proc/save_flyer_json.html">save_flyer_json</a></p><a href="../proc/save_flyer_json_c.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
                  <td><a href='../proc/save_gene_ids.html'>save_gene_ids</a></td>
                  <td><a href='../module/tox_data_read_write.html'>tox_data_read_write</a></td>
                  <td>Subroutine</td>
@@ -4169,6 +4226,66 @@ Creates a sorted version of the array by reordering the <code>perm</code> vector
 Creates a sorted version of the array by reordering the <code>perm</code> vector. The original data in <code>array</code> remains unchanged.</p></td>
                </tr>
 			   <tr>
+                 <td><a href='../proc/sorted_index_range_query.html'>sorted_index_range_query</a></td>
+                 <td><a href='../module/f42_sorted_index.html'>f42_sorted_index</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Validates its inputs, prepares what <a href="../proc/sorted_index_range_query_impl.html">sorted_index_range_query_impl</a> needs, then calls it. The entry point to reach for first; see <a href="../proc/sorted_index_range_query_expert.html">sorted_index_range_query_expert</a> to prepare it yourself.</p><a href="../proc/sorted_index_range_query.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/sorted_index_range_query_c.html'>sorted_index_range_query_c</a></td>
+                 <td><a href='../module/f42_sorted_index_c.html'>f42_sorted_index_c</a></td>
+                 <td>Subroutine</td>
+                 <td><p>C-wrapper for <a href="../proc/sorted_index_range_query.html">sorted_index_range_query</a></p><a href="../proc/sorted_index_range_query_c.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/sorted_index_range_query_expert.html'>sorted_index_range_query_expert</a></td>
+                 <td><a href='../module/f42_sorted_index.html'>f42_sorted_index</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Validates its inputs, then calls <a href="../proc/sorted_index_range_query_impl.html">sorted_index_range_query_impl</a> with what you supply. The expert entry point: it allocates nothing and prepares nothing; <a href="../proc/sorted_index_range_query.html">sorted_index_range_query</a> does both.</p><a href="../proc/sorted_index_range_query_expert.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/sorted_index_range_query_expert_c.html'>sorted_index_range_query_expert_c</a></td>
+                 <td><a href='../module/f42_sorted_index_c.html'>f42_sorted_index_c</a></td>
+                 <td>Subroutine</td>
+                 <td><p>C-wrapper for <a href="../proc/sorted_index_range_query_expert.html">sorted_index_range_query_expert</a></p><a href="../proc/sorted_index_range_query_expert_c.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/sorted_index_range_query_impl.html'>sorted_index_range_query_impl</a></td>
+                 <td><a href='../module/f42_sorted_index_impl.html'>f42_sorted_index_impl</a></td>
+                 <td>Subroutine</td>
+                 <td><p>The positions of the values in [lower_bound, upper_bound], in ascending order of value</p><a href="../proc/sorted_index_range_query_impl.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/sorted_index_value_at.html'>sorted_index_value_at</a></td>
+                 <td><a href='../module/f42_sorted_index.html'>f42_sorted_index</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Validates its inputs, prepares what <a href="../proc/sorted_index_value_at_impl.html">sorted_index_value_at_impl</a> needs, then calls it. The entry point to reach for first; see <a href="../proc/sorted_index_value_at_expert.html">sorted_index_value_at_expert</a> to prepare it yourself.</p><a href="../proc/sorted_index_value_at.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/sorted_index_value_at_c.html'>sorted_index_value_at_c</a></td>
+                 <td><a href='../module/f42_sorted_index_c.html'>f42_sorted_index_c</a></td>
+                 <td>Subroutine</td>
+                 <td><p>C-wrapper for <a href="../proc/sorted_index_value_at.html">sorted_index_value_at</a></p><a href="../proc/sorted_index_value_at_c.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/sorted_index_value_at_expert.html'>sorted_index_value_at_expert</a></td>
+                 <td><a href='../module/f42_sorted_index.html'>f42_sorted_index</a></td>
+                 <td>Subroutine</td>
+                 <td><p>Validates its inputs, then calls <a href="../proc/sorted_index_value_at_impl.html">sorted_index_value_at_impl</a> with what you supply. The expert entry point: it allocates nothing and prepares nothing; <a href="../proc/sorted_index_value_at.html">sorted_index_value_at</a> does both.</p><a href="../proc/sorted_index_value_at_expert.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/sorted_index_value_at_expert_c.html'>sorted_index_value_at_expert_c</a></td>
+                 <td><a href='../module/f42_sorted_index_c.html'>f42_sorted_index_c</a></td>
+                 <td>Subroutine</td>
+                 <td><p>C-wrapper for <a href="../proc/sorted_index_value_at_expert.html">sorted_index_value_at_expert</a></p><a href="../proc/sorted_index_value_at_expert_c.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
+                 <td><a href='../proc/sorted_index_value_at_impl.html'>sorted_index_value_at_impl</a></td>
+                 <td><a href='../module/f42_sorted_index_impl.html'>f42_sorted_index_impl</a></td>
+                 <td>Function</td>
+                 <td><p>The value at a rank of the sorted index: the position-th smallest of <code>values</code></p><a href="../proc/sorted_index_value_at_impl.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+			   <tr>
                  <td><a href='../proc/split_string.html'>split_string</a></td>
                  <td><a href='../module/tox_data_tools.html'>tox_data_tools</a></td>
                  <td>Subroutine</td>
@@ -4533,7 +4650,7 @@ Closes the connected unit in case of an error</p></td>
             <p class="text-end">
               Documentation generated by
               <a href="https://github.com/Fortran-FOSS-Programmers/ford">FORD</a>
- on 2026-12-08 14:59 +0000             </p>
+ on 2026-12-08 16:01 +0000             </p>
           </div>
         </div>
         <br>

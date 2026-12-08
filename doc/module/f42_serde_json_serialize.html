@@ -1,0 +1,1142 @@
+<!-- -*- mode: jinja2 -*- -->
+
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+      <meta name="description" content="Documentation for TensorOmics">
+    <meta name="author" content="" >
+    <link rel="icon" href="../favicon.png">
+
+    <title>f42_serde_json_serialize &ndash; TensorOmics</title>
+
+    <!-- Bootstrap -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"
+          integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+            integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
+    <!-- Font Awesome -->
+    <link href="../css/fontawesome.min.css" rel="stylesheet">
+    <link href="../css/brands.min.css" rel="stylesheet">
+    <link href="../css/regular.min.css" rel="stylesheet">
+    <link href="../css/solid.min.css" rel="stylesheet">
+    <link href="../css/v4-font-face.min.css" rel="stylesheet">
+    <link href="../css/v4-shims.min.css" rel="stylesheet">
+    <!-- MathJax -->
+    <script type="text/x-mathjax-config">
+      MathJax.Hub.Config({
+        TeX: { equationNumbers: { autoNumber: "AMS" } }
+      });
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/mathjax@2.7.9/MathJax.js?config=TeX-AMS-MML_HTMLorMML" async
+            integrity="sha256-DViIOMYdwlM/axqoGDPeUyf0urLoHMN4QACBKyB58Uw=" crossorigin="anonymous"></script>
+    <!-- Other scripts and stylesheets -->
+    <link href="../css/local.css" rel="stylesheet">
+    <link href="../css/pygments.css" rel="stylesheet">
+    <script src="../js/svg-pan-zoom.min.js"></script>
+  </head>
+
+  <body>
+
+    <!-- Fixed navbar -->
+    <div class="container-fluid mb-sm-4 mb-xl-2">
+      <nav class="navbar navbar-expand-lg navbar-dark bg-dark fixed-top">
+        <div class="container">
+          <a class="navbar-brand" href="../index.html">TensorOmics </a>
+          <button type="button" class="navbar-toggler" data-bs-toggle="collapse" data-bs-target="#navbar"
+                  aria-expanded="false" aria-controls="navbar" aria-label="Toggle navigation">
+                  <span class="navbar-toggler-icon">
+          </button>
+
+          <div id="navbar" class="navbar-collapse collapse">
+            <ul class="navbar-nav">
+                  <li class="nav-item">
+                    <a class="nav-link" href="../lists/files.html">Source Files</a>
+                  </li>
+                <li class="nav-item">
+                  <a class="nav-link" href="../lists/modules.html">Modules</a>
+                </li>
+                <li class="nav-item">
+                  <a class="nav-link" href="../lists/procedures.html">Procedures</a>
+                </li>
+                <li class="nav-item">
+                  <a class="nav-link" href="../lists/types.html">Derived Types</a>
+                </li>
+            </ul>
+              <div class="d-flex align-items-end flex-grow-1">
+                <form action="../search.html" role="search" class="ms-auto">
+                  <input type="text" class="form-control" aria-label="Search" placeholder="Search" name="q" id="tipue_search_input" autocomplete="off" required>
+                </form>
+              </div>
+          </div><!--/.nav-collapse -->
+        </div>
+      </nav>
+    </div>
+
+    <div class="container">
+  <div class="row">
+    <h1>f42_serde_json_serialize
+      <small>Module</small>
+      
+    </h1>
+      <div class="container p-2 mb-4 bg-light border rounded-3">
+    <div class="row align-items-center justify-content-between" id="info-bar">
+      <div class="col">
+        <ul class="list-inline" style="margin-bottom:0px;display:inline">
+            <li class="list-inline-item" id="meta-author"><i class="fa fa-pencil"></i> <a href="https://github.com/qwerdenkerXD" target="_blank" >Franz-Eric Sill</a></li>
+            <li class="list-inline-item" id="meta-license"><i class="fa fa-legal"></i> <a rel="license" href="https://opensource.org/licenses/MIT">MIT</a></li>
+
+            <li class="list-inline-item" id="statements"><i class="fa fa-list-ol"></i>
+              <a data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-html="true"
+                 title=" 2.2% of total for modules and submodules.">576 statements</a>
+            </li>
+
+            <li class="list-inline-item" id="source-file">
+              <i class="fa fa-code"></i>
+              <a href="../src/f42_serde_json_serialize.F90"> Source File</a>
+            </li>
+        </ul>
+      </div>
+      <div class="col">
+        <nav aria-label="breadcrumb">
+          <ol class="breadcrumb justify-content-end mb-0">
+                <li class="breadcrumb-item"><a href='../sourcefile/f42_serde_json_serialize.f90.html'>f42_serde_json_serialize.F90</a></li>
+            <li class="breadcrumb-item active" aria-current="page">f42_serde_json_serialize</li>
+          </ol>
+        </nav>
+      </div>
+    </div>
+  </div>
+  <script>
+    // Enable Bootstrap tooltips
+    (function () {
+      const tooltipTriggerList = document.querySelectorAll('[data-bs-toggle="tooltip"]')
+      const tooltipList = [...tooltipTriggerList].map(tooltipTriggerEl => new bootstrap.Tooltip(tooltipTriggerEl))
+    })();
+  </script>
+
+  </div>
+
+  <div class="row">
+    <div class="col-md-3">
+        <div id="sidebar">
+      <h3>Contents</h3>
+  
+  
+  
+  
+  
+  
+  
+  
+      <div class="card mb-4">
+      <a data-bs-toggle="collapse" href="#inters-0"
+         aria-expanded="false" aria-controls="inters-0">
+         <h4 class="card-header bg-primary text-white">Interfaces</h4>
+      </a>
+      <div id="inters-0" class="collapse">
+        <div class="list-group list-group-flush">
+            <a class="list-group-item" href="../module/f42_serde_json_serialize.html#interface-json_member">json_member</a>
+            <a class="list-group-item" href="../module/f42_serde_json_serialize.html#interface-json_element">json_element</a>
+        </div>
+      </div>
+    </div>
+
+  
+      <div class="card mb-4">
+      <a data-bs-toggle="collapse" href="#types-0"
+         aria-expanded="false" aria-controls="types-0">
+         <h4 class="card-header bg-primary text-white">Derived Types</h4>
+      </a>
+      <div id="types-0" class="collapse">
+        <div class="list-group list-group-flush">
+            <a class="list-group-item" href="../module/f42_serde_json_serialize.html#type-json_writer">json_writer</a>
+        </div>
+      </div>
+    </div>
+
+      <div class="card mb-4">
+      <a data-bs-toggle="collapse" href="#funcs-0"
+         aria-expanded="false" aria-controls="funcs-0">
+         <h4 class="card-header bg-primary text-white">Functions</h4>
+      </a>
+      <div id="funcs-0" class="collapse">
+        <div class="list-group list-group-flush">
+            <a class="list-group-item" href="../module/f42_serde_json_serialize.html#proc-json_is_valid_utf8">json_is_valid_utf8</a>
+        </div>
+      </div>
+    </div>
+
+      <div class="card mb-4">
+      <a data-bs-toggle="collapse" href="#subs-0"
+         aria-expanded="false" aria-controls="subs-0">
+         <h4 class="card-header bg-primary text-white">Subroutines</h4>
+      </a>
+      <div id="subs-0" class="collapse">
+        <div class="list-group list-group-flush">
+            <a class="list-group-item" href="../module/f42_serde_json_serialize.html#proc-json_open">json_open</a>
+            <a class="list-group-item" href="../module/f42_serde_json_serialize.html#proc-json_close">json_close</a>
+            <a class="list-group-item" href="../module/f42_serde_json_serialize.html#proc-json_begin_object">json_begin_object</a>
+            <a class="list-group-item" href="../module/f42_serde_json_serialize.html#proc-json_begin_array">json_begin_array</a>
+            <a class="list-group-item" href="../module/f42_serde_json_serialize.html#proc-json_end_object">json_end_object</a>
+            <a class="list-group-item" href="../module/f42_serde_json_serialize.html#proc-json_end_array">json_end_array</a>
+            <a class="list-group-item" href="../module/f42_serde_json_serialize.html#proc-json_null">json_null</a>
+        </div>
+      </div>
+    </div>
+
+  
+  
+  
+  
+  
+  
+  
+
+
+  </div>
+
+    </div>
+
+    <div class="col-md-9" id='text'>
+      <p>A streaming JSON writer: a document is written to its file while it is being described, so
+writing it needs no tree, no copy of the data and no memory beyond one internal buffer.</p>
+<h3>Streaming model</h3>
+<p>A <a href="../type/json_writer.html">json_writer</a> is opened on a file with
+<a href="../proc/json_open.html">json_open</a>, receives the document as a
+sequence of calls, and is finished with
+<a href="../proc/json_close.html">json_close</a>:</p>
+<ul>
+<li><a href="../proc/json_begin_object.html">json_begin_object</a> and
+  <a href="../proc/json_end_object.html">json_end_object</a> open and close an object,
+  <a href="../proc/json_begin_array.html">json_begin_array</a> and
+  <a href="../proc/json_end_array.html">json_end_array</a> an array;</li>
+<li><a href="../interface/json_member.html">json_member</a> writes one <code>"key":value</code> pair
+  inside an object, <a href="../interface/json_element.html">json_element</a> one value
+  inside an array (or as the root), and
+  <a href="../proc/json_null.html">json_null</a> writes <code>null</code> in either place.</li>
+</ul>
+<p>Both generics take their value as <code>class(*)</code>, a scalar or a rank-1 array (written as one
+compact JSON array), so one call serves every type. The supported types are
+<code>integer(int32)</code>, <code>integer(int64)</code>, <code>real(real64)</code>, <code>logical(c_bool)</code>, the default <code>logical</code>
+and <code>character(*)</code>. Any other type -- <code>real(real32)</code>, <code>integer(int8)</code>, <code>complex</code>, a derived
+type -- is refused at run time with <code>ERR_INVALID_INPUT</code>, never written as <code>null</code>. An empty
+array is written as <code>[]</code> whatever its element type, so an empty array of an otherwise
+unsupported type is accepted too (there is nothing of that type to write). nvfortran
+needs version 26.9 or later: 25.7 passes a character expression such as <code>text</code>class(*)<code>argument as an empty string, and crashes in its copy-in at</code>-O3`.</p>
+<p>A container opened with a key is a member of the enclosing object; one opened without a key
+is an element of the enclosing array, or the root. The whole file is one line without
+whitespace, ended by a single line feed.</p>
+<h3>What the writer refuses</h3>
+<p>A nesting state machine checks every call, so a call sequence can only ever produce valid
+JSON. It refuses, with <code>ERR_JSON_SEQUENCE</code> from <a href="../module/tox_errors.html">tox_errors</a>:</p>
+<ul>
+<li>a value without a key inside an object, and a value with a key inside an array or as the
+  root;</li>
+<li>an end that does not match the innermost open container, or one with nothing open;</li>
+<li>anything after the root value is complete: a document has exactly one root, and any
+  value may be it;</li>
+<li>closing the writer while a container is still open or before a root was written;</li>
+<li>any call on a writer that is not open, and opening a writer that already is.</li>
+</ul>
+<p>Duplicate keys in one object are <strong>not</strong> detected: that would mean remembering every key,
+which the streaming model exists to avoid. Writing each key once is the caller's
+responsibility. Nesting has no depth limit.</p>
+<h3>Errors are sticky</h3>
+<p>Only <code>json_open</code> and <code>json_close</code> return an error code; every other call reports through
+the writer. The first failure is kept in <code>w%ierr</code>, and <code>w%failing_call</code> numbers the call that
+caused it, counting <code>json_open</code> as call 1. Every later call is a no-op, so a sequence of
+calls can be written without checking each one and <code>json_close</code> returns the first failure.
+On <strong>any</strong> failure the file is deleted at once: a file the writer leaves behind is always a
+complete, valid document. The codes are <code>ERR_FILE_OPEN</code> (the file could not be created,
+including when it already exists), <code>ERR_WRITE_DATA</code>, <code>ERR_JSON_SEQUENCE</code>, <code>ERR_NAN_INF</code>,
+<code>ERR_INVALID_UTF8</code>, <code>ERR_INVALID_INPUT</code> (a value of an unsupported type) and <code>ERR_ALLOC_FAIL</code>.
+A call is checked against the nesting rules before its value is looked at.</p>
+<h3>Numbers</h3>
+<p>Integers are written in full (<code>I0</code>). A <code>real(real64)</code> is written with 17 significant digits
+(<code>ES24.16E3</code>, leading blank removed, as in <code>-1.2345678901234567E-005</code>), which reads back as
+exactly the same double. A zero is recognised by its IEEE class, never by comparing it with
+0, and written as <code>0.0</code> or <code>-0.0</code>, so a negative zero keeps its sign and a subnormal number
+is never mistaken for zero, not even where denormals are flushed. NaN and infinity have no
+JSON form and are refused with <code>ERR_NAN_INF</code>.</p>
+<h3>Strings</h3>
+<p>Keys and string values follow the same rules. Trailing blanks are removed, since Fortran
+strings are blank-padded; leading blanks and every other byte are kept, so a value that
+genuinely ends in a blank cannot be written. <code>"</code> and <code>\</code> are escaped, as are the control
+characters: <code>\b</code>, <code>\f</code>, <code>\n</code>, <code>\r</code> and <code>\t</code> in their short forms, every other byte below
+0x20 (NUL included) as <code>\u00xx</code> with lowercase hex digits. <code>/</code> and DEL are written as
+they are. Bytes from 0x80 up must form valid UTF-8 and are copied unchanged. Anything else
+(a stray continuation byte, an overlong form, a surrogate U+D800 to U+DFFF, a code point
+above U+10FFFF or a truncated sequence) is refused with <code>ERR_INVALID_UTF8</code>, because a JSON
+file must be UTF-8. <a href="../proc/json_is_valid_utf8.html">json_is_valid_utf8</a>
+applies the same test, so a caller can validate its strings before it opens a file.</p>
+<h3>Input/output</h3>
+<p>The file is written as an unformatted stream through a 256 KiB buffer the writer owns,
+which is the one mode that is byte-exact on every supported compiler. Every write and the
+close are checked, and after closing, the file's size on disk is compared with the number
+of bytes written, because a runtime may lose an error such as a full disk on a small write.</p>
+<br>          <div class="card mb-4">
+      <h3 class="card-header card-title bg-light">Uses</h3>
+      <div class="card-body">
+        <ul class="list-group list-group-flush">
+            <li class="list-group-item">
+              <ul class="list-inline">
+                  <li class="list-inline-item"><a href='http://fortranwiki.org/fortran/show/iso_fortran_env'>iso_fortran_env</a></li>
+                  <li class="list-inline-item"><a href='f42_safeguard.html'>f42_safeguard</a></li>
+                  <li class="list-inline-item"><a href='tox_errors.html'>tox_errors</a></li>
+                  <li class="list-inline-item"><a href='http://fortranwiki.org/fortran/show/ieee_arithmetic'>ieee_arithmetic</a></li>
+                  <li class="list-inline-item"><a href='http://fortranwiki.org/fortran/show/iso_c_binding'>iso_c_binding</a></li>
+              </ul>
+            </li>
+        </ul>
+      </div>
+    </div>
+
+      
+      <br>
+
+
+
+
+        <section>
+          <h2>Interfaces</h2>
+              <div class="card">
+    <div class="card-header bg-light codesum">
+      <span class="anchor" id="interface-json_member"></span>
+      <h3>public        interface <a href='../interface/json_member.html'>json_member</a> 
+      </h3>
+    </div>
+      <div class="card-body">
+        <p>Write one <code>"key":value</code> pair inside an object.</p>
+<p><code>call json_member(w, key, value)</code>: <code>key</code> comes first and is required. <code>value</code> is a scalar
+or a rank-1 array (written as a JSON array) of one of the supported types:
+<code>integer(int32)</code>, <code>integer(int64)</code>, <code>real(real64)</code>, <code>logical(c_bool)</code>, default <code>logical</code>
+and <code>character(*)</code>. Any other type fails the writer with <code>ERR_INVALID_INPUT</code>.</p>
+      </div>
+    <ul class="list-group">
+          <li class="list-group-item">
+                <h3>
+    private  subroutine member_value(w, key, value)  
+
+    </h3>
+  <p>Write a scalar member; see <a href="../interface/json_member.html">json_member</a></p>
+
+  <h4>Arguments</h4>
+      <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-w~8"></span>
+              type(<a href='../type/json_writer.html'>json_writer</a>),
+            </td>
+<td>intent(inout)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>w</strong></td>
+            <td>
+                <p>The writer</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-key~12"></span>
+              character(len=*),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>key</strong></td>
+            <td>
+                <p>Key in the enclosing object</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-value~18"></span>
+              class(*),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>value</strong></td>
+            <td>
+                <p>Value to write, of a supported type</p>
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+
+          </li>
+          <li class="list-group-item">
+                <h3>
+    private  subroutine member_values(w, key, values)  
+
+    </h3>
+  <p>Write an array member; see <a href="../interface/json_member.html">json_member</a></p>
+
+  <h4>Arguments</h4>
+      <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-w~9"></span>
+              type(<a href='../type/json_writer.html'>json_writer</a>),
+            </td>
+<td>intent(inout)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>w</strong></td>
+            <td>
+                <p>The writer</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-key~13"></span>
+              character(len=*),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>key</strong></td>
+            <td>
+                <p>Key in the enclosing object</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-values~20"></span>
+              class(*),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>values</strong>(:)</td>
+            <td>
+                <p>Values to write, of a supported type</p>
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+
+          </li>
+    </ul>
+  </div>
+
+              <div class="card">
+    <div class="card-header bg-light codesum">
+      <span class="anchor" id="interface-json_element"></span>
+      <h3>public        interface <a href='../interface/json_element.html'>json_element</a> 
+      </h3>
+    </div>
+      <div class="card-body">
+        <p>Write one value inside an array, or as the root of the document.</p>
+<p><code>call json_element(w, value)</code>, with <code>value</code> a scalar or a rank-1 array of a type
+<a href="../interface/json_member.html">json_member</a> supports.</p>
+      </div>
+    <ul class="list-group">
+          <li class="list-group-item">
+                <h3>
+    private  subroutine element_value(w, value)  
+
+    </h3>
+  <p>Write a scalar element; see <a href="../interface/json_element.html">json_element</a></p>
+
+  <h4>Arguments</h4>
+      <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-w~10"></span>
+              type(<a href='../type/json_writer.html'>json_writer</a>),
+            </td>
+<td>intent(inout)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>w</strong></td>
+            <td>
+                <p>The writer</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-value~19"></span>
+              class(*),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>value</strong></td>
+            <td>
+                <p>Value to write, of a supported type</p>
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+
+          </li>
+          <li class="list-group-item">
+                <h3>
+    private  subroutine element_values(w, values)  
+
+    </h3>
+  <p>Write an array element; see <a href="../interface/json_element.html">json_element</a></p>
+
+  <h4>Arguments</h4>
+      <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-w~11"></span>
+              type(<a href='../type/json_writer.html'>json_writer</a>),
+            </td>
+<td>intent(inout)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>w</strong></td>
+            <td>
+                <p>The writer</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-values~21"></span>
+              class(*),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>values</strong>(:)</td>
+            <td>
+                <p>Values to write, of a supported type</p>
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+
+          </li>
+    </ul>
+  </div>
+
+        </section>
+        <br>
+
+
+        <section>
+          <h2>Derived Types</h2>
+              <div class="card">
+    <div class="card-header codesum">
+      <span class="anchor" id="type-json_writer"></span>
+      <h3>
+        type, public&nbsp;::&nbsp;
+        <a href='../type/json_writer.html'>json_writer</a>
+        
+      </h3>
+    </div>
+    <div class="card-body">
+      <p>A JSON document being written to a file; see <a href="../module/f42_serde_json_serialize.html">f42_serde_json_serialize</a>.</p><a href="../type/json_writer.html" class="pull-right"><emph>Read more&hellip;</emph></a>
+
+        <h4>Components</h4>
+          <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Visibility</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+<th></th><th scope="col">Initial</th>        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-ierr~432"></span>
+              integer(kind=int32),
+            </td>
+              <td>public</td>
+            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>ierr</strong></td>
+<td> =</td>
+                <td>ERR_OK</td>
+            <td>
+<p>The first error, <code>ERR_OK</code> while there is none. Later calls do not change it</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-failing_call"></span>
+              integer(kind=int64),
+            </td>
+              <td>public</td>
+            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>failing_call</strong></td>
+<td> =</td>
+                <td>0</td>
+            <td>
+<p>Number of the call that failed, counting <code>json_open</code> as call 1; 0 while there is no error</p>
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+
+
+
+    </div>
+  </div>
+
+        </section>
+        <br>
+
+        <section>
+          <h2>Functions</h2>
+              <div class="card">
+    <div class="card-header codesum"><span class="anchor" id="proc-json_is_valid_utf8"></span> <h3>public pure function <a href='../proc/json_is_valid_utf8.html'>json_is_valid_utf8</a>(text) result(is_valid)  
+</h3></div>
+    <div class="card-body">
+              <dl class="dl-horizontal">
+        <dt>Author</dt><dd><a href="https://github.com/qwerdenkerXD" target="_blank" >Franz-Eric Sill</a></dd>
+        <dt>License</dt><dd><a rel="license" href="https://opensource.org/licenses/MIT">MIT</a></dd>
+    </dl>
+
+  <p>Whether <code>text</code>, without its trailing blanks, is valid UTF-8 -- the test the writer applies
+to every key and string value, see <a href="../module/f42_serde_json_serialize.html">f42_serde_json_serialize</a>.</p>
+
+  <h4>Arguments</h4>
+      <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-text~2"></span>
+              character(len=*),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>text</strong></td>
+            <td>
+<p>The string to test</p>
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+    <h4>
+    Return Value
+    <small>logical(kind=c_bool)</small>
+    </h4>
+    <p><code>.true.</code> when every byte from 0x80 up belongs to a well-formed UTF-8 sequence</p>
+
+    </div>
+  </div>
+
+        </section>
+        <br>
+
+        <section>
+          <h2>Subroutines</h2>
+              <div class="card">
+    <div class="card-header codesum"><span class="anchor" id="proc-json_open"></span> <h3>public  subroutine <a href='../proc/json_open.html'>json_open</a>(w, filename, ierr)  
+</h3></div>
+    <div class="card-body">
+              <dl class="dl-horizontal">
+        <dt>Author</dt><dd><a href="https://github.com/qwerdenkerXD" target="_blank" >Franz-Eric Sill</a></dd>
+        <dt>License</dt><dd><a rel="license" href="https://opensource.org/licenses/MIT">MIT</a></dd>
+    </dl>
+
+  <p>Create <code>filename</code> and open the writer on it.</p><a href="../proc/json_open.html" class="pull-right"><emph>Read more&hellip;</emph></a>
+
+  <h4>Arguments</h4>
+      <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-w"></span>
+              type(<a href='../type/json_writer.html'>json_writer</a>),
+            </td>
+<td>intent(inout)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>w</strong></td>
+            <td>
+<p>The writer; it must not be open</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-filename~73"></span>
+              character(len=*),
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>filename</strong></td>
+            <td>
+<p>Path of the file to create. Trailing blanks are ignored</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-ierr~433"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(out)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>ierr</strong></td>
+            <td>
+<p>Error code: <code>ERR_OK</code>, <code>ERR_FILE_OPEN</code>, <code>ERR_ALLOC_FAIL</code> or <code>ERR_JSON_SEQUENCE</code></p>
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+
+    </div>
+  </div>
+
+              <div class="card">
+    <div class="card-header codesum"><span class="anchor" id="proc-json_close"></span> <h3>public  subroutine <a href='../proc/json_close.html'>json_close</a>(w, ierr)  
+</h3></div>
+    <div class="card-body">
+              <dl class="dl-horizontal">
+        <dt>Author</dt><dd><a href="https://github.com/qwerdenkerXD" target="_blank" >Franz-Eric Sill</a></dd>
+        <dt>License</dt><dd><a rel="license" href="https://opensource.org/licenses/MIT">MIT</a></dd>
+    </dl>
+
+  <p>Finish the document, close the file and return the writer's first error.</p><a href="../proc/json_close.html" class="pull-right"><emph>Read more&hellip;</emph></a>
+
+  <h4>Arguments</h4>
+      <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-w~2"></span>
+              type(<a href='../type/json_writer.html'>json_writer</a>),
+            </td>
+<td>intent(inout)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>w</strong></td>
+            <td>
+<p>The writer</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-ierr~434"></span>
+              integer(kind=int32),
+            </td>
+<td>intent(out)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>ierr</strong></td>
+            <td>
+<p>The writer's first error (<code>w%ierr</code>), <code>ERR_OK</code> when the file is complete</p>
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+
+    </div>
+  </div>
+
+              <div class="card">
+    <div class="card-header codesum"><span class="anchor" id="proc-json_begin_object"></span> <h3>public  subroutine <a href='../proc/json_begin_object.html'>json_begin_object</a>(w, key)  
+</h3></div>
+    <div class="card-body">
+              <dl class="dl-horizontal">
+        <dt>Author</dt><dd><a href="https://github.com/qwerdenkerXD" target="_blank" >Franz-Eric Sill</a></dd>
+        <dt>License</dt><dd><a rel="license" href="https://opensource.org/licenses/MIT">MIT</a></dd>
+    </dl>
+
+  <p>Open an object: a member of the enclosing object when <code>key</code> is given, otherwise an
+element of the enclosing array or the root.</p>
+
+  <h4>Arguments</h4>
+      <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-w~3"></span>
+              type(<a href='../type/json_writer.html'>json_writer</a>),
+            </td>
+<td>intent(inout)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>w</strong></td>
+            <td>
+<p>The writer</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-key~9"></span>
+              character(len=*),
+            </td>
+<td>intent(in),</td>
+              <td>optional</td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>key</strong></td>
+            <td>
+<p>Key of the object in the enclosing object; required there and refused anywhere else</p>
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+
+    </div>
+  </div>
+
+              <div class="card">
+    <div class="card-header codesum"><span class="anchor" id="proc-json_begin_array"></span> <h3>public  subroutine <a href='../proc/json_begin_array.html'>json_begin_array</a>(w, key)  
+</h3></div>
+    <div class="card-body">
+              <dl class="dl-horizontal">
+        <dt>Author</dt><dd><a href="https://github.com/qwerdenkerXD" target="_blank" >Franz-Eric Sill</a></dd>
+        <dt>License</dt><dd><a rel="license" href="https://opensource.org/licenses/MIT">MIT</a></dd>
+    </dl>
+
+  <p>Open an array: a member of the enclosing object when <code>key</code> is given, otherwise an
+element of the enclosing array or the root.</p>
+
+  <h4>Arguments</h4>
+      <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-w~4"></span>
+              type(<a href='../type/json_writer.html'>json_writer</a>),
+            </td>
+<td>intent(inout)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>w</strong></td>
+            <td>
+<p>The writer</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-key~10"></span>
+              character(len=*),
+            </td>
+<td>intent(in),</td>
+              <td>optional</td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>key</strong></td>
+            <td>
+<p>Key of the array in the enclosing object; required there and refused anywhere else</p>
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+
+    </div>
+  </div>
+
+              <div class="card">
+    <div class="card-header codesum"><span class="anchor" id="proc-json_end_object"></span> <h3>public  subroutine <a href='../proc/json_end_object.html'>json_end_object</a>(w)  
+</h3></div>
+    <div class="card-body">
+              <dl class="dl-horizontal">
+        <dt>Author</dt><dd><a href="https://github.com/qwerdenkerXD" target="_blank" >Franz-Eric Sill</a></dd>
+        <dt>License</dt><dd><a rel="license" href="https://opensource.org/licenses/MIT">MIT</a></dd>
+    </dl>
+
+  <p>Close the innermost open container, which must be an object.</p>
+
+  <h4>Arguments</h4>
+      <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-w~5"></span>
+              type(<a href='../type/json_writer.html'>json_writer</a>),
+            </td>
+<td>intent(inout)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>w</strong></td>
+            <td>
+<p>The writer</p>
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+
+    </div>
+  </div>
+
+              <div class="card">
+    <div class="card-header codesum"><span class="anchor" id="proc-json_end_array"></span> <h3>public  subroutine <a href='../proc/json_end_array.html'>json_end_array</a>(w)  
+</h3></div>
+    <div class="card-body">
+              <dl class="dl-horizontal">
+        <dt>Author</dt><dd><a href="https://github.com/qwerdenkerXD" target="_blank" >Franz-Eric Sill</a></dd>
+        <dt>License</dt><dd><a rel="license" href="https://opensource.org/licenses/MIT">MIT</a></dd>
+    </dl>
+
+  <p>Close the innermost open container, which must be an array.</p>
+
+  <h4>Arguments</h4>
+      <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-w~6"></span>
+              type(<a href='../type/json_writer.html'>json_writer</a>),
+            </td>
+<td>intent(inout)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>w</strong></td>
+            <td>
+<p>The writer</p>
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+
+    </div>
+  </div>
+
+              <div class="card">
+    <div class="card-header codesum"><span class="anchor" id="proc-json_null"></span> <h3>public  subroutine <a href='../proc/json_null.html'>json_null</a>(w, key)  
+</h3></div>
+    <div class="card-body">
+              <dl class="dl-horizontal">
+        <dt>Author</dt><dd><a href="https://github.com/qwerdenkerXD" target="_blank" >Franz-Eric Sill</a></dd>
+        <dt>License</dt><dd><a rel="license" href="https://opensource.org/licenses/MIT">MIT</a></dd>
+    </dl>
+
+  <p>Write <code>null</code>: a member of the enclosing object when <code>key</code> is given, otherwise an element
+of the enclosing array or the root.</p>
+
+  <h4>Arguments</h4>
+      <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-w~7"></span>
+              type(<a href='../type/json_writer.html'>json_writer</a>),
+            </td>
+<td>intent(inout)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>w</strong></td>
+            <td>
+<p>The writer</p>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-key~11"></span>
+              character(len=*),
+            </td>
+<td>intent(in),</td>
+              <td>optional</td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>key</strong></td>
+            <td>
+<p>Key in the enclosing object; required there and refused anywhere else</p>
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+
+    </div>
+  </div>
+
+        </section>
+        <br>
+
+
+
+    </div>
+  </div>
+
+      <hr>
+    </div> <!-- /container -->
+    <footer>
+      <div class="container">
+        <div class="row justify-content-between">
+          <div class="col">
+            <p>
+              TensorOmics
+              &copy; 2026 <a rel="license" href="https://opensource.org/licenses/MIT">MIT</a>
+</p>
+          </div>
+          <div class="col">
+            <p class="text-end">
+              Documentation generated by
+              <a href="https://github.com/Fortran-FOSS-Programmers/ford">FORD</a>
+ on 2026-12-08 16:01 +0000             </p>
+          </div>
+        </div>
+        <br>
+      </div> <!-- /container -->
+    </footer>
+  </body>
+</html>
