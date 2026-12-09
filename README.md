@@ -231,11 +231,11 @@ fpm build --profile with-r --c-flag "$(R CMD config --cppflags)"   # with the R 
 fpm install --profile release --prefix ~/.local              # installs lib/libtensor_omics.so and the module files
 ```
 
-The tests (`fpm build --tests` builds them with the library) need the library's directory on the library path, which fpm does not set (fpm#1258):
+The tests (`fpm build --tests` builds them with the library) need the library's directory on the library path, which fpm does not set (fpm#1258). With the same options for all three commands:
 
 ```bash
 fpm build --tests
-LD_LIBRARY_PATH="$(dirname "$(fpm build --list 2>&1 | grep -m1 'libtensor_omics.so$')")" fpm test
+LD_LIBRARY_PATH="$(fpm build --list 2>&1 | grep -m1 'libtensor_omics.so$' | xargs dirname)" fpm test
 ```
 
 Python takes the library from `TENSOR_OMICS_LIBRARY=<path to libtensor_omics.so>`; R from `TOX_LIBRARY_DIR=<its directory>` (a `-with-r` profile). Without the scripts, nothing deletes the build directories when something fpm cannot see changes: after a compiler upgrade, an edit of a hand-written header (`src/macros.h`), or a switch to another R, delete `build/<compiler>_*`. The profiles and what each is for are listed at the top of `fpm.toml`.
