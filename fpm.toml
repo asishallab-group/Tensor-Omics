@@ -65,8 +65,8 @@ debug-with-r = ["required", "libraries", "unoptimized", "c-binding", "r-binding"
 c-binding.preprocess.cpp.macros = ["C_BINDING"]
 r-binding.preprocess.cpp.macros = ["R_BINDING"]
 # The R shims are the only C sources; without r-binding they compile to empty objects. Their own
-# level, as fpm hands --flag to Fortran only. Here and not in `required`, so that build.sh's
-# --override-flags (features c-binding[,r-binding] and the user's flags) keeps them.
+# level, as fpm hands --flag to Fortran only, and with the feature they belong to, so a build
+# without the R binding compiles no C at a level it does not need.
 r-binding.c-flags = "-fPIC -O2"
 # The link libraries, the same for every compiler (an unknown one included). fpm allows `build`
 # (and with it `link`) in only one variant of all the features a build applies, so a
@@ -116,7 +116,7 @@ required.linux.link-time-flags = "-Wl,--as-needed"
 required.macos.link-time-flags = "-Wl,-dead_strip_dylibs"
 # Where the LOESS archives are: one directory per compiler family, as gfortran's archives do not
 # link into an ifx or nvfortran library. Relative to the package root, which is where fpm runs the
-# link. (build.sh passes the same directory itself, for --override-flags and an unknown compiler.)
+# link. (build.sh passes the same directory itself, for an unknown compiler.)
 required.gfortran.link-time-flags = "-Lbuild/external/gfortran/lib"
 required.ifx.link-time-flags = "-Lbuild/external/ifx/lib"
 required.nvfortran.link-time-flags = "-Lbuild/external/nvfortran/lib"

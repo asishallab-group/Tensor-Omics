@@ -75,14 +75,43 @@ check "route 1, --diagnostics" "$(selection 1 --diagnostics)" "--profile|debug-w
 check "no R, --debug" "$(selection "" --debug)" "--profile|debug|$common|--flag||--c-flag||--link-flag|$link"
 check "route 1, both levels" "$(selection 1 --max-performance --diagnostics)" "--features|$with_r,optimization,diagnostics|$common|--flag||--c-flag|$rinc|--link-flag|$link"
 check "no R, both levels" "$(selection "" --max-performance --debug)" "--features|$default,optimization,diagnostics|$common|--flag||--c-flag||--link-flag|$link"
-check "route 1, --override-flags" "$(selection 1 --override-flags="-O2 -fPIC")" "--features|c-binding,r-binding|$common|--flag|-O2 -fPIC|--c-flag|$rinc|--link-flag|$link"
-check "no R, --override-flags" "$(selection "" --override-flags="-O2 -fPIC")" "--features|c-binding|$common|--flag|-O2 -fPIC|--c-flag||--link-flag|$link"
+check "route 1, --override-flags" "$(selection 1 --override-flags="-O2 -fPIC")" "--features|required,libraries,c-binding,r-binding|$common|--flag|-O2 -fPIC|--c-flag|$rinc|--link-flag|$link"
+check "no R, --override-flags" "$(selection "" --override-flags="-O2 -fPIC")" "--features|required,libraries,c-binding|$common|--flag|-O2 -fPIC|--c-flag||--link-flag|$link"
+check "--override-flags replaces the levels too" "$(selection "" --override-flags=-O2 --max-performance --diagnostics)" "--features|required,libraries,c-binding|$common|--flag|-O2|--c-flag||--link-flag|$link"
 check "route 1, --override-link-flags" "$(selection 1 --override-link-flags=-lz)" "--features|required,unoptimized,c-binding,r-binding|$common|--flag||--c-flag|$rinc|--link-flag|$link -lz"
 check "no R, --override-link-flags --max-performance" "$(selection "" --override-link-flags=-lz --max-performance)" "--features|required,unoptimized,c-binding,optimization|$common|--flag||--c-flag||--link-flag|$link -lz"
-check "route 1, both overrides" "$(selection 1 --override-flags=-O2 --override-link-flags=-lz)" "--features|c-binding,r-binding|$common|--flag|-O2|--c-flag|$rinc|--link-flag|$link -lz"
+check "route 1, both overrides" "$(selection 1 --override-flags=-O2 --override-link-flags=-lz)" "--features|required,c-binding,r-binding|$common|--flag|-O2|--c-flag|$rinc|--link-flag|$link -lz"
+check "no R, both overrides" "$(selection "" --override-flags=-O2 --override-link-flags=-lz)" "--features|required,c-binding|$common|--flag|-O2|--c-flag||--link-flag|$link -lz"
 check "NO_C_BINDING" "$(selection "" --directive=NO_C_BINDING --diagnostics)" "--features|required,libraries,unoptimized,diagnostics|$common|--flag||--c-flag||--link-flag|$link"
-check "a directive reaches Fortran and C" "$(selection 1 --directive=FOO --directive=NO_R_BINDING)" "--profile|with-r|$common|--flag|-DFOO|--c-flag|-DFOO $rinc|--link-flag|$link"
-check "--override-flags with a directive" "$(selection "" --override-flags=-O2 --directive=FOO)" "--features|c-binding|$common|--flag|-O2 -DFOO|--c-flag|-DFOO|--link-flag|$link"
-check "NO_C_BINDING with --override-flags is refused" "$( (selection "" --directive=NO_C_BINDING --override-flags=-O2) 2>/dev/null; echo " $?")" " 1"
+check "a directive reaches Fortran and C" "$(selection 1 --directive=FOO)" "--profile|with-r|$common|--flag|-DFOO|--c-flag|-DFOO $rinc|--link-flag|$link"
+check "a retired directive is not passed on" "$(selection "" --directive=NO_R_BINDING --directive=NO_COLORS)" "$common|--flag||--c-flag||--link-flag|$link"
+check "--override-flags with a directive" "$(selection "" --override-flags=-O2 --directive=FOO)" "--features|required,libraries,c-binding|$common|--flag|-O2 -DFOO|--c-flag|-DFOO|--link-flag|$link"
+check "NO_C_BINDING with --override-flags" "$(selection "" --directive=NO_C_BINDING --override-flags=-O2)" "--features|required,libraries|$common|--flag|-O2|--c-flag||--link-flag|$link"
+check "NO_C_BINDING with both overrides" "$(selection "" --directive=NO_C_BINDING --override-flags=-O2 --override-link-flags=-lz)" "--features|required|$common|--flag|-O2|--c-flag||--link-flag|$link -lz"
+
+# route <PATH for R> <options...> -> "<R_ROUTE>|<R_INCLUDE_FLAGS>|<exit status>", R found or not
+fake_r=$(mktemp -d)
+trap 'rm -rf "$fake_r"' EXIT
+printf '#!/bin/bash\necho -I/fake/R/include\n' > "$fake_r/R"
+chmod +x "$fake_r/R"
+route() {
+  (
+    declare r_dir=$1
+    shift
+    handle_args "$@"
+    PATH=$r_dir
+    select_r_route 2>/dev/null
+    printf '%s' "$R_ROUTE|$R_INCLUDE_FLAGS"
+  )
+  echo "|$?"
+}
+no_r=$fake_r/nothing-here
+check "R found: route 1 with R's include directory" "$(route "$fake_r")" "1|-I/fake/R/include|0"
+check "R found, --r-shlib: route 2" "$(route "$fake_r" --r-shlib)" "2||0"
+check "R found, NO_R_BINDING: no route" "$(route "$fake_r" --directive=NO_R_BINDING)" "||0"
+check "R found, NO_C_BINDING: no route" "$(route "$fake_r" --directive=NO_C_BINDING)" "||0"
+check "no R: no route" "$(route "$no_r")" "||0"
+check "no R, --r-shlib: refused" "$(route "$no_r" --r-shlib)" "|1"
+check "--r-shlib with NO_R_BINDING: refused" "$(route "$fake_r" --r-shlib --directive=NO_R_BINDING)" "|1"
 
 exit $failed

@@ -235,7 +235,7 @@ The tests (`fpm build --tests` builds them with the library) need the library's 
 
 ```bash
 fpm build --tests
-LD_LIBRARY_PATH="$(fpm build --list 2>&1 | grep -m1 'libtensor_omics.so$' | xargs dirname)" fpm test
+LD_LIBRARY_PATH="$(fpm build --list 2>&1 | grep -m1 'libtensor_omics.so$' | xargs dirname):$LD_LIBRARY_PATH" fpm test
 ```
 
 Python takes the library from `TENSOR_OMICS_LIBRARY=<path to libtensor_omics.so>`; R from `TOX_LIBRARY_DIR=<its directory>` (a `-with-r` profile). Without the scripts, nothing deletes the build directories when something fpm cannot see changes: after a compiler upgrade, an edit of a hand-written header (`src/macros.h`), or a switch to another R, delete `build/<compiler>_*`. The profiles and what each is for are listed at the top of `fpm.toml`.
@@ -250,8 +250,11 @@ Beyond the profiles above, `build.sh` accepts several options (which `test_runne
 | `--max-performance` | `--profile release-with-r` | `--profile release` |
 | `--diagnostics`, `--debug` | `--profile debug-with-r` | `--profile debug` |
 | `--max-performance` with `--diagnostics` or `--debug` | the features of `with-r`, then `optimization,diagnostics` | the features of `default`, then `optimization,diagnostics` |
-| `--override-flags=F` | features `c-binding,r-binding`, `--flag "F"` | feature `c-binding`, `--flag "F"` |
+| `--override-flags=F` | features `required,libraries,c-binding,r-binding`, `--flag "F"` | features `required,libraries,c-binding`, `--flag "F"` |
 | `--override-link-flags=L` | the features of `with-r` without `libraries` (plus the levels asked for), `--link-flag "L"` | the same of `default` |
+| both | features `required,c-binding,r-binding`, `--flag "F"`, `--link-flag "L"` | features `required,c-binding`, `--flag "F"`, `--link-flag "L"` |
+
+An override replaces only what it names: `--override-flags` the level (`unoptimized`, and what `--max-performance` and `--diagnostics` add), `--override-link-flags` the link libraries (`libraries`). `--directive=NO_C_BINDING` takes `c-binding` out of any of these lists.
 
 Route 1 adds `--c-flag "$(R CMD config --cppflags)"`. Every build also gets `--build-dir build`, the directives as `--flag`/`--c-flag`, and `-Lbuild/external/<compiler family>/lib` as `--link-flag`, each even when empty, so `FPM_FFLAGS`, `FPM_CFLAGS`, `FPM_LDFLAGS` and `FPM_BUILD_DIR` in your environment do not reach the build. `build.sh` prints each fpm command it runs.
 
@@ -262,7 +265,7 @@ Route 1 adds `--c-flag "$(R CMD config --cppflags)"`. Every build also gets `--b
 * `--debug` — `--diagnostics`, and `test_runner.sh` runs the tests under gdb. The Fortran stays at `-O0`, so gdb doesn't hit optimized-out variables or misleading source stepping. Conflicts with `--max-performance` (`-O3` wins over `-O0`), so combining them asks for confirmation unless `--yes` is set.
 * `--yes` — skip the confirmation prompt that `--debug --max-performance` would otherwise show.
 * `--r-shlib` — build the R binding with R's own toolchain into `build/tensoromics.so` (route 2 above) instead of into the library.
-* `--override-flags="<flags>"` — replace the profile's Fortran flags with your own, e.g. `--override-flags="-O2 -march=native -mtune=native -fopenmp -funroll-loops -ftree-vectorize -fPIC"`. When set, `--max-performance` and `--diagnostics` have no effect. Only the binding features stay (`c-binding`, and `r-binding` for route 1, with the shims' `-fPIC -O2`); everything else the features in `fpm.toml` provide goes, the link libraries and `-fPIC` included: pass `-fPIC` here and the libraries with `--override-link-flags`, because fpm never passes `--flag` to the link of the shared library.
+* `--override-flags="<flags>"` — replace the profile's Fortran flags with your own, e.g. `--override-flags="-O2 -march=native -mtune=native -fopenmp -funroll-loops -ftree-vectorize -fPIC"`. When set, `--max-performance` and `--diagnostics` have no effect. Only the level is replaced: what every build needs (the `required` feature: `-fPIC`, `-Wl,--as-needed`, ifx's `-assume protect_parens -fp-model precise`, nvfortran's `-Mbackslash -Kieee -Mnoflushz`), the link libraries and the bindings stay.
 * `--override-link-flags="<flags>"` — replace the link libraries from `fpm.toml` (the `libraries` feature) with your own. Independent of `--override-flags`; the two together give full control. `-Lbuild/external/<compiler family>/lib`, where the build puts the LOESS archives, is always kept. fpm writes these flags *before* the objects on the link line, which is fine for a shared library but drops a static archive's members before anything references them — so the LOESS archives need wrapping: `--override-link-flags="-Wl,--whole-archive -lloess-netlib -lloess-netlib-drotg -Wl,--no-whole-archive -lxxhash -lzip"` reproduces the default.
 * `--directive=<NAME>` — define a preprocessor directive, for the Fortran and the C sources; repeatable, e.g. `--directive=NO_INPUT_VALIDATION`. The directives the sources actually read are listed below.
 * `--clean-build` — force `fpm` to rebuild `src/` and the LOESS archives from scratch. Rarely needed: a build does this by itself whenever something changed that `fpm` cannot see — a hand-written header such as `src/macros.h`, `fpm.toml`, R's include directory, the link flags, or the compiler's version (recorded in `build/.<compiler>.buildstate`).
@@ -447,7 +450,7 @@ If `gdb` is not installed on your system, install it first. For command referenc
 
 * `--skip-kinds-test` — skip the runs that *prove* `f42_safeguard`'s kind guards still fire, each of which forces a mismatch with a `TEST_KIND_MISMATCH_*` directive and expects the build to fail. Handy to save their eight short builds while iterating, and safe on an unchanged platform. It does not disable the guards themselves — those are compiled into `f42_safeguard` on every build, whatever options are passed.
 * `--test-target=<target>` — select the test target from `fpm.toml` (currently only `run_tests`, which is the default).
-* `TOX_KEEP_SCRATCH=1` (an environment variable, read by the tests themselves, so it works with a plain `fpm test` too) — keep the scratch directories the tests write their files into, under `$TMPDIR`, and print their paths. Without it the tests remove them, and leave nothing in the working directory. (It replaces `--keep-files` and `--keep-<ext>`, which are retired.)
+* `TOX_KEEP_SCRATCH=1` (an environment variable, read by the tests themselves, so it works with a plain `fpm test` too; exactly `1`, any other value keeps nothing) — keep the scratch directories the tests write their files into, under `$TMPDIR`, and print their paths. Without it the tests remove them, and leave nothing in the working directory. (It replaces `--keep-files` and `--keep-<ext>`, which are retired.)
 
 The tests run against the library in fpm's build directory, not the copy in `build/`. `run_all_tests.sh` then runs the Python and R suites against `build/`, the R suites through whichever R route `build.sh` built.
 

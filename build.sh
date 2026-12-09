@@ -19,15 +19,19 @@ check_exit_code "Installing LOESS failed"
 
 delete_libraries
 
+# The bindings load what is in build/ (Python's library.py, r/load_tensor_omics.R), so it is
+# emptied before the build: a build that fails leaves nothing there, rather than the previous
+# build's library (another variant's, perhaps) or its tensoromics.so.
+rm -f build/*.so
+
 # --tests: the tests are built in the same run as the library, so a changed module recompiles
 # the tests that use it before anyone runs them
 run_fpm build --tests
 check_exit_code "Build with fpm failed"
 
-# The bindings look for the library in build/: Python's library.py, r/load_tensor_omics.R. Only
-# this build's library, so build/ never holds another variant's.
-rm -f build/*.so
-cp "$(fpm_library_dir)/libtensor_omics.so" build/
+# only this build's library, from fpm's directory for it
+library_dir=$(fpm_library_dir) || exit 1
+cp "$library_dir/libtensor_omics.so" build/
 check_exit_code "Copying the library failed"
 
 if [[ $R_ROUTE == 2 ]]; then

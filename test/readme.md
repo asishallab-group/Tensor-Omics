@@ -56,10 +56,11 @@ fails; its R suites run against whichever R route `build.sh` built (README, Inst
 Without the scripts, after one `fpm build --tests` (see `fpm.toml`'s header for the profiles):
 
 ```bash
-LD_LIBRARY_PATH=<the directory of the libtensor_omics.so that `fpm build --list` names> fpm test
+LD_LIBRARY_PATH="<the directory of the libtensor_omics.so that fpm build --list names>:$LD_LIBRARY_PATH" fpm test
 ```
 
-fpm does not put the libraries it built on the library path itself (fpm#1258).
+fpm does not put the libraries it built on the library path itself (fpm#1258). Prepend the
+directory rather than replace the variable: ifx's runtime (`libimf.so` ...) is found through it.
 
 Both take the build options of `build.sh`. Every `--name[=value]` can also be set as the environment
 variable `TOX_NAME`:
@@ -78,7 +79,8 @@ variable `TOX_NAME`:
 
 `TOX_TEST_TARGET` names another test program. The tests write their files only into scratch
 directories under `$TMPDIR` (below), so a run leaves nothing in the working directory and a plain
-`fpm test` can be repeated; `TOX_KEEP_SCRATCH=1` keeps those directories and prints their paths.
+`fpm test` can be repeated; `TOX_KEEP_SCRATCH=1` (exactly `1`) keeps those directories and prints
+their paths.
 (`--keep-files`, `--keep-zip`, `--keep-txt` and `--keep-bin` are retired, and say so.)
 
 Colours are on when standard output and standard error are a terminal and `NO_COLOR` is unset or

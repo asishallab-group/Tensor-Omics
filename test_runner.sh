@@ -52,7 +52,8 @@ declare -a runner=()
 if [[ $TOX_DEBUG ]]; then
   runner=(--runner "gdb --args")
 fi
-LD_LIBRARY_PATH="$(fpm_library_dir)${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
+library_dir=$(fpm_library_dir) || exit 1
+LD_LIBRARY_PATH="$library_dir${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
   run_fpm test --target "${TOX_TEST_TARGET:-run_tests}" "${runner[@]}" -- "${ARGS[@]}"
 check_exit_code "Tests failed"
 rm -f build/cache.toml

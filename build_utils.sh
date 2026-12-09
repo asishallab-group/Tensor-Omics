@@ -64,6 +64,8 @@ function init() {
   report_retired_options
   select_r_route
   select_profile
+  # test_runner.sh runs init, then build.sh, which runs it again: the notices above are given once
+  export TOX_NOTICES_GIVEN=1
 }
 
 # fpm --version prints `Version:     0.14.0, alpha` first.
@@ -97,6 +99,7 @@ function version_at_least() {
 
 # Options that no longer do what they did say what replaced them, and the build goes on.
 function report_retired_options() {
+  [[ $TOX_NOTICES_GIVEN ]] && return
   if [[ $RETIRED_NO_COLORS ]]; then
     warning "--directive=NO_COLORS is retired: colours are decided at run time now; set NO_COLOR=1"
   fi
@@ -124,7 +127,8 @@ function select_r_route() {
   R_INCLUDE_FLAGS=
   if [[ $TOX_R_SHLIB ]]; then
     if [[ $NO_C_BINDING || $NO_R_BINDING ]]; then
-      error "--r-shlib builds the R binding, which --directive=NO_${NO_C_BINDING:+C}${NO_R_BINDING:+R}_BINDING leaves out; pass one or the other"
+      declare retired="${NO_C_BINDING:+--directive=NO_C_BINDING}${NO_C_BINDING:+${NO_R_BINDING:+ and }}${NO_R_BINDING:+--directive=NO_R_BINDING}"
+      error "--r-shlib builds the R binding, which $retired leaves out; pass one or the other"
     fi
     if [[ -z $(command -v R) ]]; then
       error "--r-shlib builds the R binding with R's own toolchain, and '$(echo_compiler R)' was not found. Install R, or build without --r-shlib."
@@ -133,7 +137,7 @@ function select_r_route() {
   elif [[ $NO_C_BINDING || $NO_R_BINDING ]]; then
     :
   elif [[ -z $(command -v R) ]]; then
-    stderr "R not found -- building without the R binding (install R, or ignore this)"
+    [[ $TOX_NOTICES_GIVEN ]] || stderr "R not found -- building without the R binding (install R, or ignore this)"
   else
     R_ROUTE=1
     R_INCLUDE_FLAGS=$(R CMD config --cppflags)
@@ -190,31 +194,30 @@ function select_profile() {
 
   # the features of the development build, with the R binding for route 1; the levels go last,
   # as fpm applies features in command-line order and -O3 must follow -O0
-  declare base bindings=c-binding
+  declare base
   if [[ $R_ROUTE == 1 ]]; then
     base=$(profile_features with-r) || exit 1
-    bindings+=",r-binding"
   else
     base=$(profile_features default) || exit 1
   fi
-  declare -a selection
   if [[ $NO_C_BINDING ]]; then
-    if [[ $TOX_OVERRIDE_FLAGS ]]; then
-      # the overrides keep only the binding features, and this leaves none: an empty --features
-      # is no features to fpm, which then applies the `default` profile
-      error "--directive=NO_C_BINDING leaves --override-flags no feature to build with; give the flags another way (--override-link-flags, or a profile of your own in fpm.toml)"
-    fi
     base=$(without_feature "$base" c-binding)
-    if [[ $TOX_OVERRIDE_LINK_FLAGS ]]; then
-      base=$(without_feature "$base" libraries)
-    fi
-    selection=(--features "$base$levels")
-  elif [[ $TOX_OVERRIDE_FLAGS ]]; then
-    # the bindings are features, not flags, so overriding the flags keeps them
-    selection=(--features "$bindings")
-  elif [[ $TOX_OVERRIDE_LINK_FLAGS ]]; then
-    selection=(--features "$(without_feature "$base" libraries)$levels")
-  elif [[ $TOX_MAX_PERFORMANCE && ($TOX_DIAGNOSTICS || $TOX_DEBUG) ]]; then
+  fi
+  # An override replaces what it names and keeps the rest: --override-flags the level (the
+  # feature `unoptimized` here, and the ones --max-performance and --diagnostics would add),
+  # --override-link-flags the link libraries (`libraries`). `required` (-fPIC, --as-needed, ifx's
+  # -fp-model precise, nvfortran's -Kieee ...) and the bindings stay either way. The list is
+  # never empty, as `required` is in it.
+  if [[ $TOX_OVERRIDE_FLAGS ]]; then
+    base=$(without_feature "$base" unoptimized)
+    levels=
+  fi
+  if [[ $TOX_OVERRIDE_LINK_FLAGS ]]; then
+    base=$(without_feature "$base" libraries)
+  fi
+  declare -a selection
+  if [[ $NO_C_BINDING || $TOX_OVERRIDE_FLAGS || $TOX_OVERRIDE_LINK_FLAGS ||
+        ($TOX_MAX_PERFORMANCE && ($TOX_DIAGNOSTICS || $TOX_DEBUG)) ]]; then
     selection=(--features "$base$levels")
   else
     declare profile=
@@ -287,6 +290,10 @@ function run_fpm() {
 #     every shim instead.
 #   - fpm.toml, and the flags this script passes: a changed link library alone does not relink
 #     the library, and a changed --c-flag (another R's include directory) recompiles nothing.
+#     R's include directory is recorded on its own (build/.<compiler>.r-include), and compared
+#     only while route 1 builds: the builds with and without the R binding have build
+#     directories of their own (the r-binding feature's macro keys them), so switching between
+#     them, or to --r-shlib, needs no clean build; switching to another R does.
 #     The directives (-D) are left out: they are in --flag too, and fpm keys the build directories
 #     by it, so a directive never needs a clean build -- with them, the kinds test's eight builds
 #     would wipe the build every time test_runner.sh runs.
@@ -302,7 +309,7 @@ function build_state() {
     shopt -s globstar nullglob
     LC_ALL=C  # glob order independent of the locale
     printf '%s\n' "$(first_line "$("$COMPILER" --version 2>/dev/null)")"
-    printf '%s\n' "--flag $TOX_OVERRIDE_FLAGS" "--c-flag $R_INCLUDE_FLAGS" "--link-flag $LINK_FLAGS"
+    printf '%s\n' "--flag $TOX_OVERRIDE_FLAGS" "--link-flag $LINK_FLAGS"
     printf '%s\n' "--- fpm.toml" "$(<fpm.toml)"
     for header in *.h src/**/*.h; do
       [[ "$header" == src/generated/* ]] && continue
@@ -322,8 +329,22 @@ function check_build_state() {
     rm -f "build/.${COMPILER_NAME}."*.buildstate "build/.${COMPILER_NAME}."*.branch build/.branch
     printf '%s\n' "$state" > "$state_file"
   fi
+  # what the R shims in this compiler's build directories were compiled against: R's include
+  # directory, or $no_r_build when nothing was built with the R binding since the last clean
+  # build (then a route-1 build has nothing to wipe)
+  declare r_include_file="build/.${COMPILER_NAME}.r-include" no_r_build="none since the clean build"
+  declare recorded_r_include=
+  [[ -f "$r_include_file" ]] && recorded_r_include=$(<"$r_include_file")
+  if [[ $R_ROUTE == 1 && $recorded_r_include != "$no_r_build" &&
+        $recorded_r_include != "$R_INCLUDE_FLAGS" ]]; then
+    TOX_CLEAN_BUILD=1
+  fi
   if [[ "$TOX_CLEAN_BUILD" ]]; then
     rm -rf "build/${COMPILER_NAME}_"* "build/external/$FAMILY" external/loess_netlib/build
+    printf '%s\n' "$no_r_build" > "$r_include_file"
+  fi
+  if [[ $R_ROUTE == 1 ]]; then
+    printf '%s\n' "$R_INCLUDE_FLAGS" > "$r_include_file"
   fi
 }
 
