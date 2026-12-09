@@ -10,6 +10,7 @@ inputs:
 runs:
   using: "composite"
   steps:
+    # icx too: under ifx, fpm compiles the C sources (the R shims of the r-binding feature) with it
     - name: Install Intel compiler ifx and icx
       if: ${{ inputs.compiler == 'ifx' }}
       shell: bash
@@ -39,12 +40,13 @@ runs:
         pacman -Syu --needed --noconfirm libzip xxhash
         pacman -Scc --noconfirm
 
+    # 0.14.0 or later: build.sh refuses an older one (README, Installation)
     - name: Install fpm
       shell: bash
       run: |
         # -f: an HTTP error fails the step instead of saving the error page as fpm; --retry: transient
         # ones don't. A 92-byte error page once passed as fpm, and every build then failed instantly.
-        curl -fL --retry 3 --retry-all-errors --output /usr/local/bin/fpm https://github.com/fortran-lang/fpm/releases/download/v0.13.0/fpm-0.13.0-linux-x86_64-gcc-12
+        curl -fL --retry 3 --retry-all-errors --output /usr/local/bin/fpm https://github.com/fortran-lang/fpm/releases/download/v0.14.0/fpm-0.14.0-linux-x86_64-gcc-14
         chmod a+x /usr/local/bin/fpm
         # whatever was downloaded must run, or this step fails rather than the first build
         fpm --version

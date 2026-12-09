@@ -27,7 +27,11 @@ jobs:
     strategy:
       matrix:
         compiler: [ifx, gfortran]
-        max_performance_flag: [--max-performance, --diagnostics]
+        # The two R routes are split across the legs (README, Installation): the --diagnostics
+        # legs build route 1 (profile debug-with-r), the --max-performance legs route 2 (profile
+        # release, and tensoromics.so by R's toolchain). Not built here: the plain with-r and
+        # release-with-r profiles, and route 2 at -O0.
+        max_performance_flag: [--max-performance --r-shlib, --diagnostics]
     uses: ./.github/workflows/run_tests.yml
     with:
       compiler: ${{ matrix.compiler }}
