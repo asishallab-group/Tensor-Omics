@@ -52,14 +52,6 @@ module test_suite
     character(len=:), allocatable, protected :: COLOR_GREEN, COLOR_COPPER, COLOR_DARK_COPPER, &
         COLOR_RED, COLOR_LIGHT_GRAY, COLOR_YELLOW, COLOR_CREAM, COLOR_ERROR, COLOR_RESET
 
-    interface
-        function c_isatty(fd) result(is_terminal) bind(C, name="isatty")
-            import :: c_int
-            integer(c_int), value :: fd
-            integer(c_int) :: is_terminal
-        end function c_isatty
-    end interface
-
     character(len=3) :: CHECK_MARK = char(int(z"E2")) // char(int(z"9C")) // char(int(z"93"))
     character(len=3) :: CROSS_MARK = char(int(z"E2")) // char(int(z"9C")) // char(int(z"97"))
 
@@ -129,6 +121,15 @@ contains
     subroutine set_colors()
         integer :: no_color_length, no_color_status
         logical :: colored
+        ! here rather than in the module's specification part: there, nvfortran 26.9 failed to
+        ! compile run_all_suites ("use of undefined value '%all_tests$p'" from llc)
+        interface
+            function c_isatty(fd) result(is_terminal) bind(C, name="isatty")
+                import :: c_int
+                integer(c_int), value :: fd
+                integer(c_int) :: is_terminal
+            end function c_isatty
+        end interface
 
         call get_environment_variable("NO_COLOR", length=no_color_length, status=no_color_status)
         ! status 1: not set; otherwise set, and then it has to be empty for colours
