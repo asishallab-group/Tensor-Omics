@@ -1927,7 +1927,9 @@ stay too; they guard against a segfault rather than a bad value.
 
 `build.sh` runs the generator before fpm, so a source change and its generated layers cannot
 drift apart in a build. It needs Python and [`ford`](https://forddocs.readthedocs.io); without
-them it warns and compiles what is committed. CI checks the same thing with `--check`.
+them it warns and compiles what is committed. CI checks the same thing with `--check`. A plain
+`fpm build` (the profiles in `fpm.toml`) has no such step: run `python helper/generate_code.py`
+before it after changing `src/`.
 
 Then the suites, all of which must pass:
 

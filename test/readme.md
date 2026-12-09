@@ -47,10 +47,19 @@ it, so it cannot depend back on tensor_omics.
 ./run_all_tests.sh                           # Fortran, then every Python and R suite
 ```
 
-`test_runner.sh` builds the library and the tests, then runs `run_tests`. Before that, it runs the
-kinds test: eight builds, each forcing one C-kind mismatch that `f42_safeguard` must reject. Set
+`test_runner.sh` builds the library and the tests, then runs `run_tests` against the library in
+fpm's own build directory (not the copy in `build/`). Before that, it runs the kinds test: eight
+builds, each forcing one C-kind mismatch that `f42_safeguard` must reject. Set
 `TOX_SKIP_KINDS_TEST=1` to skip it while iterating. `run_all_tests.sh` exits non-zero if any part
-fails.
+fails; its R suites run against whichever R route `build.sh` built (README, Installation).
+
+Without the scripts, after one `fpm build --tests` (see `fpm.toml`'s header for the profiles):
+
+```bash
+LD_LIBRARY_PATH=<the directory of the libtensor_omics.so that `fpm build --list` names> fpm test
+```
+
+fpm does not put the libraries it built on the library path itself (fpm#1258).
 
 Both take the build options of `build.sh`. Every `--name[=value]` can also be set as the environment
 variable `TOX_NAME`:
@@ -61,14 +70,20 @@ variable `TOX_NAME`:
 | `--diagnostics` | runtime checks and every warning the compiler has (`-fcheck=all -Wall -Wextra ...`) |
 | `--max-performance` | optimized build |
 | `--debug` | run the tests under `gdb` |
-| `--directive=NAME` | define the preprocessor symbol `NAME`, e.g. `NO_R_BINDING` |
+| `--r-shlib` | build the R binding with R's own toolchain (`build/tensoromics.so`), not into the library |
+| `--directive=NAME` | define the preprocessor symbol `NAME`, e.g. `NO_INPUT_VALIDATION` |
 | `--override-flags="..."` / `--override-link-flags="..."` | replace the compiler / link flags |
 | `--clean-build` | rebuild everything |
 | `--skip-code-generation` | build the generated bindings as they are in the tree |
 
-The test runner has a few variables of its own: `TOX_TEST_TARGET` names another test program, and
-`TOX_KEEP_FILES`, `TOX_KEEP_ZIP`, `TOX_KEEP_TXT` and `TOX_KEEP_BIN` keep the files the `tox_data`
-suites write.
+`TOX_TEST_TARGET` names another test program. The tests write their files only into scratch
+directories under `$TMPDIR` (below), so a run leaves nothing in the working directory and a plain
+`fpm test` can be repeated; `TOX_KEEP_SCRATCH=1` keeps those directories and prints their paths.
+(`--keep-files`, `--keep-zip`, `--keep-txt` and `--keep-bin` are retired, and say so.)
+
+Colours are on when standard output and standard error are a terminal and `NO_COLOR` is unset or
+empty, for the tests and the scripts alike; `NO_COLOR=1` turns them off. (The `NO_COLORS`
+directive is retired.)
 
 ### Output
 
@@ -161,7 +176,10 @@ unique within the suite.
 - **Files in a scratch directory.** A case that reads or writes files creates a directory of its
   own with `create_scratch_directory`, names its files with `scratch_file`, writes their exact
   bytes with `write_scratch_file`, and ends with `remove_scratch_directory`, which fails if
-  anything unexpected is left (`test_framework/src/scratch_directory.F90`). It reads a file back
+  anything unexpected is left (`test_framework/src/scratch_directory.F90`). A procedure that
+  writes into the working directory itself (the archive functions' `manifest.txt`) is called
+  between `enter_scratch_directory` and `leave_scratch_directory`, which make the scratch
+  directory the working directory meanwhile (`test/mod_test_tox_data.F90`). It reads a file back
   with `read_whole_file`, or checks it with `assert_file_equals` and `assert_no_file`
   (`test_framework/src/file_contents.F90`). `assert_file_equals` shows the bytes around the
   first difference as text, or as hex pairs when they are not all text, so it serves binary
