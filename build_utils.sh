@@ -127,8 +127,10 @@ function select_r_route() {
   R_INCLUDE_FLAGS=
   if [[ $TOX_R_SHLIB ]]; then
     if [[ $NO_C_BINDING || $NO_R_BINDING ]]; then
-      declare retired="${NO_C_BINDING:+--directive=NO_C_BINDING}${NO_C_BINDING:+${NO_R_BINDING:+ and }}${NO_R_BINDING:+--directive=NO_R_BINDING}"
-      error "--r-shlib builds the R binding, which $retired leaves out; pass one or the other"
+      if [[ $NO_C_BINDING && $NO_R_BINDING ]]; then
+        error "--r-shlib builds the R binding, which --directive=NO_C_BINDING and --directive=NO_R_BINDING leave out; pass one or the other"
+      fi
+      error "--r-shlib builds the R binding, which --directive=NO_${NO_C_BINDING:+C}${NO_R_BINDING:+R}_BINDING leaves out; pass one or the other"
     fi
     if [[ -z $(command -v R) ]]; then
       error "--r-shlib builds the R binding with R's own toolchain, and '$(echo_compiler R)' was not found. Install R, or build without --r-shlib."
