@@ -1,7 +1,7 @@
 ! filepath: test/test_suite.f90
 !> Common definitions for all test suites.
 module test_suite
-    use, intrinsic :: iso_c_binding, only: c_bool
+    use, intrinsic :: iso_c_binding, only: c_bool, c_int
     implicit none
 
     !> Common interface for all test procedures.
@@ -45,21 +45,20 @@ module test_suite
     integer :: cases_failed = 0
     integer :: suites_failed = 0
 
-#ifndef NO_COLORS
-#define C(ARG) ARG
-#else
-#define C(ARG) ""
-#endif
+    !> The colours of the run's output: escape sequences when standard output and standard error
+    !| are both a terminal and `NO_COLOR` (https://no-color.org) is unset or empty, else empty.
+    !| Decided at run time by `initialize_suites`, so the same build serves a terminal and a pipe
+    !| (a build-time switch gave piped runs a build directory of their own).
+    character(len=:), allocatable, protected :: COLOR_GREEN, COLOR_COPPER, COLOR_DARK_COPPER, &
+        COLOR_RED, COLOR_LIGHT_GRAY, COLOR_YELLOW, COLOR_CREAM, COLOR_ERROR, COLOR_RESET
 
-    character(len=*), parameter :: COLOR_GREEN = C(achar(27) // "[38;5;154m")
-    character(len=*), parameter :: COLOR_COPPER = C(achar(27) // "[38;5;214m")
-    character(len=*), parameter :: COLOR_DARK_COPPER = C(achar(27) // "[38;5;208m")
-    character(len=*), parameter :: COLOR_RED = C(achar(27) // "[38;5;196m")
-    character(len=*), parameter :: COLOR_LIGHT_GRAY = C(achar(27) // "[38;5;252m")
-    character(len=*), parameter :: COLOR_YELLOW = C(achar(27) // "[38;5;226m")
-    character(len=*), parameter :: COLOR_CREAM = C(achar(27) // "[38;5;255m")
-    character(len=*), parameter :: COLOR_ERROR = C(achar(27) // "[38;5;222m")
-    character(len=*), parameter :: COLOR_RESET = C(achar(27) // "[0m")
+    interface
+        function c_isatty(fd) result(is_terminal) bind(C, name="isatty")
+            import :: c_int
+            integer(c_int), value :: fd
+            integer(c_int) :: is_terminal
+        end function c_isatty
+    end interface
 
     character(len=3) :: CHECK_MARK = char(int(z"E2")) // char(int(z"9C")) // char(int(z"93"))
     character(len=3) :: CROSS_MARK = char(int(z"E2")) // char(int(z"9C")) // char(int(z"97"))
@@ -120,10 +119,42 @@ contains
         text = trim(buffer)
     end function itoa
 
-    !> Register all test suites here.
+    !> Register all test suites here. Called first, it also decides the colours.
     subroutine initialize_suites()
         allocate (available_suites(0))
+        call set_colors()
     end subroutine initialize_suites
+
+    !> Sets the `COLOR_*` (see there), once.
+    subroutine set_colors()
+        integer :: no_color_length, no_color_status
+        logical :: colored
+
+        call get_environment_variable("NO_COLOR", length=no_color_length, status=no_color_status)
+        ! status 1: not set; otherwise set, and then it has to be empty for colours
+        colored = c_isatty(1_c_int) /= 0 .and. c_isatty(2_c_int) /= 0 .and. &
+                  (no_color_status == 1 .or. no_color_length == 0)
+        COLOR_GREEN = color(achar(27) // "[38;5;154m")
+        COLOR_COPPER = color(achar(27) // "[38;5;214m")
+        COLOR_DARK_COPPER = color(achar(27) // "[38;5;208m")
+        COLOR_RED = color(achar(27) // "[38;5;196m")
+        COLOR_LIGHT_GRAY = color(achar(27) // "[38;5;252m")
+        COLOR_YELLOW = color(achar(27) // "[38;5;226m")
+        COLOR_CREAM = color(achar(27) // "[38;5;255m")
+        COLOR_ERROR = color(achar(27) // "[38;5;222m")
+        COLOR_RESET = color(achar(27) // "[0m")
+    contains
+        function color(sequence) result(text)
+            character(len=*), intent(in) :: sequence
+            character(len=:), allocatable :: text
+
+            if (colored) then
+                text = sequence
+            else
+                text = ""
+            end if
+        end function color
+    end subroutine set_colors
 
     !> Add a new test suite to the registry.
     subroutine add_suite(name, get_all_proc)
