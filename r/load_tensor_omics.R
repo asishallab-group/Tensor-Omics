@@ -37,10 +37,16 @@
     dll <- getLoadedDLLs()[[name]]
     if (is.null(dll)) dll <- dyn.load(so)
 
-    if (length(getDLLRegisteredRoutines(dll)$.Call) == 0)
-        stop("'", so, "' has no R binding (no .Call routine registered): build with the ",
-             "r-binding feature (./build.sh with R installed, or fpm --profile with-r), or ",
-             "build tensoromics.so (./build.sh --r-shlib).")
+    if (length(getDLLRegisteredRoutines(dll)$.Call) == 0) {
+        if (use_r_object)
+            stop("'", so, "' registered no .Call routine: R enters it through ",
+                 "R_init_tensoromics, which it lacks -- it was built from other sources or renamed. ",
+                 "Rebuild it with ./build.sh --r-shlib.")
+        stop("'", so, "' has no R binding (no .Call routine registered). Build it with the ",
+             "r-binding feature (./build.sh with R installed, or fpm build --profile with-r ",
+             "--c-flag \"$(R CMD config --cppflags)\"), or build tensoromics.so beside it ",
+             "(./build.sh --r-shlib).")
+    }
 
     # error_handling and tox_validate first: the wrappers call into them
     scripts <- file.path(root, c("error_handling.R", "tox_validate.R"))
