@@ -117,7 +117,8 @@
 !                       wrappers) and R's include directory: --c-flag "$(R CMD config --cppflags)"
 !   NO_INPUT_VALIDATION omit the generated wrappers' input checks
 ! The first two are features rather than flags because fpm hands a feature's macros to the
-! Fortran and the C sources alike, and keys the build directories by them. The last is for a caller who has already established that the inputs are good -- an inner
+! Fortran and the C sources alike, and keys the build directories by them. The last is for a
+! caller who has already established that the inputs are good -- an inner
 ! loop over data it produced itself. It gives up every diagnostic the framework offers, so it
 ! is a whole-build decision rather than a per-call one. `call set_ok(ierr)` survives it: that
 ! is not a check, it is what leaves `ierr` defined, and an implementation's own runtime errors are

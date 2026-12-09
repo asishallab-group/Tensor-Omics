@@ -633,9 +633,9 @@ class CCallEmitter:
                         )
                     lines.line("}")
             lines.line("}")
-            # read only where an extent names this argument; marked used for the others, so
-            # that the shims compile warning-free under -Wall -Wextra (R CMD SHLIB takes a
-            # user's ~/.R/Makevars, -Werror included)
+            # read only where an extent names this argument, so every one is marked used --
+            # harmless where it is read -- and the shims compile warning-free under -Wall
+            # -Wextra (R CMD SHLIB takes a user's ~/.R/Makevars, -Werror included)
             lines.line(f"(void) {size};")
             if has_axes:
                 lines.line(f"(void) {dim};")

@@ -6,9 +6,9 @@
 !| The directory is created in `$TMPDIR` (`/tmp` when unset), named after the process and a
 !| counter, so cases never collide and never leave files in the working directory. Removing it
 !| fails an assertion when anything else is left in it -- a file the procedure under test wrote
-!| that the case did not expect. With `TOX_KEEP_SCRATCH=1` (any value but empty) in the environment,
-!| `remove_scratch_directory` keeps the directory and prints its path instead, to look at what a
-!| case wrote.
+!| that the case did not expect. With `TOX_KEEP_SCRATCH=1` in the environment (exactly `1`; `0` or
+!| any other value keeps nothing), `remove_scratch_directory` keeps the directory and prints its
+!| path instead, to look at what a case wrote.
 !|
 !| A procedure that writes into the working directory itself (the archive writer's `manifest.txt`)
 !| is called between `enter_scratch_directory` and `leave_scratch_directory`, which make the
@@ -143,11 +143,12 @@ contains
     !| Under `TOX_KEEP_SCRATCH` it keeps both and prints the directory's path.
     subroutine remove_scratch_directory(scratch)
         type(scratch_directory_type), intent(inout) :: scratch
-        integer(int32) :: i_file, unit, status, keep_length
+        integer(int32) :: i_file, unit, status
+        character(len=2) :: keep
         logical :: exists
 
-        call get_environment_variable("TOX_KEEP_SCRATCH", length=keep_length, status=status)
-        if (status == 0 .and. keep_length > 0) then
+        call get_environment_variable("TOX_KEEP_SCRATCH", keep, status=status)
+        if (status == 0 .and. keep == "1") then
             print "(A)", "Kept the scratch directory " // scratch%path
             scratch%n_files = 0
             return
