@@ -47,8 +47,8 @@ jobs:
 
       # `status` rather than a bare loop: a loop exits with the status of its *last* iteration,
       # so a suite that fails anywhere but at the end passes the step silently. The build is the
-      # Fortran step's again (it relinks and rebuilds nothing); its last lines name the R route,
-      # and the loader below says which object it loaded.
+      # Fortran step's again: it compiles nothing, relinks the library and, on route 2, rebuilds
+      # tensoromics.so. Its last lines name the R route, and the loader says which object it took.
       - name: Run R Tests
         run: |
           bash build.sh ${{ inputs.extra_build_args }} --skip-code-generation --compiler="${{ inputs.compiler }}"
