@@ -1,4 +1,4 @@
-#ifndef NO_C_BINDING
+#ifdef C_BINDING
 #include <src/macros.h>
 
 !> summary: C-wrappers for [[tox_shift_vectors(module)]]

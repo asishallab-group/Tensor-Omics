@@ -7,25 +7,40 @@
 # Usage from the repository root:
 #     source("r/load_tensor_omics.R")
 #
-# The C `.Call` shims are compiled into `build/libtensor_omics.so` by the ordinary build
-# (`./build.sh`), so there is nothing to compile here -- this loads that library and sources
-# the generated R wrappers. Build the library first, with the R binding included (the
-# default; i.e. not `--directive=NO_R_BINDING`).
+# Two objects can carry the R binding (the README's Installation section explains both):
+#   - route 1, `libtensor_omics.so` built with the r-binding feature: `./build.sh` with R
+#     installed, or `fpm build --profile with-r --c-flag "$(R CMD config --cppflags)"`;
+#   - route 2, `tensoromics.so`, compiled by R's own toolchain next to a library without the
+#     binding: `./build.sh --r-shlib`.
+# They are looked for in $TOX_LIBRARY_DIR (default `build`, where build.sh puts them; an
+# installed library's `lib/` works too). `tensoromics.so` is loaded when it is there and not
+# older than `libtensor_omics.so`: it exists only if route 2 was built, and build.sh rebuilds
+# it after every library build, so a current one is the binding asked for -- the library beside
+# it has none. An older one is left over from before a route-1 build, whose library carries the
+# binding itself. Otherwise the library is loaded.
+#
+# Either way, an object that registered no `.Call` routine is refused: a library built without
+# the r-binding feature, or an object whose `R_init_` routine does not match its file name --
+# which loads silently, and calls through it would lose R's argument-count check.
 
-.tox_load <- function(root = "r/tensor_omics", lib = "build/libtensor_omics.so") {
-    so <- normalizePath(lib, mustWork = TRUE)
+.tox_load <- function(root = "r/tensor_omics", dir = Sys.getenv("TOX_LIBRARY_DIR", "build")) {
+    library_so <- file.path(dir, "libtensor_omics.so")
+    r_object <- file.path(dir, "tensoromics.so")
+    use_r_object <- file.exists(r_object) &&
+        (!file.exists(library_so) || file.mtime(r_object) >= file.mtime(library_so))
+    so <- normalizePath(if (use_r_object) r_object else library_so, mustWork = TRUE)
 
-    # A rebuilt .so is only picked up by a fresh R session; within one session dyn.load is a
+    # A rebuilt object is only picked up by a fresh R session; within one session dyn.load is a
     # no-op once loaded (dyn.unload first to reload). Fresh Rscript runs -- the test flow --
     # are unaffected.
-    if (is.null(getLoadedDLLs()[["libtensor_omics"]])) dyn.load(so)
+    name <- sub("\\.[^.]*$", "", basename(so))
+    dll <- getLoadedDLLs()[[name]]
+    if (is.null(dll)) dll <- dyn.load(so)
 
-    # a wrapper reaches C through .Call by name (resolved by dynamic lookup); if the R shims
-    # were left out of the build (--directive=NO_R_BINDING, or R absent when it ran) the
-    # symbol is not there
-    if (!is.loaded("loess_smooth_2d_call"))
-        stop("'", so, "' has no R binding -- rebuild it with the R binding included ",
-             "(drop --directive=NO_R_BINDING, and make sure R is installed).")
+    if (length(getDLLRegisteredRoutines(dll)$.Call) == 0)
+        stop("'", so, "' has no R binding (no .Call routine registered): build with the ",
+             "r-binding feature (./build.sh with R installed, or fpm --profile with-r), or ",
+             "build tensoromics.so (./build.sh --r-shlib).")
 
     # error_handling and tox_validate first: the wrappers call into them
     scripts <- file.path(root, c("error_handling.R", "tox_validate.R"))

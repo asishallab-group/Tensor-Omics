@@ -110,10 +110,14 @@
 #define M_ERR_ARG_POS_FACTOR 10000
 
 ! Build switches the generator's output honours, defined by the *build* rather than here:
-!   NO_C_BINDING        omit the bind(C) wrappers, and with them the R shims
-!   NO_R_BINDING        omit the R shims alone
+!   C_BINDING           compile the bind(C) wrappers (Python, C); the c-binding feature of
+!                       fpm.toml, in its `default` profile
+!   R_BINDING           compile the R .Call shims into the library; the r-binding feature, in the
+!                       *-with-r profiles. It needs C_BINDING (the shims call the bind(C)
+!                       wrappers) and R's include directory: --c-flag "$(R CMD config --cppflags)"
 !   NO_INPUT_VALIDATION omit the generated wrappers' input checks
-! The last is for a caller who has already established that the inputs are good -- an inner
+! The first two are features rather than flags because fpm hands a feature's macros to the
+! Fortran and the C sources alike, and keys the build directories by them. The last is for a caller who has already established that the inputs are good -- an inner
 ! loop over data it produced itself. It gives up every diagnostic the framework offers, so it
 ! is a whole-build decision rather than a per-call one. `call set_ok(ierr)` survives it: that
 ! is not a check, it is what leaves `ierr` defined, and an implementation's own runtime errors are

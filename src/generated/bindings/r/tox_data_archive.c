@@ -1,5 +1,8 @@
 // Generated. Do not edit.
-#if !defined(NO_R_BINDING) && !defined(NO_C_BINDING)
+#if defined(R_BINDING)
+#if !defined(C_BINDING)
+#error "the R binding needs the C binding: add the c-binding feature"
+#endif
 #include <R.h>
 #include <Rinternals.h>
 #include "tox_marshal.h"
@@ -56,10 +59,12 @@ SEXP save_tox_data_call(SEXP zip_filename, SEXP gene_ids, SEXP gene_ids_file, SE
     if (gene_ids != R_NilValue) {
         _size_gene_ids = (int) Rf_length(gene_ids);
     }
+    (void) _size_gene_ids;
     int _size_gene_ids_file = 0;
     if (gene_ids_file != R_NilValue) {
         _size_gene_ids_file = (int) Rf_length(gene_ids_file);
     }
+    (void) _size_gene_ids_file;
     const double* _p_expression = NULL;
     int _size_expression = 0;
     int _dim_expression[2]; for (int _i = 0; _i < 2; ++_i) _dim_expression[_i] = 0;
@@ -71,26 +76,33 @@ SEXP save_tox_data_call(SEXP zip_filename, SEXP gene_ids, SEXP gene_ids_file, SE
             for (int _i = 0; _i < 2 && _i < (int) Rf_length(_d_expression); ++_i) _dim_expression[_i] = INTEGER(_d_expression)[_i];
         }
     }
+    (void) _size_expression;
+    (void) _dim_expression;
     int _size_expression_file = 0;
     if (expression_file != R_NilValue) {
         _size_expression_file = (int) Rf_length(expression_file);
     }
+    (void) _size_expression_file;
     int _size_gene_to_family = 0;
     if (gene_to_family != R_NilValue) {
         _size_gene_to_family = (int) Rf_length(gene_to_family);
     }
+    (void) _size_gene_to_family;
     int _size_gene_to_family_file = 0;
     if (gene_to_family_file != R_NilValue) {
         _size_gene_to_family_file = (int) Rf_length(gene_to_family_file);
     }
+    (void) _size_gene_to_family_file;
     int _size_family_ids = 0;
     if (family_ids != R_NilValue) {
         _size_family_ids = (int) Rf_length(family_ids);
     }
+    (void) _size_family_ids;
     int _size_family_ids_file = 0;
     if (family_ids_file != R_NilValue) {
         _size_family_ids_file = (int) Rf_length(family_ids_file);
     }
+    (void) _size_family_ids_file;
     const double* _p_family_centroids = NULL;
     int _size_family_centroids = 0;
     int _dim_family_centroids[2]; for (int _i = 0; _i < 2; ++_i) _dim_family_centroids[_i] = 0;
@@ -102,10 +114,13 @@ SEXP save_tox_data_call(SEXP zip_filename, SEXP gene_ids, SEXP gene_ids_file, SE
             for (int _i = 0; _i < 2 && _i < (int) Rf_length(_d_family_centroids); ++_i) _dim_family_centroids[_i] = INTEGER(_d_family_centroids)[_i];
         }
     }
+    (void) _size_family_centroids;
+    (void) _dim_family_centroids;
     int _size_family_centroids_file = 0;
     if (family_centroids_file != R_NilValue) {
         _size_family_centroids_file = (int) Rf_length(family_centroids_file);
     }
+    (void) _size_family_centroids_file;
     const double* _p_shift_vectors = NULL;
     int _size_shift_vectors = 0;
     int _dim_shift_vectors[2]; for (int _i = 0; _i < 2; ++_i) _dim_shift_vectors[_i] = 0;
@@ -117,10 +132,13 @@ SEXP save_tox_data_call(SEXP zip_filename, SEXP gene_ids, SEXP gene_ids_file, SE
             for (int _i = 0; _i < 2 && _i < (int) Rf_length(_d_shift_vectors); ++_i) _dim_shift_vectors[_i] = INTEGER(_d_shift_vectors)[_i];
         }
     }
+    (void) _size_shift_vectors;
+    (void) _dim_shift_vectors;
     int _size_shift_vectors_file = 0;
     if (shift_vectors_file != R_NilValue) {
         _size_shift_vectors_file = (int) Rf_length(shift_vectors_file);
     }
+    (void) _size_shift_vectors_file;
 
     // derived from the inputs, not asked of the caller
     int zip_filename_strlen = tox_max_strlen(zip_filename);

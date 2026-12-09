@@ -182,7 +182,11 @@ class Paths:
     #: `src/<rest>/<module>_impl.F90` generates `src/generated/<rest>/<module>.F90`, so the
     #: layer a procedure belongs to survives generation and no directory is special-cased.
     generated_dir: Path = Path("src/generated")
+    #: the Fortran C wrappers, compiled with the `c-binding` feature (`C_BINDING`)
     c_binding_dir: Path = Path("src/generated/bindings/c")
+    #: the R `.Call` shims: fpm compiles them into the library with the `r-binding` feature
+    #: (`R_BINDING`, route 1), `build.sh --r-shlib` into `tensoromics.so` with R's toolchain
+    #: (route 2); see `emit.c_call.R_DLL_NAMES`
     r_binding_dir: Path = Path("src/generated/bindings/r")
     python_out_dir: Path = Path("python/tensor_omics")
     r_out_dir: Path = Path("r/tensor_omics")

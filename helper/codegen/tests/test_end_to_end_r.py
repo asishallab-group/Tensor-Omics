@@ -2,8 +2,11 @@
 
 The R analogue of `test_end_to_end.py`. It generates the C and R from the fixtures and
 compiles the Fortran fixtures *and* the C `.Call` shims into one `libfixtures.so` -- the
-same bundling fpm does for libtensor_omics.so in production -- then runs a driver script
-that `dyn.load`s it, sources everything, and checks the answers and the classed conditions.
+same bundling fpm does for libtensor_omics.so with the `r-binding` feature (route 1) -- then
+runs a driver script that `dyn.load`s it, sources everything, and checks the answers and the
+classed conditions. Route 2, the shims in an object of their own (`tensoromics.so`, which
+`build.sh --r-shlib` builds with R's toolchain) against a library without them, is checked
+in `TestRoute2`.
 
 Skipped without gfortran, gcc and R. No Rcpp -- the shims are pure C.
 """
@@ -22,7 +25,7 @@ from codegen.diagnostics import DiagnosticBag
 from codegen.emit.errors_r import RErrorEmitter
 from codegen.emit.fortran_c import FortranCEmitter
 from codegen.emit.r_wrapper import RWrapperEmitter
-from codegen.emit.c_call import CCallEmitter, R_DLL_NAME
+from codegen.emit.c_call import CCallEmitter, R_DLL_NAMES
 from codegen.frontend.ford_frontend import FordFrontend
 from codegen.ir.errors import ErrorCatalogue
 from codegen.ir.roles import analyse_project
@@ -51,8 +54,9 @@ def _generate(out: Path) -> None:
     binding = build_project(parsed.project, bag)
     assert bag.errors == (), bag.render()
 
-    # dll_name matches the library _build_lib produces, because R derives the routine it
-    # calls from the file's basename -- which is exactly what this suite has to exercise
+    # the first name matches the library _build_lib produces and the second the route-2
+    # object, because R derives the routine it calls from the file's basename -- which is
+    # exactly what this suite has to exercise
     errors = DiagnosticBag()
     real = FordFrontend(Paths(root=REPO_ROOT, src_dir=Path("src/f42")), errors).parse()
     catalogue = ErrorCatalogue.from_module(
@@ -62,7 +66,7 @@ def _generate(out: Path) -> None:
     (out / "error_handling.R").write_text(RErrorEmitter(catalogue).module())
 
     fortran, r = FortranCEmitter(), RWrapperEmitter()
-    c = CCallEmitter(dll_name="libfixtures", catalogue=catalogue)
+    c = CCallEmitter(dll_names=("libfixtures", ROUTE_2_NAME), catalogue=catalogue)
     modules = list(binding)
     (out / "tox_marshal.h").write_text(c.marshal_header_content())
     (out / "init.c").write_text(c.registration(modules))
@@ -79,18 +83,41 @@ def _r_cppflags() -> list[str]:
     return out.split()
 
 
+#: What the features define: `c-binding` and `r-binding` (fpm.toml).
+C_BINDING, R_BINDING = "-DC_BINDING", "-DR_BINDING"
+
+#: The route-2 object's name, the production one: `R_init_tensoromics` is what it registers by.
+ROUTE_2_NAME = R_DLL_NAMES[1]
+
+
+def _compile_shims(out: Path, lib_dir: Path, macros: list[str], cflags=()) -> list[str]:
+    """The generated C `.Call` shims -> distinctly-named objects (fx_basics.c would otherwise
+    collide with the Fortran fx_basics.o). R symbols stay undefined, resolved at dyn.load."""
+    objects = []
+    flags = ["-fPIC", f"-I{out}", *_r_cppflags(), *macros, *cflags]
+    for source in sorted(out.glob("*.c")):
+        obj = lib_dir / f"{source.stem}_shim.o"
+        result = subprocess.run([GCC, *flags, "-c", str(source), "-o", str(obj)],
+                                cwd=REPO_ROOT, capture_output=True, text=True)
+        assert result.returncode == 0, f"{source}:\n{result.stderr}"
+        objects.append(str(obj))
+    return objects
+
+
 def _build_lib(out: Path, with_r: bool = True) -> Path:
     """Compile the Fortran fixtures and the generated C `.Call` shims into one
-    `libfixtures.so` -- mirroring the bundled production build, where fpm links the R shims
-    into libtensor_omics.so. With `with_r=False` the shims are compiled with
-    `-DNO_R_BINDING`, so they are empty objects and the library has no R entry points."""
+    `libfixtures.so` -- mirroring route 1, where fpm links the R shims into
+    libtensor_omics.so (`-DC_BINDING -DR_BINDING`). With `with_r=False` the shims are compiled
+    with `-DC_BINDING` alone, as without the `r-binding` feature: they are empty objects and
+    the library has no R entry points (route 2's library)."""
     lib_dir = out / ("lib_r" if with_r else "lib_nor")
     lib_dir.mkdir(exist_ok=True)
     for name in ("fx_basics.F90", "fx_edges.F90"):
         shutil.copy(REPO_ROOT / FIXTURE_SRC / name, out / name)
 
     objects = []
-    fflags = ["-cpp", "-I.", "-std=f2018", "-ffree-line-length-none", "-fPIC", f"-J{lib_dir}"]
+    fflags = ["-cpp", "-I.", "-std=f2018", "-ffree-line-length-none", "-fPIC", C_BINDING,
+              f"-J{lib_dir}"]
     for source in (
         # safeguard first -- everything that names a C kind depends on it now, which is the
         # whole point of the dependency: it is what puts it at the front of a build
@@ -106,15 +133,7 @@ def _build_lib(out: Path, with_r: bool = True) -> Path:
         assert result.returncode == 0, f"{source}:\n{result.stderr}"
         objects.append(str(obj))
 
-    # the C `.Call` shims -> distinctly-named objects (fx_basics.c would otherwise collide
-    # with the Fortran fx_basics.o). R symbols stay undefined, resolved at dyn.load.
-    cflags = ["-fPIC", f"-I{out}", *_r_cppflags()] + ([] if with_r else ["-DNO_R_BINDING"])
-    for source in sorted(out.glob("*.c")):
-        obj = lib_dir / f"{source.stem}_shim.o"
-        result = subprocess.run([GCC, *cflags, "-c", str(source), "-o", str(obj)],
-                                cwd=REPO_ROOT, capture_output=True, text=True)
-        assert result.returncode == 0, f"{source}:\n{result.stderr}"
-        objects.append(str(obj))
+    objects += _compile_shims(out, lib_dir, [C_BINDING] + ([R_BINDING] if with_r else []))
 
     library = lib_dir / "libfixtures.so"
     result = subprocess.run([GFORTRAN, "-shared", "-o", str(library), *objects],
@@ -336,16 +355,116 @@ class TestClassedConditions:
 
 
 class TestNoRBinding:
-    def test_no_r_binding_build_drops_the_call_shims(self, tmp_path_factory):
-        """Built with NO_R_BINDING, the library keeps the Fortran C ABI but has no R
-        `.Call` entry points -- the shims compiled to empty objects, needing no R headers."""
+    def test_without_r_binding_the_library_has_no_call_shims(self, tmp_path_factory):
+        """Built without the `r-binding` feature, the library keeps the Fortran C ABI but has
+        no R `.Call` entry points -- the shims compiled to empty objects."""
         out = tmp_path_factory.mktemp("e2e_r_nor")
         _generate(out)
         library = _build_lib(out, with_r=False)
         syms = subprocess.run(["nm", "-D", str(library)],
                               capture_output=True, text=True).stdout
         assert "fx_normalize_call" not in syms   # the R shim is gone
+        assert "R_init_" not in syms             # and the R entry points with it
         assert "fx_normalize_c" in syms          # the Fortran C ABI stays
+
+    def test_r_binding_without_c_binding_stops_with_the_error(self, tmp_path_factory):
+        # the shims call the C binding's symbols: R_BINDING alone is a configuration error,
+        # said by the compiler instead of a link or load failure later
+        out = tmp_path_factory.mktemp("e2e_r_only")
+        _generate(out)
+        result = subprocess.run([GCC, "-fPIC", f"-I{out}", *_r_cppflags(), R_BINDING, "-c",
+                                 str(out / "init.c"), "-o", str(out / "init.o")],
+                                cwd=REPO_ROOT, capture_output=True, text=True)
+        assert result.returncode != 0
+        assert "the R binding needs the C binding: add the c-binding feature" in result.stderr
+
+
+#: A user's ~/.R/Makevars with -Werror broke init.c and tox_data_archive.c once: R CMD SHLIB
+#: (route 2) compiles the shims with whatever flags the user configured.
+STRICT_C_FLAGS = ["-Wall", "-Wextra", "-Werror"]
+
+
+class TestTheShimsCompileWithoutWarnings:
+    def test_the_fixture_shims_compile_under_werror(self, tmp_path_factory):
+        out = tmp_path_factory.mktemp("e2e_r_werror")
+        _generate(out)
+        lib_dir = out / "obj"
+        lib_dir.mkdir()
+        _compile_shims(out, lib_dir, [C_BINDING, R_BINDING], STRICT_C_FLAGS)
+
+    def test_the_production_shims_compile_under_werror(self, tmp_path):
+        # the committed shims of src/generated/bindings/r, compiled as both routes do
+        shims = REPO_ROOT / "src/generated/bindings/r"
+        flags = ["-fPIC", f"-I{shims}", *_r_cppflags(), C_BINDING, R_BINDING, *STRICT_C_FLAGS]
+        for source in sorted(shims.glob("*.c")):
+            result = subprocess.run([GCC, *flags, "-c", str(source),
+                                     "-o", str(tmp_path / f"{source.stem}.o")],
+                                    cwd=REPO_ROOT, capture_output=True, text=True)
+            assert result.returncode == 0, f"{source}:\n{result.stderr}"
+
+
+@pytest.fixture(scope="session")
+def route_2(tmp_path_factory):
+    """Route 2: a library without the R shims, and the shims compiled into an object of their
+    own, `tensoromics.so`, linked against it -- what `build.sh --r-shlib` builds with R's
+    toolchain."""
+    out = tmp_path_factory.mktemp("e2e_r_route2")
+    _generate(out)
+    library = _build_lib(out, with_r=False)
+    shutil.copy(library, out / "libfixtures.so")
+    lib_dir = out / "obj_route2"
+    lib_dir.mkdir()
+    objects = _compile_shims(out, lib_dir, [C_BINDING, R_BINDING])
+    r_object = out / f"{ROUTE_2_NAME}.so"
+    result = subprocess.run([GCC, "-shared", "-o", str(r_object), *objects, f"-L{out}",
+                             "-lfixtures", "-Wl,--disable-new-dtags", "-Wl,-rpath,$ORIGIN"],
+                            cwd=REPO_ROOT, capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+    return out
+
+
+def run_r_route_2(route_2: Path, body: str) -> str:
+    script = textwrap.dedent(f"""
+        dyn.load("{ROUTE_2_NAME}.so")
+        source("error_handling.R"); source("tox_validate.R")
+        source("fx_basics.R"); source("fx_edges.R")
+        {body}
+    """)
+    result = subprocess.run([RSCRIPT, "-e", script], cwd=route_2, capture_output=True, text=True)
+    assert result.returncode == 0, f"stdout:\n{result.stdout}\nstderr:\n{result.stderr}"
+    return result.stdout
+
+
+class TestRoute2:
+    def test_the_library_has_no_shims_and_the_object_has_them(self, route_2):
+        library = subprocess.run(["nm", "-D", str(route_2 / "libfixtures.so")],
+                                 capture_output=True, text=True).stdout
+        r_object = subprocess.run(["nm", "-D", str(route_2 / f"{ROUTE_2_NAME}.so")],
+                                  capture_output=True, text=True).stdout
+        assert "fx_normalize_call" not in library
+        assert "fx_normalize_call" in r_object
+        assert f"R_init_{ROUTE_2_NAME}" in r_object
+
+    def test_dyn_load_registers_the_routines(self, route_2):
+        out = run_r_route_2(route_2, f"""
+            d <- getLoadedDLLs()[["{ROUTE_2_NAME}"]]
+            cat(length(getDLLRegisteredRoutines(d)$.Call) > 0, d[["dynamicLookup"]])
+        """)
+        assert out.split() == ["TRUE", "FALSE"]
+
+    def test_the_wrappers_call_through_it(self, route_2):
+        out = run_r_route_2(route_2, """
+            cat(fx_count_positive(c(-1, 2, 3)),
+                tryCatch(fx_normalize(numeric(3)), tox_input_error = function(e) e$name))
+        """)
+        assert out.split() == ["2", "ERR_DIVISION_BY_ZERO"]
+
+    def test_a_wrong_arity_is_refused(self, route_2):
+        # registration is what gives .Call its arity check
+        out = run_r_route_2(route_2, """
+            cat(tryCatch(.Call("fx_count_positive_call"), error = function(e) conditionMessage(e)))
+        """)
+        assert "Incorrect number of arguments" in out
 
 
 class TestTheRoutinesAreActuallyRegistered:
@@ -370,16 +489,26 @@ class TestTheRoutinesAreActuallyRegistered:
         out = run_r(built, 'cat(fx_count_positive(c(-1, 2, 3)))')
         assert int(out) == 2
 
-    def test_the_production_name_matches_the_library_that_is_built(self):
-        """The guard for the bug itself. fpm names the artifact `lib` + its project name,
-        and R will look for `R_init_` + that basename; if the two ever drift apart again the
-        registration silently stops happening."""
+    def test_a_wrong_arity_is_refused(self, built):
+        out = run_r(built, """
+            cat(tryCatch(.Call("fx_count_positive_call"), error = function(e) conditionMessage(e)))
+        """)
+        assert "Incorrect number of arguments" in out
+
+    def test_the_production_names_match_the_objects_that_are_built(self):
+        """The guard for the bug itself. fpm names the library `lib` + its project name, and
+        build.sh --r-shlib names the route-2 object `tensoromics.so`; R will look for
+        `R_init_` + each basename, and if a name ever drifts apart the registration silently
+        stops happening."""
         fpm = (REPO_ROOT / "fpm.toml").read_text()
         name = re.search(r'^name\s*=\s*"([^"]+)"', fpm, re.M).group(1)
+        build_sh = (REPO_ROOT / "build.sh").read_text() + (REPO_ROOT / "build_utils.sh").read_text()
 
-        assert R_DLL_NAME == f"lib{name}"
-        # and it has to be spellable as a C identifier, or no symbol can carry it
-        assert re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", R_DLL_NAME)
+        assert R_DLL_NAMES == (f"lib{name}", ROUTE_2_NAME)
+        assert f"{ROUTE_2_NAME}.so" in build_sh
+        # and each has to be spellable as a C identifier, or no symbol can carry it
+        for dll_name in R_DLL_NAMES:
+            assert re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", dll_name)
 
 
 class TestPythonCanLoadTheBundledLibrary:

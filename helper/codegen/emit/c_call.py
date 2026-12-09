@@ -48,7 +48,7 @@ from ..names import (
 from ..render import Writer
 from .errors_r import ARGUMENT_CONDITION_CLASSES, CONDITION_FIELDS, NA_MESSAGE
 
-#: The R shared object this binding is registered into.
+#: The R shared objects this binding is registered into: the shims compile into either.
 #:
 #: R derives the initialisation routine it calls on `dyn.load` from the file's own basename,
 #: **including the `lib` prefix and with no substitution at all**: `libtensor_omics.so` is
@@ -58,14 +58,25 @@ from .errors_r import ARGUMENT_CONDITION_CLASSES, CONDITION_FIELDS, NA_MESSAGE
 #: quote characters *in the symbol name*, silently, and fpm compiles the shims with icx
 #: whenever the Fortran compiler is ifx. A name R can reach is the portable fix.
 #:
-#: Keep this equal to the basename of the artifact `build.sh` produces, which is `lib` plus
-#: fpm's project name. `test_end_to_end_r` checks the routines really do get registered.
-R_DLL_NAME = "libtensor_omics"
+#: There are two routes to an R binding, and each produces its own object:
+#: - route 1, the `r-binding` feature: fpm compiles the shims into `libtensor_omics.so`
+#:   (`lib` plus fpm's project name);
+#: - route 2, `build.sh --r-shlib`: R's own toolchain (`R CMD SHLIB`) compiles them into
+#:   `tensoromics.so`, which links against a library built without them.
+#: `init.c` defines an `R_init_` routine for each, entering one registration. An object whose
+#: name matches neither loads without registering anything, and loses R's arity check;
+#: `r/load_tensor_omics.R` refuses it. `test_end_to_end_r` checks both routes register.
+R_DLL_NAMES = ("libtensor_omics", "tensoromics")
 
-#: The R shims compile into the one `libtensor_omics.so`. This guard drops them (and their
-#: R.h include) when the binding is built without R (`NO_R_BINDING`) or without the C ABI
-#: they call (`NO_C_BINDING`), leaving empty objects that need no R headers.
-_GUARD_OPEN = "#if !defined(NO_R_BINDING) && !defined(NO_C_BINDING)"
+#: The R shims compile only with the `r-binding` feature (`R_BINDING`), and they call the C
+#: binding's `bind(C)` symbols, so R_BINDING without C_BINDING is a configuration error, said
+#: at compile time. Without R_BINDING they are empty objects that need no R headers.
+_GUARD_OPEN = "\n".join((
+    "#if defined(R_BINDING)",
+    "#if !defined(C_BINDING)",
+    '#error "the R binding needs the C binding: add the c-binding feature"',
+    "#endif",
+))
 _GUARD_CLOSE = "#endif  // R binding"
 
 #: Every R API symbol the shims reference. R provides them at dyn.load, but the one
@@ -206,10 +217,11 @@ def _is_bitmask(argument: CArgument) -> bool:
 
 
 class CCallEmitter:
-    def __init__(self, marshal_header: str = "tox_marshal.h", dll_name: str = R_DLL_NAME,
+    def __init__(self, marshal_header: str = "tox_marshal.h",
+                 dll_names: tuple[str, ...] = R_DLL_NAMES,
                  catalogue: ErrorCatalogue | None = None):
         self.marshal_header = marshal_header
-        self.dll_name = dll_name
+        self.dll_names = dll_names
         #: what tells an error from a status in the code the library returns (`tox_failed`);
         #: a unit test builds none, and gets the default factor and no statuses
         self.catalogue = catalogue if catalogue is not None else ErrorCatalogue()
@@ -281,7 +293,8 @@ class CCallEmitter:
         return f"{const}{c_ctype(argument)}*"
 
     def registration(self, modules) -> str:
-        """`init.c`: register every `.Call` entry across all modules, once per library."""
+        """`init.c`: register every `.Call` entry across all modules, once per object, entered
+        through the `R_init_` routine of either route's object (`R_DLL_NAMES`)."""
         entries = [w for module in modules for w in module]
         writer = Writer()
         writer.line("// Generated. Do not edit.")
@@ -303,15 +316,21 @@ class CCallEmitter:
             for wrapper in entries:
                 n = len(list(self._inputs(wrapper)))
                 name = f"{wrapper.stripped_name}_call"
-                writer.line(f'{{"{name}", (DL_FUNC) &{name}, {n}}},')
+                # through void (*)(void), the one function type a cast may pass through without
+                # -Wcast-function-type (-Wextra): DL_FUNC is void *(*)(void), no shim's type
+                writer.line(f'{{"{name}", (DL_FUNC) (void (*)(void)) &{name}, {n}}},')
             writer.line("{NULL, NULL, 0}")
         writer.line("};")
         writer.blank()
-        writer.line(f"void R_init_{self.dll_name}(DllInfo *dll) {{")
+        # R enters an object through R_init_<its basename>: one per route (see R_DLL_NAMES)
+        writer.line("static void register_routines(DllInfo *dll) {")
         with writer.indent():
             writer.line("R_registerRoutines(dll, NULL, CallEntries, NULL, NULL);")
             writer.line("R_useDynamicSymbols(dll, FALSE);")
         writer.line("}")
+        writer.blank()
+        for dll_name in self.dll_names:
+            writer.line(f"void R_init_{dll_name}(DllInfo *dll) {{ register_routines(dll); }}")
         writer.line(_GUARD_CLOSE)
         return writer.render(trailing_newline=True)
 
@@ -614,6 +633,12 @@ class CCallEmitter:
                         )
                     lines.line("}")
             lines.line("}")
+            # read only where an extent names this argument; marked used for the others, so
+            # that the shims compile warning-free under -Wall -Wextra (R CMD SHLIB takes a
+            # user's ~/.R/Makevars, -Werror included)
+            lines.line(f"(void) {size};")
+            if has_axes:
+                lines.line(f"(void) {dim};")
         if lines:
             writer.line("// optionals: a null pointer and size 0 when the caller omits them")
             writer.extend(lines)

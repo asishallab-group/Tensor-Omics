@@ -1,5 +1,8 @@
 // Generated. Do not edit.
-#if !defined(NO_R_BINDING) && !defined(NO_C_BINDING)
+#if defined(R_BINDING)
+#if !defined(C_BINDING)
+#error "the R binding needs the C binding: add the c-binding feature"
+#endif
 #include <R.h>
 #include <Rinternals.h>
 #include "tox_marshal.h"
@@ -17,6 +20,7 @@ SEXP gjct_permutation_test_call(SEXP neighborhood_residuals_S1, SEXP neighborhoo
         _size_random_seed = (int) Rf_length(random_seed);
         _p_random_seed = INTEGER(random_seed);
     }
+    (void) _size_random_seed;
     int _size_neighbor_mask_S1 = 0;
     int _dim_neighbor_mask_S1[2]; for (int _i = 0; _i < 2; ++_i) _dim_neighbor_mask_S1[_i] = 0;
     if (neighbor_mask_S1 != R_NilValue) {
@@ -26,6 +30,8 @@ SEXP gjct_permutation_test_call(SEXP neighborhood_residuals_S1, SEXP neighborhoo
             for (int _i = 0; _i < 2 && _i < (int) Rf_length(_d_neighbor_mask_S1); ++_i) _dim_neighbor_mask_S1[_i] = INTEGER(_d_neighbor_mask_S1)[_i];
         }
     }
+    (void) _size_neighbor_mask_S1;
+    (void) _dim_neighbor_mask_S1;
     int _size_neighbor_mask_S2 = 0;
     int _dim_neighbor_mask_S2[2]; for (int _i = 0; _i < 2; ++_i) _dim_neighbor_mask_S2[_i] = 0;
     if (neighbor_mask_S2 != R_NilValue) {
@@ -35,6 +41,8 @@ SEXP gjct_permutation_test_call(SEXP neighborhood_residuals_S1, SEXP neighborhoo
             for (int _i = 0; _i < 2 && _i < (int) Rf_length(_d_neighbor_mask_S2); ++_i) _dim_neighbor_mask_S2[_i] = INTEGER(_d_neighbor_mask_S2)[_i];
         }
     }
+    (void) _size_neighbor_mask_S2;
+    (void) _dim_neighbor_mask_S2;
 
     // derived from the inputs, not asked of the caller
     int n_reps_S1 = INTEGER(Rf_getAttrib(neighborhood_residuals_S1, R_DimSymbol))[0];

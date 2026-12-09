@@ -73,7 +73,9 @@ def _build(out: Path) -> Path:
     for name in ("fx_basics.F90", "fx_edges.F90"):
         shutil.copy(REPO_ROOT / FIXTURE_SRC / name, out / name)
 
-    flags = ["-cpp", "-I.", "-std=f2018", "-ffree-line-length-none", "-fPIC", f"-J{out}"]
+    # -DC_BINDING: what the c-binding feature defines; without it the C wrappers are empty
+    flags = ["-cpp", "-I.", "-std=f2018", "-ffree-line-length-none", "-fPIC", "-DC_BINDING",
+             f"-J{out}"]
     sources = [
         REPO_ROOT / "src/f42/f42_safeguard.F90",   # first: the others depend on it
         REPO_ROOT / "src/f42/tox_errors.F90",

@@ -1,4 +1,4 @@
-#ifndef NO_C_BINDING
+#ifdef C_BINDING
 #include <src/macros.h>
 
 !> summary: C-wrappers for [[tox_data_integration_jsd(module)]]

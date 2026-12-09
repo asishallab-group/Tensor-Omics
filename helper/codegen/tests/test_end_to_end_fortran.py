@@ -30,8 +30,10 @@ pytestmark = pytest.mark.skipif(GFORTRAN is None, reason="gfortran is not instal
 
 #: What the generated Fortran is held to: the project's own flags plus -std=f2018 for
 #: conformance (as in test_emit_fortran_c.py) and -fcheck=all, so a work array allocated to
-#: the wrong extent is a bounds error rather than a plausible answer.
-WRAPPER_FLAGS = ["-cpp", "-I.", "-std=f2018", "-ffree-line-length-none", "-g", "-fcheck=all"]
+#: the wrong extent is a bounds error rather than a plausible answer. -DC_BINDING is what the
+#: c-binding feature defines: without it the C wrappers compile to nothing.
+WRAPPER_FLAGS = ["-cpp", "-I.", "-std=f2018", "-ffree-line-length-none", "-g", "-fcheck=all",
+                 "-DC_BINDING"]
 
 #: The same without -std=f2018. The f42 sources are compiled the way fpm compiles them (it
 #: passes no -std at all): f42_math uses the F2023 `reduce()` locality spec and f42_sort

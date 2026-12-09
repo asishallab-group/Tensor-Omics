@@ -489,7 +489,7 @@ class TestEveryPublishedBindingAgrees:
         import re
 
         r, c = RWrapperEmitter(), CCallEmitter()
-        registered = dict(re.findall(r'\{"(\w+)", \(DL_FUNC\) &\w+, (\d+)\}',
+        registered = dict(re.findall(r'\{"(\w+)", \(DL_FUNC\) \(void \(\*\)\(void\)\) &\w+, (\d+)\}',
                                      c.registration(list(published))))
         divergent = {}
         for wrapper in _wrappers(published):

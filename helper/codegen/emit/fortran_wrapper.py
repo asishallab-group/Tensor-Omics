@@ -2,7 +2,7 @@
 
 One `tox_<name>.F90` per implementation module, holding `foo` and -- where the implementation
 has work arrays to take over -- `foo_expert` beside it. Unlike the C wrappers these are
-ordinary library sources: no `bind(C)`, no `NO_C_BINDING` guard, no pointer marshalling.
+ordinary library sources: no `bind(C)`, no `C_BINDING` guard, no pointer marshalling.
 
 A validating body: set `ierr` ok (the implementation it calls has none and reports nothing),
 validate every input against its documented range -- and, for reals, the framework's default

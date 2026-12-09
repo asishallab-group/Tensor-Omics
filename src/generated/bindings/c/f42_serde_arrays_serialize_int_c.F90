@@ -1,4 +1,4 @@
-#ifndef NO_C_BINDING
+#ifdef C_BINDING
 #include <src/macros.h>
 
 !> summary: C-wrappers for [[f42_serde_arrays_serialize_int(module)]]

@@ -1208,8 +1208,8 @@ section on the `ierr` an implementation may keep) would be unreadable.
 inputs is not a property of one call: a caller either trusts its data or does not, and mixing
 the two within a build gives the worst of both -- the cost of the checks and none of the
 confidence. A whole-build directive also costs nothing at run time, where an argument would
-branch on every call. It follows `NO_C_BINDING` and `NO_R_BINDING`, which are the same kind of
-decision (see [`c-layer.md`](c-layer.md)).
+branch on every call. It is the same kind of decision as the bindings themselves, which are
+whole-build features (`c-binding`, `r-binding`; see [`c-layer.md`](c-layer.md)).
 
 The C layer's null checks are *not* under this directive. They prevent a segfault rather than
 reject a bad value, and a caller who has established that their inputs are good has established
@@ -1380,7 +1380,7 @@ read, and a Fortran emitter renders them into `src/generated/`.
    `M_ALLOCATE`s, `init_perm`/sort, the prologue and the implementation call. The plain entry
    point leads both the `public ::` block and the subroutine order, so a reader meets the tiers
    in the order they should be reached for. These are ordinary library sources: no
-   `NO_C_BINDING` guard.
+   `C_BINDING` guard.
 4. **Orchestration.** A `fortran` target and `_fortran_files` builder in `generate.py`, placing
    each module by the mirror `synthesize.generated_path_for` defines; `generated_dir` in
    `config.py` as the single path the rule is spelled in; `src/generated` added to Ford's

@@ -86,14 +86,18 @@ Requirements: Python 3.11+ (`contextlib.chdir`), and `FORD`, `pcpp`, `numpy` (se
 
 ### Build switches the output honours
 
-The generator always emits all of it; these decide what the *build* keeps. Pass them through
-`./build.sh --directive=NAME`, which forwards to the preprocessor.
+The generator always emits all of it; these decide what the *build* keeps. The bindings are
+features of `fpm.toml`, whose macros reach the Fortran and the C sources alike; the last is a
+directive, passed through `./build.sh --directive=NAME`.
 
-| Directive | Drops | Notes |
-|---|---|---|
-| `NO_C_BINDING` | the `bind(C)` wrappers, and the R shims with them | they call the `bind(C)` symbols. It does not disarm the kind guards: `f42_safeguard` compiles unconditionally, and the hand-written sources still name C kinds without it |
-| `NO_R_BINDING` | the R `.Call` shims alone | keeps the C ABI for Python and direct C use; the build auto-disables this one with a warning when R is not installed |
-| `NO_INPUT_VALIDATION` | the generated wrappers' input checks | see below |
+| Macro | Set by | Keeps or drops | Notes |
+|---|---|---|---|
+| `C_BINDING` | the `c-binding` feature, in every profile | keeps the `bind(C)` wrappers | without it, no C ABI and no Python binding. It does not disarm the kind guards: `f42_safeguard` compiles unconditionally, and the hand-written sources still name C kinds without it |
+| `R_BINDING` | the `r-binding` feature, in the `*-with-r` profiles (route 1); `build.sh --r-shlib` passes it to `R CMD SHLIB` (route 2) | keeps the R `.Call` shims | needs `C_BINDING` -- a shim compiled without it stops with `#error "the R binding needs the C binding: add the c-binding feature"` -- and R's include directory (`--c-flag "$(R CMD config --cppflags)"`). `build.sh` selects route 1 when R is installed |
+| `NO_INPUT_VALIDATION` | `./build.sh --directive=NO_INPUT_VALIDATION` | drops the generated wrappers' input checks | see below |
+
+(`NO_C_BINDING` and `NO_R_BINDING` were directives before; `build.sh` still accepts them, says so,
+and builds without the binding.)
 
 `NO_INPUT_VALIDATION` is for a caller who has already established that the inputs are good —
 an inner loop over data it produced itself. It gives up every diagnostic the framework offers,
@@ -141,7 +145,7 @@ live in [`config.py`](config.py) as `Paths`. The defaults:
 | `macros_header` | `src/macros.h` | the macro definitions, incl. the `DM_` doc macros |
 | `generated_dir` | `src/generated` | **output**: everything written back into the source tree, the wrapper modules included |
 | `c_binding_dir` | `src/generated/bindings/c` | **output**: the Fortran C wrappers |
-| `r_binding_dir` | `src/generated/bindings/r` | **output**: the R C `.Call` shims (fpm bundles these into `libtensor_omics.so`) |
+| `r_binding_dir` | `src/generated/bindings/r` | **output**: the R C `.Call` shims (fpm compiles these into `libtensor_omics.so` with the `r-binding` feature; `build.sh --r-shlib` compiles them into `tensoromics.so` instead) |
 | `python_out_dir` | `python/tensor_omics` | **output**: the Python package |
 | `r_out_dir` | `r/tensor_omics` | **output**: the R wrappers + loader |
 | `snippets_dir` | `snippets` | **output**: the VS Code snippets (six files, only on `--target snippets`) |
@@ -151,7 +155,7 @@ So a default run writes:
 ```
 src/generated/<rest>/<module>.F90              # the wrapper modules, mirroring src/<rest>/
 src/generated/bindings/c/<module>_c.F90        # Fortran C wrappers, one per module
-src/generated/bindings/r/                      # R C .Call shims -- fpm compiles them into the .so
+src/generated/bindings/r/                      # R C .Call shims -- into the .so (r-binding), or tensoromics.so
     tox_marshal.h  init.c  <module>.c
 python/tensor_omics/
     __init__.py  library.py  error_handling.py   # __init__: every procedure, code and exception class
