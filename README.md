@@ -209,7 +209,7 @@ The R binding is C code (`.Call` shims, generated into `src/generated/bindings/r
 | Why | one artifact, one fpm command; also what Python loads | follows the R installation it is built with, and is the way towards an R package |
 | After switching to another R | rebuild (`build.sh` notices the new include directory and rebuilds; with plain fpm, delete `build/<compiler>_*`) | rebuild (`R CMD SHLIB` uses the R on `PATH`) |
 
-Without R on `PATH`, `build.sh` builds without the R binding and says `R not found -- building without the R binding (install R, or ignore this)`; `--r-shlib` without R stops instead. R loads `build/tensoromics.so` when it is there and not older than `build/libtensor_omics.so`, and the library otherwise; it refuses an object that carries no R binding. Set `TOX_LIBRARY_DIR` to load from another directory, such as an installed `lib/`.
+Without R on `PATH`, `build.sh` builds without the R binding and says `R not found -- building without the R binding (install R, or ignore this)`; `--r-shlib` without R stops instead. R chooses by what the objects contain, not by their dates: `build/libtensor_omics.so` when it carries the R binding (route 1, and a `tensoromics.so` beside it is ignored), else `build/tensoromics.so` (route 2); it stops when neither registers the binding, and says which object is wrong. Set `TOX_LIBRARY_DIR` to load from another directory, such as an installed `lib/`.
 
 `tensoromics.so` finds the library beside it through its `RPATH` (`$ORIGIN`), so the two stay together: copy both, and rebuild both after a library build (`build.sh` does).
 

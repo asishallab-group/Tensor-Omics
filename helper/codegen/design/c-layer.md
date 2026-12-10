@@ -72,8 +72,10 @@ loads (#201; the README's Installation section gives both, with their reasons):
   $ORIGIN`, so it loads the library beside it). R's own compiler and flags, so it follows an R
   upgrade, and it is the way towards an R package later.
 
-`r/load_tensor_omics.R` loads `tensoromics.so` when it is there and not older than the library,
-else the library, and refuses an object that registered no routine.
+`r/load_tensor_omics.R` chooses by content, never by file times (WSL's wall clock steps back
+~3 s every ~30 s): the library when it registered `.Call` routines (route 1, a `tensoromics.so`
+beside it ignored), else `tensoromics.so` when it registered them (route 2), else it stops and
+says which object lacks the binding.
 
 **The objects' names are load-bearing, and the underscore is deliberate.** R enters a shared
 object through `R_init_<basename of the file>` — the `lib` prefix included, and with no
