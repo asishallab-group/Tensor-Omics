@@ -18,39 +18,87 @@ include-dir = ["."]
 [dev-dependencies]
 test_framework = { path = "test_framework" }
 
-[features]
-unknown-compiler.build.link = ["loess-netlib", "loess-netlib-drotg", "xxhash", "zip"]
-gfortran.build.link = ["loess-netlib", "loess-netlib-drotg", "xxhash", "zip"]
-ifx.build.link = ["loess-netlib", "loess-netlib-drotg", "xxhash", "zip", "iomp5"]
-nvfortran.build.link = ["loess-netlib", "loess-netlib-drotg", "xxhash", "zip"]
+# How to build TensorOmics (fpm >= 0.14.0; the build scripts refuse an older one):
+#
+#   fpm build                      the development build: -O0, with the C binding (Python); what
+#                                  the tests run against
+#   fpm build --profile release    optimised for THIS machine (-march=native, -xHost): not for
+#                                  a library that is copied to other machines
+#   fpm build --profile debug      the diagnostics build CI runs as its standards gate (runtime
+#                                  checks, warnings, -std=f2023 / -stand f23). nvfortran has no
+#                                  diagnostics flags, so for it this is the development build
+#   ... --profile with-r --c-flag "$(R CMD config --cppflags)"
+#                                  the same with the R binding compiled in (likewise
+#                                  release-with-r, debug-with-r); without R's include directory
+#                                  it stops on R.h. The other R route, R's own toolchain building
+#                                  tensoromics.so next to a library without it, is in the README
+#   fpm install --profile release  the release build, installed (lib/ and include/ under --prefix)
+#   fpm test [--profile <same>]    builds the library and the tests in one run, and runs them;
+#                                  needs the library's directory on LD_LIBRARY_PATH (fpm#1258)
+#   a Fortran-only library         --features required,libraries,unoptimized (no C binding)
+#
+# Before the first build with a compiler, the LOESS archives (build.sh does this), as LOESS cannot
+# be an fpm dependency:
+#   (cd external/loess_netlib && fpm install --compiler <fc> --prefix ../../build/external/<fc>)
+#
+# After a compiler upgrade, a change to a hand-written header, or switching to another R
+# installation, delete build/<compiler>_* -- fpm sees none of these (build.sh does it for you).
+#
+# fpm applies the `default` profile to a build without --profile and under `release` and `debug`
+# (and no other profile), so those two list only what they add; the R profiles are custom ones and
+# list everything. A user-defined `release` or `debug` replaces fpm's built-in flags for that name.
+# --profile and --features exclude each other; --flag, --c-flag and --link-flag add to a profile,
+# in front of its flags. An empty `--features ""` counts as no features: fpm then applies `default`.
+[profiles]
+default = ["required", "libraries", "unoptimized", "c-binding"]
+release = ["optimization"]
+debug = ["diagnostics"]
+with-r = ["required", "libraries", "unoptimized", "c-binding", "r-binding"]
+release-with-r = ["required", "libraries", "unoptimized", "c-binding", "r-binding", "optimization"]
+debug-with-r = ["required", "libraries", "unoptimized", "c-binding", "r-binding", "diagnostics"]
 
+[features]
+# The bindings, opt-in, as preprocessor macros: unlike `flags`/`c-flags` they reach the Fortran AND
+# the C sources, key every build directory (from 0.14.0 also the library's), and a project that
+# depends on TensorOmics gets them when it selects the feature. r-binding needs c-binding (the R
+# shims call the C binding) and R's include directory (--c-flag "$(R CMD config --cppflags)").
+c-binding.preprocess.cpp.macros = ["C_BINDING"]
+r-binding.preprocess.cpp.macros = ["R_BINDING"]
+# The R shims are the only C sources; without r-binding they compile to empty objects. Their own
+# level, as fpm hands --flag to Fortran only, and with the feature they belong to, so a build
+# without the R binding compiles no C at a level it does not need.
+r-binding.c-flags = "-fPIC -O2"
+# The link libraries, the same for every compiler (an unknown one included). fpm allows `build`
+# (and with it `link`) in only one variant of all the features a build applies, so a
+# compiler-specific addition would have to repeat the whole list per compiler. ifx's `iomp5` is
+# gone: no ifx build references it, and --as-needed dropped it from every library anyway.
+libraries.build.link = ["loess-netlib", "loess-netlib-drotg", "xxhash", "zip"]
+
+# Stated for the development build too: without a level, gfortran builds at -O0 but ifx at -O2,
+# and the two default builds would quietly differ. `release` comes after it and its -O3 wins
+# (the last level given wins for gfortran, ifx and nvfortran alike).
+unoptimized.flags = "-O0"
+
+optimization.flags = "-O3"
 optimization.ifx.flags = "-xHost -align array64byte -qopt-zmm-usage=high -qopt-prefetch=3 -qopt-matmul"
 optimization.nvfortran.flags = "-Mconcur -fopenmp -stdpar=multicore"
 optimization.gfortran.flags = "-march=native -mtune=native -fopenmp -funroll-loops -ftree-vectorize"
 
 diagnostics.ifx.flags = "-g -traceback -check all -warn all -diag-enable=all -stand f23"
 diagnostics.gfortran.flags = "-g -fbacktrace -fcheck=all -Wall -Wextra -Warray-temporaries -Wrealloc-lhs-all -std=f2023 -pedantic"
-
-default.linux.flags = "-fPIC"
-# nvfortran treats a backslash in a string as a C escape unless told otherwise; standard Fortran,
-# gfortran and ifx treat it as an ordinary character (`"\"` is one character long).
-# nvfortran flushes subnormal numbers to zero unless told otherwise, and then writes them as 0
-# (the JSON writer, f42_serde_json_serialize, would lose them); -Kieee -Mnoflushz keep them.
-# nvfortran 26.9 or later is required: 25.7 miscompiles the JSON writer's class(*) arguments.
-default.nvfortran.flags = "-Mbackslash -Kieee -Mnoflushz"
-
-# fpm links the root library against every package it knows, the test_framework dev-dependency
-# included and even without --tests (resolve_target_linking in fpm_targets.f90). Without these
-# flags, libtensor_omics.so would record a NEEDED libtest_framework.so that it never uses, and
-# the Python and R bindings could not load it. The linker keeps only libraries something
-# references.
-default.linux.link-time-flags = "-Wl,--as-needed"
-default.macos.link-time-flags = "-Wl,-dead_strip_dylibs"
 # ifx's -traceback prints its frames through libgcc_s's unwinder, which no object references, so
 # --as-needed drops it: a runtime error then prints "You must link with libunwind" instead of the
 # file and line. So the diagnostics build links it outside --as-needed.
 diagnostics.ifx.linux.link-time-flags = "-Wl,--push-state,--no-as-needed -lgcc_s -Wl,--pop-state"
 
+# What every TensorOmics build needs, whatever the level.
+required.linux.flags = "-fPIC"
+# nvfortran treats a backslash in a string as a C escape unless told otherwise; standard Fortran,
+# gfortran and ifx treat it as an ordinary character (`"\"` is one character long).
+# nvfortran flushes subnormal numbers to zero unless told otherwise, and then writes them as 0
+# (the JSON writer, f42_serde_json_serialize, would lose them); -Kieee -Mnoflushz keep them.
+# nvfortran 26.9 or later is required: 25.7 miscompiles the JSON writer's class(*) arguments.
+required.nvfortran.flags = "-Mbackslash -Kieee -Mnoflushz"
 # Above -O0, ifx reassociates floating-point expressions by default, across parentheses too. Code
 # whose accuracy depends on evaluation order then silently loses it: f42's log1p came out as the
 # naive log(1 + x). So every ifx build respects parentheses, as the Fortran standard asks and as
@@ -58,7 +106,20 @@ diagnostics.ifx.linux.link-time-flags = "-Wl,--push-state,--no-as-needed -lgcc_s
 # (reordered sums, division by a rounded reciprocal), so ifx results match gfortran's instead of
 # differing by a few ulps. Measured on 10 workloads: no cost on 9, k-means 2.2x slower (its
 # 12-dimension sum of squares may no longer be split for vectorization).
-default.ifx.flags = "-assume protect_parens -fp-model precise"
+required.ifx.flags = "-assume protect_parens -fp-model precise"
+# fpm links the root library against every package it knows, the test_framework dev-dependency
+# included and even without --tests (resolve_target_linking in fpm_targets.f90). Without
+# --as-needed, libtensor_omics.so would record a NEEDED libtest_framework.so that it never uses,
+# and the Python and R bindings could not load it. The linker keeps only libraries something
+# references.
+required.linux.link-time-flags = "-Wl,--as-needed"
+required.macos.link-time-flags = "-Wl,-dead_strip_dylibs"
+# Where the LOESS archives are: one directory per compiler family, as gfortran's archives do not
+# link into an ifx or nvfortran library. Relative to the package root, which is where fpm runs the
+# link. (build.sh passes the same directory itself, for an unknown compiler.)
+required.gfortran.link-time-flags = "-Lbuild/external/gfortran/lib"
+required.ifx.link-time-flags = "-Lbuild/external/ifx/lib"
+required.nvfortran.link-time-flags = "-Lbuild/external/nvfortran/lib"
 
 # gfortran must never get -ffast-math, -ffinite-math-only or -Ofast, here or through
 # --override-flags. They let it assume that no Inf or NaN exists, and it then folds ieee_is_nan and

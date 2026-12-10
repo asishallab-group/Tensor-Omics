@@ -1,8 +1,8 @@
 """Emitting the Fortran C wrapper modules.
 
-One `<module>_c.F90` per module that exports anything, wrapped in `#ifndef
-NO_C_BINDING` so the whole C binding -- and with it the `f42_safeguard` module -- can be
-compiled out with a single directive.
+One `<module>_c.F90` per module that exports anything, wrapped in `#ifdef C_BINDING`: the C
+binding is compiled only with the `c-binding` feature (fpm.toml), which `default` selects. The
+`f42_safeguard` module the wrappers use is compiled in every build.
 
 The wrapper's job, in order:
 
@@ -80,7 +80,7 @@ class FortranCEmitter:
 
     def module(self, module: CWrapperModule) -> str:
         writer = Writer()
-        writer.line("#ifndef NO_C_BINDING")
+        writer.line("#ifdef C_BINDING")
         writer.line(f"#include <{self.macros_header}>")
         writer.blank()
 

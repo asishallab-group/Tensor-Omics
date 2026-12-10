@@ -44,7 +44,7 @@ stopifnot(requireNamespace("Rcpp",  quietly = TRUE),
           requireNamespace("cpp11", quietly = TRUE))
 
 ## ---- link both shims against the (Intel-built) Fortran lib -------------------
-# Just -ltensor_omics: the Fortran runtime (Intel iomp5/ifcore) is pulled in via
+# Just -ltensor_omics: the Fortran runtime (Intel ifcore and friends) is pulled in via
 # the .so's own NEEDED entries, so no -lgfortran here. Path is quoted: the repo
 # path contains a space.
 pkg_libs <- sprintf("-L%s -Wl,-rpath,%s -ltensor_omics",

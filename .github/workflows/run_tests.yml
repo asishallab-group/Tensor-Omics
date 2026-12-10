@@ -13,7 +13,7 @@ on:
         required: true
         type: string
       extra_build_args:
-        description: 'Extra flags to pass to the build script, like --skip-kinds-test or --max-performance'
+        description: 'Extra flags to pass to the build script, like --skip-kinds-test, --max-performance or --r-shlib'
         type: string
 
 jobs:
@@ -32,20 +32,27 @@ jobs:
         with:
           compiler: ${{ inputs.compiler }}
 
-      # --skip-code-generation: neither Python nor ford is installed yet at this point, and the
-      # generated sources are committed, so a build here compiles the tree as it stands. The
-      # final step below installs the generator and checks that that is still the right tree.
-      - name: Run Fortran Tests
-        run: bash test_runner.sh ${{ inputs.extra_build_args }} --skip-code-generation --compiler="${{ inputs.compiler }}"
-
+      # Before the Fortran tests: build.sh builds the R binding only when R is installed, so with R
+      # here the Fortran tests build the leg's library once, and the R and Python steps use it.
       - name: Install R
         uses: ./.github/actions/install-R
 
+      # --skip-code-generation: neither Python nor ford is installed yet at this point, and the
+      # generated sources are committed, so a build here compiles the tree as it stands. The
+      # final step below installs the generator and checks that that is still the right tree.
+      # extra_build_args choose the R route as well: without --r-shlib route 1 (the r-binding
+      # feature), with it route 2 (tensoromics.so by R's toolchain); README, Installation.
+      - name: Run Fortran Tests
+        run: bash test_runner.sh ${{ inputs.extra_build_args }} --skip-code-generation --compiler="${{ inputs.compiler }}"
+
       # `status` rather than a bare loop: a loop exits with the status of its *last* iteration,
-      # so a suite that fails anywhere but at the end passes the step silently.
+      # so a suite that fails anywhere but at the end passes the step silently. The build is the
+      # Fortran step's again: it compiles nothing, relinks the library and, on route 2, rebuilds
+      # tensoromics.so. Its last lines name the R route, and the loader says which object it took.
       - name: Run R Tests
         run: |
           bash build.sh ${{ inputs.extra_build_args }} --skip-code-generation --compiler="${{ inputs.compiler }}"
+          Rscript -e 'cat("R binding loaded from", source("r/load_tensor_omics.R")$value, "\n")'
           status=0
           for i in r/test/*.[rR]; do echo ; echo $i ; Rscript $i || status=1 ; done
           exit $status

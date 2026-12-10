@@ -38,9 +38,9 @@ RUN python -m venv "$VIRTUAL_ENV" && \
 # pandas              the Python test suite
 # pytest              the code generator's own test suite
 
-# Install fpm binary
+# Install fpm binary (0.14.0 or later: build.sh refuses an older one)
 RUN curl -L --output /usr/local/bin/fpm \
-  https://github.com/fortran-lang/fpm/releases/download/v0.13.0/fpm-0.13.0-linux-x86_64-gcc-12 && \
+  https://github.com/fortran-lang/fpm/releases/download/v0.14.0/fpm-0.14.0-linux-x86_64-gcc-14 && \
   chmod a+x /usr/local/bin/fpm
 
 WORKDIR /opt

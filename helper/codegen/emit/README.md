@@ -69,7 +69,7 @@ happened repeatedly.
 
 | | **Direct FFI** (Python) | **Compiled shim** (R) |
 |---|---|---|
-| How the host reaches Fortran | `ctypes` loads `libtensor_omics.so` and calls the `_c` symbol | a C `.Call` shim compiled *into* the same `.so`, called from an R wrapper |
+| How the host reaches Fortran | `ctypes` loads `libtensor_omics.so` and calls the `_c` symbol | a C `.Call` shim compiled into the same `.so` (the `r-binding` feature) or into `tensoromics.so` beside it (`build.sh --r-shlib`), called from an R wrapper |
 | What is generated | one `.py` per module | a `.c` shim **and** an `.R` wrapper per module, plus a registration `init.c` |
 | Who converts host values | the host language | the shim (`REAL(x)` → `double*`) |
 | Who validates | the host language | the host language — **never the shim** |
@@ -309,8 +309,11 @@ else.
 | `README.md`, `design/language-layers.md` | what the layer costs in this host, and every decision you took above |
 
 A shim-based target additionally needs its shim sources compiled into `libtensor_omics.so` (fpm
-picks up anything under `src/`, which is why the R shims live in `src/generated/bindings/r`) and
-a registration entry point. Note the trap the R shims hit: their host-API symbols are undefined
+picks up anything under `src/`, which is why the R shims live in `src/generated/bindings/r`),
+behind a feature macro of its own in `fpm.toml` (R's is `r-binding`, `R_BINDING`) so a build
+without the host's headers still works, and a registration entry point for every object the
+shims may be compiled into (R's `init.c` names both `R_init_libtensor_omics` and
+`R_init_tensoromics`). Note the trap the R shims hit: their host-API symbols are undefined
 until the host loads the library, so Python's eager `ctypes` load of the *same* `.so` would fail
 on them — they are marked **weak** so the load resolves them to null, while a genuinely missing
 symbol still fails loudly.

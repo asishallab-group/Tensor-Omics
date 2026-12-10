@@ -620,7 +620,7 @@ class TestModule:
     def test_the_module_is_named_and_guarded(self, bag, emitter):
         text = emit_module(b.module("fx_basics", normalize()), bag, emitter)
 
-        assert text.startswith("#ifndef NO_C_BINDING")
+        assert text.startswith("#ifdef C_BINDING")
         assert "#include <src/macros.h>" in text
         assert "module fx_basics_c" in text
         assert text.rstrip().endswith("#endif")
@@ -653,21 +653,23 @@ GFORTRAN = shutil.which("gfortran")
 
 #: Flags matching how the project builds, plus -std=f2018 to check conformance. The
 #: line-length flag is needed because expanded macros already exceed 132 columns in the
-#: existing sources.
+#: existing sources. -DC_BINDING is what the `c-binding` feature defines.
 COMPILE_FLAGS = ["-cpp", "-I.", "-std=f2018", "-ffree-line-length-none", "-fsyntax-only"]
+C_BINDING = ["-DC_BINDING"]
 
 
-def compile_fortran(source, module_dir, extra=()):
+def compile_fortran(source, module_dir, extra=(), c_binding=True):
     return subprocess.run(
-        [GFORTRAN, *COMPILE_FLAGS, *extra, f"-J{module_dir}", str(source)],
+        [GFORTRAN, *COMPILE_FLAGS, *(C_BINDING if c_binding else ()), *extra,
+         f"-J{module_dir}", str(source)],
         cwd=REPO_ROOT,
         capture_output=True,
         text=True,
     )
 
 
-def must_compile(source, module_dir, extra=()):
-    result = compile_fortran(source, module_dir, extra)
+def must_compile(source, module_dir, extra=(), c_binding=True):
+    result = compile_fortran(source, module_dir, extra, c_binding)
     assert result.returncode == 0, f"{source}:\n{result.stderr}"
     return result
 
@@ -715,10 +717,12 @@ class TestItCompiles:
     def test_the_generated_module_compiles(self, built, name):
         must_compile(built / f"{name}.F90", built)
 
-    def test_no_c_binding_compiles_the_whole_thing_out(self, built):
-        # the point of the #ifndef: one directive removes the C binding, and with it
-        # the need for f42_safeguard
-        must_compile(built / "fx_basics_c.F90", built, extra=["-DNO_C_BINDING"])
+    def test_without_c_binding_the_whole_thing_compiles_out(self, built, tmp_path):
+        # the point of the #ifdef: without the c-binding feature there is no C binding, and
+        # no need for f42_safeguard -- compiled into a directory without its .mod, so a
+        # `use f42_safeguard` left outside the guard would fail here
+        must_compile(built / "fx_basics_c.F90", tmp_path, c_binding=False)
+        assert not list(tmp_path.glob("*.mod"))
 
     def test_an_undeclared_procedure_would_not_slip_through(self, built, tmp_path):
         # what implicit none (type, external) is for: a bare implicit none lets a call
@@ -867,7 +871,7 @@ class TestTheShapeCheck:
         module = b.module("m", self.grouped())
         text = emit_module(module, bag, emitter)
 
-        # the C layer has no such guard at all: the check sits only inside NO_C_BINDING's
+        # the C layer has no such guard at all: the check sits only inside C_BINDING's
         assert "if (n_values_elements /= sum(sizes)) then" in text
         assert "NO_INPUT_VALIDATION" not in text
 

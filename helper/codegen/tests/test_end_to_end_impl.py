@@ -44,7 +44,7 @@ _NO_ERROR_MODULE = "no 'tox_errors' module"
 #: The generated code is held to -std=f2018; the f42 sources are compiled the way fpm compiles
 #: them, without it (see `test_end_to_end_fortran.DEPENDENCY_FLAGS`)
 FORTRAN_FLAGS = ["-cpp", "-I.", "-std=f2018", "-ffree-line-length-none", "-fPIC", "-g",
-                 "-fcheck=all"]
+                 "-fcheck=all", "-DC_BINDING"]
 DEPENDENCY_FLAGS = [flag for flag in FORTRAN_FLAGS if flag != "-std=f2018"]
 
 
@@ -94,8 +94,9 @@ def _build(out: Path, impl_dir: Path = REPO_ROOT / FIXTURE_IMPL) -> Path:
     sources += sorted((out / "c").glob("*.F90"))
     objects += [_compile_fortran(source, out) for source in sources]
 
-    # the R shims go into the same library, as fpm bundles them into libtensor_omics.so
-    cflags = ["-fPIC", f"-I{out / 'shim'}", *_r_cppflags()]
+    # the R shims go into the same library, as fpm bundles them into libtensor_omics.so with
+    # the c-binding and r-binding features (route 1)
+    cflags = ["-fPIC", f"-I{out / 'shim'}", *_r_cppflags(), "-DC_BINDING", "-DR_BINDING"]
     for source in sorted((out / "shim").glob("*.c")):
         obj = out / "obj" / f"{source.stem}_shim.o"
         result = subprocess.run([GCC, *cflags, "-c", str(source), "-o", str(obj)],

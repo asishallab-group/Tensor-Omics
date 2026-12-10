@@ -6,10 +6,16 @@
 !| The directory is created in `$TMPDIR` (`/tmp` when unset), named after the process and a
 !| counter, so cases never collide and never leave files in the working directory. Removing it
 !| fails an assertion when anything else is left in it -- a file the procedure under test wrote
-!| that the case did not expect.
+!| that the case did not expect. With `TOX_KEEP_SCRATCH=1` in the environment (exactly `1`; `0` or
+!| any other value keeps nothing), `remove_scratch_directory` keeps the directory and prints its
+!| path instead, to look at what a case wrote.
 !|
-!| POSIX `mkdir`, `rmdir` and `getpid` are called through `bind(C)`; Fortran has no directory
-!| operations of its own.
+!| A procedure that writes into the working directory itself (the archive writer's `manifest.txt`)
+!| is called between `enter_scratch_directory` and `leave_scratch_directory`, which make the
+!| scratch directory the working directory for that time; its files are recorded by their names.
+!|
+!| POSIX `mkdir`, `rmdir`, `getpid`, `getcwd` and `chdir` are called through `bind(C)`; Fortran has
+!| no directory operations of its own.
 !|
 !| `check_error_unit_connected` is for a case where a procedure under test fails to open a file:
 !| it fails unless Fortran's error unit is still connected afterwards (the asserts report on
@@ -17,13 +23,14 @@
 !| local unit number read as 0, the error unit, in an unoptimized build, so that closing a unit
 !| never opened shows instead of depending on whatever the stack held.
 module scratch_directory
-    use, intrinsic :: iso_c_binding, only: c_char, c_int, c_null_char
+    use, intrinsic :: iso_c_binding, only: c_char, c_int, c_null_char, c_ptr, c_size_t, c_associated
     use, intrinsic :: iso_fortran_env, only: int32, error_unit
     use asserts, only: assert_true, assert_equal_int
     implicit none
     private
     public :: scratch_directory_type, create_scratch_directory, scratch_file, write_scratch_file
     public :: remove_scratch_directory, clear_stack, check_error_unit_connected
+    public :: enter_scratch_directory, leave_scratch_directory
 
     !> How many files one scratch directory records.
     integer(int32), parameter :: MAX_FILES = 64
@@ -38,6 +45,8 @@ module scratch_directory
             !! How many of `files` are recorded
         character(len=MAX_PATH), allocatable :: files(:)
             !! The recorded files, as full paths; room for MAX_FILES
+        character(len=:), allocatable :: previous_directory
+            !! The working directory before `enter_scratch_directory`, while it is entered
     end type scratch_directory_type
 
     !> How many directories this process has created, to name the next one.
@@ -61,6 +70,19 @@ module scratch_directory
             import :: c_int
             integer(c_int) :: pid
         end function c_getpid
+
+        function c_getcwd(buffer, size) result(path) bind(C, name="getcwd")
+            import :: c_char, c_size_t, c_ptr
+            character(kind=c_char), intent(out) :: buffer(*)
+            integer(c_size_t), value :: size
+            type(c_ptr) :: path
+        end function c_getcwd
+
+        function c_chdir(path) result(status) bind(C, name="chdir")
+            import :: c_char, c_int
+            character(kind=c_char), intent(in) :: path(*)
+            integer(c_int) :: status
+        end function c_chdir
     end interface
 
 contains
@@ -118,10 +140,19 @@ contains
 
     !> Deletes every recorded file that exists, then the directory. Fails an assertion if the
     !| directory cannot be removed, which is what happens when something unrecorded is left in it.
+    !| Under `TOX_KEEP_SCRATCH` it keeps both and prints the directory's path.
     subroutine remove_scratch_directory(scratch)
         type(scratch_directory_type), intent(inout) :: scratch
         integer(int32) :: i_file, unit, status
+        character(len=2) :: keep
         logical :: exists
+
+        call get_environment_variable("TOX_KEEP_SCRATCH", keep, status=status)
+        if (status == 0 .and. keep == "1") then
+            print "(A)", "Kept the scratch directory " // scratch%path
+            scratch%n_files = 0
+            return
+        end if
 
         do i_file = 1, scratch%n_files
             inquire (file=trim(scratch%files(i_file)), exist=exists)
@@ -133,6 +164,42 @@ contains
         call assert_equal_int(c_rmdir(scratch%path//c_null_char), 0_int32, &
                               "remove_scratch_directory: rmdir "//scratch%path//" (is something unexpected left in it?)")
     end subroutine remove_scratch_directory
+
+    !> Makes `scratch` the working directory until `leave_scratch_directory`, for a procedure that
+    !| writes into the working directory. Fails an assertion, and returns `.false.`, if it cannot;
+    !| the caller then skips what would have written into the old one.
+    function enter_scratch_directory(scratch) result(entered)
+        type(scratch_directory_type), intent(inout) :: scratch
+        logical :: entered
+        character(len=MAX_PATH, kind=c_char) :: buffer
+        integer(int32) :: path_end
+
+        entered = c_associated(c_getcwd(buffer, int(MAX_PATH, c_size_t)))
+        call assert_true(entered, "enter_scratch_directory: getcwd")
+        if (.not. entered) return
+        path_end = index(buffer, c_null_char) - 1
+        scratch%previous_directory = buffer(1:path_end)
+        entered = c_chdir(scratch%path//c_null_char) == 0
+        call assert_true(entered, "enter_scratch_directory: chdir "//scratch%path)
+    end function enter_scratch_directory
+
+    !> Returns to the working directory `enter_scratch_directory` left, and records `names` --
+    !| the files written there by name -- so that `remove_scratch_directory` deletes them.
+    subroutine leave_scratch_directory(scratch, names)
+        type(scratch_directory_type), intent(inout) :: scratch
+        character(*), intent(in) :: names(:)
+        character(len=:), allocatable :: recorded
+        integer(int32) :: i_name
+
+        if (allocated(scratch%previous_directory)) then
+            call assert_equal_int(c_chdir(scratch%previous_directory//c_null_char), 0_int32, &
+                                  "leave_scratch_directory: chdir "//scratch%previous_directory)
+            deallocate (scratch%previous_directory)
+        end if
+        do i_name = 1, size(names)
+            recorded = scratch_file(scratch, trim(names(i_name)))
+        end do
+    end subroutine leave_scratch_directory
 
     !> Overwrites the next 16 KiB of the stack with zeros (see the module's documentation).
     subroutine clear_stack()

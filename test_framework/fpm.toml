@@ -8,9 +8,11 @@ name = "test_framework"
 version = "0.1.0"
 license = "MIT"
 
-# Static, so that nothing of it reaches the published library: fpm links dev-dependencies into
-# tensor_omics's shared library as well, and a shared framework became a NEEDED entry of
-# libtensor_omics.so -- the Python and R bindings could no longer load it. From a static archive
-# the linker takes only what is referenced, and the library references nothing here.
+# fpm never reads this `type`: every package of a build gets the root package's library type, so
+# the framework is built as libtest_framework.so beside libtensor_omics.so. fpm also links it into
+# the root library, even without --tests; what keeps it out of libtensor_omics.so is the root's
+# `-Wl,--as-needed` (fpm.toml, feature `required`): the library references nothing here, so the
+# linker records no NEEDED libtest_framework.so, which the Python and R bindings could not load.
+# Kept as the statement of intent, should fpm ever honour a dependency's own type.
 [library]
 type = "static"

@@ -49,58 +49,77 @@ convert, call, convert back.
 Not in the source files they wrap. From issue #131:
 
 1. `f42_safeguard` is needed only by C-facing code, so only these modules use it
-2. the whole C binding can be compiled out with one directive — the wrappers are wrapped
-   in `#ifndef NO_C_BINDING`, and with them goes the `f42_safeguard` dependency
+2. the whole C binding is one switch — the wrappers are wrapped in `#ifdef C_BINDING` (the
+   `c-binding` feature, in every profile of `fpm.toml`), and with them goes the
+   `f42_safeguard` dependency
 3. the source files are not bloated with wrapper definitions
 4. the generator never touches hand-written source
 
 ---
 
-## Decision: the R C shims are bundled into the library, omittable like the C binding
+## Decision: the R C shims compile into the library or into an object of their own (two routes)
 
 The R binding is pure C (`.Call`) shims — generated into `src/generated/bindings/r/*.c` — that
-marshal R objects and call the `bind(C)` wrappers. They are **compiled by fpm into the one
-`libtensor_omics.so`** (fpm already scans `src/` recursively and rebuilds only changed
-files), so there is a single artifact and no separate R build step; the R loader just
-`dyn.load`s it and `.Call`s the entry points by name.
+marshal R objects and call the `bind(C)` wrappers. Two builds put them into a shared object R
+loads (#201; the README's Installation section gives both, with their reasons):
 
-**The artifact's name is load-bearing, and the underscore in it is deliberate.** R enters a
-library through `R_init_<basename of the file>` — the `lib` prefix included, and with no
+- **Route 1, the `r-binding` feature** (`fpm.toml`'s `*-with-r` profiles, what `./build.sh` does
+  when R is installed): fpm compiles them **into the one `libtensor_omics.so`** with its own C
+  compiler (gcc; icx under ifx; nvc under nvfortran), R's headers given by `--c-flag "$(R CMD
+  config --cppflags)"`. One artifact, one fpm command; after switching to another R, rebuild.
+- **Route 2, R's toolchain** (`./build.sh --r-shlib`): the library is built without them, and
+  `R CMD SHLIB` compiles them into `build/tensoromics.so`, linked against the library (`RPATH
+  $ORIGIN`, so it loads the library beside it). R's own compiler and flags, so it follows an R
+  upgrade, and it is the way towards an R package later.
+
+`r/load_tensor_omics.R` chooses by content, never by file times (WSL's wall clock steps back
+~3 s every ~30 s): the library when it registered `.Call` routines (route 1, a `tensoromics.so`
+beside it ignored), else `tensoromics.so` when it registered them (route 2), else it stops and
+says which object lacks the binding.
+
+**The objects' names are load-bearing, and the underscore is deliberate.** R enters a shared
+object through `R_init_<basename of the file>` — the `lib` prefix included, and with no
 substitution for characters that are not C identifiers. So `libtensor_omics.so` is entered
 through `R_init_libtensor_omics`, and a `libtensor-omics.so` could not be entered at all:
 `R_init_libtensor-omics` is not a C identifier, and the one way to emit it — a quoted
 `__asm__` label — assembles only under GNU as. clang and icx accept the same source and put
 the quote characters *into the symbol name*, and fpm compiles these shims with icx whenever
 the Fortran compiler is ifx, so half the CI matrix would have gone on silently not
-registering. Keep `R_DLL_NAME` equal to `lib` + fpm's project name; `test_end_to_end_r`
-fails if they drift.
+registering. `init.c` defines one `static register_routines` and an `R_init_` routine for each
+route's object, `R_init_libtensor_omics` and `R_init_tensoromics` (`c_call.R_DLL_NAMES`). Keep
+the first equal to `lib` + fpm's project name and the second to the object `build.sh` names;
+`test_end_to_end_r` fails if they drift, and builds and loads both routes.
 
 Registration is what `R_useDynamicSymbols(dll, FALSE)` and `.Call` arity checking depend on.
-It is not what makes the wrappers work — `.Call("<name>_call", ...)` resolves against the
-registration table, and would fall back to dynamic lookup without it. That fallback is
-exactly why the name being wrong went unnoticed for so long: nothing failed, the library
-simply never registered anything.
+It is not what makes the wrappers work — `.Call("<name>_call", ...)` (no `PACKAGE =`) resolves
+against the registration table of whichever object is loaded, and would fall back to dynamic
+lookup without it. That fallback is exactly why a wrong name went unnoticed for so long:
+nothing failed, the library simply never registered anything. The loader now refuses an
+object without registered routines.
 
-The shims are guarded by `#if !defined(NO_R_BINDING) && !defined(NO_C_BINDING)`, mirroring
-the Fortran wrappers' `#ifndef NO_C_BINDING`. So:
+The shims are guarded by `#if defined(R_BINDING)`, and inside it `#if !defined(C_BINDING)` /
+`#error "the R binding needs the C binding: add the c-binding feature"`, mirroring the Fortran
+wrappers' `#ifdef C_BINDING`. So:
 
-- `./build.sh --directive=NO_R_BINDING` drops the R layer (the shims compile to empty
-  objects that need no R headers) while keeping the C ABI for Python/direct-C use;
-- `NO_C_BINDING` implies no R layer too — the shims call the `bind(C)` symbols, which are
-  gone — so the guard tests both;
-- if the R layer is wanted but R is not installed, the build **auto-disables it with a
-  warning** (it needs R's headers, via `R CMD config --cppflags`, only when included).
+- without `R_BINDING` (every profile without `-with-r`, and route 2's library) the shims compile
+  to empty objects that need no R headers, while the C ABI stays for Python/direct-C use;
+- `R_BINDING` without `C_BINDING` is a configuration error the compiler states, rather than a
+  link or load failure later — the shims call the `bind(C)` symbols;
+- `build.sh` without R installed builds without the R binding and says so in one line.
 
-A third switch, `NO_INPUT_VALIDATION`, drops the *generated wrappers'* input checks rather than
-any binding layer; it is the same kind of whole-build decision and is designed in
+A third switch, `NO_INPUT_VALIDATION`, drops the *generated wrappers' input checks* rather than
+any binding layer; it is a whole-build directive and is designed in
 [`impl-layer.md`](impl-layer.md). It deliberately leaves the null checks here alone: those
 prevent a segfault rather than reject a bad value.
 
-The R headers reach the C compiler through fpm's `--c-flag` (its `--flag` is Fortran only);
-the `.so` links with R's symbols left undefined, resolved when R loads it, so it carries no
-`libR` dependency.
+The R headers reach fpm's C compiler through `--c-flag` (its `--flag` is Fortran only), and
+route 2's through R's own `R CMD SHLIB`; either object links with R's symbols left undefined,
+resolved when R loads it, so it carries no `libR` dependency. The shims compile warning-free
+under `-Wall -Wextra -Werror` (a user's `~/.R/Makevars` reaches route 2): a size or extent local
+no extent reads is marked used, and the registration casts through `void (*)(void)`;
+`test_end_to_end_r` compiles every shim that way.
 
-**The same `.so` is loaded by Python too** (`ctypes`), where there is no R to resolve those
+**Route 1's library is loaded by Python too** (`ctypes`), where there is no R to resolve those
 symbols. So *every* R API symbol the shims reference is marked `#pragma weak` (in
 `tox_marshal.h` and `init.c`, listed in `c_call._WEAK_R_SYMBOLS`): the ordinary eager load
 resolves them to null — Python never calls the R code that would use them — while a
@@ -109,9 +128,12 @@ the *data* symbols and loading `RTLD_LAZY` was rejected: it works, but defers re
 missing-symbol errors to first call. Adding an R symbol to the shims means adding it to the
 list; `test_ctypes_loads_the_r_bundled_library` catches an omission (its eager load fails).
 
-*Build caveat:* fpm content-hashes C sources and does not track their dependency on
-`tox_marshal.h`, so a change to that header alone will not trigger a recompile of the
-`.c` shims — force a clean build (a `--directive=...` does, or clear `build/<compiler>_*`).
+*Build caveat:* fpm content-hashes each source and never what it includes (fortran-lang/fpm#358,
+still so on 0.14.0), so the shims' dependency on `tox_marshal.h` is made visible to it: the
+generator stamps the header's hash into every file that includes it (`header_stamp`), and a
+change to the header changes each of them. Another R's include directory is a change fpm does not
+see either: `build.sh` records it in its build state and rebuilds; with plain fpm, delete
+`build/<compiler>_*` after switching R.
 
 ---
 
@@ -498,7 +520,7 @@ NUL-terminated -- and because nothing in `src/` ever reads `len()` of a boundary
 prototypes do not move, but a direct C caller must now blank-pad rather than NUL-terminate:
 `char buf[16] = "genes.tsv"` used to work and now yields a filename with embedded NULs. Nothing
 in-tree does that -- Python and R are the only callers -- but it is the one thing
-`NO_R_BINDING`'s direct-C audience has to be told. Mode strings are the exception and accept
+the direct-C audience (a library built without the R binding, used from C) has to be told. Mode strings are the exception and accept
 either convention; see below.
 
 **A nullable optional needs a target and an explicit `nullify`.** `c_loc` requires TARGET,

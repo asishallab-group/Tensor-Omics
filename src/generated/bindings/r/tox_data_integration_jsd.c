@@ -1,5 +1,8 @@
 // Generated. Do not edit.
-#if !defined(NO_R_BINDING) && !defined(NO_C_BINDING)
+#if defined(R_BINDING)
+#if !defined(C_BINDING)
+#error "the R binding needs the C binding: add the c-binding feature"
+#endif
 #include <R.h>
 #include <Rinternals.h>
 #include "tox_marshal.h"
@@ -129,6 +132,8 @@ SEXP build_residual_histograms_call(SEXP neighborhood_residuals, SEXP shared_res
             for (int _i = 0; _i < 2 && _i < (int) Rf_length(_d_neighbor_mask); ++_i) _dim_neighbor_mask[_i] = INTEGER(_d_neighbor_mask)[_i];
         }
     }
+    (void) _size_neighbor_mask;
+    (void) _dim_neighbor_mask;
 
     // derived from the inputs, not asked of the caller
     int n_reps = INTEGER(Rf_getAttrib(neighborhood_residuals, R_DimSymbol))[0];

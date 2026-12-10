@@ -1,5 +1,8 @@
 // Generated. Do not edit.
-#if !defined(NO_R_BINDING) && !defined(NO_C_BINDING)
+#if defined(R_BINDING)
+#if !defined(C_BINDING)
+#error "the R binding needs the C binding: add the c-binding feature"
+#endif
 #include <R.h>
 #include <Rinternals.h>
 #include "tox_marshal.h"

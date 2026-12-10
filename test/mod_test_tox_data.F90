@@ -13,6 +13,8 @@ module mod_test_tox_data
     use f42_serde_arrays_deserialize
     use f42_serde_arrays_serialize
     use test_suite, only: test_case
+    use scratch_directory, only: scratch_directory_type, create_scratch_directory, &
+        enter_scratch_directory, leave_scratch_directory, remove_scratch_directory
     implicit none
     public
 
@@ -242,6 +244,16 @@ contains
         real(real64), allocatable :: shift_vectors_verify(:, :)
 
         integer(int32) :: ierr
+        type(scratch_directory_type) :: scratch
+
+        ! The archive functions write into the working directory (the archives' members and
+        ! manifest.txt), so the case runs in a scratch directory of its own: the files never
+        ! reach the repository, and a second run finds none of the first's.
+        call create_scratch_directory(scratch, "archive")
+        if (.not. enter_scratch_directory(scratch)) then
+            call remove_scratch_directory(scratch)
+            return
+        end if
 
         ! Test 1: Save and read all data
         ! print *, "Test 1: Saving and reading all data"
@@ -479,6 +491,13 @@ contains
         end if
 
         ! print *, "All archive tests completed successfully!"
+        call leave_scratch_directory(scratch, [character(len=32) :: &
+            "archive_1_f.test.zip", "archive_2_f.test.zip", "archive_3_f.test.zip", &
+            "archive_4_f.test.zip", "gene_ids_v1.test.bin", "kallisto_v1.test.bin", &
+            "gene_to_fam.test.bin", "family_ids.test.bin", "family_centroids.test.bin", &
+            "shift_vectors.test.bin", "gene_ids_v2.test.bin", "kallisto_v2.test.bin", &
+            "family_ids_v3.test.bin", "family_centroids_v3.test.bin", "manifest.txt"])
+        call remove_scratch_directory(scratch)
     end subroutine test_archive
 
     subroutine test_manual_archive()
@@ -509,7 +528,16 @@ contains
         real(real64), allocatable :: read_real_2d(:, :)
         character(len=:), allocatable :: read_char_1d(:)
 
+        type(scratch_directory_type) :: scratch
+
         call set_ok(ierr)
+
+        ! in a scratch directory of its own, as test_archive
+        call create_scratch_directory(scratch, "manual_archive")
+        if (.not. enter_scratch_directory(scratch)) then
+            call remove_scratch_directory(scratch)
+            return
+        end if
 
         print *, "=== Starting manual archive test ==="
 
@@ -661,6 +689,10 @@ contains
         ! call delete_file("char_1d.test.bin", ierr)
         ! call delete_file("manual_archive.test.zip", ierr)
         ! call delete_file("manifest.txt", ierr)
+        call leave_scratch_directory(scratch, [character(len=32) :: &
+            "int_1d.test.bin", "int_2d.test.bin", "real_1d.test.bin", "real_2d.test.bin", &
+            "char_1d.test.bin", "archive_manual_1.test.zip", "manifest.txt"])
+        call remove_scratch_directory(scratch)
     end subroutine test_manual_archive
 
     !> Test duplicate gene IDs detection
