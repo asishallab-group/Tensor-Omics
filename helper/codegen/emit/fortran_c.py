@@ -1,8 +1,8 @@
 """Emitting the Fortran C wrapper modules.
 
 One `<module>_c.F90` per module that exports anything, wrapped in `#ifdef C_BINDING`: the C
-binding -- and with it the `f42_safeguard` module -- is compiled only with the `c-binding`
-feature (fpm.toml), which `default` selects.
+binding is compiled only with the `c-binding` feature (fpm.toml), which `default` selects. The
+`f42_safeguard` module the wrappers use is compiled in every build.
 
 The wrapper's job, in order:
 
